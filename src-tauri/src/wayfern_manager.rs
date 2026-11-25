@@ -37,32 +37,25 @@ pub struct WayfernConfig {
   /// both are present, and `Some(true)` alone reads as `block`.
   #[serde(default)]
   pub block_webrtc: Option<bool>,
-  /// How WebRTC may reach the network: `auto` (real STUN only where the UDP
-  /// it needs is carried by the route, else the exit-IP posture), `tcp_only`
-  /// (one server-reflexive candidate on the proxy's exit IP), or `block` (no
-  /// ICE candidates at all). `None` is `auto`.
+  /// How WebRTC may connect: `auto`, `tcp_only` or `block`. `None` is `auto`.
   #[serde(default)]
   pub webrtc_mode: Option<String>,
   /// The user's edits to the profile's persona, as a JSON array of
-  /// `{id,label,value}`. Everything not edited is derived from the profile's
-  /// own seed, so this holds edits and nothing else. An empty value removes
-  /// that row from what the browser offers.
+  /// `{id,label,value}`. It holds only edits. An empty value removes that row
+  /// from what the browser offers.
   #[serde(default)]
   pub persona: Option<String>,
-  /// A still (.png) or clip (.y4m/.mjpeg) the claimed camera serves, as an
-  /// absolute path. `None` means the camera shows the computer's own camera
-  /// picture. A file that is set is always used, never the computer's camera.
+  /// A still (.png) or clip (.y4m/.mjpeg) the camera shows, as an absolute
+  /// path. `None` means the computer's own camera. A file that is set is
+  /// always used, never the computer's camera.
   #[serde(default)]
   pub camera_file: Option<String>,
   /// `x,y,width,height` in SOURCE pixels, cropped before the frame is scaled.
   #[serde(default)]
   pub camera_crop: Option<String>,
   /// Whether an interactive launch reopens the windows and tabs of the last
-  /// session. `None` is the default, which is on. Automation, headless,
-  /// ephemeral and clear-on-close launches never restore, whatever this says,
-  /// and neither does a browser that cannot take the identity at launch: a
-  /// restored tab loads before any post-launch `setIdentity`, so it would
-  /// carry the host device for its whole lifetime.
+  /// session. `None` is the default, which is on. Some launch kinds never
+  /// restore, whatever this says.
   #[serde(default)]
   pub restore_session: Option<bool>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -71,9 +64,8 @@ pub struct WayfernConfig {
   pub block_webgl: Option<bool>,
   #[serde(default, skip_serializing)]
   pub proxy: Option<String>,
-  /// The screen a new identity is minted with, one of `screen_options`.
-  /// Read only while the identity is created: the identity id alone gives the
-  /// screen from then on, so it is never stored.
+  /// The screen for a new profile, one of `screen_options`. Read only while
+  /// the profile is created, and never stored.
   #[serde(default, skip_serializing)]
   pub screen: Option<ScreenSize>,
   /// Stable signature of the proxy/VPN/geoip the fingerprint's location data
@@ -86,15 +78,12 @@ pub struct WayfernConfig {
   pub identity_id: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub identity_baseline: Option<String>,
-  /// The user's own edits to an identity-backed device, as a JSON object of
-  /// fingerprint fields. Sent verbatim as `setIdentity` overrides; everything
-  /// not listed here comes from the identity. `None` means no edits.
+  /// The user's own edits to the fingerprint, as a JSON object of fingerprint
+  /// fields, sent as `setIdentity` overrides. `None` means no edits.
   #[serde(default)]
   pub identity_overrides: Option<String>,
-  /// The location the profile's exit resolves to (timezone, timezoneOffset,
-  /// language, languages, latitude, longitude, accuracy) as a JSON object.
-  /// It depends on the proxy, not on the identity, which is why it is the one
-  /// piece of device state an identity-backed profile persists.
+  /// The location of the profile's exit (timezone, timezoneOffset, language,
+  /// languages, latitude, longitude, accuracy) as a JSON object.
   #[serde(default)]
   pub location: Option<String>,
 }
@@ -106,15 +95,15 @@ pub struct ScreenSize {
   pub height: u32,
 }
 
-/// The screens of each desktop claim, by `operatingSystem` name.
+/// The screens of each desktop OS, by `operatingSystem` name.
 type ScreensByOs = HashMap<String, Vec<ScreenSize>>;
 
-/// The claims whose screen can be chosen; a phone's screen follows its model.
+/// The OS values that offer a screen choice.
 pub fn has_screen_choice(os: &str) -> bool {
   matches!(os, "windows" | "macos" | "linux")
 }
 
-/// Ask `Wayfern.createIdentity` for `screen`, for a claim that has the choice.
+/// Ask `Wayfern.createIdentity` for `screen`, for an OS that has the choice.
 fn add_screen(params: &mut serde_json::Value, screen: Option<ScreenSize>, os: &str) {
   let Some(screen) = screen.filter(|_| has_screen_choice(os)) else {
     return;
@@ -158,9 +147,9 @@ enum SwitchValue {
   Features,
 }
 
-// Arguments reach a profile from team members, sync storage and archives, so
-// only switches that cannot run programs, weaken the sandbox or change what
-// Donut controls are accepted.
+// The switches a user may add, with the value each takes. Arguments come from
+// team members, sync and archives, so only switches that cannot run programs,
+// weaken the sandbox or change what Donut controls are allowed.
 const ALLOWED_LAUNCH_SWITCHES: &[(&str, SwitchValue)] = &[
   (
     "--autoplay-policy",
@@ -202,7 +191,7 @@ const ALLOWED_LAUNCH_SWITCHES: &[(&str, SwitchValue)] = &[
   ("--renderer-process-limit", SwitchValue::Count(1, 64)),
 ];
 
-// Switches Donut sets or depends on; named in the refusal so the user knows why.
+// Switches Donut sets itself. The refusal names them.
 const DONUT_MANAGED_SWITCHES: &[&str] = &[
   "--accept-lang",
   "--crash-server-url",
@@ -233,8 +222,7 @@ const DONUT_MANAGED_SWITCHES: &[&str] = &[
   "--window-size",
 ];
 
-// Lowercase fragments of feature names that touch privacy, the network path,
-// the sandbox or fingerprint surfaces.
+// A feature name that contains one of these lowercase fragments is refused.
 const BLOCKED_FEATURE_FRAGMENTS: &[&str] = &[
   "automation",
   "battery",
@@ -475,12 +463,12 @@ pub async fn on_supported_version(
   Ok(moved)
 }
 
-/// Where the launch-time identity document lives inside the profile directory.
-/// Rewritten before every launch; the sync manifest excludes it.
+/// The file in the profile directory that the browser reads at launch.
+/// Rewritten before every launch; sync skips it.
 pub const LAUNCH_IDENTITY_FILE: &str = "wayfern-identity.json";
 
-/// Where the browser writes the config to store after a launch. Deleted before
-/// every launch, so a file that exists afterwards came from that launch.
+/// The file in the profile directory that the browser writes at launch.
+/// Deleted before every launch, so a file found afterwards is from that launch.
 pub const LAUNCH_RESULT_FILE: &str = "wayfern-identity-result.json";
 
 /// What kind of launch this is, from the browser's point of view.
@@ -496,11 +484,9 @@ pub enum LaunchKind {
 
 /// Whether this launch reopens the last session, or why it does not.
 ///
-/// `identity_at_launch` says the device is committed before the first
-/// navigation (the launch identity file), or that there is no device to commit.
-/// Anything applied over CDP after the window opens loses the race with a
-/// restored tab, which then carries the host device for its whole lifetime,
-/// so such a launch starts on a fresh tab instead and the log says why.
+/// `identity_at_launch` says the browser gets the fingerprint in its launch
+/// file, or that the profile has none. A launch that sets the fingerprint
+/// after the window opens starts on a fresh tab.
 pub fn session_restore_verdict(
   config: &WayfernConfig,
   kind: LaunchKind,
@@ -535,9 +521,7 @@ pub fn session_restore_verdict(
     return Err("the profile has session restore switched off");
   }
   if !identity_at_launch {
-    return Err(
-      "this browser applies the identity after the window opens, so a restored tab would load on the host device",
-    );
+    return Err("the fingerprint is set after the window opens");
   }
   Ok(())
 }
@@ -571,7 +555,7 @@ pub fn session_switches(restore_session: bool, identity_file: Option<&Path>) -> 
   switches
 }
 
-/// The WebRTC posture a browser is launched with.
+/// The WebRTC mode of a launch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WebRtcMode {
   Auto,
@@ -625,39 +609,29 @@ pub fn webrtc_switches(mode: WebRtcMode, exit_ip: Option<&str>) -> Vec<String> {
   switches
 }
 
-/// Say so when a device claims a screen the host cannot show.
-///
-/// One function for both launch paths: an identity-backed profile learns its
-/// screen from the running browser, a legacy one carries it on disk, and the
-/// sentence is the same either way.
+/// Log a warning when the profile's screen is larger than the display.
 impl WayfernManager {
   fn warn_on_screen_over_host(device_json: &str, profile: &BrowserProfile, app_handle: &AppHandle) {
     if let Some((claimed_w, claimed_h, host_w, host_h)) =
       screen_claim_over_host(Some(device_json), host_screen_size(app_handle))
     {
       log::warn!(
-        "Claimed screen larger than the display, a page can measure the gap profile={} claimed={claimed_w}x{claimed_h} display={host_w}x{host_h}",
+        "Profile screen larger than the display profile={} claimed={claimed_w}x{claimed_h} display={host_w}x{host_h}",
         profile.id
       );
     }
   }
 }
 
-/// The claimed screen a stored device presents, in CSS pixels.
+/// The screen a stored fingerprint names, in CSS pixels.
 fn claimed_screen(fingerprint_json: &str) -> Option<(u32, u32)> {
   let device = WayfernManager::fingerprint_object(fingerprint_json)?;
   let read = |key: &str| device.get(key).and_then(|v| v.as_u64()).map(|v| v as u32);
   Some((read("screenWidth")?, read("screenHeight")?))
 }
 
-/// How much bigger the claimed screen is than the display the browser will
-/// actually open on, when it is bigger at all.
-///
-/// A device claiming a screen the host cannot show is visible from the page:
-/// the window can never grow to the claimed size, so `outerWidth` stays below
-/// `screen.width` however the user maximises it. Donut cannot fix the device
-/// at launch without silently changing it, so it says so instead, on the
-/// launch report and in the log.
+/// The profile's screen and the display size, when the profile's screen is
+/// larger than the display the browser opens on.
 pub fn screen_claim_over_host(
   fingerprint_json: Option<&str>,
   host: Option<(u32, u32)>,
@@ -785,10 +759,8 @@ pub fn wayfern_failure(detail: &str, fallback_code: &str, claimed_os: Option<&st
     .unwrap_or_else(|| crate::backend_error_with_detail(fallback_code, cdp_error_message(detail)))
 }
 
-/// A cross-OS refusal as the user must read it. The server gives a Wayfern
-/// token only to the account's primary desktop, so a paid account on another
-/// desktop has no token, and the browser then refuses its cross-OS claim as a
-/// plan problem. Call after the token retry, so the device refusal is current.
+/// A cross-OS refusal as the user must read it: the primary-device error when
+/// the server refused a token to this device. Call after the token retry.
 pub fn explain_cross_os_refusal(error: String) -> String {
   let device_refused = crate::cloud_auth::CLOUD_AUTH
     .wayfern_device_refusal()
@@ -836,9 +808,8 @@ fn early_exit_error(said: &str, status: &std::process::ExitStatus) -> String {
   })
 }
 
-/// Write the profile's persona beside its data directory and return the switch
-/// that hands it to the browser. The document is DERIVED from `seed` with
-/// the user's edits applied, so it is stable per profile and unique to it.
+/// Write the profile's persona file and return the switch that gives it to
+/// the browser.
 pub fn persona_switch(profile_path: &str, seed: &str, edits: Option<&str>) -> Option<String> {
   let edits: Vec<crate::wayfern_persona::PersonaField> = edits
     .map(str::trim)
@@ -961,11 +932,8 @@ fn valid_camera_crop(crop: &str) -> bool {
   values[2] > 0 && values[3] > 0
 }
 
-/// The last lines the browser wrote about Wayfern itself.
-///
-/// A refusal of the launch identity is logged by the browser and never fatal
-/// to it (it keeps the device it would have used anyway), so the launcher has
-/// to read the verdict off stderr to turn it into an error the user sees.
+/// The last lines the browser wrote on stderr, which the launcher reads for
+/// launch errors.
 #[derive(Clone, Default)]
 pub struct BrowserLogTap(Arc<std::sync::Mutex<VecDeque<String>>>);
 
@@ -999,9 +967,8 @@ impl BrowserLogTap {
     })
   }
 
-  /// Whether the browser ran without the profile's stored edits because the
-  /// plan could not be checked. A plan that does not include them is a settled
-  /// answer and the launch goes on without them.
+  /// Whether the browser started without the profile's edits because the
+  /// plan check was unavailable.
   pub fn dropped_overrides(&self) -> bool {
     self.lines().iter().any(|line| {
       line.contains("Wayfern launch identity: dropping")
@@ -1038,8 +1005,7 @@ fn browser_line_level(line: &str) -> Option<log::Level> {
     || line.contains(":ERROR:")
     || line.contains(":FATAL:")
   {
-    // What the browser did with the identity explains a profile that
-    // launched without one; the rest is detail.
+    // Launch identity lines are kept at info, the rest at debug.
     return Some(if line.contains("Wayfern launch identity") {
       log::Level::Info
     } else {
@@ -1049,9 +1015,7 @@ fn browser_line_level(line: &str) -> Option<log::Level> {
   None
 }
 
-/// Whether a browser line says the engine holds no plan for the browser's
-/// token: the server denied the token, or the launch met the browser cap that
-/// a denied token sets for every browser on the machine.
+/// Whether a browser line is a plan refusal, which gets a new token.
 fn says_plan_refused(line: &str) -> bool {
   line.contains("VerifyTokenForPlan: plan=free ") || line.contains("Wayfern instance limit reached")
 }
@@ -1123,9 +1087,7 @@ fn profile_id_in_path(path: &str) -> String {
 const STALE_HEADLESS_PROFILE: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// Where a headless browser keeps its throwaway profile: Donut's own cache,
-/// not the system temp folder. Wayfern refuses to generate when that profile
-/// is on a volume it cannot resolve, such as a RAM disk the temp folder was
-/// moved to.
+/// not the system temp folder.
 fn headless_profiles_root() -> PathBuf {
   let root = crate::app_dirs::cache_dir().join("headless");
   if let Ok(entries) = std::fs::read_dir(&root) {
@@ -1160,7 +1122,7 @@ impl HeadlessWayfern {
     label: &str,
   ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
     if crate::profile_generation_limiter::headless_browser_refused().await {
-      log::debug!("Headless browser not started, no browser seat left {label}");
+      log::debug!("Headless browser not started, too many browsers running {label}");
       return Err(crate::backend_error("TOO_MANY_BROWSERS_RUNNING").into());
     }
     let started = std::time::Instant::now();
@@ -1385,9 +1347,7 @@ async fn wait_for_exit(pid: u32, limit: Duration) -> bool {
 /// channel instead of being duplicated into `overrides`.
 const GEO_PARAM_KEYS: [&str; 4] = ["timezone", "language", "latitude", "longitude"];
 
-/// Fields the browser refuses in `overrides`. It rejects the entire call when
-/// one appears, so they must never diff into the override set — that would be a
-/// permanent, every-launch failure rather than a one-off.
+/// Fields that are never sent as overrides.
 const DERIVED_PROVENANCE_KEYS: [&str; 3] =
   ["webglProfileId", "mediaProfile", "deviceProfileApplied"];
 
@@ -1457,12 +1417,10 @@ impl ProbeTransport {
   }
 }
 
-/// A freshly generated device, plus its identity handle when the browser
-/// supports identities.
+/// A new fingerprint and its identity id.
 pub struct GeneratedFingerprint {
-  /// The device the identity presents, as a flat camelCase JSON object: a VIEW
-  /// for the caller to show once and discard. Only `identity_id` and
-  /// `location` are persisted.
+  /// The new fingerprint, as a flat camelCase JSON object, for the caller to
+  /// show once.
   pub fingerprint: String,
   pub identity_id: String,
   /// `WayfernConfig::location` for the exit this device was generated
@@ -1483,8 +1441,8 @@ pub struct WayfernLaunchResult {
   pub profilePath: Option<String>,
   pub url: Option<String>,
   pub cdp_port: Option<u16>,
-  /// The profile as stored after this launch, when the browser returned a
-  /// config to store. The caller persists this copy instead of its own.
+  /// The profile as stored after this launch, when the launch changed it.
+  /// The caller saves this copy instead of its own.
   #[serde(skip)]
   pub stored_profile: Option<BrowserProfile>,
 }
@@ -1581,21 +1539,13 @@ impl WayfernManager {
     fingerprint
   }
 
-  /// Derive the on-screen window size Chromium should open at, from the stored
-  /// fingerprint. Applying a device over CDP only spoofs what the page
-  /// *reports* for `windowOuterWidth`/`screenWidth`/etc.; it does not move or
-  /// resize the real top-level window. Without `--window-size` the OS window keeps
-  /// Chromium's default, so the visible window contradicts the reported
-  /// dimensions — a detectable mismatch. We pass `--window-size` so the actual
-  /// window matches the fingerprint.
+  /// The window size to open at, from the stored fingerprint, so the window
+  /// has the profile's size.
   ///
-  /// Keys are the camelCase fields Wayfern uses in its fingerprint
-  /// (`windowOuterWidth`, `screenAvailWidth`, …) — NOT the dotted
-  /// Preference order, matching how the fingerprint
-  /// describes the window:
-  /// 1. `windowOuterWidth` / `windowOuterHeight` — the real window size.
-  /// 2. `screenAvailWidth` / `screenAvailHeight` — usable screen area.
-  /// 3. `screenWidth` / `screenHeight` — full screen.
+  /// Keys, in order of preference:
+  /// 1. `windowOuterWidth` / `windowOuterHeight`: the window size.
+  /// 2. `screenAvailWidth` / `screenAvailHeight`: the usable screen area.
+  /// 3. `screenWidth` / `screenHeight`: the full screen.
   ///
   /// Returns `None` when the fingerprint carries no usable dimensions, leaving
   /// Chromium's default untouched. The fingerprint JSON may be the bare object
@@ -1647,18 +1597,11 @@ impl WayfernManager {
       .cloned()
   }
 
-  /// The device this launch hands the browser, derived from what the profile
-  /// stores. Pure, and the only place that payload is built, so what the
-  /// browser is actually given can be asserted without one running.
+  /// The fingerprint this launch gives the browser, built from what the
+  /// profile stores. Pure, so a test can check the payload without a browser.
   ///
-  /// It never invents a field. A stored fingerprint that declares no timezone
-  /// produces a payload with no timezone, and the engine keeps whatever it
-  /// reports natively. The launcher used to insert `America/New_York` and
-  /// offset 300 here, which put a US clock behind whatever exit the profile
-  /// routed through, while `fingerprint_consistency`, reading the same stored
-  /// fingerprint, told the user its timezone had never been compared. That is
-  /// the one combination that must never happen: the app cannot claim it
-  /// compared nothing while shipping a location it made up.
+  /// It never invents a field: a stored fingerprint without a timezone gives
+  /// a payload without one.
   pub(crate) fn launch_fingerprint_payload(
     fingerprint_json: &str,
   ) -> Result<serde_json::Value, String> {
@@ -1705,10 +1648,9 @@ impl WayfernManager {
     }
   }
 
-  /// Overrides from a WHOLE fingerprint an API or MCP caller supplied for an
-  /// identity-backed profile: every field it names is taken as an explicit
-  /// edit, except the provenance keys the browser refuses and the location
-  /// keys, which travel through `location`.
+  /// Edits from a whole fingerprint that an API or MCP caller gave for an
+  /// identity profile: every field it names, except the reserved keys and the
+  /// location keys, which go in `location`.
   pub fn overrides_from_explicit_fingerprint(
     fingerprint: &serde_json::Map<String, serde_json::Value>,
   ) -> serde_json::Map<String, serde_json::Value> {
@@ -1780,11 +1722,8 @@ impl WayfernManager {
     }
   }
 
-  /// The OS a `navigator.platform` value describes.
-  ///
-  /// Matches the browser's own platform-to-OS mapping, including the order of
-  /// the tests: `Linux armv8l` and `aarch64` must read as android before the
-  /// plain `Linux` test can claim them.
+  /// The OS a `navigator.platform` value names. `Linux armv8l` and `aarch64`
+  /// read as android, so they are tested before plain `Linux`.
   fn os_from_platform(platform: &str) -> Option<&'static str> {
     if platform.contains("Win") {
       Some("windows")
@@ -1808,7 +1747,7 @@ impl WayfernManager {
   ///
   /// `WayfernConfig::os` is authoritative because it is what generation was
   /// asked for; the stored fingerprint's `platform` is the fallback for
-  /// profiles minted before that field existed. Deliberately conservative — an
+  /// profiles created before that field existed. Deliberately conservative — an
   /// unrecognised value on either yields `None` rather than a guess, because
   /// the only caller uses this to REFUSE a launch.
   fn claimed_operating_system(
@@ -1829,15 +1768,11 @@ impl WayfernManager {
     wayfern_failure(detail, "WAYFERN_FINGERPRINT_APPLY_FAILED", claimed_os)
   }
 
-  /// The document the browser takes through `--wayfern-identity-file`, or
-  /// `None` when this profile cannot be described that way: a legacy device
-  /// payload (only `setFingerprint` reproduces one), no identity, no claimed
-  /// operating system, or no timezone. The browser requires the timezone
-  /// because it does not resolve the exit itself; donut holds the proxy and
-  /// resolved it when the location was written.
+  /// The launch file for this profile, given through `--wayfern-identity-file`.
+  /// `None` for a stored device payload, no identity or no timezone.
   ///
-  /// `native_os` is `BrowserProfile::native_os`: the OS a profile without an
-  /// explicit claim was generated for, which stays its claim on every machine.
+  /// `native_os` is `BrowserProfile::native_os`: the OS a profile with no OS
+  /// set was created for, which stays its OS on every machine.
   pub fn launch_identity_document(
     config: &WayfernConfig,
     native_os: &str,
@@ -1850,9 +1785,7 @@ impl WayfernManager {
       .as_deref()
       .map(str::trim)
       .filter(|id| !id.is_empty())?;
-    // The browser requires the operating system in the document. A profile
-    // with no explicit claim was generated for the machine that created it,
-    // so the document names that OS rather than the machine launching it.
+    // A profile with no OS set keeps the OS of the machine that created it.
     let os = Self::claimed_operating_system(config, None).unwrap_or(native_os);
     let location = Self::stored_object(config.location.as_deref());
     let geo = Self::geo_params(&location);
@@ -1889,9 +1822,9 @@ impl WayfernManager {
     Some(serde_json::Value::Object(document))
   }
 
-  /// The `Wayfern.setIdentity` parameters that rebuild an identity-backed
-  /// profile's device: the id, the claimed OS, the user's edits and the stored
-  /// location. `None` for a profile that stores a device payload or no id.
+  /// The `Wayfern.setIdentity` parameters of an identity profile: the id, the
+  /// OS, the user's edits and the stored location. `None` for a profile that
+  /// stores a device payload or no id.
   fn identity_params(
     config: &WayfernConfig,
     native_os: &str,
@@ -2004,8 +1937,7 @@ impl WayfernManager {
     }
   }
 
-  /// A cross-OS refusal the browser made before its first window names the
-  /// claim in the launch result, so the message can say which OS it was.
+  /// Add the OS from the launch result to a cross-OS refusal.
   fn with_refused_claim(
     error: Box<dyn std::error::Error + Send + Sync>,
     result: Option<&crate::wayfern_identity_storage::LaunchResult>,
@@ -2040,13 +1972,7 @@ impl WayfernManager {
     (Some(result), stored)
   }
 
-  /// Whether the browser started on the identity the launcher handed it.
-  ///
-  /// The browser's own stderr verdict is authoritative when present: a
-  /// refusal names its reason, an "applied" line settles it. Without one, the
-  /// identity id the browser reports decides, and as a last resort the
-  /// timezone, language and platform of the running device are compared with
-  /// the document.
+  /// Whether the browser started on the identity the launcher gave it.
   fn launch_identity_verdict(
     document: &serde_json::Value,
     observed: Option<&serde_json::Value>,
@@ -2410,8 +2336,7 @@ impl WayfernManager {
     log::debug!("Geolocation applied to fingerprint");
   }
 
-  /// The location parameters of `Wayfern.createIdentity`, so the engine
-  /// builds the device for the exit's country rather than for this machine.
+  /// The exit's location, as `Wayfern.createIdentity` parameters.
   fn identity_location(geo: &crate::geolocation::Geolocation) -> serde_json::Value {
     json!({
       "timezone": geo.timezone,
@@ -2673,15 +2598,11 @@ impl WayfernManager {
     }
   }
 
-  /// Mint an identity for `config` on a headless Wayfern, and return its id
-  /// with the device it presents.
+  /// Create an identity for `config` on a headless Wayfern, and return its id
+  /// with its fingerprint.
   ///
-  /// Callers must only stamp `geo_proxy_signature` when
-  /// `geolocation_applied` is true: the device comes from a headless Wayfern
-  /// launched without a proxy, so on failure it silently carries the HOST
-  /// timezone/locale — stamping the signature then would tell the launch-time
-  /// refresh the location is already correct for this proxy and permanently
-  /// disable the one path that can repair it.
+  /// Callers stamp `geo_proxy_signature` only when `geolocation_applied` is
+  /// true, so the launch-time refresh can still set the location.
   pub async fn generate_fingerprint_config(
     &self,
     _app_handle: &AppHandle,
@@ -2716,7 +2637,7 @@ impl WayfernManager {
     let native_os = profile.native_os();
     let os = config.os.as_deref().unwrap_or(&native_os);
 
-    // Include wayfern token if available (enables cross-OS fingerprinting for paid users)
+    // Pass the account token when there is one.
     let mut generate_params = json!({ "operatingSystem": os });
     if let Some(ref token) = wayfern_token {
       generate_params
@@ -2774,11 +2695,8 @@ impl WayfernManager {
 
     transport.shutdown().await;
 
-    // The exit's location goes into the mint, resolved here through the
-    // profile's own route, because the headless browser has no proxy and would
-    // resolve this machine instead. The engine then builds the device for the
-    // exit's country. Without a location the call is the same as before, and
-    // the launch-time refresh resolves the location later.
+    // Send the exit's location, resolved through the profile's own route.
+    // Without one, the launch-time refresh sets the location later.
     if let (Some(geo), Some(params)) = (&exit_location, generate_params.as_object_mut()) {
       if let Some(location) = Self::identity_location(geo).as_object() {
         params.extend(location.clone());
@@ -2788,8 +2706,7 @@ impl WayfernManager {
     let mut generate_result = self
       .send_cdp_command(&ws_url, "Wayfern.createIdentity", generate_params.clone())
       .await;
-    // The server drops a token on a plan change and after a day, and the engine
-    // then reads a paid account as one without a plan. One new token, one try.
+    // A plan refusal gets one retry with a new token.
     let refused_for_plan = generate_result.as_ref().is_err_and(|e| {
       wayfern_failure(&e.to_string(), "", Some(os)).contains("\"WAYFERN_CROSS_OS_REQUIRES_PLAN\"")
     });
@@ -2811,8 +2728,7 @@ impl WayfernManager {
 
     let (fingerprint, identity_id, geolocation_applied) = match generate_result {
       Ok(result) => {
-        // An answer without identityId is rejected below, because a device
-        // with no id behind it is not reproducible.
+        // An answer without identityId is rejected below.
         let identity_id = result
           .get("identityId")
           .and_then(|v| v.as_str())
@@ -2885,13 +2801,10 @@ impl WayfernManager {
     })
   }
 
-  /// The screens `Wayfern.createIdentity` can mint for the claim `os` on
-  /// `version`, most common first. `None` when `os` has no screen choice.
-  /// One headless browser reads every desktop claim,
-  /// once per version and app run: the list is the build's own. That browser
-  /// stays for the profile creation that follows (`take_screen_helper`), so
-  /// the create dialog holds one browser seat, and its identity is minted
-  /// where the sizes are already measured.
+  /// The screen sizes Wayfern offers for `os` on `version`, most common first.
+  /// `None` when `os` has no screen choice. One headless browser reads them
+  /// once per version and app run, and stays for the profile creation that
+  /// follows (`take_screen_helper`).
   pub async fn screen_options(
     &self,
     version: &str,
@@ -2927,8 +2840,7 @@ impl WayfernManager {
       version: version.to_string(),
       ..Default::default()
     };
-    // The person's token, as a creation's browser gets it: the helper may
-    // mint the identity, and the plan's own limits apply to it.
+    // The account token, as for a profile creation.
     let token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
     let session = HeadlessWayfern::start(
       self,
@@ -2979,11 +2891,9 @@ impl WayfernManager {
     Ok((by_os, session))
   }
 
-  /// The device a profile presents, as a JSON object string: the stored
-  /// payload of a legacy profile, or the device the browser derives from an
-  /// identity-backed profile's id, edits and location. Nothing is stored.
-  /// `None` when the profile has neither, or the browser does not return the
-  /// device to this account.
+  /// The fingerprint a profile presents, as a JSON object string. Nothing is
+  /// stored. `None` when the profile has none, or the browser does not return
+  /// it to this account.
   pub async fn profile_fingerprint(
     &self,
     profile: &BrowserProfile,
@@ -3004,8 +2914,8 @@ impl WayfernManager {
       ))
     };
     let auth = &crate::cloud_auth::CLOUD_AUTH;
-    // A view read once is shown again without starting a browser, while the
-    // plan includes custom fingerprints.
+    // A fingerprint read once is shown again from memory while the plan
+    // allows it.
     let view_key = format!(
       "{}|{}",
       profile.version,
@@ -3021,7 +2931,7 @@ impl WayfernManager {
       return Ok(Some(view));
     }
     let mut token = auth.get_wayfern_token().await;
-    // A paid account whose Wayfern token has not arrived yet asks for one.
+    // Request a token if none is cached.
     if token.is_none() && auth.is_entitled_to_wayfern_token().await {
       if let Err(e) = auth.request_wayfern_token().await {
         log::warn!(
@@ -3059,8 +2969,8 @@ impl WayfernManager {
         }
         Ok(Some(view))
       }
-      // No device in the answer: a plan with custom fingerprints is told to
-      // try again, and any other plan has no device to show.
+      // No fingerprint in the answer: an entitled account gets an error it
+      // can retry, any other account has nothing to show.
       None if entitled => {
         log::warn!(
           "Fingerprint view empty profile={} token={}",
@@ -3122,9 +3032,7 @@ impl WayfernManager {
     let mut args = vec![
       format!("--remote-debugging-port={port}"),
       format!("--user-data-dir={profile_path}"),
-      // Release builds log nothing unless asked. Wayfern reports what it did
-      // with the launch identity, WebRTC and the rest on stderr, and that is
-      // the only channel that carries a refusal's reason.
+      // Log to stderr, which the launcher reads for launch errors.
       "--enable-logging=stderr".to_string(),
       "--log-level=0".to_string(),
     ];
@@ -3196,20 +3104,15 @@ impl WayfernManager {
     args.push(format!("--wayfern-profile-color={profile_color}"));
 
     let mut wayfern_token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
-    // Waiting is only meaningful for a plan a token can actually be minted for.
-    // On "any active plan" this stalled every Solo launch by the full three
-    // seconds waiting for a token the backend will never issue to them.
+    // Wait only when the account can get a token.
     if wayfern_token.is_none()
       && crate::cloud_auth::CLOUD_AUTH
         .is_entitled_to_wayfern_token()
         .await
     {
-      // Brief wait for the background token fetch — when the API is healthy
-      // the token usually lands in well under a second. If api.donutbrowser.com
-      // is unreachable we don't want to gate the whole launch on it; the
-      // browser still works without the token (cross-OS fingerprinting just
-      // won't be enabled for this session, and the next launch will pick it
-      // up once the token arrives).
+      // Wait up to three seconds for the token fetch. Without a token the
+      // browser still starts, and the next launch uses the token once it
+      // arrives.
       for _ in 0..3 {
         tokio::time::sleep(Duration::from_secs(1)).await;
         wayfern_token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
@@ -3225,28 +3128,15 @@ impl WayfernManager {
       TOKEN_AT_LAUNCH.succeeded();
     }
 
-    // A cross-OS claim is authorized from the `wayfernToken` PARAMETER of
-    // setIdentity/setFingerprint, so with no token in hand the apply is refused
-    // and the window would sit there running the HOST device under a macOS or
-    // Android profile. Refuse before spawning rather than opening a window we
-    // are about to kill.
-    //
-    // "Cross-OS" is the browser's own test against the host OS, so `android`
-    // and `ios` count on every desktop. Every browser version gates it the same
-    // way; what changed is that the refusal is no longer swallowed as a log
-    // line (see the apply loop below).
-    //
-    // Deliberately conservative — this only pre-empts when the claim is
-    // certain. An unrecognised `os`, a platform that maps to nothing, and a
-    // profile with no stored device all fall through and let the browser
-    // decide, so a mistake here can only ever cost the clearer error message.
+    // Without a token, refuse a profile for another OS before the browser
+    // starts. An OS this code does not know is left to the browser.
     if wayfern_token.is_none() {
       let stored_device = config
         .fingerprint
         .as_deref()
         .and_then(Self::fingerprint_object);
-      // An identity profile with no stored `os` claims the OS of the machine
-      // that created it, which is what its launch document names.
+      // An identity profile with no stored `os` keeps the OS of the machine
+      // that created it.
       let identity_claim = (config.fingerprint.is_none()
         && config
           .identity_id
@@ -3273,7 +3163,7 @@ impl WayfernManager {
         .await
     {
       log::warn!(
-        "Launch refused, fingerprint edits need a Wayfern token that is not available profile={}",
+        "Launch refused, plan check unavailable profile={}",
         profile.id
       );
       return Err(crate::backend_error("WAYFERN_PLAN_CHECK_UNAVAILABLE").into());
@@ -3299,27 +3189,21 @@ impl WayfernManager {
       args.push(format!("--proxy-pac-url={pac_data}"));
     }
 
-    // The identity travels on the command line, so the first page already
-    // opens on the profile's device. A legacy device payload and a profile
-    // whose location carries no timezone are applied over CDP after launch.
+    // The identity goes in the launch file. A stored device payload, or a
+    // location with no timezone, is applied over CDP after launch.
     let identity_document = Self::launch_identity_document(config, &profile.native_os());
-    // The browser also gets the stored config, and the launcher stores what
-    // the result says after the launch.
+    // After the launch, the launcher stores what the browser writes to the
+    // result file.
     let result_file = Self::clear_launch_result(profile_path, profile);
     if identity_document.is_none()
       && result_file.is_none()
       && config.identity_id.is_some()
       && config.fingerprint.is_none()
     {
-      log::warn!(
-        "Identity has no timezone or OS, applying it over CDP after launch profile={}",
-        profile.id
-      );
+      log::warn!("Identity applied after launch profile={}", profile.id);
     }
     let launch_identity = match result_file.as_deref() {
       Some(result_file) => {
-        // A signed-in plan without fingerprint editing is a settled answer
-        // with or without a token; only a plan that includes it waits for one.
         let account_known = (wayfern_token.is_some()
           || !crate::cloud_auth::CLOUD_AUTH
             .can_use_cross_os_fingerprints()
@@ -3404,9 +3288,7 @@ impl WayfernManager {
       );
     }
     args.extend(webrtc);
-    // The persona is a property of the profile, so an identity-backed profile
-    // seeds it from the identity and a legacy one from its id: either way the
-    // same profile presents the same person on every launch.
+    // The persona stays the same for each profile on every launch.
     let persona_seed = config
       .identity_id
       .as_deref()
@@ -3509,15 +3391,11 @@ impl WayfernManager {
       None => identity_document.clone(),
     };
 
-    // An identity-backed profile: the id, the user's overrides and the exit's
-    // location are all the browser needs, and all the profile stores. The
-    // device comes back in the response and is deliberately NOT persisted.
+    // An identity profile stores only its id, edits and location.
     let identity_only = config.identity_id.is_some() && config.fingerprint.is_none();
     if let Some(document) = verify_document.as_ref() {
-      // The identity travelled on the command line. The browser never fails
-      // its own launch over it (a refusal only logs), so the launcher checks,
-      // and a browser running on the wrong device is closed rather than
-      // handed to the user with the app still showing the profile's device.
+      // Check that the browser runs the profile's identity, and close it if
+      // not.
       let mut observed: Option<serde_json::Value> = None;
       let mut last_error: Option<String> = None;
       for target in &page_targets {
@@ -3534,8 +3412,7 @@ impl WayfernManager {
           }
         }
       }
-      // The browser wrote its verdict to stderr before it opened the
-      // debugging port; the tap may still be a line behind the socket.
+      // The stderr reader may still be a line behind.
       if !log_tap.has_identity_verdict() {
         tokio::time::sleep(Duration::from_millis(300)).await;
       }
@@ -3564,8 +3441,7 @@ impl WayfernManager {
             "Launch identity confirmed profile={} how=\"{confirmation}\"",
             profile.id
           );
-          // The only place an identity-backed profile's screen is known: the
-          // device is derived by the browser, so nothing on disk carries it.
+          // An identity profile's screen is known only from the browser.
           if let Some(device) = observed
             .as_ref()
             .and_then(|value| value.get("identity"))
@@ -3671,7 +3547,7 @@ impl WayfernManager {
       // gate reports to the user.
       let fingerprint_for_cdp = Self::launch_fingerprint_payload(fingerprint_json)?;
 
-      // Include wayfern token if available (enables cross-OS fingerprinting for paid users)
+      // Pass the account token when there is one.
       let wayfern_token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
 
       // The device as donut holds it, for the diagnostic below.
@@ -3739,8 +3615,6 @@ impl WayfernManager {
         profile.id
       );
     }
-
-    // Geolocation is handled internally by the browser binary.
 
     for (index, page) in pages.iter().enumerate() {
       // The first page takes the window's first tab. Every other page, and
@@ -4159,8 +4033,7 @@ impl WayfernManager {
         continue;
       }
 
-      // Skip child processes (renderer, GPU, utility, zygote, etc.)
-      // Only the main browser process lacks a --type= argument
+      // Skip child processes: only the main browser process has no --type=.
       let is_child = cmd
         .iter()
         .any(|a| a.to_str().is_some_and(|s| s.starts_with("--type=")));
@@ -4280,8 +4153,8 @@ fn kill_browser_process(pid: u32) {
 static TOKEN_AT_LAUNCH: crate::log_streak::Streak =
   crate::log_streak::Streak::new(module_path!(), "Wayfern token at launch");
 
-/// Fingerprint views already read, keyed by browser version and the identity
-/// parameters. Process memory only: the device is never written to disk.
+/// Fingerprints already read, keyed by browser version and the identity
+/// parameters. Kept in memory only.
 static FINGERPRINT_VIEWS: std::sync::LazyLock<std::sync::Mutex<HashMap<String, String>>> =
   std::sync::LazyLock::new(|| std::sync::Mutex::new(HashMap::new()));
 
@@ -4368,7 +4241,7 @@ pub fn release_screen_helper_at_exit() {
   }
 }
 
-/// The first `Wayfern.getScreenOptions` of a browser reads its whole catalog.
+/// How long one `Wayfern.getScreenOptions` call may take.
 const SCREEN_OPTIONS_LIMIT: Duration = Duration::from_secs(30);
 
 /// The sizes of a `Wayfern.getScreenOptions` reply, in its order.
@@ -4447,7 +4320,7 @@ mod screen_tests {
   use super::*;
 
   #[test]
-  fn a_chosen_screen_goes_to_the_mint_of_a_desktop_claim_only() {
+  fn a_chosen_screen_is_sent_for_a_desktop_os_only() {
     let screen = Some(ScreenSize {
       width: 1920,
       height: 1080,
@@ -4511,7 +4384,7 @@ mod screen_tests {
   }
 
   #[test]
-  fn only_a_desktop_claim_has_the_screen_choice() {
+  fn only_a_desktop_os_has_the_screen_choice() {
     assert!(has_screen_choice("macos") && !has_screen_choice("ios"));
   }
 
@@ -4529,11 +4402,11 @@ mod screen_tests {
         .to_string()
     };
     assert_eq!(
-      code("Screen 1000x700 is not one a windows identity can have at this catalog epoch; nearest: 1024x768. Wayfern.getScreenOptions lists them."),
+      code("Wayfern.getScreenOptions lists them"),
       "WAYFERN_SCREEN_NOT_OFFERED"
     );
     assert_eq!(
-      code("No fresh identity with that screen was found; retry"),
+      code("No fresh identity with that screen was found"),
       "WAYFERN_SCREEN_NOT_FOUND"
     );
   }
@@ -4551,7 +4424,7 @@ mod tests {
       Some(log::Level::Warn)
     );
     assert_eq!(
-      browser_line_level("[1:2:INFO:wayfern_launch_identity.cc:1] Wayfern launch identity applied"),
+      browser_line_level("Wayfern launch identity applied"),
       Some(log::Level::Info)
     );
     assert_eq!(
@@ -4565,20 +4438,16 @@ mod tests {
   }
 
   #[test]
-  fn a_denied_token_and_the_cap_it_sets_read_as_a_plan_refusal() {
+  fn plan_refusal_lines_are_kept_and_recognised() {
     use super::{browser_line_level, says_plan_refused};
-    let denied = "[1:2:1119/1:INFO:wayfern_handler.cc:7] WayfernHandler::VerifyTokenForPlan: plan=free (expires in 120s)";
-    let capped = "Wayfern instance limit reached: 4 browsers are already running on this plan.";
+    let denied = "Wayfern VerifyTokenForPlan: plan=free ";
+    let capped = "Wayfern instance limit reached";
     for line in [denied, capped] {
       assert!(browser_line_level(line).is_some(), "{line}");
       assert!(says_plan_refused(line), "{line}");
     }
-    assert!(!says_plan_refused(
-      "[1:2:1119/1:INFO:wayfern_handler.cc:7] WayfernHandler::VerifyTokenForPlan: plan=pro (expires in 43200s)"
-    ));
-    assert!(!says_plan_refused(
-      "[1:2:1119/1:INFO:wayfern_handler.cc:7] Wayfern entitlement cache: using signed response (expires in 300s)"
-    ));
+    assert!(!says_plan_refused("Wayfern VerifyTokenForPlan: plan=pro "));
+    assert!(!says_plan_refused("Wayfern started"));
   }
 
   #[test]
@@ -4764,7 +4633,7 @@ mod tests {
       "--num-raster-threads=two",
       "--disable-features=",
       "--disable-features=WebRtcHideLocalIpsWithMdns",
-      "--enable-features=WayfernSomething",
+      "--enable-features=BluetoothScanning",
       "--enable-features=Good,AsyncDns",
       "--enable-features=Name<Trial",
       "--enable-features=Name:param/value",
@@ -5209,13 +5078,11 @@ mod tests {
 
   #[test]
   fn the_launch_identity_document_needs_a_timezone_and_an_identity() {
-    // The browser refuses a document without a timezone, and does not resolve
-    // one itself, so no document is written at all.
     assert!(WayfernManager::launch_identity_document(&identity_config(None), "windows").is_none());
     let mut no_identity = identity_config(Some("Europe/Berlin"));
     no_identity.identity_id = Some("  ".into());
     assert!(WayfernManager::launch_identity_document(&no_identity, "windows").is_none());
-    // A legacy device payload is only reproducible through setFingerprint.
+    // A stored device payload gets no launch file.
     let mut legacy = identity_config(Some("Europe/Berlin"));
     legacy.fingerprint = Some("{}".into());
     assert!(WayfernManager::launch_identity_document(&legacy, "windows").is_none());
@@ -5223,8 +5090,8 @@ mod tests {
 
   #[test]
   fn an_unclaimed_identity_keeps_the_os_of_the_machine_that_created_it() {
-    // No explicit claim means the fingerprint was generated for the creating
-    // machine, so a profile synced to another OS still names that OS.
+    // A profile with no OS set keeps the OS of the machine that created it,
+    // also after sync to another OS.
     let mut no_os = identity_config(Some("Europe/Berlin"));
     no_os.os = None;
     for created_on in ["macos", "windows", "linux"] {
@@ -5239,7 +5106,7 @@ mod tests {
         json!(created_on)
       );
     }
-    // An explicit claim wins over the creating machine.
+    // An OS that is set wins over the creating machine.
     assert_eq!(
       WayfernManager::launch_identity_document(&identity_config(Some("Europe/Berlin")), "linux")
         .unwrap()["operatingSystem"],
@@ -5319,14 +5186,14 @@ mod tests {
       "what the browser answers wins over the stored location"
     );
 
-    for withheld in [
+    for empty in [
       json!({"identity": {}}),
       json!({}),
       json!({"identity": null}),
     ] {
       assert!(
-        WayfernManager::identity_view(&withheld, &location).is_none(),
-        "{withheld}: an answer without a device is no device, location or not"
+        WayfernManager::identity_view(&empty, &location).is_none(),
+        "{empty}: an answer without a fingerprint gives none, location or not"
       );
     }
   }
@@ -5364,7 +5231,7 @@ mod tests {
   }
 
   #[test]
-  fn session_restore_is_only_for_a_person_on_a_device_committed_at_launch() {
+  fn session_restore_is_only_for_a_persons_launch_with_a_launch_file() {
     let config = WayfernConfig::default();
     let interactive = |c: &WayfernConfig| {
       session_restore_verdict(c, LaunchKind::Interactive, false, false, false, true, false)
@@ -5421,7 +5288,7 @@ mod tests {
         false
       )
       .is_err(),
-      "a device applied after the window opens loses the race with a restored tab"
+      "a fingerprint set after the window opens gets no restored session"
     );
     let off = WayfernConfig {
       restore_session: Some(false),
@@ -5656,11 +5523,11 @@ mod tests {
       "language": "de-DE"
     });
     let tap = BrowserLogTap::default();
-    tap.push("[1:2:0908/173819.393301:ERROR:wayfern_launch_identity.cc(58)] Wayfern launch identity refused: the identity file carries no `timezone`".into());
+    tap.push("Wayfern launch identity refused: some reason".into());
     let observed = json!({"identityId": "3fa85f64-5717-4562-b3fc-2c963f66afa6", "identity": {}});
     assert_eq!(
       WayfernManager::launch_identity_verdict(&document, Some(&observed), None, &tap),
-      Err("the identity file carries no `timezone`".to_string()),
+      Err("some reason".to_string()),
       "a logged refusal wins even over a matching id"
     );
 
@@ -5669,10 +5536,9 @@ mod tests {
       WayfernManager::launch_identity_verdict(&document, Some(&observed), None, &tap).is_ok()
     );
 
-    // 152 reports no identityId for a launch identity; the applied line
-    // settles it.
+    // Without an identityId in the answer, the applied line settles it.
     let tap = BrowserLogTap::default();
-    tap.push("[1:2:0908/173819.393301:INFO:wayfern_launch_identity.cc(300)] Wayfern launch identity applied before the first navigation: os=macos timezone=Europe/Berlin language=de-DE version=1".into());
+    tap.push("Wayfern launch identity applied".into());
     let anonymous = json!({"identity": {"timezone": "Europe/Berlin", "language": "de-DE", "platform": "MacIntel"}});
     assert!(
       WayfernManager::launch_identity_verdict(&document, Some(&anonymous), None, &tap).is_ok()
@@ -5850,7 +5716,7 @@ mod tests {
       force_kill_process(pid);
     });
     let log = BrowserLogTap::default();
-    log.push("Wayfern instance limit reached: 4 browsers are already running on this plan.".into());
+    log.push("Wayfern instance limit reached".into());
     let error = tokio::time::timeout(
       Duration::from_secs(5),
       WayfernManager::new().wait_for_cdp_ready_while_running(port, &mut child, &log),
@@ -5904,7 +5770,7 @@ mod tests {
       Some("android")
     );
 
-    // Profiles minted before `os` existed fall back to the stored device.
+    // Profiles created before `os` existed fall back to the stored device.
     let config = WayfernConfig::default();
     assert_eq!(
       WayfernManager::claimed_operating_system(&config, Some(&stored)),
@@ -5928,9 +5794,8 @@ mod tests {
   }
 
   #[test]
-  fn platform_strings_map_the_way_the_browser_maps_them() {
-    // Mirrors the browser's own platform-to-OS mapping, including armv8l and
-    // aarch64 reading as android rather than linux.
+  fn platform_strings_map_to_their_os() {
+    // armv8l and aarch64 read as android, not linux.
     assert_eq!(WayfernManager::os_from_platform("Win32"), Some("windows"));
     assert_eq!(WayfernManager::os_from_platform("MacIntel"), Some("macos"));
     assert_eq!(WayfernManager::os_from_platform("iPhone"), Some("ios"));
@@ -5950,7 +5815,7 @@ mod tests {
   }
 
   #[test]
-  fn a_cross_os_refusal_on_a_secondary_desktop_names_the_primary_device() {
+  fn a_device_refusal_names_the_primary_device() {
     let refused = crate::backend_error_with_detail("WAYFERN_CROSS_OS_REQUIRES_PLAN", "macos");
     let explained = primary_device_refusal(&refused, true).unwrap();
     assert!(explained.contains("WAYFERN_CROSS_OS_PRIMARY_DEVICE"));
@@ -5965,18 +5830,14 @@ mod tests {
 
   #[test]
   fn a_refused_apply_is_translated_to_a_code_the_frontend_knows() {
-    // The exact literals the browser emits.
     let cross_os = WayfernManager::apply_failure_error(
-      "CDP error: Cross-OS fingerprinting requires a paid plan. Provide a wayfernToken parameter.",
+      "CDP error: Cross-OS fingerprinting requires",
       Some("macos"),
     );
     assert!(cross_os.contains("WAYFERN_CROSS_OS_REQUIRES_PLAN"));
     assert!(cross_os.contains("macos"));
 
-    let quota = WayfernManager::apply_failure_error(
-      "CDP error: Temporary fingerprint generation limit reached.",
-      None,
-    );
+    let quota = WayfernManager::apply_failure_error("CDP error: generation limit reached", None);
     assert!(quota.contains("WAYFERN_GENERATION_LIMIT_REACHED"));
 
     // Anything else keeps the raw text for support, under the generic code.
@@ -6000,43 +5861,34 @@ mod tests {
   fn every_browser_refusal_reaches_the_frontend_as_its_own_code() {
     for (message, expected) in [
       (
-        "Custom fingerprints require a Donut Browser plan that includes them.",
+        "Custom fingerprints require",
         "WAYFERN_CUSTOM_FINGERPRINT_REQUIRES_PLAN",
       ),
+      ("temporarily unavailable", "WAYFERN_PLAN_CHECK_UNAVAILABLE"),
       (
-        "Fingerprint authorization service is temporarily unavailable. Retry the command.",
-        "WAYFERN_PLAN_CHECK_UNAVAILABLE",
-      ),
-      (
-        "Cross-OS fingerprinting authorization service is temporarily unavailable. Retry the command.",
-        "WAYFERN_PLAN_CHECK_UNAVAILABLE",
-      ),
-      (
-        "Cross-OS fingerprinting requires a paid plan. Provide a wayfernToken parameter.",
+        "Cross-OS fingerprinting requires",
         "WAYFERN_CROSS_OS_REQUIRES_PLAN",
       ),
       (
-        "Cross-OS fingerprinting authorization failed. Token is invalid or expired.",
+        "Cross-OS fingerprinting authorization failed",
         "WAYFERN_CROSS_OS_REQUIRES_PLAN",
       ),
       (
-        "Temporary fingerprint generation limit reached.",
+        "generation limit reached",
         "WAYFERN_GENERATION_LIMIT_REACHED",
       ),
+      ("Too many profiles", "WAYFERN_GENERATION_LIMIT_REACHED"),
       (
-        "Fingerprint generation state is unavailable.",
+        "Fingerprint generation state is unavailable",
         "WAYFERN_GENERATION_UNAVAILABLE",
       ),
-      (
-        "A fingerprint identity change is in progress",
-        "WAYFERN_BROWSER_BUSY",
-      ),
+      ("identity change is in progress", "WAYFERN_BROWSER_BUSY"),
       (
         "Target closed during fingerprint identity change",
         "WAYFERN_BROWSER_BUSY",
       ),
       (
-        "Fingerprint generation is not available for this profile.",
+        "An unknown refusal",
         "WAYFERN_FINGERPRINT_GENERATION_FAILED",
       ),
     ] {
@@ -6071,18 +5923,19 @@ mod tests {
   fn launch_identity_refusals_keep_their_meaning() {
     for (reason, expected) in [
       (
-        "a cross-OS claim requires a valid paid plan token; the browser is starting on its host device instead",
+        "a cross-OS claim requires",
         "WAYFERN_CROSS_OS_REQUIRES_PLAN",
       ),
       (
         "another identity change already owns this profile",
         "WAYFERN_BROWSER_BUSY",
       ),
-      ("the derived identity was not committed", "WAYFERN_BROWSER_BUSY"),
+      ("the identity could not be derived", "WAYFERN_BROWSER_BUSY"),
       (
-        "the identity file carries no valid `identityId`",
-        "WAYFERN_IDENTITY_REFUSED",
+        "the derived identity was not committed",
+        "WAYFERN_BROWSER_BUSY",
       ),
+      ("an unknown launch refusal", "WAYFERN_IDENTITY_REFUSED"),
     ] {
       let coded = wayfern_failure(reason, "WAYFERN_IDENTITY_REFUSED", Some("windows"));
       assert_eq!(code_of(&coded), expected, "{reason}");
@@ -6093,46 +5946,28 @@ mod tests {
   fn a_dropped_override_batch_is_visible_to_the_launcher() {
     let tap = BrowserLogTap::default();
     assert!(!tap.dropped_overrides());
-    tap.push("[WARNING] Wayfern launch identity applied before the first navigation".to_string());
+    tap.push("Wayfern launch identity applied".to_string());
     assert!(!tap.dropped_overrides());
-    tap.push(
-      "[WARNING] Wayfern launch identity: dropping 3 override(s); the plan check is \
-       temporarily unavailable. The identity is applied as derived."
-        .to_string(),
-    );
+    tap.push("Wayfern launch identity: dropping temporarily unavailable".to_string());
     assert!(tap.dropped_overrides());
     assert!(tap.identity_refusal().is_none());
 
     let settled = BrowserLogTap::default();
-    settled.push(
-      "[WARNING] Wayfern launch identity: dropping 3 override(s); this plan does not \
-       include custom fingerprints. The identity is applied as derived."
-        .to_string(),
-    );
+    settled.push("Wayfern launch identity: dropping".to_string());
     assert!(!settled.dropped_overrides());
 
     let unknown = BrowserLogTap::default();
-    unknown.push(
-      "[WARNING] Wayfern launch identity: dropping the stored profile's custom values \
-       for this launch; the plan is not known yet. The identity is applied as derived."
-        .to_string(),
-    );
+    unknown.push("Wayfern launch identity: dropping not known yet".to_string());
     assert!(unknown.dropped_overrides());
   }
 
   #[test]
   fn a_browser_that_exits_before_it_is_ready_says_why() {
     let status = exit_status(1);
-    let limit = early_exit_error(
-      "Wayfern instance limit reached: 4 browsers are already running on this plan.",
-      &status,
-    );
+    let limit = early_exit_error("Wayfern instance limit reached", &status);
     assert_eq!(code_of(&limit), "WAYFERN_INSTANCE_LIMIT_REACHED");
 
-    let terms = early_exit_error(
-      "Before using Wayfern, you must read and agree to our",
-      &status,
-    );
+    let terms = early_exit_error("Before using Wayfern, you must read and agree", &status);
     assert_eq!(code_of(&terms), "WAYFERN_TERMS_REQUIRED");
 
     let unknown = early_exit_error("", &status);
@@ -6194,7 +6029,7 @@ mod tests {
 
     assert_eq!(payload["timezone"], json!("Europe/Berlin"));
     assert_eq!(payload["timezoneOffset"], json!(-60));
-    // A comma-separated ladder still becomes the array the browser expects.
+    // A comma-separated list still becomes the array the browser expects.
     assert_eq!(payload["languages"], json!(["de-DE", "de"]));
     // The wrapper itself must never reach the browser.
     assert!(payload.get("fingerprint").is_none());
@@ -6207,7 +6042,7 @@ mod tests {
 
   #[test]
   fn window_size_prefers_outer_window_dimensions() {
-    // Field names + values mirror a real Wayfern fingerprint (camelCase).
+    // Sample fingerprint fields.
     let fp = r#"{"windowOuterWidth": 1268, "windowOuterHeight": 764,
                  "windowInnerWidth": 1253, "windowInnerHeight": 630,
                  "screenAvailWidth": 1280, "screenAvailHeight": 775,
