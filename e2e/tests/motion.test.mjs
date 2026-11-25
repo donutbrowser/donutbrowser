@@ -1481,8 +1481,8 @@ test("profile notes save through the inspector and real launch failures retain a
         )?.note === "Remember the launch context",
       { description: "note saved" },
     );
-    // A profile bound to another OS is rejected before starting any process.
-    // Wayfern profiles run on every OS, so the bound one is another browser's.
+    // A profile of another browser bound to another OS is rejected before
+    // starting any process.
     const otherOs = process.platform === "darwin" ? "linux" : "macos";
     await app.invokeError("launch_browser_profile", {
       profile: { ...profile, browser: "camoufox", host_os: otherOs },
@@ -2169,10 +2169,10 @@ test("About shows diagnostics and hides a donut lab that takes bites inside the 
 });
 
 test("the Wayfern terms gate lifts when the backend announces acceptance", async () => {
-  // No Wayfern binary in this suite, so the marker is written the way the
-  // binary writes it and the backend's announcement is replayed. The dialog
-  // must close on that event alone: a REST or automation acceptance never
-  // presses the dialog's own button.
+  // No Wayfern binary in this suite, so the test writes the acceptance file
+  // and replays the backend's announcement. The dialog must close on that
+  // event alone: a REST or automation acceptance never presses the dialog's
+  // own button.
   await withApp(
     "motion-terms-gate",
     async (app) => {

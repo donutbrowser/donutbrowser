@@ -556,13 +556,12 @@ export function enableProfileSync(profileId: string): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The timezone the profile pretends to live in. The run is anchored to it so
- * a "02:00" enrolment means 02:00 where the identity claims to be, not where
- * the operator happens to be sitting. Falls back to this machine's zone.
+ * The profile's timezone. The run is anchored to it so a "02:00" enrolment
+ * means 02:00 in the profile's timezone, not where the operator happens to be
+ * sitting. Falls back to this machine's zone.
  */
 export function profileTimezone(profile: BrowserProfile): string {
-  // Identity-backed profiles keep the exit's location in `location`; legacy
-  // ones carry it inside the stored payload.
+  // The location is in `location`, or inside a stored payload.
   const raw =
     profile.wayfern_config?.location ?? profile.wayfern_config?.fingerprint;
   if (raw) {

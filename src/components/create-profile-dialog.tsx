@@ -260,7 +260,7 @@ export function CreateProfileDialog({
     if (isOpen) selectPrefilledName(nameInputRef.current);
   }, [isOpen]);
 
-  // A browser that starts or stops changes whether a fingerprint can be made.
+  // A browser that starts or stops can change the allowance.
   useEffect(() => {
     if (!isOpen) return;
     let closed = false;
@@ -277,7 +277,7 @@ export function CreateProfileDialog({
     };
   }, [isOpen, loadAllowance]);
 
-  // The window frees a slot by itself, so look again once it should have.
+  // Read the allowance again once the wait is over.
   useEffect(() => {
     const wait = allowance?.retry_after_secs;
     if (!isOpen || wait == null) return;
@@ -294,15 +294,14 @@ export function CreateProfileDialog({
   const creatingQuickly = overAllowance && allowance.enforcement === "soft";
   const closeABrowser = allowance?.close_a_browser === true;
 
-  // The wait in the hourly-limit notice counts down by the minute.
+  // The wait in the limit notice counts down by the minute.
   useEffect(() => {
     if (!isOpen || !hourlyCapReached) return;
     const timer = window.setInterval(() => void loadAllowance(), 60_000);
     return () => window.clearInterval(timer);
   }, [isOpen, hourlyCapReached, loadAllowance]);
 
-  // A batch stops at the hourly allowance on every plan, so it is never
-  // offered past what is left.
+  // A batch is never offered past what is left.
   const maxCount =
     allowance === null
       ? MAX_BULK_CREATE
@@ -401,8 +400,8 @@ export function CreateProfileDialog({
       ? latestVersion
       : downloadedVersions[0];
   const downloading = isBrowserDownloading("wayfern");
-  // Several profiles, or one from a template, go to one batch, which stops at
-  // the allowance even where a single profile past it is only a warning.
+  // Several profiles, or one from a template, go to one batch, which never
+  // goes past what is left.
   const batchRefused =
     allowance !== null &&
     (many || appliedTemplate !== null) &&
@@ -709,8 +708,8 @@ export function CreateProfileDialog({
   const chooseScreen = useCallback((screen: ScreenSize | undefined) => {
     setWayfernConfig((previous) => {
       if (sameScreen(previous.screen, screen)) return previous;
-      // A fingerprint made in advance has its own screen, so the new choice
-      // makes the profile mint its identity again.
+      // A fingerprint made in advance has its own screen, so a new choice
+      // drops it.
       return {
         ...previous,
         screen,
@@ -1299,20 +1298,6 @@ export function CreateProfileDialog({
             </motion.div>
           )}
 
-          {crossOs && (
-            <motion.p
-              role="status"
-              className={cn(STATUS_CLASS, "items-start")}
-              {...reveal}
-            >
-              <LuTriangleAlert
-                className="mt-0.5 size-3.5 shrink-0"
-                aria-hidden="true"
-              />
-              {t("fingerprint.crossOsWarning")}
-            </motion.p>
-          )}
-
           {downloading || browserWait.waiting ? (
             <motion.p role="status" className={STATUS_CLASS} {...reveal}>
               <LuLoaderCircle
@@ -1731,8 +1716,8 @@ function sameScreen(a: ScreenSize | undefined, b: ScreenSize | undefined) {
 }
 
 /**
- * The screen a new identity claims, from the sizes the browser lists for the
- * claim, most common first. Not shown when the browser has no such list.
+ * The screen of a new profile, from the sizes the browser lists for its OS.
+ * Not shown when the browser has no such list.
  */
 function ScreenPicker({
   version,
@@ -1891,7 +1876,7 @@ function groupFromFilter(filter: string | undefined): string | null {
   return filter && filter !== "__all__" ? filter : null;
 }
 
-/** Mirror of `profile_generation_limiter::Allowance`. */
+/** What `get_profile_creation_allowance` returns. */
 interface ProfileCreationAllowance {
   enforcement: "hard" | "soft";
   per_hour: number;

@@ -707,8 +707,7 @@ class DonutClient:
     ) -> AgentTyping:
         """POST /v1/profiles/{id}/agent/type
 
-        ``wpm`` is honoured by the fallback engine only; a recent Wayfern types
-        at the profile's own rhythm.
+        ``wpm`` is accepted for compatibility and has no effect.
         """
         return self._request(
             "POST",

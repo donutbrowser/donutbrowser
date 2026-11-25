@@ -32,8 +32,7 @@ const NONE: Entitlements = {
 // Mirror of the plan capability matrix the API resolves. Keep in sync — a new
 // plan must be declared here too, or it falls back to DEFAULT_PAID.
 const PLAN_CAPABILITIES: Record<string, Capabilities> = {
-  // Solo pays for a nightly bot and MCP without browser automation. No
-  // fingerprint editing either.
+  // Solo pays for a nightly bot and MCP without browser automation.
   solo: {
     browserAutomation: false,
     crossOsFingerprints: false,
@@ -180,7 +179,7 @@ export function canUseScheduledAutomation(
 
 /**
  * Whether the account has the agent rollout flag. Any plan, including free;
- * signed out is never. The UI also needs a Wayfern that supports the engine.
+ * signed out is never.
  */
 export function hasAgentAccess(user: CloudUser | null | undefined): boolean {
   if (!user) return false;

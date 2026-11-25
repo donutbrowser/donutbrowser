@@ -8,8 +8,8 @@ import type {
 } from "@/lib/agent-tasks";
 
 /**
- * Agent chats: one conversation with Wayfern's engine in one profile's
- * browser. The thin client over `src-tauri/src/agent_tasks/chat.rs`.
+ * Agent chats: one conversation with the agent in one profile's browser. The
+ * thin client over `src-tauri/src/agent_tasks/chat.rs`.
  */
 
 /** Mirrors `TurnKind`: a follow-up that had to start over is `fresh`. */

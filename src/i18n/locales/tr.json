@@ -604,9 +604,9 @@
     "advancedOptions": "Gelişmiş seçenekler",
     "moreOptions": "Diğer seçenekler",
     "hourlyLimit": {
-      "reached": "Planınız saatte {{limit}} yeni profile izin verir. Bir sonrakini yaklaşık {{minutes}} dk sonra oluşturabilirsiniz.",
+      "reached": "Planınızın yeni profil sınırına ulaştınız. Bir sonrakini yaklaşık {{minutes}} dk sonra oluşturabilirsiniz.",
       "warningTitle": "Profilleri çok hızlı oluşturuyorsunuz",
-      "warning": "Biraz bekleyin. Bir saatte çok fazla profil oluşturmak, 24 saat veya daha uzun süren geçici bir engele yol açar; bu süre boyunca yeni kimlik oluşturamazsınız. Daha yüksek bir saatlik sınıra ihtiyacınız varsa, Donut'u ücretli bir planla desteklemeyi düşünün."
+      "warning": "Biraz bekleyin. Çok hızlı çok fazla profil oluşturmak, yeni profilleri bir süreliğine engeller. Ücretli bir planın sınırı daha yüksektir."
     },
     "group": {
       "notFound": "Grup bulunamadı."
@@ -1463,8 +1463,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "Farklı bir işletim sistemi için parmak izi taklidi daha az güvenilirdir; çünkü altta yatan tüm bileşenleri kusursuz biçimde taklit etmek imkânsızdır. Dikkatli kullanın.",
-    "crossOsLimitations": "İşletim sistemleri arası parmak izi taklidinin sınırlamaları vardır. Sistem düzeyindeki API'ler yine de gerçek işletim sisteminizi yansıtabilir ve bazı özelliklerin performansı düşebilir.",
     "osLabel": "İşletim sistemi parmak izi",
     "selectOSPlaceholder": "İşletim sistemi seçin",
     "generateRandomOnLaunch": "Her başlatmada rastgele parmak izi oluştur",
@@ -1477,15 +1475,15 @@
       "tcp_only": "Yalnızca proxy çıkışı",
       "block": "Engellendi"
     },
-    "webrtcModeDescription": "Otomatik, rota WebRTC taşıdığında sitelerin proxy çıkış adresini görmesine izin verir, aksi halde her şeyi gizler. Yalnızca proxy çıkışı her zaman tek bir adres yayınlar: proxy'nin çıkışı. Engellendi sitelere hiçbir WebRTC adresi vermez.",
+    "webrtcModeDescription": "Otomatik, rota WebRTC taşıdığında sitelere proxy çıkış adresini gösterir, aksi halde hiçbir adres göstermez. Yalnızca proxy çıkışı sitelere her zaman proxy çıkış adresini gösterir. Engellendi sitelere hiçbir WebRTC adresi göstermez.",
     "personaLabel": "Persona",
-    "personaDescription": "Bu profilin formları doldururken kullandığı kişi. Her değer profilin kendi tohumundan gelir, bu yüzden her açılışta aynıdır ve her profilde farklıdır. Kendi değerinizi sabitlemek için bir alanı düzenleyin.",
+    "personaDescription": "Bu profilin formları doldururken kullandığı kişi. Her açılışta aynıdır ve her profilde farklıdır. Kendi değerinizi sabitlemek için bir alanı düzenleyin.",
     "personaReset": "Üretilene sıfırla",
     "cameraLabel": "Kamera",
     "cameraChoose": "Bir kaynak seç",
     "cameraFileFilter": "Görüntü veya video",
     "cameraCrop": "Kırpma (kaynak pikselinde x, y, genişlik, yükseklik)",
-    "cameraDescription": "Bildirilen kameranın gösterdiği şey. PNG sabit kare olarak tutulur, Y4M veya MJPEG klip döngüde oynar. Kaynak yoksa kamera karanlık kareler verir ve gerçek kamerayı hiç açmaz.",
+    "cameraDescription": "Profilin kamerasının gösterdiği şey. PNG sabit kare olarak tutulur, Y4M veya MJPEG klip döngüde oynar. Kaynak yoksa kamera karanlık kareler verir ve gerçek kamerayı hiç açmaz.",
     "generateRandomDescriptionAuto": "Etkinleştirildiğinde, tarayıcı her başlatıldığında yeni bir parmak izi oluşturulur. Oluşturulan parmak izi referans için kaydedilir.",
     "autoLocationDescription": "Konum bilgilerini proxy yapılandırmasına göre, proxy yoksa bağlantınıza göre otomatik olarak yapılandır",
     "editingDisabledRunning": "Profil şu anda çalıştığı için parmak izi düzenleme devre dışı. Değişiklik yapmak için profili durdurun.",
@@ -1553,7 +1551,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2 Gölgelendirici Hassasiyet Biçimleri",
     "canvasFingerprint": "Canvas Parmak İzi",
     "canvasNoiseSeed": "Canvas Gürültü Tohumu",
-    "canvasNoiseSeedDescription": "Bu tohum, tutarlı ama benzersiz bir canvas parmak izi oluşturmak için kullanılır. Her profilin farklı bir tohumu olmalıdır.",
+    "canvasNoiseSeedDescription": "Her profilin farklı bir tohumu olmalıdır.",
     "fonts": "Yazı Tipleri",
     "fontsJson": "Yazı Tipleri (JSON dizisi)",
     "battery": "Pil",
@@ -1730,7 +1728,7 @@
     "fingerprint": {
       "notSupported": "Parmak izi düzenleme yalnızca Wayfern profillerinde kullanılabilir.",
       "lockedTitle": "Parmak izini görüntülemek ve düzenlemek bir Pro özelliğidir",
-      "lockedDescription": "Cihaz bilgileriniz her profilde korunur. Bir profilin parmak izini görüntülemek ve düzenlemek etkin bir ücretli plan gerektirir.",
+      "lockedDescription": "Bir profilin parmak izini görüntülemek ve düzenlemek etkin bir ücretli plan gerektirir.",
       "customValuesKept": "Özel parmak izi değerleriniz saklanır. Hesapta etkin bir Pro planı olduğunda uygulanır."
     },
     "syncStatusValue": {
@@ -2037,8 +2035,8 @@
     "fewer": "Azalt",
     "more": "Artır",
     "namesHint": "Profiller, kullanılan numaralardan sonra gelecek şekilde {{name}} 1, {{name}} 2 diye adlandırılır.",
-    "allowanceLeft_one": "Bu saat içinde {{count}} tane daha oluşturabilirsiniz.",
-    "allowanceLeft_other": "Bu saat içinde {{count}} tane daha oluşturabilirsiniz.",
+    "allowanceLeft_one": "Şimdilik {{count}} tane daha oluşturabilirsiniz.",
+    "allowanceLeft_other": "Şimdilik {{count}} tane daha oluşturabilirsiniz.",
     "progress": "{{total}} profilden {{done}} tanesi oluşturuluyor",
     "stop": "Durdur",
     "created_one": "{{count}} profil oluşturuldu",
@@ -2626,7 +2624,7 @@
     "cookieImportRemoteSession": "Bu profili bir uzak oturum kullanırken çerezler içe aktarılamaz. Eşitlemenin bitmesini bekleyin.",
     "cookieImportNoCookies": "Yapıştırdığınız içerikte çerez bulunamadı.",
     "selfHostedRequiresLogout": "Kendi sunucunuzu yapılandırmadan önce Donut hesabınızdan çıkış yapın.",
-    "fingerprintRequiresPro": "Parmak izini görüntülemek veya düzenlemek etkin bir ücretli plan gerektirir. Koruma tüm planlara dahildir.",
+    "fingerprintRequiresPro": "Parmak izini görüntülemek veya düzenlemek etkin bir ücretli plan gerektirir.",
     "proxyNotWorking": "Seçilen proxy çalışmıyor, bu nedenle profil oluşturulmadı.",
     "proxyPaymentRequired": "Seçilen proxy ödeme gerektiriyor (402). Aboneliği sona ermiş olabilir. Profil oluşturulmadı.",
     "vpnNotWorking": "Seçilen VPN çalışmıyor, bu nedenle profil oluşturulmadı.",
@@ -2701,7 +2699,7 @@
     "cookieBotProxyKindUnsupported": "Bu profil {{kind}} proxy kullanıyor; bunun için sunucularımızda çalışmayan Xray bileşeni gerekiyor. Cookie Bot bizim sunucularımızda çalıştığı için HTTP, HTTPS, SOCKS veya WireGuard çıkışı bağlayın.",
     "cookieBotCustomDnsUnsupported": "Bu profil yalnızca bu bilgisayarda bulunan özel DNS listesini kullanıyor. Cookie Bot sunucularımızda çalışır; yerleşik bir engelleme listesi düzeyi seçin veya hiçbirini seçmeyin.",
     "unknownCode": "Bir sorun oluştu: {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "Bu profil dokunmatik bir cihaz olduğunu bildiriyor ve bot bunu süremez. Masaüstü parmak izi kullanın.",
+    "cookieBotTouchFingerprintUnsupported": "Bu profilin parmak izi dokunmatik bir cihaza ait ve bot bunu süremez. Masaüstü parmak izi kullanın.",
     "profileRunningRemotely": "Bu profil uzak bir makinede çalışıyor. Önce uzak oturumu durdurun.",
     "profileRemoteSyncPending": "Uzak oturum az önce bitti. Bu profili burada açmadan önce değişikliklerinin inmesi bekleniyor.",
     "profileDataNotDownloaded": "Bu profilin dosyaları henüz bu bilgisayara inmedi. Eşitlemenin bağlı olduğunu kontrol edip tekrar deneyin.",
@@ -2736,17 +2734,17 @@
     "wayfernGenerationLimitReached": "Geçici parmak izi oluşturma sınırına ulaşıldı. Daha sonra tekrar deneyin.",
     "wayfernCrossOsRequiresPlan": "Bu profil {{detail}} olarak çalışıyor ve bu bilgisayarda başka bir işletim sistemi var. Burada açmak için Pro veya Team planı gerekir.",
     "wayfernCrossOsPrimaryDevice": "Bu profil {{detail}} olarak çalışıyor. Başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Donut Browser oturumunu kapatın, ardından yeniden deneyin.",
-    "wayfernIdentityRefused": "Tarayıcı bu profilin kimliğiyle başlamadığı için kapatıldı. {{detail}}",
+    "wayfernIdentityRefused": "Tarayıcı bu profili açamadı ve kapatıldı. {{detail}}",
     "wayfernInstanceLimitReached": "Planınız için çok fazla tarayıcı açık. Bir tarayıcıyı kapatıp tekrar deneyin.",
     "tooManyBrowsersRunning": "Devam etmek için bir tarayıcı penceresini kapatın.",
     "wayfernPlanCheckUnavailable": "Planınız şu anda kontrol edilemedi. Kısa süre sonra yeniden deneyin.",
     "wayfernCustomFingerprintRequiresPlan": "Planınız özel parmak izlerini içermiyor.",
     "wayfernGenerationUnavailable": "Şu anda parmak izi oluşturulamadı. Daha sonra tekrar deneyin.",
-    "profileGenerationLimitReached": "Son bir saatte {{limit}} profil oluşturdunuz; bu, planınızın sınırıdır. Yenisini oluşturmadan önce yaklaşık {{minutes}} dakika bekleyin.",
-    "wayfernBrowserBusy": "Tarayıcı bir parmak izi uygulamakla meşguldü. Tekrar deneyin.",
+    "profileGenerationLimitReached": "Planınızın yeni profil sınırına ulaştınız. Yenisini oluşturmadan önce yaklaşık {{minutes}} dakika bekleyin.",
+    "wayfernBrowserBusy": "Tarayıcı meşguldü. Tekrar deneyin.",
     "wayfernBrowserExited": "Tarayıcı başlatılırken kapandı. {{detail}}",
-    "wayfernScreenNotOffered": "Bu tarayıcı sürümü bu ekran boyutuyla profil oluşturamaz. Başka bir boyut veya Herhangi seçin.",
-    "wayfernScreenNotFound": "Bu ekran boyutunda bir cihaz bulunamadı. Tekrar deneyin veya Herhangi seçin.",
+    "wayfernScreenNotOffered": "Bu ekran boyutu kullanılamıyor. Başka bir boyut veya Herhangi seçin.",
+    "wayfernScreenNotFound": "Bu ekran boyutuyla profil oluşturulamadı. Tekrar deneyin veya Herhangi seçin.",
     "wayfernScreenOptionsFailed": "Ekran boyutları okunamadı. {{detail}}",
     "profileExportFailed": "Bu profil dışa aktarılamadı. {{detail}}",
     "profileExportTooLarge": "Bu profil dışa aktarmak için fazla büyük. Gezinme verilerinin bir kısmını silip yeniden deneyin.",
@@ -3319,8 +3317,8 @@
     "description": "Tarayıcı otomasyonu ve başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Donut Browser oturumunu kapatın, ardından yeniden deneyin."
   },
   "profileGenerationLimit": {
-    "title": "Saatlik profil sınırına ulaşıldı",
-    "description": "Planınızın yeni profiller için saatlik sınırına ulaşıldı. Saat ilerledikçe oluşturma yeniden açılır; hesabınız engellenmez."
+    "title": "Profil sınırına ulaşıldı",
+    "description": "Planınızın yeni profil sınırına ulaşıldı. Yakında yeniden profil oluşturabilirsiniz. Hesabınız engellenmedi."
   },
   "wayfernConfigDialog": {
     "titleView": "Parmak İzi Ayarlarını Görüntüle - {{name}} ({{browser}})",
@@ -3393,7 +3391,7 @@
   "consistencyWarning": {
     "timezoneDetail": "Çıkış düğümü {{exit}} konumunda, ancak parmak izi {{fingerprint}} bildiriyor.",
     "languageDetail": "Çıkış ülkesi {{country}}, ancak parmak izi dili {{fingerprint}}.",
-    "explainer": "Çıkış IP'nizle uyuşmayan bir saat dilimi veya dil, gerçek cihazınız hiç sızdırmasa bile güçlü bir anti-bot sinyalidir. Şüpheli muameleyi azaltmak için parmak izini proxy konumuyla hizalayın.",
+    "explainer": "Çıkış IP'nizle uyuşmayan bir saat dilimi veya dil güçlü bir anti-bot sinyalidir. Şüpheli muameleyi azaltmak için parmak izini proxy konumuyla hizalayın.",
     "matchToProxy": "Parmak izini proxy'ye eşle",
     "matching": "Eşleniyor…",
     "matchSuccess": "Parmak izi proxy'ye uyacak şekilde güncellendi. Uygulamak için profili yeniden başlatın.",

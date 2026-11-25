@@ -604,9 +604,9 @@
     "advancedOptions": "Erweiterte Optionen",
     "moreOptions": "Weitere Optionen",
     "hourlyLimit": {
-      "reached": "Ihr Tarif erlaubt {{limit}} neue Profile pro Stunde. Das nächste können Sie in etwa {{minutes}} Min. erstellen.",
+      "reached": "Sie haben das Limit Ihres Tarifs für neue Profile erreicht. Das nächste können Sie in etwa {{minutes}} Min. erstellen.",
       "warningTitle": "Sie erstellen Profile zu schnell",
-      "warning": "Warten Sie einen Moment. Zu viele neue Profile in einer Stunde führen zu einer vorübergehenden Sperre von 24 Stunden oder mehr, in der Sie keine neuen Identitäten erzeugen können. Wenn Sie ein höheres Stundenlimit brauchen, unterstützen Sie Donut mit einem kostenpflichtigen Tarif."
+      "warning": "Warten Sie einen Moment. Wenn Sie zu schnell zu viele Profile erstellen, sind neue Profile eine Zeit lang gesperrt. Ein kostenpflichtiger Tarif hat ein höheres Limit."
     },
     "group": {
       "notFound": "Keine Gruppen gefunden."
@@ -1463,8 +1463,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "Einen Fingerprint für ein anderes Betriebssystem vorzutäuschen ist weniger zuverlässig, da sich nicht alle zugrunde liegenden Komponenten perfekt nachahmen lassen. Mit Vorsicht verwenden.",
-    "crossOsLimitations": "Betriebssystemübergreifende Fingerprints haben Grenzen. APIs auf Systemebene können weiterhin Ihr tatsächliches Betriebssystem verraten, und manche Funktionen laufen eventuell langsamer.",
     "osLabel": "Betriebssystem-Fingerprint",
     "selectOSPlaceholder": "Betriebssystem auswählen",
     "generateRandomOnLaunch": "Bei jedem Start einen zufälligen Fingerprint erzeugen",
@@ -1477,15 +1475,15 @@
       "tcp_only": "Nur Proxy-Exit",
       "block": "Blockiert"
     },
-    "webrtcModeDescription": "„Automatisch“ zeigt Websites die Exit-Adresse des Proxys, wenn die Route WebRTC überträgt, und verbirgt sonst alles. „Nur Proxy-Exit“ gibt immer genau eine Adresse preis: den Exit des Proxys. „Blockiert“ gibt Websites überhaupt keine WebRTC-Adresse.",
+    "webrtcModeDescription": "„Automatisch“ zeigt Websites die Exit-Adresse des Proxys, wenn die Route WebRTC überträgt, und sonst keine Adresse. „Nur Proxy-Exit“ zeigt Websites immer die Exit-Adresse des Proxys. „Blockiert“ zeigt Websites keine WebRTC-Adresse.",
     "personaLabel": "Persona",
-    "personaDescription": "Die Person, mit der dieses Profil Formulare ausfüllt. Jeder Wert stammt aus dem eigenen Seed des Profils: Er ist bei jedem Start gleich und für jedes Profil anders. Bearbeiten Sie ein Feld, um einen eigenen Wert festzulegen.",
+    "personaDescription": "Die Person, mit der dieses Profil Formulare ausfüllt. Sie ist bei jedem Start gleich und für jedes Profil anders. Bearbeiten Sie ein Feld, um einen eigenen Wert festzulegen.",
     "personaReset": "Auf generierte Werte zurücksetzen",
     "cameraLabel": "Kamera",
     "cameraChoose": "Quelle auswählen",
     "cameraFileFilter": "Bild oder Video",
     "cameraCrop": "Zuschnitt (x, y, Breite, Höhe in Quellpixeln)",
-    "cameraDescription": "Was die vorgegebene Kamera zeigt. Ein PNG wird als Standbild gezeigt, ein Y4M- oder MJPEG-Clip läuft in Schleife. Ohne Quelle liefert die Kamera dunkle Bilder und öffnet nie die echte Kamera.",
+    "cameraDescription": "Was die Kamera des Profils zeigt. Ein PNG wird als Standbild gezeigt, ein Y4M- oder MJPEG-Clip läuft in Schleife. Ohne Quelle liefert die Kamera dunkle Bilder und öffnet nie die echte Kamera.",
     "generateRandomDescriptionAuto": "Wenn aktiviert, wird bei jedem Browserstart ein neuer Fingerprint erzeugt. Der erzeugte Fingerprint wird zur Nachverfolgung gespeichert.",
     "autoLocationDescription": "Standortinformationen automatisch anhand der Proxy-Konfiguration oder, ohne Proxy, anhand Ihrer Verbindung konfigurieren",
     "editingDisabledRunning": "Die Bearbeitung des Fingerprints ist deaktiviert, da das Profil gerade läuft. Stoppen Sie das Profil, um Änderungen vorzunehmen.",
@@ -1553,7 +1551,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2-Shader-Präzisionsformate",
     "canvasFingerprint": "Canvas-Fingerprint",
     "canvasNoiseSeed": "Canvas-Rausch-Seed",
-    "canvasNoiseSeedDescription": "Mit diesem Seed wird ein konsistenter, aber eindeutiger Canvas-Fingerprint erzeugt. Jedes Profil sollte einen anderen Seed haben.",
+    "canvasNoiseSeedDescription": "Jedes Profil sollte einen anderen Seed haben.",
     "fonts": "Schriftarten",
     "fontsJson": "Schriftarten (JSON-Array)",
     "battery": "Akku",
@@ -1730,7 +1728,7 @@
     "fingerprint": {
       "notSupported": "Die Bearbeitung des Fingerprints ist nur für Wayfern-Profile verfügbar.",
       "lockedTitle": "Das Anzeigen und Bearbeiten des Fingerprints ist eine Pro-Funktion",
-      "lockedDescription": "Ihre Geräteinformationen sind in jedem Profil geschützt. Zum Anzeigen und Bearbeiten des Fingerprints eines Profils ist ein aktiver kostenpflichtiger Tarif erforderlich.",
+      "lockedDescription": "Zum Anzeigen und Bearbeiten des Fingerprints eines Profils ist ein aktiver kostenpflichtiger Tarif erforderlich.",
       "customValuesKept": "Ihre eigenen Fingerprint-Werte bleiben gespeichert. Sie gelten, sobald das Konto einen aktiven Pro-Plan hat."
     },
     "syncStatusValue": {
@@ -2037,8 +2035,8 @@
     "fewer": "Weniger",
     "more": "Mehr",
     "namesHint": "Die Profile heißen {{name}} 1, {{name}} 2 und so weiter, nach den bereits verwendeten Nummern.",
-    "allowanceLeft_one": "Sie können in dieser Stunde noch {{count}} erstellen.",
-    "allowanceLeft_other": "Sie können in dieser Stunde noch {{count}} erstellen.",
+    "allowanceLeft_one": "Sie können vorerst noch {{count}} erstellen.",
+    "allowanceLeft_other": "Sie können vorerst noch {{count}} erstellen.",
     "progress": "Erstelle {{done}} von {{total}}",
     "stop": "Stoppen",
     "created_one": "{{count}} Profil erstellt",
@@ -2626,7 +2624,7 @@
     "cookieImportRemoteSession": "Cookies können nicht importiert werden, solange eine entfernte Sitzung dieses Profil nutzt. Warten Sie, bis die Synchronisierung abgeschlossen ist.",
     "cookieImportNoCookies": "In Ihrer Eingabe wurden keine Cookies gefunden.",
     "selfHostedRequiresLogout": "Melden Sie sich von Ihrem Donut-Konto ab, bevor Sie einen selbst gehosteten Server konfigurieren.",
-    "fingerprintRequiresPro": "Zum Anzeigen oder Bearbeiten des Fingerprints ist ein aktiver kostenpflichtiger Tarif erforderlich. Der Schutz ist in allen Tarifen enthalten.",
+    "fingerprintRequiresPro": "Zum Anzeigen oder Bearbeiten des Fingerprints ist ein aktiver kostenpflichtiger Tarif erforderlich.",
     "proxyNotWorking": "Der ausgewählte Proxy funktioniert nicht, daher wurde das Profil nicht erstellt.",
     "proxyPaymentRequired": "Der ausgewählte Proxy erfordert eine Zahlung (402), möglicherweise ist sein Abonnement abgelaufen. Daher wurde das Profil nicht erstellt.",
     "vpnNotWorking": "Das ausgewählte VPN funktioniert nicht, daher wurde das Profil nicht erstellt.",
@@ -2701,7 +2699,7 @@
     "cookieBotProxyKindUnsupported": "Dieses Profil verwendet einen {{kind}}-Proxy, der den Xray-Sidecar benötigt, den unsere Hosts nicht ausführen. Der Cookie Bot läuft auf unseren Hosts, verwenden Sie daher stattdessen einen HTTP-, HTTPS-, SOCKS- oder WireGuard-Exit.",
     "cookieBotCustomDnsUnsupported": "Dieses Profil nutzt die eigene DNS-Liste, die nur auf diesem Computer existiert. Cookie Bot läuft auf unseren Servern. Wähle eine eingebaute Blocklisten-Stufe oder keine.",
     "unknownCode": "Etwas ist schiefgelaufen: {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "Dieses Profil gibt sich als Touch-Gerät aus, das der Bot nicht steuern kann. Verwenden Sie einen Desktop-Fingerprint.",
+    "cookieBotTouchFingerprintUnsupported": "Dieses Profil hat den Fingerprint eines Touch-Geräts, das der Bot nicht steuern kann. Verwenden Sie einen Desktop-Fingerprint.",
     "profileRunningRemotely": "Dieses Profil läuft auf einem entfernten Rechner. Stoppen Sie zuerst die Remote-Sitzung.",
     "profileRemoteSyncPending": "Eine Remote-Sitzung wurde gerade beendet. Ihre Änderungen werden heruntergeladen, bevor dieses Profil hier geöffnet werden kann.",
     "profileDataNotDownloaded": "Die Dateien dieses Profils wurden noch nicht auf diesen Computer heruntergeladen. Prüfen Sie, ob die Synchronisierung verbunden ist, und versuchen Sie es dann erneut.",
@@ -2736,17 +2734,17 @@
     "wayfernGenerationLimitReached": "Vorübergehendes Limit für die Fingerprint-Erzeugung erreicht. Versuchen Sie es später erneut.",
     "wayfernCrossOsRequiresPlan": "Dieses Profil läuft als {{detail}}, und dieser Computer nutzt ein anderes Betriebssystem. Um es hier zu öffnen, ist ein Pro- oder Team-Tarif nötig.",
     "wayfernCrossOsPrimaryDevice": "Dieses Profil läuft als {{detail}}. Profile für ein anderes Betriebssystem laufen nur auf Ihrem Hauptgerät. Melden Sie sich auf Ihren anderen Computern von Donut Browser ab und versuchen Sie es dann erneut.",
-    "wayfernIdentityRefused": "Der Browser ist nicht mit der Identität dieses Profils gestartet und wurde daher geschlossen. {{detail}}",
+    "wayfernIdentityRefused": "Der Browser konnte dieses Profil nicht öffnen und wurde geschlossen. {{detail}}",
     "wayfernInstanceLimitReached": "Für Ihren Tarif sind zu viele Browser geöffnet. Schließen Sie einen Browser und versuchen Sie es erneut.",
     "tooManyBrowsersRunning": "Schließen Sie ein Browserfenster, um fortzufahren.",
     "wayfernPlanCheckUnavailable": "Ihr Tarif kann gerade nicht geprüft werden. Versuchen Sie es gleich noch einmal.",
     "wayfernCustomFingerprintRequiresPlan": "Ihr Tarif umfasst keine benutzerdefinierten Fingerprints.",
     "wayfernGenerationUnavailable": "Derzeit kann kein Fingerprint erstellt werden. Versuchen Sie es später erneut.",
-    "profileGenerationLimitReached": "Sie haben in der letzten Stunde {{limit}} Profile erstellt, das ist das Limit Ihres Tarifs. Warten Sie etwa {{minutes}} Minuten, bevor Sie ein weiteres erstellen.",
-    "wayfernBrowserBusy": "Der Browser war mit dem Anwenden eines Fingerprints beschäftigt. Versuchen Sie es erneut.",
+    "profileGenerationLimitReached": "Sie haben das Limit Ihres Tarifs für neue Profile erreicht. Warten Sie etwa {{minutes}} Minuten, bevor Sie ein weiteres erstellen.",
+    "wayfernBrowserBusy": "Der Browser war beschäftigt. Versuchen Sie es erneut.",
     "wayfernBrowserExited": "Der Browser wurde beim Start geschlossen. {{detail}}",
-    "wayfernScreenNotOffered": "Diese Browserversion kann kein Profil mit dieser Bildschirmgröße erstellen. Wählen Sie eine andere Größe oder „Beliebig“.",
-    "wayfernScreenNotFound": "Es wurde kein Gerät mit dieser Bildschirmgröße gefunden. Versuchen Sie es erneut oder wählen Sie „Beliebig“.",
+    "wayfernScreenNotOffered": "Diese Bildschirmgröße ist nicht verfügbar. Wählen Sie eine andere Größe oder „Beliebig“.",
+    "wayfernScreenNotFound": "Mit dieser Bildschirmgröße konnte kein Profil erstellt werden. Versuchen Sie es erneut oder wählen Sie „Beliebig“.",
     "wayfernScreenOptionsFailed": "Die Bildschirmgrößen konnten nicht gelesen werden. {{detail}}",
     "profileExportFailed": "Dieses Profil konnte nicht exportiert werden. {{detail}}",
     "profileExportTooLarge": "Dieses Profil ist zu groß für den Export. Löschen Sie einen Teil seiner Browserdaten und versuchen Sie es erneut.",
@@ -3319,8 +3317,8 @@
     "description": "Browser-Automatisierung und Profile für ein anderes Betriebssystem laufen nur auf Ihrem Hauptgerät. Melden Sie sich auf Ihren anderen Computern von Donut Browser ab und versuchen Sie es dann erneut."
   },
   "profileGenerationLimit": {
-    "title": "Stündliches Profillimit erreicht",
-    "description": "Das stündliche Limit Ihres Tarifs für neue Profile ist erreicht. Das Erstellen geht weiter, sobald die Stunde vorbei ist, Ihr Konto ist also nicht gesperrt."
+    "title": "Profillimit erreicht",
+    "description": "Das Limit Ihres Tarifs für neue Profile ist erreicht. Sie können bald wieder Profile erstellen. Ihr Konto ist nicht gesperrt."
   },
   "wayfernConfigDialog": {
     "titleView": "Fingerprint-Einstellungen anzeigen - {{name}} ({{browser}})",
@@ -3393,7 +3391,7 @@
   "consistencyWarning": {
     "timezoneDetail": "Der Exit-Node liegt in {{exit}}, aber der Fingerprint meldet {{fingerprint}}.",
     "languageDetail": "Das Exit-Land ist {{country}}, aber die Sprache des Fingerprints ist {{fingerprint}}.",
-    "explainer": "Eine Zeitzone oder Sprache, die nicht zu Ihrer Exit-IP passt, ist ein starkes Signal für Anti-Bot-Systeme, auch wenn Ihr echtes Gerät nie preisgegeben wird. Passen Sie den Fingerprint an den Proxy-Standort an, um feindselige Behandlung zu vermeiden.",
+    "explainer": "Eine Zeitzone oder Sprache, die nicht zu Ihrer Exit-IP passt, ist ein starkes Signal für Anti-Bot-Systeme. Passen Sie den Fingerprint an den Proxy-Standort an, um feindselige Behandlung zu vermeiden.",
     "matchToProxy": "Fingerprint an Proxy anpassen",
     "matching": "Wird angepasst…",
     "matchSuccess": "Fingerprint an den Proxy angepasst. Starten Sie das Profil neu, um die Änderung zu übernehmen.",

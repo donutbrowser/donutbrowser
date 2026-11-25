@@ -605,9 +605,9 @@
     "advancedOptions": "Options avancées",
     "moreOptions": "Plus d'options",
     "hourlyLimit": {
-      "reached": "Votre offre permet {{limit}} nouveaux profils par heure. Vous pourrez créer le suivant dans environ {{minutes}} min.",
+      "reached": "Vous avez atteint la limite de nouveaux profils de votre offre. Vous pourrez créer le suivant dans environ {{minutes}} min.",
       "warningTitle": "Vous créez des profils trop rapidement",
-      "warning": "Patientez un peu. Créer trop de profils en une heure entraîne un blocage temporaire de 24 heures ou plus, pendant lequel vous ne pourrez pas générer de nouvelles identités. Si vous avez besoin d'une limite horaire plus élevée, pensez à soutenir Donut avec une offre payante."
+      "warning": "Patientez un peu. Créer trop de profils trop vite bloque les nouveaux profils pendant un moment. Une offre payante a une limite plus élevée."
     },
     "group": {
       "notFound": "Aucun groupe trouvé."
@@ -1474,8 +1474,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "L'usurpation d'empreinte pour un système d'exploitation différent est moins fiable car il est impossible d'imiter parfaitement tous les composants sous-jacents. À utiliser avec précaution.",
-    "crossOsLimitations": "L'usurpation d'empreinte inter-OS a des limitations. Les APIs au niveau du système peuvent toujours refléter votre système d'exploitation réel et certaines fonctionnalités peuvent avoir des performances réduites.",
     "osLabel": "Empreinte du système d'exploitation",
     "selectOSPlaceholder": "Sélectionner le système d'exploitation",
     "generateRandomOnLaunch": "Générer une empreinte aléatoire à chaque lancement",
@@ -1488,15 +1486,15 @@
       "tcp_only": "Sortie du proxy uniquement",
       "block": "Bloqué"
     },
-    "webrtcModeDescription": "Automatique laisse les sites voir l'adresse de sortie du proxy lorsque la route transporte WebRTC, et masque tout le reste. Sortie du proxy uniquement publie toujours une seule adresse : la sortie du proxy. Bloqué ne donne aux sites aucune adresse WebRTC.",
+    "webrtcModeDescription": "Automatique montre aux sites l'adresse de sortie du proxy lorsque la route transporte WebRTC, et aucune adresse sinon. Sortie du proxy uniquement montre toujours aux sites l'adresse de sortie du proxy. Bloqué ne montre aux sites aucune adresse WebRTC.",
     "personaLabel": "Persona",
-    "personaDescription": "La personne avec laquelle ce profil remplit les formulaires. Chaque valeur vient de la graine du profil, elle est donc identique à chaque lancement et différente pour chaque profil. Modifiez un champ pour fixer votre propre valeur.",
+    "personaDescription": "La personne avec laquelle ce profil remplit les formulaires. Elle est identique à chaque lancement et différente pour chaque profil. Modifiez un champ pour fixer votre propre valeur.",
     "personaReset": "Rétablir la valeur générée",
     "cameraLabel": "Caméra",
     "cameraChoose": "Choisir une source",
     "cameraFileFilter": "Image ou vidéo",
     "cameraCrop": "Recadrage (x, y, largeur, hauteur en pixels source)",
-    "cameraDescription": "Ce que montre la caméra déclarée. Un PNG sert d'image fixe, un clip Y4M ou MJPEG tourne en boucle. Sans source, la caméra renvoie des images noires et n'ouvre jamais la vraie.",
+    "cameraDescription": "Ce que montre la caméra du profil. Un PNG sert d'image fixe, un clip Y4M ou MJPEG tourne en boucle. Sans source, la caméra renvoie des images noires et n'ouvre jamais la vraie.",
     "generateRandomDescriptionAuto": "Lorsque cette option est activée, une nouvelle empreinte sera générée à chaque lancement du navigateur. L'empreinte générée est sauvegardée pour référence.",
     "autoLocationDescription": "Configurer automatiquement les informations de localisation en fonction de la configuration du proxy ou de votre connexion si aucun proxy n'est fourni",
     "editingDisabledRunning": "La modification de l'empreinte est désactivée car le profil est en cours d'exécution. Arrêtez le profil pour effectuer des modifications.",
@@ -1564,7 +1562,7 @@
     "webgl2ShaderPrecisionFormats": "Formats de précision shader WebGL2",
     "canvasFingerprint": "Canvas Fingerprint",
     "canvasNoiseSeed": "Graine de bruit Canvas",
-    "canvasNoiseSeedDescription": "Cette graine est utilisée pour générer une empreinte Canvas cohérente mais unique. Chaque profil doit avoir une graine différente.",
+    "canvasNoiseSeedDescription": "Chaque profil doit avoir une graine différente.",
     "fonts": "Polices",
     "fontsJson": "Polices (JSON array)",
     "battery": "Batterie",
@@ -1741,7 +1739,7 @@
     "fingerprint": {
       "notSupported": "L'édition des empreintes n'est disponible que pour les profils Wayfern.",
       "lockedTitle": "Afficher et modifier l'empreinte est une fonctionnalité Pro",
-      "lockedDescription": "Les informations de votre appareil sont protégées dans chaque profil. Afficher et modifier l'empreinte d'un profil nécessite un forfait payant actif.",
+      "lockedDescription": "Afficher et modifier l'empreinte d'un profil nécessite un forfait payant actif.",
       "customValuesKept": "Vos valeurs d'empreinte personnalisées sont conservées. Elles s'appliquent quand le compte a un forfait Pro actif."
     },
     "syncStatusValue": {
@@ -2050,9 +2048,9 @@
     "fewer": "Moins",
     "more": "Plus",
     "namesHint": "Les profils s'appellent {{name}} 1, {{name}} 2 et ainsi de suite, après les numéros déjà utilisés.",
-    "allowanceLeft_one": "Vous pouvez encore en créer {{count}} cette heure-ci.",
-    "allowanceLeft_many": "Vous pouvez encore en créer {{count}} cette heure-ci.",
-    "allowanceLeft_other": "Vous pouvez encore en créer {{count}} cette heure-ci.",
+    "allowanceLeft_one": "Vous pouvez encore en créer {{count}} pour le moment.",
+    "allowanceLeft_many": "Vous pouvez encore en créer {{count}} pour le moment.",
+    "allowanceLeft_other": "Vous pouvez encore en créer {{count}} pour le moment.",
     "progress": "Création de {{done}} sur {{total}}",
     "stop": "Arrêter",
     "created_one": "{{count}} profil créé",
@@ -2645,7 +2643,7 @@
     "cookieImportRemoteSession": "Impossible d'importer des cookies tant qu'une session distante détient ce profil. Attendez la fin de la synchronisation.",
     "cookieImportNoCookies": "Aucun cookie n'a été trouvé dans ce que vous avez collé.",
     "selfHostedRequiresLogout": "Déconnectez-vous de votre compte Donut avant de configurer un serveur auto-hébergé.",
-    "fingerprintRequiresPro": "Afficher ou modifier l'empreinte nécessite un forfait payant actif. La protection est incluse dans tous les forfaits.",
+    "fingerprintRequiresPro": "Afficher ou modifier l'empreinte nécessite un forfait payant actif.",
     "proxyNotWorking": "Le proxy sélectionné ne fonctionne pas, le profil n'a donc pas été créé.",
     "proxyPaymentRequired": "Le proxy sélectionné requiert un paiement (402). Son abonnement a peut-être expiré. Le profil n'a pas été créé.",
     "vpnNotWorking": "Le VPN sélectionné ne fonctionne pas, le profil n'a donc pas été créé.",
@@ -2720,7 +2718,7 @@
     "cookieBotProxyKindUnsupported": "Ce profil utilise un proxy {{kind}}, qui nécessite le module Xray que nos hôtes n'exécutent pas. Cookie Bot s'exécute sur nos hôtes : attachez plutôt une sortie HTTP, HTTPS, SOCKS ou WireGuard.",
     "cookieBotCustomDnsUnsupported": "Ce profil utilise la liste DNS personnalisée, qui n'existe que sur cet ordinateur. Cookie Bot s'exécute sur nos serveurs : choisissez un niveau de liste de blocage intégré ou aucun.",
     "unknownCode": "Une erreur est survenue : {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "Ce profil déclare un appareil tactile, que le bot ne peut pas piloter. Utilisez une empreinte de bureau.",
+    "cookieBotTouchFingerprintUnsupported": "Ce profil a l'empreinte d'un appareil tactile, que le bot ne peut pas piloter. Utilisez une empreinte de bureau.",
     "profileRunningRemotely": "Ce profil s'exécute sur une machine distante. Arrêtez d'abord la session distante.",
     "profileRemoteSyncPending": "Une session distante vient de se terminer. Ses modifications doivent être téléchargées avant d'ouvrir ce profil ici.",
     "profileDataNotDownloaded": "Les fichiers de ce profil n'ont pas encore été téléchargés sur cet ordinateur. Vérifiez que la synchronisation est connectée, puis réessayez.",
@@ -2755,17 +2753,17 @@
     "wayfernGenerationLimitReached": "Limite temporaire de génération d'empreintes atteinte. Réessayez plus tard.",
     "wayfernCrossOsRequiresPlan": "Ce profil s'exécute en tant que {{detail}}, et cet ordinateur utilise un autre système d'exploitation. Pour l'ouvrir ici, il faut une formule Pro ou Team.",
     "wayfernCrossOsPrimaryDevice": "Ce profil s'exécute en tant que {{detail}}. Les profils d'un autre système d'exploitation ne fonctionnent que sur votre appareil principal. Déconnectez-vous de Donut Browser sur vos autres ordinateurs, puis réessayez.",
-    "wayfernIdentityRefused": "Le navigateur n'a pas démarré avec l'identité de ce profil, il a donc été fermé. {{detail}}",
+    "wayfernIdentityRefused": "Le navigateur n'a pas pu ouvrir ce profil et a été fermé. {{detail}}",
     "wayfernInstanceLimitReached": "Trop de navigateurs sont ouverts pour votre forfait. Fermez un navigateur et réessayez.",
     "tooManyBrowsersRunning": "Fermez une fenêtre de navigateur pour continuer.",
     "wayfernPlanCheckUnavailable": "Impossible de vérifier votre forfait pour le moment. Réessayez dans un instant.",
     "wayfernCustomFingerprintRequiresPlan": "Votre forfait n'inclut pas les empreintes personnalisées.",
     "wayfernGenerationUnavailable": "Impossible de créer une empreinte pour le moment. Réessayez plus tard.",
-    "profileGenerationLimitReached": "Vous avez créé {{limit}} profils au cours de la dernière heure, la limite de votre offre. Attendez environ {{minutes}} minutes avant d'en créer un autre.",
-    "wayfernBrowserBusy": "Le navigateur était occupé à appliquer une empreinte. Réessayez.",
+    "profileGenerationLimitReached": "Vous avez atteint la limite de nouveaux profils de votre offre. Attendez environ {{minutes}} minutes avant d'en créer un autre.",
+    "wayfernBrowserBusy": "Le navigateur était occupé. Réessayez.",
     "wayfernBrowserExited": "Le navigateur s'est fermé pendant le démarrage. {{detail}}",
-    "wayfernScreenNotOffered": "Cette version du navigateur ne peut pas créer de profil avec cette taille d'écran. Choisissez une autre taille ou Toutes.",
-    "wayfernScreenNotFound": "Aucun appareil avec cette taille d'écran n'a été trouvé. Réessayez ou choisissez Toutes.",
+    "wayfernScreenNotOffered": "Cette taille d'écran n'est pas disponible. Choisissez une autre taille ou Toutes.",
+    "wayfernScreenNotFound": "Impossible de créer un profil avec cette taille d'écran. Réessayez ou choisissez Toutes.",
     "wayfernScreenOptionsFailed": "Impossible de lire les tailles d'écran. {{detail}}",
     "profileExportFailed": "Ce profil n'a pas pu être exporté. {{detail}}",
     "profileExportTooLarge": "Ce profil est trop volumineux pour être exporté. Effacez une partie de ses données de navigation puis réessayez.",
@@ -3339,8 +3337,8 @@
     "description": "L'automatisation du navigateur et les profils d'un autre système d'exploitation ne fonctionnent que sur votre appareil principal. Déconnectez-vous de Donut Browser sur vos autres ordinateurs, puis réessayez."
   },
   "profileGenerationLimit": {
-    "title": "Limite horaire de profils atteinte",
-    "description": "La limite horaire de nouveaux profils de votre offre est atteinte. La création reprend au fil de l'heure, votre compte n'est donc pas bloqué."
+    "title": "Limite de profils atteinte",
+    "description": "La limite de nouveaux profils de votre offre est atteinte. Vous pourrez bientôt en créer à nouveau. Votre compte n'est pas bloqué."
   },
   "wayfernConfigDialog": {
     "titleView": "Voir les paramètres d'empreinte - {{name}} ({{browser}})",
@@ -3413,7 +3411,7 @@
   "consistencyWarning": {
     "timezoneDetail": "Le nœud de sortie est dans {{exit}}, mais l'empreinte indique {{fingerprint}}.",
     "languageDetail": "Le pays de sortie est {{country}}, mais la langue de l'empreinte est {{fingerprint}}.",
-    "explainer": "Un fuseau horaire ou une langue en désaccord avec votre IP de sortie est un signal anti-bot fort, même si votre appareil réel ne fuite jamais. Alignez l'empreinte sur l'emplacement du proxy pour réduire les traitements hostiles.",
+    "explainer": "Un fuseau horaire ou une langue en désaccord avec votre IP de sortie est un signal anti-bot fort. Alignez l'empreinte sur l'emplacement du proxy pour réduire les traitements hostiles.",
     "matchToProxy": "Aligner l'empreinte sur le proxy",
     "matching": "Alignement…",
     "matchSuccess": "Empreinte mise à jour pour correspondre au proxy. Relancez le profil pour l'appliquer.",

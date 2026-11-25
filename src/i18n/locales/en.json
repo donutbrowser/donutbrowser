@@ -604,9 +604,9 @@
     "advancedOptions": "Advanced options",
     "moreOptions": "More options",
     "hourlyLimit": {
-      "reached": "Your plan allows {{limit}} new profiles per hour. You can create the next one in about {{minutes}} min.",
+      "reached": "You have reached your plan's limit for new profiles. You can create the next one in about {{minutes}} min.",
       "warningTitle": "You're creating profiles too quickly",
-      "warning": "Wait a little. Creating too many profiles in one hour causes a block of 24 hours or more. During the block you cannot generate new identities. For a higher hourly limit, support Donut with a paid plan."
+      "warning": "Wait a little. Creating too many profiles quickly blocks new profiles for a while. A paid plan has a higher limit."
     },
     "group": {
       "notFound": "No groups found."
@@ -1463,8 +1463,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "Spoofing fingerprint for a different operating system is less reliable because it is impossible to perfectly mimic all underlying components. Use with caution.",
-    "crossOsLimitations": "Cross-OS fingerprinting has limitations. System-level APIs may still reflect your actual operating system, and some features may have degraded performance.",
     "osLabel": "Operating system fingerprint",
     "selectOSPlaceholder": "Select operating system",
     "generateRandomOnLaunch": "Generate random fingerprint on every launch",
@@ -1477,15 +1475,15 @@
       "tcp_only": "Proxy exit only",
       "block": "Blocked"
     },
-    "webrtcModeDescription": "Automatic lets sites see the proxy's exit address when the route carries WebRTC, and hides everything otherwise. Proxy exit only always publishes a single address: the exit of the proxy. Blocked gives sites no WebRTC address at all.",
+    "webrtcModeDescription": "Automatic shows sites the proxy's exit address when the route carries WebRTC, and no address otherwise. Proxy exit only always shows sites the proxy's exit address. Blocked shows sites no WebRTC address.",
     "personaLabel": "Persona",
-    "personaDescription": "The person this profile fills forms with. Every value comes from the profile's own seed, so it is the same on every launch and different for every profile. Edit a field to pin your own value.",
+    "personaDescription": "The person this profile fills forms with. It is the same on every launch and different for every profile. Edit a field to pin your own value.",
     "personaReset": "Reset to generated",
     "cameraLabel": "Camera",
     "cameraChoose": "Choose a source",
     "cameraFileFilter": "Image or video",
     "cameraCrop": "Crop (x, y, width, height in source pixels)",
-    "cameraDescription": "What the claimed camera shows. A PNG is held as a still, a Y4M or MJPEG clip plays on a loop. With no source the camera serves dark frames and never opens the real one.",
+    "cameraDescription": "What the profile's camera shows. A PNG is held as a still, a Y4M or MJPEG clip plays on a loop. With no source the camera serves dark frames and never opens the real one.",
     "generateRandomDescriptionAuto": "When enabled, a new fingerprint will be generated each time the browser is launched. The generated fingerprint is saved for reference.",
     "autoLocationDescription": "Automatically configure location information based on proxy configuration or your connection if no proxy provided",
     "editingDisabledRunning": "Fingerprint editing is disabled because the profile is currently running. Stop the profile to make changes.",
@@ -1553,7 +1551,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2 Shader Precision Formats",
     "canvasFingerprint": "Canvas Fingerprint",
     "canvasNoiseSeed": "Canvas Noise Seed",
-    "canvasNoiseSeedDescription": "This seed is used to generate a consistent but unique canvas fingerprint. Each profile should have a different seed.",
+    "canvasNoiseSeedDescription": "Each profile should have a different seed.",
     "fonts": "Fonts",
     "fontsJson": "Fonts (JSON array)",
     "battery": "Battery",
@@ -1730,7 +1728,7 @@
     "fingerprint": {
       "notSupported": "Fingerprint editing is only available for Wayfern profiles.",
       "lockedTitle": "Viewing & editing the fingerprint is a Pro feature",
-      "lockedDescription": "Your device information is protected in every profile. Viewing and editing a profile's fingerprint requires an active paid plan.",
+      "lockedDescription": "Viewing and editing a profile's fingerprint requires an active paid plan.",
       "customValuesKept": "Your custom fingerprint values are kept. They apply when the account has an active Pro plan."
     },
     "syncStatusValue": {
@@ -2037,8 +2035,8 @@
     "fewer": "Fewer",
     "more": "More",
     "namesHint": "The profiles get the names {{name}} 1, {{name}} 2 and so on, after the numbers already in use.",
-    "allowanceLeft_one": "You can create {{count}} more this hour.",
-    "allowanceLeft_other": "You can create {{count}} more this hour.",
+    "allowanceLeft_one": "You can create {{count}} more for now.",
+    "allowanceLeft_other": "You can create {{count}} more for now.",
     "progress": "Creating {{done}} of {{total}}",
     "stop": "Stop",
     "created_one": "Created {{count}} profile",
@@ -2626,7 +2624,7 @@
     "cookieImportRemoteSession": "Cannot import cookies while a remote session owns this profile. Wait for it to finish syncing.",
     "cookieImportNoCookies": "No cookies were found in what you pasted.",
     "selfHostedRequiresLogout": "Sign out of your Donut account before configuring a self-hosted server.",
-    "fingerprintRequiresPro": "Viewing or editing the fingerprint requires an active paid plan. Protection is included on all plans.",
+    "fingerprintRequiresPro": "Viewing or editing the fingerprint requires an active paid plan.",
     "proxyNotWorking": "The selected proxy isn't working, so the profile wasn't created.",
     "proxyPaymentRequired": "The selected proxy requires payment (402). Its subscription may have expired. The profile was not created.",
     "vpnNotWorking": "The selected VPN isn't working, so the profile wasn't created.",
@@ -2701,7 +2699,7 @@
     "cookieBotProxyKindUnsupported": "This profile uses a {{kind}} proxy, which needs the Xray sidecar our hosts do not run. Cookie Bot runs on our hosts, so attach an HTTP, HTTPS, SOCKS or WireGuard exit instead.",
     "cookieBotCustomDnsUnsupported": "This profile uses the custom DNS list, which exists only on this computer. Cookie Bot runs on our hosts, so choose a built-in blocklist level or none.",
     "unknownCode": "Something went wrong: {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "This profile claims a touch device, which the bot cannot drive. Use a desktop fingerprint.",
+    "cookieBotTouchFingerprintUnsupported": "This profile has a touch device fingerprint, which the bot cannot drive. Use a desktop fingerprint.",
     "profileRunningRemotely": "This profile is running on a remote machine. Stop the remote session first.",
     "profileRemoteSyncPending": "A remote session just finished. Waiting for its changes to download before this profile can open here.",
     "profileDataNotDownloaded": "This profile's files have not downloaded to this computer yet. Check that sync is connected, then try again.",
@@ -2736,17 +2734,17 @@
     "wayfernGenerationLimitReached": "Temporary fingerprint generation limit reached. Try again later.",
     "wayfernCrossOsRequiresPlan": "This profile runs as {{detail}}, and this computer runs another operating system. Opening it here needs a Pro or Team plan.",
     "wayfernCrossOsPrimaryDevice": "This profile runs as {{detail}}. Profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again.",
-    "wayfernIdentityRefused": "The browser did not start on this profile's identity, so it was closed. {{detail}}",
+    "wayfernIdentityRefused": "The browser could not open this profile and was closed. {{detail}}",
     "wayfernInstanceLimitReached": "Too many browsers are open for your plan. Close a browser and try again.",
     "tooManyBrowsersRunning": "Close one browser window to continue.",
     "wayfernPlanCheckUnavailable": "Could not check your plan right now. Try again in a moment.",
     "wayfernCustomFingerprintRequiresPlan": "Your plan does not include custom fingerprints.",
     "wayfernGenerationUnavailable": "Could not create a fingerprint right now. Try again later.",
-    "profileGenerationLimitReached": "You have created {{limit}} profiles in the last hour, which is the limit on your plan. Wait about {{minutes}} minutes before creating another one.",
-    "wayfernBrowserBusy": "The browser was busy applying a fingerprint. Try again.",
+    "profileGenerationLimitReached": "You have reached your plan's limit for new profiles. Wait about {{minutes}} minutes before creating another one.",
+    "wayfernBrowserBusy": "The browser was busy. Try again.",
     "wayfernBrowserExited": "The browser closed while starting. {{detail}}",
-    "wayfernScreenNotOffered": "This browser version cannot make a profile with that screen size. Choose another size or Any.",
-    "wayfernScreenNotFound": "No device with that screen size was found. Try again, or choose Any.",
+    "wayfernScreenNotOffered": "That screen size is not available. Choose another size or Any.",
+    "wayfernScreenNotFound": "Could not make a profile with that screen size. Try again, or choose Any.",
     "wayfernScreenOptionsFailed": "Could not read the screen sizes. {{detail}}",
     "profileExportFailed": "This profile could not be exported. {{detail}}",
     "profileExportTooLarge": "This profile is too large to export. Clear some of its browsing data and try again.",
@@ -3319,8 +3317,8 @@
     "description": "Browser automation and profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again."
   },
   "profileGenerationLimit": {
-    "title": "Hourly profile limit reached",
-    "description": "Your plan's hourly limit for new profiles is reached. Creation resumes as the hour rolls over, so your account is not blocked."
+    "title": "Profile limit reached",
+    "description": "Your plan's limit for new profiles is reached. You can create profiles again soon. Your account is not blocked."
   },
   "wayfernConfigDialog": {
     "titleView": "View Fingerprint Settings - {{name}} ({{browser}})",
@@ -3393,7 +3391,7 @@
   "consistencyWarning": {
     "timezoneDetail": "Exit node is in {{exit}} but the fingerprint reports {{fingerprint}}.",
     "languageDetail": "Exit country is {{country}} but the fingerprint language is {{fingerprint}}.",
-    "explainer": "A timezone or language that disagrees with your exit IP is a strong anti-bot signal, even though your real device never leaks. Align the fingerprint with the proxy location to reduce hostile treatment.",
+    "explainer": "A timezone or language that disagrees with your exit IP is a strong anti-bot signal. Align the fingerprint with the proxy location to reduce hostile treatment.",
     "matchToProxy": "Match fingerprint to proxy",
     "matching": "Matching…",
     "matchSuccess": "Fingerprint updated to match the proxy. Relaunch the profile to apply.",

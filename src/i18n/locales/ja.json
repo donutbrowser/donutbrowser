@@ -604,9 +604,9 @@
     "advancedOptions": "詳細オプション",
     "moreOptions": "その他のオプション",
     "hourlyLimit": {
-      "reached": "ご利用プランでは1時間に{{limit}}件まで新規プロファイルを作成できます。次は約{{minutes}}分後に作成できます。",
+      "reached": "ご利用プランの新規プロファイル上限に達しました。次は約{{minutes}}分後に作成できます。",
       "warningTitle": "プロファイルの作成ペースが速すぎます",
-      "warning": "少し時間をおいてください。1時間に多くのプロファイルを作成しすぎると、24時間以上の一時的なブロックがかかり、その間は新しいアイデンティティを生成できません。1時間あたりの上限を引き上げたい場合は、有料プランで Donut を支援することをご検討ください。"
+      "warning": "少し時間をおいてください。短時間に多くのプロファイルを作成しすぎると、しばらく新しいプロファイルを作成できなくなります。有料プランでは上限が高くなります。"
     },
     "group": {
       "notFound": "グループが見つかりません。"
@@ -1463,8 +1463,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "異なるオペレーティングシステムのフィンガープリント偽装は、すべての基盤コンポーネントを完璧に模倣することが不可能なため、信頼性が低くなります。注意してご使用ください。",
-    "crossOsLimitations": "クロスOSフィンガープリントには制限があります。システムレベルのAPIは実際のオペレーティングシステムを反映する場合があり、一部の機能のパフォーマンスが低下する可能性があります。",
     "osLabel": "オペレーティングシステムのフィンガープリント",
     "selectOSPlaceholder": "オペレーティングシステムを選択",
     "generateRandomOnLaunch": "起動ごとにランダムなフィンガープリントを生成",
@@ -1477,15 +1475,15 @@
       "tcp_only": "プロキシの出口のみ",
       "block": "ブロック"
     },
-    "webrtcModeDescription": "自動では、経路が WebRTC を通す場合にのみサイトにプロキシの出口アドレスを見せ、それ以外はすべて隠します。プロキシの出口のみでは常にプロキシの出口という単一のアドレスだけを公開します。ブロックではサイトに WebRTC アドレスを一切渡しません。",
+    "webrtcModeDescription": "自動では、経路が WebRTC を通す場合はサイトにプロキシの出口アドレスを見せ、それ以外はアドレスを見せません。プロキシの出口のみでは常にサイトにプロキシの出口アドレスを見せます。ブロックではサイトに WebRTC アドレスを一切見せません。",
     "personaLabel": "ペルソナ",
-    "personaDescription": "このプロファイルがフォームに入力する人物です。すべての値はプロファイル自身のシードから生成されるため、起動のたびに同じで、プロファイルごとに異なります。項目を編集すると、その値が固定されます。",
+    "personaDescription": "このプロファイルがフォームに入力する人物です。起動のたびに同じで、プロファイルごとに異なります。項目を編集すると、その値が固定されます。",
     "personaReset": "生成された値に戻す",
     "cameraLabel": "カメラ",
     "cameraChoose": "ソースを選択",
     "cameraFileFilter": "画像または動画",
     "cameraCrop": "切り抜き（ソースのピクセルで x, y, 幅, 高さ）",
-    "cameraDescription": "申告したカメラが映す内容です。PNG は静止画として保持され、Y4M または MJPEG のクリップはループ再生されます。ソースがない場合、カメラは暗いフレームを返し、実際のカメラを開くことはありません。",
+    "cameraDescription": "プロファイルのカメラが映す内容です。PNG は静止画として保持され、Y4M または MJPEG のクリップはループ再生されます。ソースがない場合、カメラは暗いフレームを返し、実際のカメラを開くことはありません。",
     "generateRandomDescriptionAuto": "有効にすると、ブラウザの起動ごとに新しいフィンガープリントが生成されます。生成されたフィンガープリントは参照用に保存されます。",
     "autoLocationDescription": "プロキシ設定に基づいて位置情報を自動的に設定します。プロキシが提供されていない場合は接続情報を使用します。",
     "editingDisabledRunning": "プロファイルが現在実行中のため、フィンガープリントの編集は無効です。変更するにはプロファイルを停止してください。",
@@ -1553,7 +1551,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2 シェーダー精度フォーマット",
     "canvasFingerprint": "Canvas Fingerprint",
     "canvasNoiseSeed": "Canvas ノイズシード",
-    "canvasNoiseSeedDescription": "このシードは一貫性がありながらもユニークなCanvasフィンガープリントを生成するために使用されます。各プロファイルには異なるシードを設定してください。",
+    "canvasNoiseSeedDescription": "各プロファイルには異なるシードを設定してください。",
     "fonts": "フォント",
     "fontsJson": "フォント (JSON配列)",
     "battery": "バッテリー",
@@ -1730,7 +1728,7 @@
     "fingerprint": {
       "notSupported": "フィンガープリント編集は Wayfern プロファイルでのみ利用できます。",
       "lockedTitle": "フィンガープリントの表示と編集は Pro 機能です",
-      "lockedDescription": "デバイス情報はすべてのプロファイルで保護されています。プロファイルのフィンガープリントを表示・編集するには、有効な有料プランが必要です。",
+      "lockedDescription": "プロファイルのフィンガープリントを表示・編集するには、有効な有料プランが必要です。",
       "customValuesKept": "カスタムのフィンガープリント値は保存されています。アカウントに有効な Pro プランがあるときに適用されます。"
     },
     "syncStatusValue": {
@@ -2037,8 +2035,8 @@
     "fewer": "減らす",
     "more": "増やす",
     "namesHint": "プロファイル名は {{name}} 1、{{name}} 2 のように、使用済みの番号の続きになります。",
-    "allowanceLeft_one": "この1時間であと {{count}} 件作成できます。",
-    "allowanceLeft_other": "この1時間であと {{count}} 件作成できます。",
+    "allowanceLeft_one": "現在あと {{count}} 件作成できます。",
+    "allowanceLeft_other": "現在あと {{count}} 件作成できます。",
     "progress": "{{total}} 件中 {{done}} 件を作成中",
     "stop": "停止",
     "created_one": "{{count}} 件のプロファイルを作成しました",
@@ -2626,7 +2624,7 @@
     "cookieImportRemoteSession": "リモートセッションがこのプロファイルを使用している間は Cookie をインポートできません。同期の完了をお待ちください。",
     "cookieImportNoCookies": "貼り付けた内容から Cookie が見つかりませんでした。",
     "selfHostedRequiresLogout": "セルフホストサーバーを設定する前に Donut アカウントからサインアウトしてください。",
-    "fingerprintRequiresPro": "フィンガープリントの表示または編集には有効な有料プランが必要です。保護機能はすべてのプランに含まれています。",
+    "fingerprintRequiresPro": "フィンガープリントの表示または編集には有効な有料プランが必要です。",
     "proxyNotWorking": "選択したプロキシが機能していないため、プロファイルは作成されませんでした。",
     "proxyPaymentRequired": "選択したプロキシは支払いが必要です（402）。サブスクリプションが期限切れの可能性があります。そのため、プロファイルは作成されませんでした。",
     "vpnNotWorking": "選択したVPNが機能していないため、プロファイルは作成されませんでした。",
@@ -2701,7 +2699,7 @@
     "cookieBotProxyKindUnsupported": "このプロファイルは {{kind}} プロキシを使用していますが、これには当社のホストが実行していない Xray サイドカーが必要です。Cookie Bot は当社のホスト上で実行されるため、HTTP、HTTPS、SOCKS または WireGuard の出口に変更してください。",
     "cookieBotCustomDnsUnsupported": "このプロファイルはカスタム DNS リストを使っています。このリストはこのコンピューターにしかありません。Cookie Bot は当社のホストで動くため、組み込みのブロックリストレベルか「なし」を選んでください。",
     "unknownCode": "エラーが発生しました: {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "このプロファイルはタッチ端末を名乗っており、ボットは操作できません。デスクトップのフィンガープリントをお使いください。",
+    "cookieBotTouchFingerprintUnsupported": "このプロファイルはタッチ端末のフィンガープリントを使っており、ボットは操作できません。デスクトップのフィンガープリントをお使いください。",
     "profileRunningRemotely": "このプロファイルはリモートマシンで実行中です。先にリモートセッションを停止してください。",
     "profileRemoteSyncPending": "リモートセッションが終了しました。この profile をここで開く前に、変更のダウンロードを待っています。",
     "profileDataNotDownloaded": "このプロファイルのファイルはまだこのコンピューターにダウンロードされていません。同期が接続されていることを確認してから、もう一度お試しください。",
@@ -2736,17 +2734,17 @@
     "wayfernGenerationLimitReached": "一時的なフィンガープリント生成上限に達しました。しばらくしてから再度お試しください。",
     "wayfernCrossOsRequiresPlan": "このプロファイルは {{detail}} として動作し、このコンピューターでは別のオペレーティングシステムが動作しています。ここで開くには Pro または Team プランが必要です。",
     "wayfernCrossOsPrimaryDevice": "このプロファイルは {{detail}} として動作します。別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。ほかのコンピューターで Donut Browser からサインアウトしてから、もう一度お試しください。",
-    "wayfernIdentityRefused": "ブラウザーがこのプロファイルのアイデンティティで起動しなかったため、終了しました。{{detail}}",
+    "wayfernIdentityRefused": "ブラウザーがこのプロファイルを開けなかったため、終了しました。{{detail}}",
     "wayfernInstanceLimitReached": "ご利用のプランでは、開いているブラウザーが多すぎます。ブラウザーを1つ閉じてからもう一度お試しください。",
     "tooManyBrowsersRunning": "続行するには、ブラウザーのウィンドウを1つ閉じてください。",
     "wayfernPlanCheckUnavailable": "現在、ご利用のプランを確認できません。しばらくしてからもう一度お試しください。",
     "wayfernCustomFingerprintRequiresPlan": "ご利用のプランにはカスタムフィンガープリントが含まれていません。",
     "wayfernGenerationUnavailable": "現在、フィンガープリントを作成できません。しばらくしてから再度お試しください。",
-    "profileGenerationLimitReached": "過去1時間に{{limit}}件のプロファイルを作成しました。これはご利用プランの上限です。次の作成まで約{{minutes}}分お待ちください。",
-    "wayfernBrowserBusy": "ブラウザーがフィンガープリントを適用中でした。もう一度お試しください。",
+    "profileGenerationLimitReached": "ご利用プランの新規プロファイル上限に達しました。次の作成まで約{{minutes}}分お待ちください。",
+    "wayfernBrowserBusy": "ブラウザーが処理中でした。もう一度お試しください。",
     "wayfernBrowserExited": "ブラウザーが起動中に終了しました。{{detail}}",
-    "wayfernScreenNotOffered": "このブラウザーのバージョンでは、その画面サイズのプロファイルを作成できません。別のサイズか「指定なし」を選んでください。",
-    "wayfernScreenNotFound": "その画面サイズのデバイスが見つかりませんでした。もう一度試すか、「指定なし」を選んでください。",
+    "wayfernScreenNotOffered": "その画面サイズは利用できません。別のサイズか「指定なし」を選んでください。",
+    "wayfernScreenNotFound": "その画面サイズでプロファイルを作成できませんでした。もう一度試すか、「指定なし」を選んでください。",
     "wayfernScreenOptionsFailed": "画面サイズを読み込めませんでした。{{detail}}",
     "profileExportFailed": "このプロファイルを書き出せませんでした。{{detail}}",
     "profileExportTooLarge": "このプロファイルは大きすぎて書き出せません。閲覧データを一部消してからもう一度お試しください。",
@@ -3319,8 +3317,8 @@
     "description": "ブラウザの自動化と別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。ほかのコンピューターで Donut Browser からサインアウトしてから、もう一度お試しください。"
   },
   "profileGenerationLimit": {
-    "title": "1時間あたりのプロファイル上限に達しました",
-    "description": "ご利用プランの1時間あたりの新規プロファイル上限に達しました。時間が経過すると作成を再開できます。アカウントはブロックされていません。"
+    "title": "プロファイルの上限に達しました",
+    "description": "ご利用プランの新規プロファイル上限に達しました。まもなく再び作成できます。アカウントはブロックされていません。"
   },
   "wayfernConfigDialog": {
     "titleView": "フィンガープリント設定を表示 - {{name}} ({{browser}})",
@@ -3393,7 +3391,7 @@
   "consistencyWarning": {
     "timezoneDetail": "出口ノードは {{exit}} にありますが、フィンガープリントは {{fingerprint}} を示しています。",
     "languageDetail": "出口の国は {{country}} ですが、フィンガープリントの言語は {{fingerprint}} です。",
-    "explainer": "出口 IP と食い違うタイムゾーンや言語は、実際のデバイス情報が漏れていなくても強力なアンチボットシグナルになります。フィンガープリントをプロキシの場所に合わせて、警戒される扱いを減らしましょう。",
+    "explainer": "出口 IP と食い違うタイムゾーンや言語は、強力なアンチボットシグナルになります。フィンガープリントをプロキシの場所に合わせて、警戒される扱いを減らしましょう。",
     "matchToProxy": "フィンガープリントをプロキシに合わせる",
     "matching": "調整中…",
     "matchSuccess": "フィンガープリントをプロキシに合わせて更新しました。反映するにはプロファイルを再起動してください。",

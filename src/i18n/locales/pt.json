@@ -605,9 +605,9 @@
     "advancedOptions": "Opções avançadas",
     "moreOptions": "Mais opções",
     "hourlyLimit": {
-      "reached": "O seu plano permite {{limit}} novos perfis por hora. Poderá criar o próximo em cerca de {{minutes}} min.",
+      "reached": "Você atingiu o limite de novos perfis do seu plano. Poderá criar o próximo em cerca de {{minutes}} min.",
       "warningTitle": "Você está criando perfis rápido demais",
-      "warning": "Aguarde um pouco. Criar perfis demais em uma hora resulta em um bloqueio temporário de 24 horas ou mais, durante o qual você não poderá gerar novas identidades. Se precisar de um limite por hora maior, considere apoiar o Donut com um plano pago."
+      "warning": "Aguarde um pouco. Criar perfis demais rapidamente bloqueia novos perfis por algum tempo. Um plano pago tem um limite maior."
     },
     "group": {
       "notFound": "Nenhum grupo encontrado."
@@ -1474,8 +1474,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "A falsificação de impressão digital para um sistema operacional diferente é menos confiável porque é impossível imitar perfeitamente todos os componentes subjacentes. Use com cautela.",
-    "crossOsLimitations": "A impressão digital entre sistemas operacionais tem limitações. APIs de nível de sistema ainda podem refletir seu sistema operacional real, e alguns recursos podem ter desempenho reduzido.",
     "osLabel": "Impressão digital do sistema operacional",
     "selectOSPlaceholder": "Selecionar sistema operacional",
     "generateRandomOnLaunch": "Gerar impressão digital aleatória a cada inicialização",
@@ -1488,15 +1486,15 @@
       "tcp_only": "Somente saída do proxy",
       "block": "Bloqueado"
     },
-    "webrtcModeDescription": "Automático deixa os sites verem o endereço de saída do proxy quando a rota transporta WebRTC e esconde todo o resto. Somente saída do proxy publica sempre um único endereço: a saída do proxy. Bloqueado não dá aos sites nenhum endereço WebRTC.",
+    "webrtcModeDescription": "Automático mostra aos sites o endereço de saída do proxy quando a rota transporta WebRTC e nenhum endereço caso contrário. Somente saída do proxy mostra sempre aos sites o endereço de saída do proxy. Bloqueado não mostra aos sites nenhum endereço WebRTC.",
     "personaLabel": "Persona",
-    "personaDescription": "A pessoa com quem este perfil preenche formulários. Cada valor vem da semente do próprio perfil, por isso é igual em todos os inícios e diferente em cada perfil. Edite um campo para fixar o seu próprio valor.",
+    "personaDescription": "A pessoa com quem este perfil preenche formulários. É igual em todos os inícios e diferente em cada perfil. Edite um campo para fixar o seu próprio valor.",
     "personaReset": "Repor o valor gerado",
     "cameraLabel": "Câmera",
     "cameraChoose": "Escolher uma origem",
     "cameraFileFilter": "Imagem ou vídeo",
     "cameraCrop": "Recorte (x, y, largura, altura em pixels da origem)",
-    "cameraDescription": "O que a câmera declarada mostra. Um PNG é mantido como imagem fixa; um clipe Y4M ou MJPEG toca em loop. Sem origem, a câmera entrega quadros escuros e nunca abre a real.",
+    "cameraDescription": "O que a câmera do perfil mostra. Um PNG é mantido como imagem fixa; um clipe Y4M ou MJPEG toca em loop. Sem origem, a câmera entrega quadros escuros e nunca abre a real.",
     "generateRandomDescriptionAuto": "Quando ativado, uma nova impressão digital será gerada cada vez que o navegador for iniciado. A impressão digital gerada é salva para referência.",
     "autoLocationDescription": "Configurar automaticamente as informações de localização com base na configuração do proxy ou na sua conexão se nenhum proxy for fornecido",
     "editingDisabledRunning": "A edição de impressão digital está desativada porque o perfil está em execução. Pare o perfil para fazer alterações.",
@@ -1564,7 +1562,7 @@
     "webgl2ShaderPrecisionFormats": "Formatos de precisão de shader WebGL2",
     "canvasFingerprint": "Canvas Fingerprint",
     "canvasNoiseSeed": "Semente de ruído Canvas",
-    "canvasNoiseSeedDescription": "Este seed é usado para gerar uma impressão digital Canvas consistente, mas única. Cada perfil deve ter um seed diferente.",
+    "canvasNoiseSeedDescription": "Cada perfil deve ter um seed diferente.",
     "fonts": "Fontes",
     "fontsJson": "Fontes (JSON array)",
     "battery": "Bateria",
@@ -1741,7 +1739,7 @@
     "fingerprint": {
       "notSupported": "A edição de impressão digital só está disponível para perfis Wayfern.",
       "lockedTitle": "Visualizar e editar a impressão digital é um recurso Pro",
-      "lockedDescription": "As informações do seu dispositivo estão protegidas em todos os perfis. Visualizar e editar a impressão digital de um perfil requer um plano pago ativo.",
+      "lockedDescription": "Visualizar e editar a impressão digital de um perfil requer um plano pago ativo.",
       "customValuesKept": "Seus valores de impressão digital personalizados são mantidos. Eles se aplicam quando a conta tem um plano Pro ativo."
     },
     "syncStatusValue": {
@@ -2050,9 +2048,9 @@
     "fewer": "Menos",
     "more": "Mais",
     "namesHint": "Os perfis recebem os nomes {{name}} 1, {{name}} 2 e assim por diante, depois dos números já usados.",
-    "allowanceLeft_one": "Você pode criar mais {{count}} nesta hora.",
-    "allowanceLeft_many": "Você pode criar mais {{count}} nesta hora.",
-    "allowanceLeft_other": "Você pode criar mais {{count}} nesta hora.",
+    "allowanceLeft_one": "Por enquanto, você pode criar mais {{count}}.",
+    "allowanceLeft_many": "Por enquanto, você pode criar mais {{count}}.",
+    "allowanceLeft_other": "Por enquanto, você pode criar mais {{count}}.",
     "progress": "Criando {{done}} de {{total}}",
     "stop": "Parar",
     "created_one": "{{count}} perfil criado",
@@ -2645,7 +2643,7 @@
     "cookieImportRemoteSession": "Não é possível importar cookies enquanto uma sessão remota controla este perfil. Aguarde a sincronização terminar.",
     "cookieImportNoCookies": "Nenhum cookie foi encontrado no que você colou.",
     "selfHostedRequiresLogout": "Saia da sua conta Donut antes de configurar um servidor auto-hospedado.",
-    "fingerprintRequiresPro": "Visualizar ou editar a impressão digital requer um plano pago ativo. A proteção está incluída em todos os planos.",
+    "fingerprintRequiresPro": "Visualizar ou editar a impressão digital requer um plano pago ativo.",
     "proxyNotWorking": "O proxy selecionado não está funcionando, então o perfil não foi criado.",
     "proxyPaymentRequired": "O proxy selecionado exige pagamento (402). Sua assinatura pode ter expirado. O perfil não foi criado.",
     "vpnNotWorking": "A VPN selecionada não está funcionando, então o perfil não foi criado.",
@@ -2720,7 +2718,7 @@
     "cookieBotProxyKindUnsupported": "Este perfil usa um proxy {{kind}}, que precisa do componente Xray que os nossos servidores não executam. O Cookie Bot é executado nos nossos servidores, por isso associe uma saída HTTP, HTTPS, SOCKS ou WireGuard.",
     "cookieBotCustomDnsUnsupported": "Este perfil usa a lista DNS personalizada, que só existe neste computador. O Cookie Bot roda nos nossos servidores, então escolha um nível de lista de bloqueio integrado ou nenhum.",
     "unknownCode": "Algo deu errado: {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "Este perfil declara um dispositivo de toque, que o bot não consegue controlar. Use uma impressão digital de computador.",
+    "cookieBotTouchFingerprintUnsupported": "Este perfil tem uma impressão digital de dispositivo de toque, que o bot não consegue controlar. Use uma impressão digital de computador.",
     "profileRunningRemotely": "Este perfil está em execução numa máquina remota. Pare primeiro a sessão remota.",
     "profileRemoteSyncPending": "Uma sessão remota acabou de terminar. A aguardar a transferência das alterações antes de abrir este perfil aqui.",
     "profileDataNotDownloaded": "Os ficheiros deste perfil ainda não foram transferidos para este computador. Verifique se a sincronização está ligada e tente novamente.",
@@ -2755,17 +2753,17 @@
     "wayfernGenerationLimitReached": "Limite temporário de geração de impressões digitais atingido. Tente novamente mais tarde.",
     "wayfernCrossOsRequiresPlan": "Este perfil é executado como {{detail}} e este computador usa outro sistema operativo. Para o abrir aqui, é necessário um plano Pro ou Team.",
     "wayfernCrossOsPrimaryDevice": "Este perfil é executado como {{detail}}. Os perfis de outro sistema operativo só funcionam no seu dispositivo principal. Saia do Donut Browser nos seus outros computadores e tente novamente.",
-    "wayfernIdentityRefused": "O navegador não iniciou com a identidade deste perfil, então foi fechado. {{detail}}",
+    "wayfernIdentityRefused": "O navegador não conseguiu abrir este perfil e foi fechado. {{detail}}",
     "wayfernInstanceLimitReached": "Há navegadores abertos demais para o seu plano. Feche um navegador e tente novamente.",
     "tooManyBrowsersRunning": "Feche uma janela do navegador para continuar.",
     "wayfernPlanCheckUnavailable": "Não foi possível verificar o seu plano agora. Tente novamente em instantes.",
     "wayfernCustomFingerprintRequiresPlan": "O seu plano não inclui impressões digitais personalizadas.",
     "wayfernGenerationUnavailable": "Não foi possível criar uma impressão digital agora. Tente novamente mais tarde.",
-    "profileGenerationLimitReached": "Você criou {{limit}} perfis na última hora, o limite do seu plano. Aguarde cerca de {{minutes}} minutos antes de criar outro.",
-    "wayfernBrowserBusy": "O navegador estava ocupado com a aplicação de uma impressão digital. Tente novamente.",
+    "profileGenerationLimitReached": "Você atingiu o limite de novos perfis do seu plano. Aguarde cerca de {{minutes}} minutos antes de criar outro.",
+    "wayfernBrowserBusy": "O navegador estava ocupado. Tente novamente.",
     "wayfernBrowserExited": "O navegador fechou durante a inicialização. {{detail}}",
-    "wayfernScreenNotOffered": "Esta versão do navegador não pode criar um perfil com esse tamanho de tela. Escolha outro tamanho ou Qualquer.",
-    "wayfernScreenNotFound": "Nenhum dispositivo com esse tamanho de tela foi encontrado. Tente novamente ou escolha Qualquer.",
+    "wayfernScreenNotOffered": "Esse tamanho de tela não está disponível. Escolha outro tamanho ou Qualquer.",
+    "wayfernScreenNotFound": "Não foi possível criar um perfil com esse tamanho de tela. Tente novamente ou escolha Qualquer.",
     "wayfernScreenOptionsFailed": "Não foi possível ler os tamanhos de tela. {{detail}}",
     "profileExportFailed": "Não foi possível exportar este perfil. {{detail}}",
     "profileExportTooLarge": "Este perfil é grande demais para exportar. Limpe parte dos dados de navegação e tente de novo.",
@@ -3339,8 +3337,8 @@
     "description": "A automação do navegador e os perfis de outro sistema operativo só funcionam no seu dispositivo principal. Saia do Donut Browser nos seus outros computadores e tente novamente."
   },
   "profileGenerationLimit": {
-    "title": "Limite de perfis por hora atingido",
-    "description": "O limite por hora de novos perfis do seu plano foi atingido. A criação é retomada à medida que a hora avança, por isso a sua conta não é bloqueada."
+    "title": "Limite de perfis atingido",
+    "description": "O limite de novos perfis do seu plano foi atingido. Em breve poderá criar perfis novamente. A sua conta não está bloqueada."
   },
   "wayfernConfigDialog": {
     "titleView": "Ver configurações de impressão digital - {{name}} ({{browser}})",
@@ -3413,7 +3411,7 @@
   "consistencyWarning": {
     "timezoneDetail": "O nó de saída está em {{exit}}, mas a impressão digital indica {{fingerprint}}.",
     "languageDetail": "O país de saída é {{country}}, mas o idioma da impressão digital é {{fingerprint}}.",
-    "explainer": "Um fuso horário ou idioma que não combina com seu IP de saída é um forte sinal anti-bot, mesmo que seu dispositivo real nunca vaze. Alinhe a impressão digital com a localização do proxy para reduzir tratamentos hostis.",
+    "explainer": "Um fuso horário ou idioma que não combina com seu IP de saída é um forte sinal anti-bot. Alinhe a impressão digital com a localização do proxy para reduzir tratamentos hostis.",
     "matchToProxy": "Ajustar impressão ao proxy",
     "matching": "Ajustando…",
     "matchSuccess": "Impressão digital atualizada para corresponder ao proxy. Reinicie o perfil para aplicar.",

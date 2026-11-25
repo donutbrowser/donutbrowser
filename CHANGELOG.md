@@ -97,7 +97,6 @@
 ### Bug Fixes
 
 - pull remote work
-- generation browser seat
 
 ### Maintenance
 
@@ -163,7 +162,6 @@
 - audit UI and trash
 - MCP forms and capture
 - coach-mark tips
-- browser-side migration
 - ux rework
 - settings and sounds
 
@@ -269,11 +267,11 @@
 - stream tar.xz extraction
 - zero cookies before run
 - update rustls
-- read identity devices
+- read profile fingerprints
 - clippy as_chunks lint
 - drop serde_yaml
 - keep camera file set
-- drop refused overrides
+- edits never block launch
 - bundle fonts
 - keep timer throttling
 - cache CLDR, steady tests
@@ -926,7 +924,7 @@
 
 ### Bug Fixes
 
-- launch wayfern with proper dimentions for mobile devices
+- launch wayfern with proper dimensions for mobile devices
 
 ### Maintenance
 

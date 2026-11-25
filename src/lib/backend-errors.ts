@@ -356,19 +356,13 @@ export type BackendErrorCode =
   | "FEEDBACK_SEND_FAILED"
   | "FEEDBACK_LOGS_UNREADABLE"
   | "FINGERPRINT_EXIT_MISMATCH"
-  // The launch refuses instead of opening a window on an unmanaged device: a
-  // silent fallback would leave the user browsing a random fingerprint while
-  // the UI reported success, which is the worst failure an anti-detect product
-  // can have. `detail` carries the underlying browser error for support.
+  // `detail` carries the browser's error for support.
   | "WAYFERN_FINGERPRINT_APPLY_FAILED"
   | "WAYFERN_FINGERPRINT_GENERATION_FAILED"
   | "WAYFERN_GENERATION_LIMIT_REACHED"
-  // A cross-OS claim needs an active signed-in session, so an expired or
-  // offline one cannot apply it. Distinct from the generic apply failure because
-  // signing in again is the fix; `detail` names the claimed OS.
+  // Signing in again is the fix; `detail` names the profile's OS.
   | "WAYFERN_CROSS_OS_REQUIRES_PLAN"
-  // The plan includes it, but the server gives the token only to the account's
-  // primary desktop. `detail` names the claimed OS.
+  // `detail` names the profile's OS.
   | "WAYFERN_CROSS_OS_PRIMARY_DEVICE"
   | "WAYFERN_IDENTITY_REFUSED"
   | "WAYFERN_INSTANCE_LIMIT_REACHED"
@@ -376,8 +370,7 @@ export type BackendErrorCode =
   | "WAYFERN_PLAN_CHECK_UNAVAILABLE"
   | "WAYFERN_CUSTOM_FINGERPRINT_REQUIRES_PLAN"
   | "WAYFERN_GENERATION_UNAVAILABLE"
-  // Donut's own hourly cap on Pro accounts, refused locally before the request
-  // reaches Wayfern. `retryAfterSeconds` says when the window reopens.
+  // `retryAfterSeconds` says when creation is possible again.
   | "PROFILE_GENERATION_LIMIT_REACHED"
   | "WAYFERN_BROWSER_BUSY"
   | "WAYFERN_BROWSER_EXITED"

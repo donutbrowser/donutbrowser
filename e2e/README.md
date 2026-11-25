@@ -85,9 +85,8 @@ runner redirects:
 
 The E2E feature suppresses automatic updater/download traffic, but explicit browser tests still
 exercise published Wayfern downloads whenever the cache fixture is missing or holds a different
-version than the published build. Entitlement fallback from
-`WAYFERN_TEST_TOKEN` exists only in the feature-gated test binary. Production builds never include
-the WebDriver plugin or this fallback.
+version than the published build. Only the E2E build reads `WAYFERN_TEST_TOKEN` and includes the
+WebDriver plugin.
 
 ## CI
 

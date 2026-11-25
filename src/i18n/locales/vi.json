@@ -604,9 +604,9 @@
     "advancedOptions": "Tùy chọn nâng cao",
     "moreOptions": "Tùy chọn khác",
     "hourlyLimit": {
-      "reached": "Gói của bạn cho phép tạo {{limit}} hồ sơ mới mỗi giờ. Bạn có thể tạo hồ sơ tiếp theo sau khoảng {{minutes}} phút.",
+      "reached": "Bạn đã đạt giới hạn hồ sơ mới của gói. Bạn có thể tạo hồ sơ tiếp theo sau khoảng {{minutes}} phút.",
       "warningTitle": "Bạn đang tạo hồ sơ quá nhanh",
-      "warning": "Đợi một chút. Tạo quá nhiều hồ sơ trong một giờ sẽ dẫn đến việc bị chặn tạm thời từ 24 giờ trở lên, trong thời gian đó bạn không thể tạo danh tính mới. Nếu cần giới hạn mỗi giờ cao hơn, hãy cân nhắc ủng hộ Donut bằng một gói trả phí."
+      "warning": "Đợi một chút. Tạo quá nhiều hồ sơ quá nhanh sẽ chặn việc tạo hồ sơ mới trong một thời gian. Gói trả phí có giới hạn cao hơn."
     },
     "group": {
       "notFound": "Không tìm thấy nhóm."
@@ -1463,8 +1463,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "Giả mạo vân tay cho hệ điều hành khác kém tin cậy hơn vì không thể mô phỏng hoàn hảo tất cả thành phần nền tảng. Hãy sử dụng thận trọng.",
-    "crossOsLimitations": "Giả mạo vân tay xuyên hệ điều hành có giới hạn. Các API cấp hệ thống vẫn có thể phản ánh hệ điều hành thực tế của bạn, và một số tính năng có thể bị giảm hiệu suất.",
     "osLabel": "Vân tay hệ điều hành",
     "selectOSPlaceholder": "Chọn hệ điều hành",
     "generateRandomOnLaunch": "Tạo vân tay ngẫu nhiên mỗi lần khởi chạy",
@@ -1477,15 +1475,15 @@
       "tcp_only": "Chỉ đầu ra proxy",
       "block": "Chặn"
     },
-    "webrtcModeDescription": "Tự động cho phép trang web thấy địa chỉ đầu ra của proxy khi tuyến đường mang WebRTC, và ẩn mọi thứ khác. Chỉ đầu ra proxy luôn công bố một địa chỉ duy nhất: đầu ra của proxy. Chặn không cung cấp cho trang web bất kỳ địa chỉ WebRTC nào.",
+    "webrtcModeDescription": "Tự động cho trang web thấy địa chỉ đầu ra của proxy khi tuyến đường mang WebRTC, và không cho thấy địa chỉ nào trong trường hợp khác. Chỉ đầu ra proxy luôn cho trang web thấy địa chỉ đầu ra của proxy. Chặn không cho trang web thấy địa chỉ WebRTC nào.",
     "personaLabel": "Nhân dạng",
-    "personaDescription": "Người mà hồ sơ này dùng để điền biểu mẫu. Mọi giá trị đều sinh ra từ hạt giống của chính hồ sơ, nên giống nhau ở mỗi lần khởi động và khác nhau giữa các hồ sơ. Sửa một trường để cố định giá trị của bạn.",
+    "personaDescription": "Người mà hồ sơ này dùng để điền biểu mẫu. Người này giống nhau ở mỗi lần khởi động và khác nhau giữa các hồ sơ. Sửa một trường để cố định giá trị của bạn.",
     "personaReset": "Đặt lại về giá trị sinh ra",
     "cameraLabel": "Máy ảnh",
     "cameraChoose": "Chọn nguồn",
     "cameraFileFilter": "Ảnh hoặc video",
     "cameraCrop": "Cắt (x, y, rộng, cao theo pixel nguồn)",
-    "cameraDescription": "Nội dung máy ảnh khai báo hiển thị. Tệp PNG được giữ làm ảnh tĩnh, đoạn Y4M hoặc MJPEG phát lặp. Không có nguồn, máy ảnh trả về khung hình tối và không bao giờ mở máy ảnh thật.",
+    "cameraDescription": "Nội dung máy ảnh của hồ sơ hiển thị. Tệp PNG được giữ làm ảnh tĩnh, đoạn Y4M hoặc MJPEG phát lặp. Không có nguồn, máy ảnh trả về khung hình tối và không bao giờ mở máy ảnh thật.",
     "generateRandomDescriptionAuto": "Khi bật, vân tay mới sẽ được tạo mỗi khi khởi chạy trình duyệt. Vân tay tạo ra sẽ được lưu để tham khảo.",
     "autoLocationDescription": "Tự động cấu hình thông tin vị trí dựa trên cấu hình proxy hoặc kết nối của bạn nếu không có proxy",
     "editingDisabledRunning": "Chỉnh sửa vân tay bị tắt vì profile đang chạy. Dừng profile để thực hiện thay đổi.",
@@ -1553,7 +1551,7 @@
     "webgl2ShaderPrecisionFormats": "Độ chính xác shader WebGL2",
     "canvasFingerprint": "Vân tay Canvas",
     "canvasNoiseSeed": "Hạt giống nhiễu Canvas",
-    "canvasNoiseSeedDescription": "Hạt giống này được dùng để tạo vân tay canvas nhất quán nhưng độc đáo. Mỗi profile nên có hạt giống khác nhau.",
+    "canvasNoiseSeedDescription": "Mỗi profile nên có hạt giống khác nhau.",
     "fonts": "Phông chữ",
     "fontsJson": "Phông chữ (mảng JSON)",
     "battery": "Pin",
@@ -1730,7 +1728,7 @@
     "fingerprint": {
       "notSupported": "Chỉnh sửa vân tay chỉ khả dụng cho profile Wayfern.",
       "lockedTitle": "Xem và chỉnh sửa vân tay là tính năng Pro",
-      "lockedDescription": "Thông tin thiết bị của bạn được bảo vệ trong mọi profile. Việc xem và chỉnh sửa vân tay của profile yêu cầu gói trả phí đang hoạt động.",
+      "lockedDescription": "Việc xem và chỉnh sửa vân tay của profile yêu cầu gói trả phí đang hoạt động.",
       "customValuesKept": "Các giá trị vân tay tùy chỉnh của bạn được giữ lại. Chúng áp dụng khi tài khoản có gói Pro đang hoạt động."
     },
     "syncStatusValue": {
@@ -2037,8 +2035,8 @@
     "fewer": "Bớt",
     "more": "Thêm",
     "namesHint": "Các profile được đặt tên {{name}} 1, {{name}} 2, v.v., tiếp sau các số đã dùng.",
-    "allowanceLeft_one": "Bạn có thể tạo thêm {{count}} trong giờ này.",
-    "allowanceLeft_other": "Bạn có thể tạo thêm {{count}} trong giờ này.",
+    "allowanceLeft_one": "Hiện bạn có thể tạo thêm {{count}}.",
+    "allowanceLeft_other": "Hiện bạn có thể tạo thêm {{count}}.",
     "progress": "Đang tạo {{done}} trên {{total}}",
     "stop": "Dừng",
     "created_one": "Đã tạo {{count}} profile",
@@ -2626,7 +2624,7 @@
     "cookieImportRemoteSession": "Không thể nhập cookie khi một phiên từ xa đang giữ hồ sơ này. Hãy đợi quá trình đồng bộ hoàn tất.",
     "cookieImportNoCookies": "Không tìm thấy cookie nào trong nội dung bạn đã dán.",
     "selfHostedRequiresLogout": "Đăng xuất khỏi tài khoản Donut trước khi cấu hình máy chủ tự lưu trữ.",
-    "fingerprintRequiresPro": "Xem hoặc chỉnh sửa vân tay yêu cầu gói trả phí đang hoạt động. Tính năng bảo vệ được bao gồm trong mọi gói.",
+    "fingerprintRequiresPro": "Xem hoặc chỉnh sửa vân tay yêu cầu gói trả phí đang hoạt động.",
     "proxyNotWorking": "Proxy đã chọn không hoạt động, nên profile chưa được tạo.",
     "proxyPaymentRequired": "Proxy đã chọn yêu cầu thanh toán (402). Gói đăng ký của nó có thể đã hết hạn. Profile chưa được tạo.",
     "vpnNotWorking": "VPN đã chọn không hoạt động, nên profile chưa được tạo.",
@@ -2701,7 +2699,7 @@
     "cookieBotProxyKindUnsupported": "Hồ sơ này dùng proxy {{kind}}, vốn cần thành phần Xray mà máy chủ của chúng tôi không chạy. Cookie Bot chạy trên máy chủ của chúng tôi nên hãy gắn lối ra HTTP, HTTPS, SOCKS hoặc WireGuard.",
     "cookieBotCustomDnsUnsupported": "Hồ sơ này dùng danh sách DNS tùy chỉnh, chỉ có trên máy tính này. Cookie Bot chạy trên máy chủ của chúng tôi, nên hãy chọn một mức danh sách chặn có sẵn hoặc không chặn.",
     "unknownCode": "Đã xảy ra lỗi: {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "Hồ sơ này khai báo là thiết bị cảm ứng, bot không điều khiển được. Hãy dùng vân tay máy tính để bàn.",
+    "cookieBotTouchFingerprintUnsupported": "Hồ sơ này dùng vân tay của thiết bị cảm ứng, bot không điều khiển được. Hãy dùng vân tay máy tính để bàn.",
     "profileRunningRemotely": "Hồ sơ này đang chạy trên máy từ xa. Hãy dừng phiên từ xa trước.",
     "profileRemoteSyncPending": "Một phiên từ xa vừa kết thúc. Đang chờ tải các thay đổi về trước khi mở hồ sơ này tại đây.",
     "profileDataNotDownloaded": "Các tệp của hồ sơ này chưa được tải về máy tính này. Hãy kiểm tra kết nối đồng bộ rồi thử lại.",
@@ -2736,17 +2734,17 @@
     "wayfernGenerationLimitReached": "Đã đạt giới hạn tạm thời về tạo dấu vân tay. Thử lại sau.",
     "wayfernCrossOsRequiresPlan": "Hồ sơ này chạy dưới dạng {{detail}}, còn máy tính này dùng hệ điều hành khác. Để mở hồ sơ ở đây, bạn cần gói Pro hoặc Team.",
     "wayfernCrossOsPrimaryDevice": "Hồ sơ này chạy dưới dạng {{detail}}. Hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất Donut Browser trên các máy tính khác, rồi thử lại.",
-    "wayfernIdentityRefused": "Trình duyệt không khởi động với danh tính của hồ sơ này nên đã bị đóng. {{detail}}",
+    "wayfernIdentityRefused": "Trình duyệt không mở được hồ sơ này nên đã bị đóng. {{detail}}",
     "wayfernInstanceLimitReached": "Có quá nhiều trình duyệt đang mở so với gói của bạn. Hãy đóng một trình duyệt rồi thử lại.",
     "tooManyBrowsersRunning": "Hãy đóng một cửa sổ trình duyệt để tiếp tục.",
     "wayfernPlanCheckUnavailable": "Hiện không thể kiểm tra gói của bạn. Hãy thử lại sau giây lát.",
     "wayfernCustomFingerprintRequiresPlan": "Gói của bạn không bao gồm dấu vân tay tùy chỉnh.",
     "wayfernGenerationUnavailable": "Hiện không thể tạo dấu vân tay. Thử lại sau.",
-    "profileGenerationLimitReached": "Bạn đã tạo {{limit}} hồ sơ trong giờ qua, đây là giới hạn của gói hiện tại. Hãy đợi khoảng {{minutes}} phút trước khi tạo hồ sơ tiếp theo.",
-    "wayfernBrowserBusy": "Trình duyệt đang bận áp dụng dấu vân tay. Hãy thử lại.",
+    "profileGenerationLimitReached": "Bạn đã đạt giới hạn hồ sơ mới của gói hiện tại. Hãy đợi khoảng {{minutes}} phút trước khi tạo hồ sơ tiếp theo.",
+    "wayfernBrowserBusy": "Trình duyệt đang bận. Hãy thử lại.",
     "wayfernBrowserExited": "Trình duyệt đã đóng khi đang khởi động. {{detail}}",
-    "wayfernScreenNotOffered": "Phiên bản trình duyệt này không thể tạo hồ sơ với kích thước màn hình đó. Hãy chọn kích thước khác hoặc Bất kỳ.",
-    "wayfernScreenNotFound": "Không tìm thấy thiết bị có kích thước màn hình đó. Hãy thử lại hoặc chọn Bất kỳ.",
+    "wayfernScreenNotOffered": "Kích thước màn hình đó không khả dụng. Hãy chọn kích thước khác hoặc Bất kỳ.",
+    "wayfernScreenNotFound": "Không thể tạo hồ sơ với kích thước màn hình đó. Hãy thử lại hoặc chọn Bất kỳ.",
     "wayfernScreenOptionsFailed": "Không thể đọc kích thước màn hình. {{detail}}",
     "profileExportFailed": "Không thể xuất hồ sơ này. {{detail}}",
     "profileExportTooLarge": "Hồ sơ này quá lớn để xuất. Hãy xóa bớt dữ liệu duyệt web rồi thử lại.",
@@ -3319,8 +3317,8 @@
     "description": "Tự động hóa trình duyệt và hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất Donut Browser trên các máy tính khác, rồi thử lại."
   },
   "profileGenerationLimit": {
-    "title": "Đã đạt giới hạn hồ sơ mỗi giờ",
-    "description": "Bạn đã đạt giới hạn hồ sơ mới mỗi giờ của gói hiện tại. Việc tạo sẽ tiếp tục khi thời gian trôi qua, tài khoản của bạn không bị khóa."
+    "title": "Đã đạt giới hạn hồ sơ",
+    "description": "Bạn đã đạt giới hạn hồ sơ mới của gói hiện tại. Bạn sẽ sớm tạo được hồ sơ trở lại. Tài khoản của bạn không bị khóa."
   },
   "wayfernConfigDialog": {
     "titleView": "Xem cài đặt vân tay - {{name}} ({{browser}})",
@@ -3393,7 +3391,7 @@
   "consistencyWarning": {
     "timezoneDetail": "Nút thoát nằm ở {{exit}} nhưng vân tay báo là {{fingerprint}}.",
     "languageDetail": "Quốc gia thoát là {{country}} nhưng ngôn ngữ của vân tay là {{fingerprint}}.",
-    "explainer": "Múi giờ hoặc ngôn ngữ không khớp với IP thoát là một tín hiệu chống bot rất mạnh, dù thiết bị thật của bạn không bao giờ bị lộ. Hãy căn chỉnh vân tay theo vị trí proxy để giảm bị đối xử khắt khe.",
+    "explainer": "Múi giờ hoặc ngôn ngữ không khớp với IP thoát là một tín hiệu chống bot rất mạnh. Hãy căn chỉnh vân tay theo vị trí proxy để giảm bị đối xử khắt khe.",
     "matchToProxy": "Khớp vân tay với proxy",
     "matching": "Đang khớp…",
     "matchSuccess": "Đã cập nhật vân tay để khớp với proxy. Khởi động lại hồ sơ để áp dụng.",

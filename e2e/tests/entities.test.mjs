@@ -2006,11 +2006,9 @@ test("templates keep settings but never a device, and a batch stops at the hourl
       // Nothing to stop: cancelling with no batch running is harmless.
       await app.invoke("cancel_bulk_create_profiles");
 
-      // The signed-out allowance is eight an hour. With eight used, one more
-      // manual profile would only warn, but a batch never goes past it. The
-      // window is read on its first use, and nothing above used it, so the
-      // file is read without a restart (a restart would also drop the seeded
-      // browser, which has no binary).
+      // With the signed-out allowance used up, a batch is refused. Nothing
+      // above read the allowance, so the file is read without a restart (a
+      // restart would also drop the seeded browser, which has no binary).
       const now = Math.floor(Date.now() / 1000);
       await writeFile(
         path.join(app.dataRoot, "data", "settings", "profile_generations.json"),
@@ -2923,10 +2921,9 @@ test("Pro launch arguments persist, clone, validate, and update the edit time", 
   );
 });
 
-test("the hourly profile allowance counts from a window that survives a restart", async () => {
+test("the profile creation allowance survives a restart", async () => {
   await withApp("entities-generation-allowance", async (app) => {
-    // Signed out is the free plan: warned past its allowance, never refused,
-    // and with no profiles yet the allowance is eight an hour.
+    // Signed out, the allowance only warns.
     assert.deepEqual(await app.invoke("get_profile_creation_allowance"), {
       enforcement: "soft",
       per_hour: 8,
@@ -2936,8 +2933,8 @@ test("the hourly profile allowance counts from a window that survives a restart"
       close_a_browser: false,
     });
 
-    // A generation that makes no fingerprint gives its slot back: this suite
-    // has no Wayfern binary, so the generation itself fails.
+    // A failed creation is not counted: this suite has no Wayfern binary, so
+    // creation fails.
     await app.invokeError("create_browser_profile_new", {
       name: "Not generated",
       browserStr: "wayfern",
@@ -2967,8 +2964,7 @@ test("the hourly profile allowance counts from a window that survives a restart"
             now - 4_000,
             ...Array.from({ length: 8 }, (_, i) => now - 600 + i),
           ],
-          // Another account's generations and ones older than an hour do
-          // not count against this device's signed-out allowance.
+          // Another account's entries and old entries do not count.
           "someone-else": [now - 60],
         },
       }),
@@ -2980,7 +2976,6 @@ test("the hourly profile allowance counts from a window that survives a restart"
     assert.equal(full.per_hour, 8);
     assert.equal(full.used, 8);
     assert.equal(full.remaining, 0, "no batch fits past the allowance");
-    // The oldest of the eight leaves the window about 50 minutes from now.
     assert.ok(
       full.retry_after_secs > 2_900 && full.retry_after_secs <= 3_000,
       `retry_after_secs ${full.retry_after_secs}`,

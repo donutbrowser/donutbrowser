@@ -408,10 +408,7 @@ export default function Home() {
     }
   }, [cloudUser]);
 
-  // Cloud sync follows `cloudBackup`, NOT `crossOsFingerprints`. They agreed on
-  // every plan until Solo, which buys 20 cloud backups and deliberately has no
-  // fingerprint editing — so deriving sync from the fingerprint capability put a
-  // Pro badge on the one feature a Solo customer is paying for.
+  // Cloud sync follows `cloudBackup`, not `crossOsFingerprints`.
   const cloudBackupUnlocked = getEntitlements(cloudUser).cloudBackup;
   const syncUnlocked = cloudBackupUnlocked || selfHostedSyncConfigured;
 

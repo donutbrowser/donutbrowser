@@ -58,6 +58,20 @@ function isolatedEnvironment(root, extra = {}) {
   };
 }
 
+export function wayfernTermsPath({ home, appData, configHome }) {
+  if (process.platform === "darwin") {
+    return path.join(
+      home,
+      "Library",
+      "Application Support",
+      "Wayfern",
+      "license-accepted",
+    );
+  }
+  const base = process.platform === "win32" ? appData : configHome;
+  return path.join(base, "Wayfern", "license-accepted");
+}
+
 export class AppSession {
   constructor({
     name,
@@ -95,28 +109,12 @@ export class AppSession {
     return path.join(this.root, "donut");
   }
 
-  /** Where this session's app looks for the Wayfern terms marker. */
   get wayfernTermsFile() {
-    if (process.platform === "darwin") {
-      return path.join(
-        this.root,
-        "home",
-        "Library",
-        "Application Support",
-        "Wayfern",
-        "license-accepted",
-      );
-    }
-    if (process.platform === "win32") {
-      return path.join(
-        this.root,
-        "windows",
-        "roaming",
-        "Wayfern",
-        "license-accepted",
-      );
-    }
-    return path.join(this.root, "xdg", "config", "Wayfern", "license-accepted");
+    return wayfernTermsPath({
+      home: path.join(this.root, "home"),
+      appData: path.join(this.root, "windows", "roaming"),
+      configHome: path.join(this.root, "xdg", "config"),
+    });
   }
 
   async start() {

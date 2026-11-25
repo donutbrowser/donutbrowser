@@ -604,9 +604,9 @@
     "advancedOptions": "高级选项",
     "moreOptions": "更多选项",
     "hourlyLimit": {
-      "reached": "你的套餐每小时可新建 {{limit}} 个配置文件。约 {{minutes}} 分钟后可创建下一个。",
+      "reached": "你已达到套餐的新建配置文件上限。约 {{minutes}} 分钟后可创建下一个。",
       "warningTitle": "你创建配置文件的速度太快了",
-      "warning": "稍等片刻。一小时内创建过多配置文件会导致 24 小时或更长时间的临时封锁，期间无法生成新的身份。如需更高的每小时上限，欢迎通过付费套餐支持 Donut。"
+      "warning": "稍等片刻。过快创建过多配置文件会导致一段时间内无法新建配置文件。付费套餐的上限更高。"
     },
     "group": {
       "notFound": "未找到分组。"
@@ -1463,8 +1463,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "伪装不同操作系统的指纹不太可靠，因为不可能完美模拟所有底层组件。谨慎使用。",
-    "crossOsLimitations": "跨操作系统指纹伪装存在局限性。系统级 API 可能仍会反映您的实际操作系统，某些功能的性能可能会降低。",
     "osLabel": "操作系统指纹",
     "selectOSPlaceholder": "选择操作系统",
     "generateRandomOnLaunch": "每次启动时生成随机指纹",
@@ -1477,15 +1475,15 @@
       "tcp_only": "仅代理出口",
       "block": "已阻止"
     },
-    "webrtcModeDescription": "自动：仅当路由承载 WebRTC 时让网站看到代理的出口地址，其余情况全部隐藏。仅代理出口：始终只公布一个地址，即代理的出口。已阻止：不向网站提供任何 WebRTC 地址。",
+    "webrtcModeDescription": "自动：路由承载 WebRTC 时让网站看到代理的出口地址，否则不显示任何地址。仅代理出口：始终让网站看到代理的出口地址。已阻止：不让网站看到任何 WebRTC 地址。",
     "personaLabel": "身份资料",
-    "personaDescription": "此配置文件填写表单时使用的人物。每个值都来自配置文件自身的种子，因此每次启动都相同，且各配置文件互不相同。编辑某个字段即可固定你自己的值。",
+    "personaDescription": "此配置文件填写表单时使用的人物。每次启动都相同，且各配置文件互不相同。编辑某个字段即可固定你自己的值。",
     "personaReset": "恢复为生成值",
     "cameraLabel": "摄像头",
     "cameraChoose": "选择来源",
     "cameraFileFilter": "图片或视频",
     "cameraCrop": "裁剪（源像素的 x、y、宽、高）",
-    "cameraDescription": "声明的摄像头所显示的内容。PNG 作为静止画面保持，Y4M 或 MJPEG 片段循环播放。没有来源时，摄像头输出黑帧，绝不会打开真实摄像头。",
+    "cameraDescription": "配置文件的摄像头所显示的内容。PNG 作为静止画面保持，Y4M 或 MJPEG 片段循环播放。没有来源时，摄像头输出黑帧，绝不会打开真实摄像头。",
     "generateRandomDescriptionAuto": "启用后，每次启动浏览器时将生成新的指纹。生成的指纹会保存以供参考。",
     "autoLocationDescription": "根据代理配置或您的连接（未提供代理时）自动配置位置信息",
     "editingDisabledRunning": "指纹编辑已禁用，因为配置文件正在运行中。停止配置文件后才能进行更改。",
@@ -1553,7 +1551,7 @@
     "webgl2ShaderPrecisionFormats": "WebGL2 着色器精度格式",
     "canvasFingerprint": "Canvas 指纹",
     "canvasNoiseSeed": "Canvas 噪声种子",
-    "canvasNoiseSeedDescription": "此种子用于生成一致但唯一的 Canvas 指纹。每个配置文件应使用不同的种子。",
+    "canvasNoiseSeedDescription": "每个配置文件应使用不同的种子。",
     "fonts": "字体",
     "fontsJson": "字体 (JSON 数组)",
     "battery": "电池",
@@ -1730,7 +1728,7 @@
     "fingerprint": {
       "notSupported": "指纹编辑仅适用于 Wayfern 配置文件。",
       "lockedTitle": "查看和编辑指纹是 Pro 功能",
-      "lockedDescription": "每个配置文件中都会保护你的设备信息。查看和编辑配置文件的指纹需要有效的付费方案。",
+      "lockedDescription": "查看和编辑配置文件的指纹需要有效的付费方案。",
       "customValuesKept": "你的自定义指纹值已保留。当账户拥有有效的 Pro 套餐时生效。"
     },
     "syncStatusValue": {
@@ -2037,8 +2035,8 @@
     "fewer": "减少",
     "more": "增加",
     "namesHint": "配置文件将命名为 {{name}} 1、{{name}} 2 等，编号接在已用编号之后。",
-    "allowanceLeft_one": "本小时内还可以创建 {{count}} 个。",
-    "allowanceLeft_other": "本小时内还可以创建 {{count}} 个。",
+    "allowanceLeft_one": "目前还可以创建 {{count}} 个。",
+    "allowanceLeft_other": "目前还可以创建 {{count}} 个。",
     "progress": "正在创建第 {{done}} 个，共 {{total}} 个",
     "stop": "停止",
     "created_one": "已创建 {{count}} 个配置文件",
@@ -2626,7 +2624,7 @@
     "cookieImportRemoteSession": "远程会话正在占用此配置文件，无法导入 Cookie。等待同步完成。",
     "cookieImportNoCookies": "在你粘贴的内容中没有找到 Cookie。",
     "selfHostedRequiresLogout": "在配置自托管服务器之前先退出 Donut 账户。",
-    "fingerprintRequiresPro": "查看或编辑指纹需要有效的付费方案。所有方案均包含指纹保护。",
+    "fingerprintRequiresPro": "查看或编辑指纹需要有效的付费方案。",
     "proxyNotWorking": "所选代理无法使用，因此未创建配置文件。",
     "proxyPaymentRequired": "所选代理需要付费（402），其订阅可能已过期，因此未创建配置文件。",
     "vpnNotWorking": "所选 VPN 无法使用，因此未创建配置文件。",
@@ -2701,7 +2699,7 @@
     "cookieBotProxyKindUnsupported": "此配置文件使用 {{kind}} 代理，它需要我们主机未运行的 Xray 组件。Cookie Bot 在我们的主机上运行，改用 HTTP、HTTPS、SOCKS 或 WireGuard 出口。",
     "cookieBotCustomDnsUnsupported": "此配置文件使用自定义 DNS 列表，该列表仅存在于这台电脑上。Cookie Bot 在我们的主机上运行，请选择内置的拦截列表级别或“无”。",
     "unknownCode": "出现问题: {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "该配置文件声称是触摸设备，机器人无法操作。使用桌面端指纹。",
+    "cookieBotTouchFingerprintUnsupported": "该配置文件使用触摸设备指纹，机器人无法操作。使用桌面端指纹。",
     "profileRunningRemotely": "该配置文件正在远程计算机上运行。先停止远程会话。",
     "profileRemoteSyncPending": "远程会话刚刚结束。正在等待其更改下载完成后才能在此打开该配置文件。",
     "profileDataNotDownloaded": "此配置文件的文件尚未下载到这台电脑。确认同步已连接，然后重试。",
@@ -2736,17 +2734,17 @@
     "wayfernGenerationLimitReached": "已达到临时指纹生成上限。稍后再试。",
     "wayfernCrossOsRequiresPlan": "此配置文件以 {{detail}} 身份运行，而这台电脑使用其他操作系统。要在此处打开，需要 Pro 或 Team 套餐。",
     "wayfernCrossOsPrimaryDevice": "此配置文件以 {{detail}} 身份运行。其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 Donut Browser 登录，然后重试。",
-    "wayfernIdentityRefused": "浏览器未以此配置文件的身份启动，因此已被关闭。{{detail}}",
+    "wayfernIdentityRefused": "浏览器无法打开此配置文件，因此已被关闭。{{detail}}",
     "wayfernInstanceLimitReached": "当前套餐下打开的浏览器过多。关闭一个浏览器后重试。",
     "tooManyBrowsersRunning": "关闭一个浏览器窗口以继续。",
     "wayfernPlanCheckUnavailable": "目前无法检查你的套餐。稍后再试。",
     "wayfernCustomFingerprintRequiresPlan": "你的套餐不包含自定义指纹。",
     "wayfernGenerationUnavailable": "目前无法创建指纹。稍后再试。",
-    "profileGenerationLimitReached": "过去一小时内你已创建 {{limit}} 个配置文件，已达当前套餐上限。等待约 {{minutes}} 分钟后再创建。",
-    "wayfernBrowserBusy": "浏览器正忙于应用指纹。重试。",
+    "profileGenerationLimitReached": "你已达到当前套餐的新建配置文件上限。等待约 {{minutes}} 分钟后再创建。",
+    "wayfernBrowserBusy": "浏览器正忙。重试。",
     "wayfernBrowserExited": "浏览器在启动过程中关闭了。{{detail}}",
-    "wayfernScreenNotOffered": "此浏览器版本无法用该屏幕尺寸创建配置文件。选择其他尺寸或“任意”。",
-    "wayfernScreenNotFound": "未找到该屏幕尺寸的设备。重试，或选择“任意”。",
+    "wayfernScreenNotOffered": "该屏幕尺寸不可用。选择其他尺寸或“任意”。",
+    "wayfernScreenNotFound": "无法用该屏幕尺寸创建配置文件。重试，或选择“任意”。",
     "wayfernScreenOptionsFailed": "无法读取屏幕尺寸。{{detail}}",
     "profileExportFailed": "无法导出此配置文件。{{detail}}",
     "profileExportTooLarge": "此配置文件太大，无法导出。清理部分浏览数据后重试。",
@@ -3319,8 +3317,8 @@
     "description": "浏览器自动化和其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 Donut Browser 登录，然后重试。"
   },
   "profileGenerationLimit": {
-    "title": "已达到每小时的配置文件上限",
-    "description": "已达到当前套餐每小时新建配置文件的上限。随着时间推移即可继续新建，你的账号不会被封禁。"
+    "title": "已达到配置文件上限",
+    "description": "已达到当前套餐的新建配置文件上限。稍后即可继续新建。你的账号不会被封禁。"
   },
   "wayfernConfigDialog": {
     "titleView": "查看指纹设置 - {{name}} ({{browser}})",
@@ -3393,7 +3391,7 @@
   "consistencyWarning": {
     "timezoneDetail": "出口节点位于 {{exit}},但指纹报告为 {{fingerprint}}。",
     "languageDetail": "出口国家/地区为 {{country}},但指纹语言为 {{fingerprint}}。",
-    "explainer": "时区或语言与出口 IP 不一致是强烈的反机器人信号,即使您的真实设备信息从未泄露。让指纹与代理位置保持一致,以减少被针对的风险。",
+    "explainer": "时区或语言与出口 IP 不一致是强烈的反机器人信号。让指纹与代理位置保持一致,以减少被针对的风险。",
     "matchToProxy": "将指纹匹配到代理",
     "matching": "匹配中…",
     "matchSuccess": "指纹已更新以匹配代理。重新启动配置文件以生效。",

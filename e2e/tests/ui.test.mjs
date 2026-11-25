@@ -262,8 +262,7 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
       );
       await app.capture("profile-create-compact-wide");
       // The device's operating system is chosen on the dialog itself. Without
-      // a plan that includes cross-OS fingerprints, only this computer's
-      // system can be picked.
+      // Pro, only this computer's system can be picked.
       const hostOs =
         { darwin: "macOS", win32: "Windows" }[process.platform] ?? "Linux";
       assert.equal(
@@ -720,7 +719,7 @@ test("the create dialog offers the browser's screen sizes and sends the chosen o
           width: 1366,
           height: 768,
         });
-        // The identity gives the screen from then on, so none is stored.
+        // The chosen screen is not stored on the profile.
         assert.equal(made.wayfern_config.screen, undefined);
 
         // A browser without the choice: the dialog offers none.
@@ -7241,8 +7240,7 @@ test("the profile network section saves, refuses and clears a DNS server", async
 test("a Pro user's fingerprint tab shows the device, and says why when it cannot", async () => {
   await withApp("ui-fingerprint-view", async (app) => {
     const created = await createUiProfile(app, "Identity Device");
-    // An identity-backed profile stores the identity, never the device, on a
-    // version that reads it from the browser.
+    // A profile stores its identity id, never the device.
     const file = path.join(
       app.dataRoot,
       "data",
@@ -7539,7 +7537,7 @@ test("Pro users can edit and save launch arguments in each profile", async () =>
   );
 });
 
-test("the create dialog warns a free user who creates quickly, holds a capped plan at its hourly limit, and never offers more profiles than fit", async () => {
+test("the create dialog warns past a soft allowance, holds at a hard one, and never offers more profiles than fit", async () => {
   await withApp(
     "ui-profile-hourly-limit",
     async (app) => {
@@ -7578,7 +7576,7 @@ test("the create dialog warns a free user who creates quickly, holds a capped pl
         );
       };
 
-      // Free: past the allowance the dialog warns, and one profile can
+      // Soft: past the allowance the dialog warns, and one profile can
       // still be created, but not a batch.
       await stubCommand(app, "get_profile_creation_allowance", {
         enforcement: "soft",
@@ -7595,8 +7593,8 @@ test("the create dialog warns a free user who creates quickly, holds a capped pl
       assert.equal((await stepper()).more, true, "no batch past the allowance");
       await closeDialog();
 
-      // Every browser seat taken: Create waits for a browser to close, and
-      // its tooltip says so without naming a number.
+      // Too many browsers open: Create waits for a browser to close, and its
+      // tooltip says so without naming a number.
       await stubCommand(app, "get_profile_creation_allowance", {
         enforcement: "soft",
         per_hour: 8,
@@ -7608,7 +7606,7 @@ test("the create dialog warns a free user who creates quickly, holds a capped pl
       await openProfileCreation(app);
       await app.fillSelector("#profile-name", "Seat profile");
       await app.waitFor(async () => (await createDisabled()) === true, {
-        description: "Create disabled while no browser seat is free",
+        description: "Create disabled while too many browsers are open",
       });
       await app.execute(
         `document.querySelector('[data-slot="profile-create-close-a-browser"]')
@@ -7618,7 +7616,7 @@ test("the create dialog warns a free user who creates quickly, holds a capped pl
       assert.doesNotMatch(en.backendErrors.tooManyBrowsersRunning, /\d/);
       await closeDialog();
 
-      // Solo at its cap: Create is disabled and the dialog says why and when.
+      // Hard limit reached: Create is disabled and the dialog says why and when.
       await stubCommand(app, "get_profile_creation_allowance", {
         enforcement: "hard",
         per_hour: 10,
@@ -7629,7 +7627,7 @@ test("the create dialog warns a free user who creates quickly, holds a capped pl
       await openProfileCreation(app);
       await app.fillSelector("#profile-name", "Capped profile");
       await app.waitFor(async () => (await createDisabled()) === true, {
-        description: "Create disabled at the hourly cap",
+        description: "Create disabled at the limit",
       });
       await app.waitForText(
         en.createProfile.hourlyLimit.reached
@@ -7642,12 +7640,12 @@ test("the create dialog warns a free user who creates quickly, holds a capped pl
           [en.createProfile.hourlyLimit.warningTitle],
         ),
         false,
-        "a capped plan is refused, not warned",
+        "a hard limit refuses, it does not warn",
       );
       assert.equal((await stepper()).more, true);
       await closeDialog();
 
-      // Solo with three left: the stepper stops at three and says why.
+      // Hard limit with three left: the stepper stops at three and says why.
       await stubCommand(app, "get_profile_creation_allowance", {
         enforcement: "hard",
         per_hour: 10,
@@ -7674,8 +7672,8 @@ test("the create dialog warns a free user who creates quickly, holds a capped pl
       assert.equal(await createDisabled(), false);
       await closeDialog();
 
-      // Pro: nothing in the footer moves from one profile to a hundred,
-      // and a hundred is the most one batch makes.
+      // A large allowance: nothing in the footer moves from one profile to a
+      // hundred, and a hundred is the most one batch makes.
       await stubCommand(app, "get_profile_creation_allowance", {
         enforcement: "hard",
         per_hour: 100,

@@ -605,9 +605,9 @@
     "advancedOptions": "Opciones avanzadas",
     "moreOptions": "Más opciones",
     "hourlyLimit": {
-      "reached": "Tu plan permite {{limit}} perfiles nuevos por hora. Podrás crear el siguiente en unos {{minutes}} min.",
+      "reached": "Has alcanzado el límite de perfiles nuevos de tu plan. Podrás crear el siguiente en unos {{minutes}} min.",
       "warningTitle": "Estás creando perfiles demasiado rápido",
-      "warning": "Espera un poco. Crear demasiados perfiles en una hora provoca un bloqueo temporal de 24 horas o más, durante el cual no podrás generar nuevas identidades. Si necesitas un límite por hora más alto, considera apoyar a Donut con un plan de pago."
+      "warning": "Espera un poco. Crear demasiados perfiles rápidamente bloquea los perfiles nuevos durante un tiempo. Un plan de pago tiene un límite más alto."
     },
     "group": {
       "notFound": "No se encontraron grupos."
@@ -1474,8 +1474,6 @@
     "wayfern": "Wayfern"
   },
   "fingerprint": {
-    "crossOsWarning": "La suplantación de huella digital para un sistema operativo diferente es menos fiable porque es imposible imitar perfectamente todos los componentes subyacentes. Usar con precaución.",
-    "crossOsLimitations": "La suplantación de huella digital entre sistemas operativos tiene limitaciones. Las APIs a nivel de sistema pueden seguir reflejando su sistema operativo real y algunas funciones pueden tener un rendimiento reducido.",
     "osLabel": "Huella digital del sistema operativo",
     "selectOSPlaceholder": "Seleccionar sistema operativo",
     "generateRandomOnLaunch": "Generar huella digital aleatoria en cada inicio",
@@ -1488,15 +1486,15 @@
       "tcp_only": "Solo salida del proxy",
       "block": "Bloqueado"
     },
-    "webrtcModeDescription": "Automático deja que los sitios vean la dirección de salida del proxy cuando la ruta transporta WebRTC y oculta todo lo demás. Solo salida del proxy publica siempre una única dirección: la salida del proxy. Bloqueado no da a los sitios ninguna dirección WebRTC.",
+    "webrtcModeDescription": "Automático muestra a los sitios la dirección de salida del proxy cuando la ruta transporta WebRTC y ninguna dirección en otro caso. Solo salida del proxy muestra siempre a los sitios la dirección de salida del proxy. Bloqueado no muestra a los sitios ninguna dirección WebRTC.",
     "personaLabel": "Persona",
-    "personaDescription": "La persona con la que este perfil rellena formularios. Cada valor procede de la semilla del propio perfil, así que es igual en cada inicio y distinto en cada perfil. Edita un campo para fijar tu propio valor.",
+    "personaDescription": "La persona con la que este perfil rellena formularios. Es igual en cada inicio y distinta en cada perfil. Edita un campo para fijar tu propio valor.",
     "personaReset": "Restablecer a lo generado",
     "cameraLabel": "Cámara",
     "cameraChoose": "Elegir un origen",
     "cameraFileFilter": "Imagen o vídeo",
     "cameraCrop": "Recorte (x, y, ancho, alto en píxeles del origen)",
-    "cameraDescription": "Lo que muestra la cámara declarada. Un PNG se mantiene como imagen fija; un clip Y4M o MJPEG se reproduce en bucle. Sin origen, la cámara entrega fotogramas oscuros y nunca abre la real.",
+    "cameraDescription": "Lo que muestra la cámara del perfil. Un PNG se mantiene como imagen fija; un clip Y4M o MJPEG se reproduce en bucle. Sin origen, la cámara entrega fotogramas oscuros y nunca abre la real.",
     "generateRandomDescriptionAuto": "Cuando está activado, se generará una nueva huella digital cada vez que se inicie el navegador. La huella digital generada se guarda como referencia.",
     "autoLocationDescription": "Configurar automáticamente la información de ubicación basándose en la configuración del proxy o en su conexión si no se proporciona un proxy",
     "editingDisabledRunning": "La edición de huellas digitales está desactivada porque el perfil se está ejecutando actualmente. Detenga el perfil para realizar cambios.",
@@ -1564,7 +1562,7 @@
     "webgl2ShaderPrecisionFormats": "Formatos de precisión de shader WebGL2",
     "canvasFingerprint": "Canvas Fingerprint",
     "canvasNoiseSeed": "Semilla de ruido de Canvas",
-    "canvasNoiseSeedDescription": "Esta semilla se usa para generar una huella digital de Canvas consistente pero única. Cada perfil debe tener una semilla diferente.",
+    "canvasNoiseSeedDescription": "Cada perfil debe tener una semilla diferente.",
     "fonts": "Fuentes",
     "fontsJson": "Fuentes (JSON array)",
     "battery": "Batería",
@@ -1741,7 +1739,7 @@
     "fingerprint": {
       "notSupported": "La edición de huellas digitales solo está disponible para perfiles Wayfern.",
       "lockedTitle": "Ver y editar la huella digital es una función Pro",
-      "lockedDescription": "La información de tu dispositivo está protegida en cada perfil. Ver y editar la huella digital de un perfil requiere un plan de pago activo.",
+      "lockedDescription": "Ver y editar la huella digital de un perfil requiere un plan de pago activo.",
       "customValuesKept": "Tus valores de huella personalizados se conservan. Se aplican cuando la cuenta tiene un plan Pro activo."
     },
     "syncStatusValue": {
@@ -2050,9 +2048,9 @@
     "fewer": "Menos",
     "more": "Más",
     "namesHint": "Los perfiles se llaman {{name}} 1, {{name}} 2 y así sucesivamente, después de los números ya usados.",
-    "allowanceLeft_one": "Puedes crear {{count}} más en esta hora.",
-    "allowanceLeft_many": "Puedes crear {{count}} más en esta hora.",
-    "allowanceLeft_other": "Puedes crear {{count}} más en esta hora.",
+    "allowanceLeft_one": "Por ahora puedes crear {{count}} más.",
+    "allowanceLeft_many": "Por ahora puedes crear {{count}} más.",
+    "allowanceLeft_other": "Por ahora puedes crear {{count}} más.",
     "progress": "Creando {{done}} de {{total}}",
     "stop": "Detener",
     "created_one": "{{count}} perfil creado",
@@ -2645,7 +2643,7 @@
     "cookieImportRemoteSession": "No se pueden importar cookies mientras una sesión remota controla este perfil. Espera a que termine de sincronizarse.",
     "cookieImportNoCookies": "No se encontraron cookies en lo que pegaste.",
     "selfHostedRequiresLogout": "Cierra sesión en tu cuenta de Donut antes de configurar un servidor autoalojado.",
-    "fingerprintRequiresPro": "Ver o editar la huella digital requiere un plan de pago activo. La protección está incluida en todos los planes.",
+    "fingerprintRequiresPro": "Ver o editar la huella digital requiere un plan de pago activo.",
     "proxyNotWorking": "El proxy seleccionado no funciona, por lo que no se creó el perfil.",
     "proxyPaymentRequired": "El proxy seleccionado requiere pago (402). Su suscripción puede haber vencido. No se creó el perfil.",
     "vpnNotWorking": "La VPN seleccionada no funciona, por lo que no se creó el perfil.",
@@ -2720,7 +2718,7 @@
     "cookieBotProxyKindUnsupported": "Este perfil usa un proxy {{kind}}, que necesita el componente Xray que nuestros servidores no ejecutan. Cookie Bot se ejecuta en nuestros servidores, así que asigna una salida HTTP, HTTPS, SOCKS o WireGuard.",
     "cookieBotCustomDnsUnsupported": "Este perfil usa la lista DNS personalizada, que solo existe en este equipo. Cookie Bot se ejecuta en nuestros servidores, así que elige un nivel de lista de bloqueo integrado o ninguno.",
     "unknownCode": "Algo salió mal: {{code}}",
-    "cookieBotTouchFingerprintUnsupported": "Este perfil declara un dispositivo táctil, que el bot no puede controlar. Usa una huella de escritorio.",
+    "cookieBotTouchFingerprintUnsupported": "Este perfil tiene una huella de dispositivo táctil, que el bot no puede controlar. Usa una huella de escritorio.",
     "profileRunningRemotely": "Este perfil se está ejecutando en una máquina remota. Detén primero la sesión remota.",
     "profileRemoteSyncPending": "Una sesión remota acaba de terminar. Esperando a que se descarguen sus cambios antes de abrir este perfil aquí.",
     "profileDataNotDownloaded": "Los archivos de este perfil aún no se han descargado en este equipo. Comprueba que la sincronización esté conectada e inténtalo de nuevo.",
@@ -2755,17 +2753,17 @@
     "wayfernGenerationLimitReached": "Se alcanzó el límite temporal de generación de huellas digitales. Inténtalo de nuevo más tarde.",
     "wayfernCrossOsRequiresPlan": "Este perfil se ejecuta como {{detail}} y este equipo usa otro sistema operativo. Para abrirlo aquí se necesita un plan Pro o Team.",
     "wayfernCrossOsPrimaryDevice": "Este perfil se ejecuta como {{detail}}. Los perfiles de otro sistema operativo solo funcionan en tu dispositivo principal. Cierra la sesión de Donut Browser en tus otros equipos y vuelve a intentarlo.",
-    "wayfernIdentityRefused": "El navegador no se inició con la identidad de este perfil, así que se cerró. {{detail}}",
+    "wayfernIdentityRefused": "El navegador no pudo abrir este perfil y se cerró. {{detail}}",
     "wayfernInstanceLimitReached": "Hay demasiados navegadores abiertos para tu plan. Cierra un navegador e inténtalo de nuevo.",
     "tooManyBrowsersRunning": "Cierra una ventana del navegador para continuar.",
     "wayfernPlanCheckUnavailable": "No se pudo comprobar tu plan ahora mismo. Inténtalo de nuevo en un momento.",
     "wayfernCustomFingerprintRequiresPlan": "Tu plan no incluye huellas digitales personalizadas.",
     "wayfernGenerationUnavailable": "No se pudo crear una huella digital ahora mismo. Inténtalo de nuevo más tarde.",
-    "profileGenerationLimitReached": "Has creado {{limit}} perfiles en la última hora, el límite de tu plan. Espera unos {{minutes}} minutos antes de crear otro.",
-    "wayfernBrowserBusy": "El navegador estaba ocupado aplicando una huella digital. Inténtalo de nuevo.",
+    "profileGenerationLimitReached": "Has alcanzado el límite de perfiles nuevos de tu plan. Espera unos {{minutes}} minutos antes de crear otro.",
+    "wayfernBrowserBusy": "El navegador estaba ocupado. Inténtalo de nuevo.",
     "wayfernBrowserExited": "El navegador se cerró mientras se iniciaba. {{detail}}",
-    "wayfernScreenNotOffered": "Esta versión del navegador no puede crear un perfil con ese tamaño de pantalla. Elige otro tamaño o Cualquiera.",
-    "wayfernScreenNotFound": "No se encontró ningún dispositivo con ese tamaño de pantalla. Inténtalo de nuevo o elige Cualquiera.",
+    "wayfernScreenNotOffered": "Ese tamaño de pantalla no está disponible. Elige otro tamaño o Cualquiera.",
+    "wayfernScreenNotFound": "No se pudo crear un perfil con ese tamaño de pantalla. Inténtalo de nuevo o elige Cualquiera.",
     "wayfernScreenOptionsFailed": "No se pudieron leer los tamaños de pantalla. {{detail}}",
     "profileExportFailed": "No se pudo exportar este perfil. {{detail}}",
     "profileExportTooLarge": "Este perfil es demasiado grande para exportarlo. Borra parte de sus datos de navegación e inténtalo de nuevo.",
@@ -3339,8 +3337,8 @@
     "description": "La automatización del navegador y los perfiles de otro sistema operativo solo funcionan en tu dispositivo principal. Cierra la sesión de Donut Browser en tus otros equipos y vuelve a intentarlo."
   },
   "profileGenerationLimit": {
-    "title": "Límite de perfiles por hora alcanzado",
-    "description": "Has alcanzado el límite por hora de perfiles nuevos de tu plan. La creación se reanuda a medida que avanza la hora, así que tu cuenta no se bloquea."
+    "title": "Límite de perfiles alcanzado",
+    "description": "Has alcanzado el límite de perfiles nuevos de tu plan. Pronto podrás volver a crear perfiles. Tu cuenta no está bloqueada."
   },
   "wayfernConfigDialog": {
     "titleView": "Ver configuración de huella - {{name}} ({{browser}})",
@@ -3413,7 +3411,7 @@
   "consistencyWarning": {
     "timezoneDetail": "El nodo de salida está en {{exit}}, pero la huella digital indica {{fingerprint}}.",
     "languageDetail": "El país de salida es {{country}}, pero el idioma de la huella digital es {{fingerprint}}.",
-    "explainer": "Una zona horaria o un idioma que no coincide con tu IP de salida es una fuerte señal anti-bot, aunque tu dispositivo real nunca se filtre. Alinea la huella digital con la ubicación del proxy para reducir el trato hostil.",
+    "explainer": "Una zona horaria o un idioma que no coincide con tu IP de salida es una fuerte señal anti-bot. Alinea la huella digital con la ubicación del proxy para reducir el trato hostil.",
     "matchToProxy": "Ajustar huella al proxy",
     "matching": "Ajustando…",
     "matchSuccess": "Huella actualizada para coincidir con el proxy. Reinicia el perfil para aplicar.",

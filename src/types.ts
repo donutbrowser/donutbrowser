@@ -122,12 +122,10 @@ export interface SyncServerCheck {
 }
 
 /**
- * Capability/limit set derived from the plan by the backend. Features are gated
- * on these flags instead of a single "is paid?" check, so a plan like "solo"
- * (cloud backup + nightly cookie bot, no automation, no fingerprint editing, no
- * hands-on remote session) is just data. Mirrors the capability matrix the
- * cloud API resolves. Resolve via `getEntitlements()` — the desktop populates
- * it, but it stays optional for safety on older state.
+ * Capability and limit set the backend resolves from the plan. Features are
+ * gated on these flags instead of a single "is paid?" check, so a plan is just
+ * data. Resolve via `getEntitlements()`: the desktop populates it, but it stays
+ * optional for older state.
  */
 export interface Entitlements {
   active: boolean;
@@ -159,8 +157,8 @@ export interface Entitlements {
    */
   scheduledAutomation: boolean;
   /**
-   * Natural-language tasks and routines run by Wayfern's engine. A hidden
-   * rollout flag the cloud sets per account, on any plan. Missing = false.
+   * Natural-language tasks and routines run by the agent. A hidden rollout
+   * flag the cloud sets per account, on any plan. Missing = false.
    */
   agent: boolean;
   /** Agent webhooks and result subscriptions; a second rollout flag. */
@@ -598,8 +596,8 @@ export interface ScreenSize {
 
 export interface WayfernConfig {
   proxy?: string;
-  /** The screen a new identity is minted with. Sent while a profile is
-   * created, never stored: the identity id gives the screen from then on. */
+  /** The screen a new profile is created with. Sent only while the profile
+   * is created, never stored. */
   screen?: ScreenSize;
   screen_max_width?: number;
   screen_max_height?: number;
@@ -609,7 +607,7 @@ export interface WayfernConfig {
   block_images?: boolean; // For compatibility with shared config form
   block_webrtc?: boolean; // Legacy on/off switch; webrtc_mode wins when set
   webrtc_mode?: WebRtcMode; // auto (default) | tcp_only | block
-  persona?: string; // JSON array of the user's edits to the derived persona
+  persona?: string; // JSON array of the user's edits to the persona
   camera_file?: string; // Absolute path to a PNG still or Y4M/MJPEG clip
   camera_crop?: string; // "x,y,width,height" in source pixels
   block_webgl?: boolean;
@@ -620,8 +618,8 @@ export interface WayfernConfig {
   randomize_fingerprint_on_launch?: boolean; // Generate new fingerprint on every launch
   os?: WayfernOS; // Operating system for fingerprint generation
   geo_proxy_signature?: string; // Internal: routing the fingerprint's location was computed for
-  identity_id?: string; // Internal: UUID the device is derived from on browsers with the identity API
-  identity_overrides?: string; // JSON object of the user's own edits to an identity-backed device
+  identity_id?: string; // Internal: the profile's identity id
+  identity_overrides?: string; // JSON object of the user's own edits to the device
   location?: string; // JSON object of the exit-derived location fields (timezone, language, coordinates)
 }
 

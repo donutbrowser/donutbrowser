@@ -43,18 +43,8 @@ async function jsonRequest(
 }
 
 async function seedTerms(app) {
-  const home = path.join(app.root, "home");
-  const directory =
-    process.platform === "darwin"
-      ? path.join(home, "Library", "Application Support", "Wayfern")
-      : process.platform === "win32"
-        ? path.join(app.root, "windows", "roaming", "Wayfern")
-        : path.join(app.root, "xdg", "config", "Wayfern");
-  await mkdir(directory, { recursive: true });
-  await writeFile(
-    path.join(directory, "license-accepted"),
-    String(Math.floor(Date.now() / 1000)),
-  );
+  await mkdir(path.dirname(app.wayfernTermsFile), { recursive: true });
+  await writeFile(app.wayfernTermsFile, String(Math.floor(Date.now() / 1000)));
 }
 
 async function invokeContract(app, command, args = {}) {
@@ -2261,13 +2251,9 @@ test("REST browser automation requests hit the shared automation rate limit", as
       const apiBase = `http://127.0.0.1:${apiPort}`;
       const missingProfileId = "00000000-0000-0000-0000-000000000000";
 
-      // The shared automation limiter sits innermost, past auth, so an
-      // authenticated automation call consumes a token even when the profile
-      // is missing (404). With the window set to 2/hour below the contract is
-      // exact: 404, 404, then 429 with a Retry-After. The limiter is shared
-      // with the MCP tool engine, whose branch has no automated coverage: it
-      // is reached only over the cloud bridge, and it needs the e2e-only
-      // override that `cargo test --lib` does not compile.
+      // An authenticated automation call counts even when the profile is
+      // missing (404). With two calls allowed below, the contract is exact:
+      // 404, 404, then 429 with a Retry-After.
       const run = () =>
         jsonRequest(`${apiBase}/v1/profiles/${missingProfileId}/run`, {
           method: "POST",
@@ -2398,12 +2384,9 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
         },
       );
       await assertContract(app, "cloud_refresh_wayfern_token", {
-        // Compared against the value the harness injected, NOT matched against
-        // a hex shape. Under the `e2e` feature this command returns
-        // WAYFERN_TEST_TOKEN, so a /^[0-9a-f]{32,}$/ assertion only proved the
-        // harness's own env var looks like a token: it validated the fixture
-        // and would have passed with the command's body deleted. Equality
-        // proves the command actually reached the token and returned it.
+        // Compared against the value the harness injected, not matched
+        // against a shape: equality proves the command reached the token and
+        // returned it.
         answers: (token) =>
           assert.equal(
             String(token),

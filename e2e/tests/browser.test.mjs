@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
-import { appFromEnvironment } from "../lib/app.mjs";
+import { appFromEnvironment, wayfernTermsPath } from "../lib/app.mjs";
 import { CdpClient } from "../lib/cdp.mjs";
 import {
   cachedFixtureVersion,
@@ -95,27 +95,12 @@ function assertIdleResourceBounds(pid) {
 }
 
 function realWayfernTermsPath() {
-  if (process.platform === "darwin") {
-    return path.join(
-      os.homedir(),
-      "Library",
-      "Application Support",
-      "Wayfern",
-      "license-accepted",
-    );
-  }
-  if (process.platform === "win32") {
-    return path.join(
-      process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming"),
-      "Wayfern",
-      "license-accepted",
-    );
-  }
-  return path.join(
-    process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"),
-    "Wayfern",
-    "license-accepted",
-  );
+  const home = os.homedir();
+  return wayfernTermsPath({
+    home,
+    appData: process.env.APPDATA ?? path.join(home, "AppData", "Roaming"),
+    configHome: process.env.XDG_CONFIG_HOME ?? path.join(home, ".config"),
+  });
 }
 
 async function snapshotFile(file) {
@@ -137,8 +122,7 @@ async function snapshotFile(file) {
 }
 
 /**
- * The exit-derived fields `WayfernConfig.location` may hold. Mirrors
- * `LOCALE_CARRY_OVER_KEYS` in wayfern_manager.rs: anything outside this set is
+ * The exit-derived fields `WayfernConfig.location` may hold. Anything else is
  * a device field, and a device field never belongs to the location.
  */
 const LOCATION_KEYS = new Set([
@@ -295,7 +279,7 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
     assert.equal(
       sample.identity_baseline,
       undefined,
-      "the retired identity baseline must not be handed back",
+      "the sample must carry no identity_baseline",
     );
     assert.ok(
       sample.location === null || typeof sample.location === "string",
@@ -334,8 +318,7 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
     assert.equal(await app.invoke("is_geoip_database_available"), true);
     assert.equal(await app.invoke("check_missing_geoip_database"), false);
 
-    // The screen sizes a new identity can claim; a phone's screen follows its
-    // model.
+    // The screen sizes a new profile can have. Android lists none.
     const hostOs =
       { darwin: "macos", win32: "windows" }[process.platform] ?? "linux";
     const screens = await app.invoke("get_wayfern_screen_options", {
@@ -420,8 +403,8 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
     );
     // Closing the form lets its helper browser go; a second release is a no-op.
     await app.invoke("release_wayfern_screen_helper");
-    // The chosen screen is the one the minted identity claims. The second
-    // most common size, when there is one, so the default cannot pass.
+    // The created device has the chosen screen. The second size, when there
+    // is one, so the default cannot pass.
     const chosen = screens[1] ?? screens[0];
     const minted = JSON.parse(
       (
@@ -459,11 +442,9 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       profileId: profile.id,
       exitIp: "8.8.8.8",
     });
-    // The identity is internal state that neither call above sends back.
-    // Losing it would silently re-mint the device on the next launch and throw
-    // the user's edits away with it, so both paths must carry it forward
-    // unchanged. The exit re-match moves only the location: the profile comes
-    // out of it still identity-only, with the exit's timezone stored.
+    // Neither call above sends the identity id back, and both must keep it
+    // unchanged: losing it would replace the device and the user's edits. The
+    // exit re-match changes only the location and stores the exit's timezone.
     const stored = (await app.invoke("list_browser_profiles")).find(
       (p) => p.id === profile.id,
     );
@@ -501,9 +482,8 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       "restore_session must persist through update_wayfern_config",
     );
 
-    // The persona the browser will offer in its fill menu: derived from the
-    // profile's own seed, so it is stable for this profile, unique to it, and
-    // never empty.
+    // The persona the browser will offer in its fill menu: stable for this
+    // profile, unique to it, and never empty.
     const persona = await app.invoke("get_profile_persona", {
       profileId: profile.id,
     });
@@ -527,7 +507,7 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       }),
       /PROFILE_NOT_FOUND/,
     );
-    // An edit replaces one value and leaves the rest derived.
+    // An edit replaces one value and leaves the rest as they were.
     await app.invoke("update_wayfern_config", {
       profileId: profile.id,
       config: {
@@ -884,8 +864,7 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
     );
 
     // The device the profile presents, through each way it is read: the
-    // fingerprint form, REST and MCP. An identity-backed profile stores no
-    // device, so every read derives it, and it is what the running page reports.
+    // fingerprint form, REST and MCP. It is what the running page reports.
     const shown = JSON.parse(
       await app.invoke("get_profile_fingerprint", { profileId: profile.id }),
     );
@@ -1304,7 +1283,7 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       assert.match(
         command,
         /--enable-logging=stderr/,
-        "the browser's own verdicts reach the app through stderr",
+        "the browser logs to stderr",
       );
     }
 
@@ -1445,9 +1424,7 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       },
     });
     assert.equal(batchRun.response.status, 200);
-    // A whole supplied device becomes an identity plus overrides. The browser
-    // refuses some override values and names each one; the launcher drops it
-    // and launches again, so the batch launches.
+    // A profile made from a whole supplied device launches in a batch.
     assert.equal(
       batchRun.value.results[0].ok,
       true,
@@ -1475,10 +1452,9 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       `batch stop reported ${JSON.stringify(batchStop.value.results[0])}`,
     );
 
-    // The recipe recorder's refusals, which are the whole contract a caller can
-    // rely on without a paid browser: what it will not start on, and that an
-    // idle recorder answers rather than throwing. The capture itself is a paid
-    // browser feature and is tested where that feature lives.
+    // The recipe recorder's refusals: what it will not start on, and that an
+    // idle recorder answers rather than throwing. The capture itself is tested
+    // where that feature lives.
     assert.deepEqual(await app.invoke("get_recipe_recording"), {
       profile_id: null,
       steps: [],
@@ -2355,8 +2331,7 @@ test("a proxy worker recovers for a live browser and dies with its browser", asy
   );
   const app = appFromEnvironment("browser-worker-lifecycle", {
     seedVersionCache: localWayfernVersion ?? false,
-    // Let the app run the real acceptance flow below; the pre-seeded marker is
-    // not what the Wayfern binary itself honours, and it would exit on launch.
+    // Let the app run the real acceptance flow below.
     wayfernTermsAccepted: false,
     // The worker polls its owner every 15s in production; shorten it so a reap
     // is observable without padding the suite by minutes.
@@ -2793,7 +2768,7 @@ async function targetUrls(port) {
     .map((target) => target.url);
 }
 
-test("an interactive launch continues the last session once the identity travels at launch", async () => {
+test("an interactive launch continues the last session", async () => {
   assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
   const localWayfernVersion = cachedFixtureVersion(
     process.env.DONUT_E2E_PROJECT_ROOT,
@@ -2809,8 +2784,6 @@ test("an interactive launch continues the last session once the identity travels
       process.env.DONUT_E2E_PROJECT_ROOT,
     );
     if (!app.session) await app.start();
-    // The browser itself refuses to start until its terms marker exists, and
-    // only its own acceptance run writes one it recognises.
     await app.invoke("accept_wayfern_terms");
 
     const profile = await createRealProfile(
@@ -2818,7 +2791,7 @@ test("an interactive launch continues the last session once the identity travels
       prepared.version,
       "Session Restore",
     );
-    // A launch identity needs the exit's timezone; the geoip match writes it.
+    // The geoip match stores the exit's timezone.
     await app.invoke("download_geoip_database");
     await app.invoke("match_profile_fingerprint_to_exit", {
       profileId: profile.id,
@@ -2889,8 +2862,7 @@ test("an interactive launch continues the last session once the identity travels
     );
     assert.equal(identityFile.identityId, stored.wayfern_config.identity_id);
     assert.equal(identityFile.timezone, location.timezone);
-    // No claimed OS means the host, which is what an omitted operatingSystem
-    // means over CDP as well; the document has to spell it out.
+    // A profile with no OS set names the host OS.
     assert.equal(
       identityFile.operatingSystem,
       stored.wayfern_config.os ?? currentHostOs(),
@@ -2974,7 +2946,7 @@ test("an interactive launch continues the last session once the identity travels
   }
 });
 
-test("a payload profile an older version stored launches and is stored as an identity", async () => {
+test("a profile an older app version stored still launches", async () => {
   assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
   const localWayfernVersion = cachedFixtureVersion(
     process.env.DONUT_E2E_PROJECT_ROOT,
@@ -2999,9 +2971,7 @@ test("a payload profile an older version stored launches and is stored as an ide
     );
 
     // The file as v0.30 wrote it: the whole device payload, no identity, and
-    // none of the fields added since. Its raw JSON never equals the profile it
-    // parses to, and comparing the two raw once refused every launch of such
-    // a profile as WAYFERN_BROWSER_BUSY.
+    // none of the fields added since.
     const metadataFile = path.join(
       app.dataRoot,
       "data",
@@ -3062,12 +3032,12 @@ test("a payload profile an older version stored launches and is stored as an ide
     assert.equal(
       typeof converted.wayfern_config.identity_id,
       "string",
-      "the launch must store the payload profile as an identity",
+      "the launch must give the profile an identity id",
     );
     assert.equal(
       converted.wayfern_config.fingerprint,
       undefined,
-      "a converted profile must store no device payload",
+      "after the launch the profile must store no device payload",
     );
     await app.invoke("kill_browser_profile", { profile: converted });
     await waitForProcessExit(app, browserPid);

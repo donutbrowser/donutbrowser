@@ -38,8 +38,8 @@ import type {
 function getScreenSize(
   profile: BrowserProfile,
 ): { w: number; h: number } | null {
-  // An identity-backed profile stores no device, only the user's edits, so a
-  // screen size is available only when the user pinned one.
+  // A profile stores no device, only the user's edits, so a screen size is
+  // available only when the user pinned one.
   const fp =
     profile.wayfern_config?.fingerprint ??
     profile.wayfern_config?.identity_overrides;

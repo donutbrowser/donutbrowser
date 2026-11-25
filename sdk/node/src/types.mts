@@ -656,7 +656,7 @@ export interface LocatorCandidate {
   /** Omitted, never blanked, for a control the page marked protected. */
   value?: string;
   url?: string;
-  /** Per-profile deterministic identifier for the node's structural position. */
+  /** Identifier for the node's structural position. */
   signature: string;
   attributes?: LocatorAttribute[];
   bounds: LocatorBounds;
@@ -708,9 +708,9 @@ export interface PerceptionStats {
   bytes: number;
   elapsedMs: number;
   framesVisited: number;
-  /** Frames whose renderer did not answer within the budget. */
+  /** Frames that did not answer in time. */
   framesFailed: number;
-  /** Frames whose renderer stopped at the node ceiling or its time; older Wayfern builds report 0. */
+  /** Frames cut short by the node or time limit. */
   framesTruncated: number;
 }
 

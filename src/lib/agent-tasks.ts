@@ -2,8 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type { AgentChat } from "@/lib/agent-chat";
 
 /**
- * Agent tasks and routines that Wayfern's engine runs. Donut is the interface:
- * this is the thin client over `src-tauri/src/agent_tasks/`.
+ * Agent tasks and routines that the agent runs. Donut is the interface: this
+ * is the thin client over `src-tauri/src/agent_tasks/`.
  */
 
 /** Mirrors `TaskStatus` in `src-tauri/src/agent_tasks/model.rs`. */
