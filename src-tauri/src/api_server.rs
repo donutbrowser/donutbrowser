@@ -7102,7 +7102,7 @@ mod tests {
     assert!(
       type_request.contains(&"locator".to_string()) && type_request.contains(&"text".to_string())
     );
-    for field in ["clear_first", "typos"] {
+    for field in ["clear_first", "typos", "wpm"] {
       assert!(
         !type_request.iter().any(|f| f == field),
         "{field} must be optional on a type request, required list: {type_request:?}"
