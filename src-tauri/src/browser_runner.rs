@@ -608,10 +608,8 @@ impl BrowserRunner {
           dns_allowlist_mode,
           dns_server.as_deref(),
           Self::records_site_history(profile),
-          // Wayfern (Chromium) uses a local SOCKS5 proxy so QUIC and WebRTC
-          // UDP can be routed through it (via SOCKS5 UDP ASSOCIATE) without
-          // leaking the real IP, rather than being forced direct as they
-          // would be over an HTTP CONNECT proxy.
+          // A local SOCKS5 front end carries the browser's TCP and its WebRTC
+          // UDP (UDP ASSOCIATE). QUIC is not used through the proxy.
           "socks5",
         )
         .await
@@ -647,8 +645,8 @@ impl BrowserRunner {
         armed: true,
       };
 
-      // Format proxy URL for wayfern - use SOCKS5 for the local proxy so
-      // Chromium proxies UDP (QUIC/WebRTC), not just TCP.
+      // The browser reaches the local SOCKS5 front end, which carries its
+      // TCP and its WebRTC UDP.
       let proxy_url = format!("socks5://{}:{}", local_proxy.host, local_proxy.port);
 
       // Set proxy in wayfern config

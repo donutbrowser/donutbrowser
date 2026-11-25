@@ -1,22 +1,22 @@
-//! Local SOCKS5 server served to the browser (Wayfern/Chromium).
+//! Local SOCKS5 server served to the browser.
 //!
 //! The HTTP front-end (`proxy_server::handle_proxy_connection`) can only tunnel
-//! TCP, so QUIC and WebRTC — which are UDP — would be forced direct and leak the
-//! real IP. Serving SOCKS5 instead lets Chromium proxy UDP via SOCKS5 UDP
-//! ASSOCIATE (RFC 1928). TCP CONNECT reuses the exact same upstream-dial and
-//! tunnel code as the HTTP path, so every upstream type (direct, HTTP/HTTPS
-//! CONNECT, SOCKS4/5, Shadowsocks) behaves identically.
+//! TCP. Through SOCKS5 the browser sends its TCP with CONNECT and its WebRTC
+//! UDP with UDP ASSOCIATE (RFC 1928); QUIC is not used through the proxy. TCP
+//! CONNECT reuses the exact same upstream-dial and tunnel code as the HTTP
+//! path, so every upstream type (direct, HTTP/HTTPS CONNECT, SOCKS4/5,
+//! Shadowsocks) behaves identically.
 //!
 //! UDP ASSOCIATE is leak-safe by construction: UDP is only relayed where it
 //! cannot expose the host IP — directly when there is no upstream proxy, or
 //! tunneled through a UDP-capable SOCKS5 upstream. For upstreams that cannot
 //! carry UDP (HTTP/HTTPS/SOCKS4/Shadowsocks, or a SOCKS5 upstream that refuses
-//! the association) the request is refused, so Chromium falls back to proxied
-//! TCP rather than sending UDP from the real IP.
+//! the association) the request is refused, so the browser falls back to
+//! proxied TCP rather than sending UDP from the real IP.
 //!
 //! Both commands enforce the same DNS blocklist and feed the same traffic
 //! tracker as the HTTP front-end: CONNECT via `handle_connect`, and every UDP
-//! datagram via [`UdpRelayContext`]. Without that, QUIC and WebRTC would be an
+//! datagram via [`UdpRelayContext`]. Without that, WebRTC would be an
 //! unfiltered, unmetered side channel around the TCP filter.
 
 use crate::bypass_rules::BypassMatcher;
@@ -946,7 +946,7 @@ mod tests {
   #[test]
   fn udp_relay_context_allowlist_mode_blocks_unlisted_ip_destinations() {
     // Parity check: allowlist mode blocks a bare IP destination over UDP the
-    // same way is_blocked does for a CONNECT to an IP literal — otherwise QUIC
+    // same way is_blocked does for a CONNECT to an IP literal — otherwise UDP
     // to a hardcoded IP would walk straight through a strict allowlist.
     let dir = std::env::temp_dir().join(format!("donut-udp-allowlist-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

@@ -3282,9 +3282,9 @@ impl WayfernManager {
     }
 
     if let Some(proxy) = proxy_url {
-      // Map the local proxy scheme to the matching PAC directive. SOCKS5 lets
-      // Chromium route UDP (QUIC/WebRTC) and resolve DNS through the proxy;
-      // PROXY is HTTP CONNECT (TCP only). The host:port is the same either way.
+      // Map the local proxy scheme to the matching PAC directive. Through
+      // SOCKS5 the browser sends TCP and WebRTC UDP, and no QUIC; PROXY is
+      // HTTP CONNECT (TCP only). The host:port is the same either way.
       let (pac_directive, host_port) = if let Some(rest) = proxy.strip_prefix("socks5://") {
         ("SOCKS5", rest)
       } else {

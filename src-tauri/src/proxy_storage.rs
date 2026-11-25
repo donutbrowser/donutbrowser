@@ -24,9 +24,9 @@ pub struct ProxyConfig {
   /// resolution to the upstream.
   #[serde(default)]
   pub dns_server: Option<String>,
-  /// Protocol the local worker serves to the browser: "socks5" (Wayfern/Chromium so QUIC and
-  /// WebRTC UDP can be proxied without leaking the real IP). Independent of
-  /// `upstream_url`, which is the real upstream proxy/VPN this worker dials.
+  /// Protocol the local worker serves to the browser: "socks5" (the browser's
+  /// TCP and its WebRTC UDP go through it). Independent of `upstream_url`,
+  /// which is the real upstream proxy/VPN this worker dials.
   #[serde(default)]
   pub local_protocol: Option<String>,
   /// PID of the browser process this worker serves, recorded by the GUI after
