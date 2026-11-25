@@ -79,6 +79,8 @@ export interface Placement {
   arrow: number;
   /** False when no side had room and the card was pushed over the anchor. */
   fits: boolean;
+  /** False when the card covers one of the boxes it was asked to avoid. */
+  clear: boolean;
 }
 
 const OPPOSITE: Record<Side, Side> = {
@@ -117,14 +119,24 @@ function toArea(area: Box | Size): Box {
   return "x" in area ? area : { x: 0, y: 0, ...area };
 }
 
+function overlaps(a: Box, b: Box): boolean {
+  return (
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.height &&
+    b.y < a.y + a.height
+  );
+}
+
 /**
  * Puts a card of `card` size next to `anchor`, `gap` away, inside `bounds`
  * (the viewport, or the part of a scroll container that shows) with `margin`
  * to spare. The preferred side wins when the card fits there; then the
- * opposite side, then the two others. Along the edge the card centers on the
- * anchor and slides to stay inside, and `arrow` keeps pointing at the
- * anchor's middle, never closer than `arrowInset` to a corner. A card that
- * fits never covers its anchor.
+ * opposite side, then the two others. A side where the card covers none of
+ * the `avoid` boxes (toasts) wins over one where it does. Along the edge the
+ * card centers on the anchor and slides to stay inside, and `arrow` keeps
+ * pointing at the anchor's middle, never closer than `arrowInset` to a
+ * corner. A card that fits never covers its anchor.
  */
 export function placeCoachMark(
   anchor: Box,
@@ -135,11 +147,13 @@ export function placeCoachMark(
     gap = 12,
     margin = 8,
     arrowInset = 16,
+    avoid = [],
   }: {
     side?: Side;
     gap?: number;
     margin?: number;
     arrowInset?: number;
+    avoid?: readonly Box[];
   } = {},
 ): Placement {
   const area = toArea(bounds);
@@ -157,12 +171,43 @@ export function placeCoachMark(
     margin * 2;
   const breadth = (side: Side) =>
     side === "top" || side === "bottom" ? area.width : area.height;
+
+  const left = area.x + margin;
+  const top = area.y + margin;
+  const right = area.x + area.width - margin;
+  const bottom = area.y + area.height - margin;
+  const centerX = anchor.x + anchor.width / 2;
+  const centerY = anchor.y + anchor.height / 2;
+  const positionOn = (side: Side): Box => {
+    if (side === "top" || side === "bottom") {
+      const y =
+        side === "bottom"
+          ? anchor.y + anchor.height + gap
+          : anchor.y - gap - card.height;
+      return {
+        x: clamp(centerX - card.width / 2, left, right - card.width),
+        y: clamp(y, top, bottom - card.height),
+        ...card,
+      };
+    }
+    const x =
+      side === "right"
+        ? anchor.x + anchor.width + gap
+        : anchor.x - gap - card.width;
+    return {
+      x: clamp(x, left, right - card.width),
+      y: clamp(centerY - card.height / 2, top, bottom - card.height),
+      ...card,
+    };
+  };
+  const isClear = (box: Box) => !avoid.some((other) => overlaps(box, other));
+
+  const roomy = order.filter(
+    (side) =>
+      room(anchor, area, side) >= needs(side) && breadth(side) >= across(side),
+  );
   const chosen =
-    order.find(
-      (side) =>
-        room(anchor, area, side) >= needs(side) &&
-        breadth(side) >= across(side),
-    ) ?? null;
+    roomy.find((side) => isClear(positionOn(side))) ?? roomy[0] ?? null;
   const side =
     chosen ??
     order.reduce((best, side) =>
@@ -171,39 +216,23 @@ export function placeCoachMark(
         ? side
         : best,
     );
-
-  const left = area.x + margin;
-  const top = area.y + margin;
-  const right = area.x + area.width - margin;
-  const bottom = area.y + area.height - margin;
-  const centerX = anchor.x + anchor.width / 2;
-  const centerY = anchor.y + anchor.height / 2;
-  let x: number;
-  let y: number;
-  if (side === "top" || side === "bottom") {
-    x = clamp(centerX - card.width / 2, left, right - card.width);
-    y =
-      side === "bottom"
-        ? anchor.y + anchor.height + gap
-        : anchor.y - gap - card.height;
-    y = clamp(y, top, bottom - card.height);
-  } else {
-    y = clamp(centerY - card.height / 2, top, bottom - card.height);
-    x =
-      side === "right"
-        ? anchor.x + anchor.width + gap
-        : anchor.x - gap - card.width;
-    x = clamp(x, left, right - card.width);
-  }
+  const box = positionOn(side);
 
   const along = side === "top" || side === "bottom";
   const length = along ? card.width : card.height;
   const arrow = clamp(
-    (along ? centerX - x : centerY - y) || length / 2,
+    (along ? centerX - box.x : centerY - box.y) || length / 2,
     Math.min(arrowInset, length / 2),
     length - Math.min(arrowInset, length / 2),
   );
-  return { side, x, y, arrow, fits: chosen !== null };
+  return {
+    side,
+    x: box.x,
+    y: box.y,
+    arrow,
+    fits: chosen !== null,
+    clear: isClear(box),
+  };
 }
 
 /**

@@ -12,7 +12,7 @@ const MMDB_REPO: &str = "P3TERX/GeoLite.mmdb";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GeoIPDownloadProgress {
-  pub stage: String, // "downloading", "extracting", "completed"
+  pub stage: String, // "downloading", "completed", "failed"
   pub percentage: f64,
   pub message: String,
   // Extra fields to mirror browser download progress payload
@@ -68,10 +68,11 @@ fn verify_database(
 
 impl GeoIPDownloader {
   fn new() -> Self {
-    // A stalled connection must not hold the one download slot forever. The
-    // overall limit leaves room for a 60 MB file on a slow link.
+    // A stalled connection must not hold the one download slot or its toast
+    // for long. The overall limit leaves room for a 60 MB file on a slow link.
     let client = Client::builder()
       .connect_timeout(std::time::Duration::from_secs(30))
+      .read_timeout(std::time::Duration::from_secs(60))
       .timeout(std::time::Duration::from_secs(30 * 60))
       .build()
       .unwrap_or_else(|_| Client::new());
@@ -209,6 +210,21 @@ impl GeoIPDownloader {
     }
     let result = self.download_geoip_database_inner(_app_handle).await;
     DOWNLOAD_IN_PROGRESS.store(false, Ordering::SeqCst);
+    // The progress toast stays until this ends it.
+    if result.is_err() {
+      let _ = events::emit(
+        "geoip-download-progress",
+        GeoIPDownloadProgress {
+          stage: "failed".to_string(),
+          percentage: 0.0,
+          message: "GeoIP database download failed".to_string(),
+          downloaded_bytes: None,
+          total_bytes: None,
+          speed_bytes_per_sec: None,
+          eta_seconds: None,
+        },
+      );
+    }
     result
   }
 

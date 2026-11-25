@@ -2518,6 +2518,7 @@
       "downloadingRolling": "롤링 릴리스 빌드 다운로드 중...",
       "geoipDownloading": "GeoIP 데이터베이스 다운로드 중",
       "geoipDownloaded": "GeoIP 데이터베이스를 성공적으로 다운로드했습니다",
+      "geoipFailed": "GeoIP 데이터베이스 다운로드 실패",
       "downloadFailedDescription": "다운로드를 완료할 수 없습니다. 연결을 확인한 후 다시 시도하세요."
     }
   },

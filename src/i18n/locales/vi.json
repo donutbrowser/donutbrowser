@@ -2518,6 +2518,7 @@
       "downloadingRolling": "Đang tải bản phát hành rolling...",
       "geoipDownloading": "Đang tải cơ sở dữ liệu GeoIP",
       "geoipDownloaded": "Đã tải cơ sở dữ liệu GeoIP thành công",
+      "geoipFailed": "Tải xuống cơ sở dữ liệu GeoIP thất bại",
       "downloadFailedDescription": "Không thể hoàn tất tải xuống. Hãy kiểm tra kết nối và thử lại."
     }
   },

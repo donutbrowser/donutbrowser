@@ -2518,6 +2518,7 @@
       "downloadingRolling": "Sürekli yayın (rolling release) derlemesi indiriliyor...",
       "geoipDownloading": "GeoIP veritabanı indiriliyor",
       "geoipDownloaded": "GeoIP veritabanı başarıyla indirildi",
+      "geoipFailed": "GeoIP veritabanı indirilemedi",
       "downloadFailedDescription": "İndirme tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin."
     }
   },

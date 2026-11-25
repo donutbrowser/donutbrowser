@@ -2556,6 +2556,7 @@
       "downloadingRolling": "Загрузка rolling release сборки...",
       "geoipDownloading": "Загрузка базы данных GeoIP",
       "geoipDownloaded": "База данных GeoIP успешно загружена",
+      "geoipFailed": "Не удалось загрузить базу данных GeoIP",
       "downloadFailedDescription": "Не удалось завершить загрузку. Проверьте подключение и повторите попытку."
     }
   },

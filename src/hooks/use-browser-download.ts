@@ -76,6 +76,13 @@ function retryActiveBrowsers() {
   });
 }
 
+/** Starts the GeoIP database download again; its events show the outcome. */
+function retryGeoip() {
+  invoke("download_geoip_database").catch((err: unknown) => {
+    console.error("Failed to restart the GeoIP download:", err);
+  });
+}
+
 interface BrowserVersionsResult {
   versions: string[];
   new_versions_count?: number;
@@ -514,6 +521,14 @@ export function useBrowserDownload() {
                 title: i18n.t("browserDownload.toast.geoipDownloaded"),
                 stage: "completed",
               });
+            } else if (stage === "failed") {
+              showDownloadErrorToast(
+                i18n.t("browserDownload.toast.geoipFailed"),
+                null,
+                i18n.t("browserDownload.toast.downloadFailedDescription"),
+                "geoip-download",
+                retryGeoip,
+              );
             }
           },
         );

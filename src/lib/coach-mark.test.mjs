@@ -58,6 +58,39 @@ test("with no room anywhere the card takes the roomiest side and stays on screen
   assert.ok(placed.x >= 8 && placed.x + CARD.width <= tiny.width);
 });
 
+test("a card under a toast moves to a side the toast leaves clear", () => {
+  // Issue #711: a download toast in the corner covered the card's button.
+  const window = { width: 1340, height: 750 };
+  const card = { width: 480, height: 420 };
+  const anchor = { x: 1085, y: 192, width: 137, height: 55 };
+  const toast = { x: 995, y: 598, width: 301, height: 113 };
+  const alone = placeCoachMark(anchor, card, window, { side: "bottom" });
+  assert.equal(alone.side, "bottom");
+  assert.equal(alone.clear, true, "nothing to avoid");
+
+  const placed = placeCoachMark(anchor, card, window, {
+    side: "bottom",
+    avoid: [toast],
+  });
+  assert.equal(placed.side, "left");
+  assert.equal(placed.fits, true);
+  assert.equal(placed.clear, true);
+  assert.ok(
+    placed.x + card.width <= toast.x || placed.y + card.height <= toast.y,
+  );
+});
+
+test("when every side with room is under a toast, the preferred one still wins", () => {
+  const anchor = { x: 400, y: 50, width: 100, height: 30 };
+  const placed = placeCoachMark(anchor, CARD, VIEWPORT, {
+    side: "bottom",
+    avoid: [{ x: 0, y: 0, width: 1000, height: 700 }],
+  });
+  assert.equal(placed.side, "bottom");
+  assert.equal(placed.fits, true);
+  assert.equal(placed.clear, false);
+});
+
 test("an anchor scrolled mostly out of its container does not count", () => {
   const clip = { x: 0, y: 0, width: 200, height: 100 };
   assert.equal(

@@ -5,6 +5,9 @@ import { UnifiedToast } from "@/components/custom-toast";
 import i18n from "@/i18n";
 import { playUiSound, type UiSound } from "@/lib/ui-sounds";
 
+/** The toasts' stacking layer, above every dialog. */
+export const TOAST_LAYER = 10001;
+
 interface BaseToastProps {
   id?: string;
   title: string;
@@ -121,7 +124,7 @@ export function showToast(props: ToastProps & { id?: string }) {
         border: "none",
         boxShadow: "none",
         padding: 0,
-        zIndex: 10001,
+        zIndex: TOAST_LAYER,
         pointerEvents: "auto",
       },
     });
@@ -135,7 +138,7 @@ export function showToast(props: ToastProps & { id?: string }) {
         border: "none",
         boxShadow: "none",
         padding: 0,
-        zIndex: 10001,
+        zIndex: TOAST_LAYER,
         pointerEvents: "auto",
       },
     });
@@ -149,7 +152,7 @@ export function showToast(props: ToastProps & { id?: string }) {
         border: "none",
         boxShadow: "none",
         padding: 0,
-        zIndex: 10001,
+        zIndex: TOAST_LAYER,
         pointerEvents: "auto",
       },
     });

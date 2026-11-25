@@ -2518,6 +2518,7 @@
       "downloadingRolling": "正在下载滚动发布版本...",
       "geoipDownloading": "正在下载 GeoIP 数据库",
       "geoipDownloaded": "GeoIP 数据库下载成功",
+      "geoipFailed": "下载 GeoIP 数据库失败",
       "downloadFailedDescription": "下载未能完成。检查网络连接后重试。"
     }
   },

@@ -369,7 +369,9 @@ flow (what to show when) is `src/hooks/use-tips.ts`. State (`tips_auto_show`,
   while it shows; then the nearest element of the same id, the next anchor,
   or nothing (the mark hides until one comes back). Events schedule one
   measure per frame (`frame.read`). The card stays inside the anchor's scroll
-  container when it fits there. Placement and choice are the pure
+  container when it fits there. It takes a side no toast covers when one has
+  room, and its layer is above the toasts (`TOAST_LAYER`), so a toast never
+  hides its buttons. Placement and choice are the pure
   `placeCoachMark` and `pickAnchor` (tests in `src/lib/coach-mark.test.mjs`).
 - One new tip a day, only on the Profiles page with at least one profile,
   after a settled launch (onboarding done, terms accepted, never in the

@@ -6535,6 +6535,118 @@ test("a tip for a feature on the page points at it, and using the feature or Esc
   );
 });
 
+/** The toasts on screen, once they stop sliding in. */
+async function settledToasts(app) {
+  const read = () =>
+    app.execute(`
+      return [...document.querySelectorAll('[data-sonner-toast][data-visible="true"]:not([data-removed="true"])')]
+        .map((node) => {
+          const r = node.getBoundingClientRect();
+          return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, text: node.innerText };
+        });
+    `);
+  let last = await read();
+  return app.waitFor(
+    async () => {
+      const now = await read();
+      const same = JSON.stringify(now) === JSON.stringify(last);
+      last = now;
+      return same ? now : null;
+    },
+    { description: "the toasts at rest" },
+  );
+}
+
+function boxesOverlap(a, b) {
+  return (
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  );
+}
+
+test("a toast never covers a coach mark, and a failed GeoIP download ends its toast", async () => {
+  await withApp(
+    "ui-tips-coach-toast",
+    async (app) => {
+      await createUiProfile(app, "Toast Clear");
+      await app.waitForText("Toast Clear");
+      await waitForCoachMark(app, "dnsBlocklist");
+      const free = await coachMarkGeometry(app);
+      assert.equal(free.side, "bottom");
+
+      // Issue #711: a GeoIP toast stuck at 0% sat on the card's buttons. The
+      // window is made just tall enough that the card under its column
+      // would reach into the toast.
+      await app.invoke("plugin:event|emit", {
+        event: "geoip-download-progress",
+        payload: { stage: "downloading", percentage: 0, message: "" },
+      });
+      await app.waitForText(en.browserDownload.toast.geoipDownloading);
+      const [toast] = await settledToasts(app);
+      const rect = await app.session.command("GET", "/window/rect");
+      const chrome = rect.height - free.viewport.height;
+      const height = Math.ceil(
+        free.cardBox.bottom +
+          (free.viewport.height - toast.bottom) +
+          (toast.bottom - toast.top) / 2,
+      );
+      await app.session.command("POST", "/window/rect", {
+        width: rect.width,
+        height: height + chrome,
+      });
+      const [lowered] = await settledToasts(app);
+      assert.ok(
+        boxesOverlap(free.cardBox, lowered),
+        `the card's place under its column is under the toast: ${JSON.stringify({ card: free.cardBox, toast: lowered })}`,
+      );
+
+      const clear = await app.waitFor(
+        async () => {
+          const geometry = await coachMarkGeometry(app);
+          const toasts = await settledToasts(app);
+          return geometry?.anchor === "column-dns" &&
+            toasts.length > 0 &&
+            !toasts.some((each) => boxesOverlap(geometry.cardBox, each))
+            ? geometry
+            : null;
+        },
+        { description: "the card clear of the toast" },
+      );
+      assert.notEqual(clear.side, "bottom");
+      assert.equal(
+        await takesClick(app, '[data-slot="tip-coach-dismiss"]'),
+        true,
+        "Got it takes clicks",
+      );
+      await app.capture("tips-coach-mark-toast");
+
+      // A download that fails ends its toast with Retry; it never stays at 0%.
+      await app.invokeError("download_geoip_database");
+      const failed = await app.waitFor(
+        async () =>
+          (await settledToasts(app)).find((each) =>
+            each.text.includes(en.browserDownload.toast.geoipFailed),
+          ) ?? null,
+        { description: "the failed GeoIP toast" },
+      );
+      assert.ok(failed.text.includes(en.common.buttons.retry), failed.text);
+      assert.ok(
+        !(await settledToasts(app)).some((each) =>
+          each.text.includes(en.browserDownload.toast.geoipDownloading),
+        ),
+        "the progress toast is gone",
+      );
+      await app.session.command("POST", "/window/rect", rect);
+    },
+    {
+      settings: pinnedTip("dnsBlocklist"),
+      // Refused at once, so the download fails without the network.
+      extraEnv: {
+        DONUT_E2E_GEOIP_DOWNLOAD_URL: "http://127.0.0.1:1/geoip.mmdb",
+      },
+    },
+  );
+});
+
 test("clicking the feature a coach mark points at closes the tip as read", async () => {
   await withApp(
     "ui-tips-coach-activate",
