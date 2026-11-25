@@ -1599,8 +1599,6 @@ fn manager_error_response(err: impl std::fmt::Display) -> (StatusCode, String) {
         // being re-implemented in each handler to get the status right.
         StatusCode::PAYMENT_REQUIRED
       } else if code == "WAYFERN_CROSS_OS_PRIMARY_DEVICE" {
-        // The plan includes it; the server refuses this desktop because
-        // another one is the account's primary device.
         StatusCode::FORBIDDEN
       } else if code == "WAYFERN_INSTANCE_LIMIT_REACHED"
         || code == "TOO_MANY_BROWSERS_RUNNING"
@@ -1735,9 +1733,8 @@ async fn get_profile(
   }
 }
 
-/// The device a Wayfern profile presents. Reading it starts the profile's
-/// browser version headless for a moment; nothing is launched for a profile
-/// that stores its device.
+/// The device a Wayfern profile presents. Reading it can start the profile's
+/// browser version headless for a moment.
 #[utoipa::path(
   get,
   path = "/v1/profiles/{id}/fingerprint",
@@ -1746,7 +1743,7 @@ async fn get_profile(
   ),
   responses(
     (status = 200, description = "The device the profile presents", body = ApiProfileFingerprintResponse),
-    (status = 400, description = "The browser could not rebuild the device"),
+    (status = 400, description = "The browser could not read the device"),
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "The profile's fingerprint OS needs a paid plan"),
     (status = 404, description = "Profile not found"),
@@ -1784,16 +1781,16 @@ async fn get_profile_fingerprint_api(
 /// - Omitting the matching `wayfern_config`, or passing an
 ///   empty object `{}`, generates a fresh fingerprint automatically.
 /// - `wayfern_config.os` picks the fingerprint OS (`"windows"`, `"macos"`,
-///   `"linux"`, `"android"`, `"ios"`). Omit it to match the host. Any other
-///   OS is cross-OS spoofing and needs an active Pro plan; 402 otherwise.
+///   `"linux"`, `"android"`, `"ios"`). Omit it to match the host. An OS the
+///   plan does not include is refused with 402.
 ///   A `wayfern_config` that fails to parse is a 400, never a silent default.
 /// - `wayfern_config.launch_args` accepts up to 64 `--name` or
 ///   `--name=value` strings on plans with browser automation (402 otherwise).
 ///   Each string is one argument. Only supported switches are accepted (for
 ///   example `--disable-gpu`, `--mute-audio`, `--disable-features=Name`);
 ///   anything else, including the switches Donut manages, is refused with 400.
-/// - Pro accounts may generate 100 profiles per rolling hour; the 101st is
-///   refused with 429 and a `retryAfterSeconds` in the body.
+/// - At the profile generation limit the request is refused with 429 and a
+///   `retryAfterSeconds` in the body.
 #[utoipa::path(
   post,
   path = "/v1/profiles",
@@ -1802,8 +1799,8 @@ async fn get_profile_fingerprint_api(
     (status = 200, description = "Profile created successfully", body = ApiProfileResponse),
     (status = 400, description = "Invalid browser, invalid wayfern_config, invalid dns_server, or no downloaded version available"),
     (status = 401, description = "Unauthorized"),
-    (status = 402, description = "Selected proxy requires payment, or a cross-OS fingerprint or custom launch arguments require Pro"),
-    (status = 429, description = "Hourly profile generation limit reached; the body carries retryAfterSeconds"),
+    (status = 402, description = "Selected proxy requires payment, or the plan does not include the fingerprint OS or custom launch arguments"),
+    (status = 429, description = "Profile generation limit reached; the body carries retryAfterSeconds"),
     (status = 500, description = "Internal server error")
   ),
   security(
@@ -1873,9 +1870,7 @@ async fn create_profile(
     None => None,
   };
 
-  // Cross-OS fingerprints are a paid capability. The Tauri command, the
-  // importer and MCP each check this; REST did not, so the restriction was
-  // bypassable through this endpoint alone.
+  // Refuse a fingerprint OS the plan does not include.
   if !crate::cloud_auth::CLOUD_AUTH
     .is_fingerprint_os_allowed(wayfern_config.as_ref().and_then(|c| c.os.as_deref()))
     .await
@@ -5187,7 +5182,8 @@ async fn detect_import_profiles(
 }
 
 // API Handler - Bulk-import browser profiles from on-disk profile folders.
-// Free (parity with create_profile); only fingerprint OS spoofing is Pro.
+// Free (parity with create_profile), except a fingerprint OS the plan does not
+// include.
 // Items are isolated — one failure doesn't stop the rest.
 #[utoipa::path(
   post,
@@ -5197,7 +5193,7 @@ async fn detect_import_profiles(
     (status = 200, description = "Batch import completed; inspect per-item results", body = crate::profile_importer::ProfileImportBatchResult),
     (status = 400, description = "No items, or invalid input"),
     (status = 401, description = "Unauthorized"),
-    (status = 402, description = "Fingerprint OS spoofing requires an active Pro subscription"),
+    (status = 402, description = "The fingerprint OS needs a paid plan"),
     (status = 404, description = "Group not found"),
     (status = 500, description = "Internal server error")
   ),
@@ -5210,9 +5206,7 @@ async fn import_profiles_api(
   State(state): State<ApiServerState>,
   Json(request): Json<ImportProfilesRequest>,
 ) -> Result<Json<crate::profile_importer::ProfileImportBatchResult>, (StatusCode, String)> {
-  // A malformed config is a 400. Dropping it silently also dropped the `os`
-  // it carried, which made `is_fingerprint_os_allowed(None)` return true and
-  // bypassed the Pro gate below while generating host-OS fingerprints.
+  // A malformed config is a 400, never a silent default.
   let wayfern_config: Option<crate::wayfern_manager::WayfernConfig> =
     match request.wayfern_config.as_ref() {
       Some(config) => Some(serde_json::from_value(config.clone()).map_err(|e| {
@@ -5224,8 +5218,8 @@ async fn import_profiles_api(
       None => None,
     };
 
-  // The Pro gate for fingerprint OS spoofing lives inside import_profiles, so
-  // every surface inherits it; manager_error_response maps the code to 402.
+  // The fingerprint OS check lives inside import_profiles, so every surface
+  // inherits it; manager_error_response maps the code to 402.
   let importer = crate::profile_importer::ProfileImporter::instance();
   importer
     .import_profiles(
@@ -5562,9 +5556,8 @@ fn resolve_error_response(error: crate::cdp_target::ResolveError) -> (StatusCode
 /// The body is the same `{"code": ..., ...}` envelope the MCP transport puts
 /// in its error `data`, plus `message`, so a locator that matched three
 /// buttons hands a REST client the same candidate list an agent gets.
-/// An agent call's answer. A browser that refuses automation as unpaid on an
-/// account whose plan includes it gets the real reason: another desktop is the
-/// primary one, or the browser's own plan token is stale.
+/// An agent call's answer. A payment refusal carries the most specific reason
+/// known.
 async fn agent_reply<T>(
   id: &str,
   result: Result<T, crate::mcp_server::AgentError>,
@@ -7195,7 +7188,8 @@ mod tests {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(body.contains("LOCATOR_NO_MATCH"));
 
-    // The browser's own gate is the same 402 and 429 the launch routes answer.
+    // A payment refusal and a rate limit are the same 402 and 429 the launch
+    // routes answer.
     let (status, _) = agent_error_response(AgentError::PaymentRequired("no plan".into()));
     assert_eq!(status, StatusCode::PAYMENT_REQUIRED);
     let (status, _) = agent_error_response(AgentError::RateLimited("too fast".into()));

@@ -70,8 +70,8 @@ fn profile(version: &str, config: WayfernConfig) -> BrowserProfile {
   profile
 }
 
-/// A device minted the way creation and regeneration mint one.
-async fn mint(version: &str, os: &str, method: &str, params: Value) -> Value {
+/// A device created the way profile creation and regeneration create one.
+async fn create_device(version: &str, os: &str, method: &str, params: Value) -> Value {
   let stand_in = BrowserProfile {
     browser: "wayfern".to_string(),
     version: version.to_string(),
@@ -98,8 +98,8 @@ async fn mint(version: &str, os: &str, method: &str, params: Value) -> Value {
   answer.unwrap_or_else(|e| panic!("{method} failed: {e}"))
 }
 
-async fn minted_identity(version: &str, os: &str) -> String {
-  mint(version, os, "Wayfern.createIdentity", json!({})).await["identityId"]
+async fn new_identity(version: &str, os: &str) -> String {
+  create_device(version, os, "Wayfern.createIdentity", json!({})).await["identityId"]
     .as_str()
     .expect("an identity id")
     .to_string()
@@ -197,11 +197,11 @@ async fn every_read_path_shows_the_device_an_identity_presents() {
     "windows"
   };
 
-  // A new profile stores its identity and location, never the device.
+  // A new profile shows its device and location.
   let created = profile(
     &version,
     WayfernConfig {
-      identity_id: Some(minted_identity(&version, &host).await),
+      identity_id: Some(new_identity(&version, &host).await),
       location: Some(LOCATION.to_string()),
       ..Default::default()
     },
@@ -241,11 +241,11 @@ async fn every_read_path_shows_the_device_an_identity_presents() {
     assert_eq!(with_edit[key], device[key], "{key} stays the identity's");
   }
 
-  // A claim off this machine's OS.
+  // A profile with another OS.
   let cross_os = profile(
     &version,
     WayfernConfig {
-      identity_id: Some(minted_identity(&version, other).await),
+      identity_id: Some(new_identity(&version, other).await),
       os: Some(other.to_string()),
       location: Some(LOCATION.to_string()),
       ..Default::default()
@@ -265,7 +265,7 @@ async fn every_read_path_shows_the_device_an_identity_presents() {
   // A regenerated device replaces the identity; the new one reads in full.
   let mut regenerated = created.clone();
   regenerated.wayfern_config.as_mut().unwrap().identity_id =
-    Some(minted_identity(&version, &host).await);
+    Some(new_identity(&version, &host).await);
   ProfileManager::instance()
     .save_profile(&regenerated)
     .unwrap();
@@ -273,11 +273,11 @@ async fn every_read_path_shows_the_device_an_identity_presents() {
   assert_full(&fresh, "regenerated profile");
   assert_ne!(fresh, device, "a new identity is a new device");
 
-  // A legacy profile that stored a whole device shows that device.
-  let payload = mint(&version, &host, "Wayfern.createIdentity", json!({})).await;
+  // A profile that stores a whole device shows that device.
+  let payload = create_device(&version, &host, "Wayfern.createIdentity", json!({})).await;
   let payload = payload["identity"].clone();
-  assert_full(&payload, "legacy payload");
-  let legacy = profile(
+  assert_full(&payload, "stored payload");
+  let stored = profile(
     &version,
     WayfernConfig {
       fingerprint: Some(payload.to_string()),
@@ -285,17 +285,16 @@ async fn every_read_path_shows_the_device_an_identity_presents() {
     },
   );
   assert_eq!(
-    read(&legacy).await.unwrap().unwrap(),
+    read(&stored).await.unwrap().unwrap(),
     payload,
     "a stored device is read as stored"
   );
 
-  // Without a token the browser returns no device, so there is none to show.
   std::env::remove_var("WAYFERN_TEST_TOKEN");
   assert_eq!(read(&created).await.unwrap(), None);
   assert_eq!(read(&edited).await.unwrap(), None);
   assert!(
     read(&cross_os).await.is_err(),
-    "a cross-OS device is not rebuilt without a plan"
+    "the cross-OS profile reads as an error"
   );
 }

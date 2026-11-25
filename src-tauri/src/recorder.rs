@@ -1,9 +1,7 @@
 //! Recording what a person does, as a recipe.
 //!
-//! The browser reports real input at the browser-process level
-//! (`Wayfern.enableInputCapture` / `Wayfern.inputCaptured`), so a recording
-//! sees what the user actually did rather than what a page chose to expose.
-//! Each event is turned into the same typed step the agent recipes API
+//! The browser reports the user's input (`Wayfern.enableInputCapture` /
+//! `Wayfern.inputCaptured`), so a recording sees what the user did. Each event is turned into the same typed step the agent recipes API
 //! validates, so a recording can be saved as a recipe and replayed unchanged.
 //!
 //! Two rules shape everything here:

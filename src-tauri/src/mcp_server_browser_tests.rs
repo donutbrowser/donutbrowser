@@ -429,8 +429,7 @@ async fn the_agent_tools_read_and_click_a_feed_of_web_components() {
     "{href}"
   );
 
-  // By the id the page gives the title, which the browser's index may not
-  // carry.
+  // By the id the page gives the title.
   browser.scrolled_feed(&base).await;
   let (id, _) = browser.title_in_view().await;
   let clicked = agent_click_locator(
