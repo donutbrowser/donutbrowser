@@ -188,7 +188,7 @@ async fn every_read_path_shows_the_device_an_identity_presents() {
   let _cache = crate::app_dirs::set_test_cache_dir(root.path().join("cache"));
   let dir = wayfern_dir();
   let version = wayfern_version(&dir);
-  assert!(crate::wayfern_manager::supports_wayfern_152(&version));
+  assert!(crate::wayfern_manager::is_supported_version(&version));
   install(root.path(), &dir, &version);
   let host = crate::profile::types::get_host_os();
   let other = if host == "windows" {
@@ -273,8 +273,7 @@ async fn every_read_path_shows_the_device_an_identity_presents() {
   assert_full(&fresh, "regenerated profile");
   assert_ne!(fresh, device, "a new identity is a new device");
 
-  // A legacy profile that stored a whole device converts to an identity and
-  // still shows that device.
+  // A legacy profile that stored a whole device shows that device.
   let payload = mint(&version, &host, "Wayfern.createIdentity", json!({})).await;
   let payload = payload["identity"].clone();
   assert_full(&payload, "legacy payload");
@@ -290,26 +289,6 @@ async fn every_read_path_shows_the_device_an_identity_presents() {
     payload,
     "a stored device is read as stored"
   );
-  let migrated = crate::wayfern_identity_storage::convert_for_launch(&legacy)
-    .await
-    .unwrap();
-  let config = migrated.wayfern_config.clone().unwrap();
-  assert!(config.identity_id.is_some() && config.fingerprint.is_none());
-  let carried = read(&migrated).await.unwrap().expect("a migrated device");
-  assert_full(&carried, "migrated profile");
-  for key in [
-    "userAgent",
-    "platform",
-    "hardwareConcurrency",
-    "screenWidth",
-    "screenHeight",
-    "webglRenderer",
-  ] {
-    assert_eq!(
-      carried[key], payload[key],
-      "{key} carried through migration"
-    );
-  }
 
   // Without a token the browser returns no device, so there is none to show.
   std::env::remove_var("WAYFERN_TEST_TOKEN");

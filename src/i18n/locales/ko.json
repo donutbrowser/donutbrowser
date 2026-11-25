@@ -2755,7 +2755,7 @@
     "profileImportUnsafeArchive": "이 아카이브가 프로필 폴더 밖에 쓰려고 해서 거부했습니다.",
     "recordingAlreadyRunning": "이미 기록이 진행 중입니다. 새로 시작하기 전에 중지하세요.",
     "profileNotRunning": "이 프로필의 브라우저가 실행 중이 아닙니다. 먼저 시작하세요.",
-    "wayfern152Required": "기록하려면 Wayfern 152 이상이 필요합니다. 이 프로필의 브라우저를 업데이트하세요.",
+    "browserUpdateRequired": "이 프로필을 시작하려면 브라우저를 업데이트하세요.",
     "recordingFailed": "기록을 시작할 수 없습니다. {{detail}}",
     "mcpRemoteRequiresSignIn": "원격 제어를 켜기 전에 Donut 계정에 로그인하세요.",
     "mcpRemoteUnauthorized": "Donut 클라우드가 이 기기의 자격 증명을 거부했습니다. 로그아웃한 뒤 다시 로그인하세요.",

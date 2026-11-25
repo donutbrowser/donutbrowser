@@ -2755,7 +2755,7 @@
     "profileImportUnsafeArchive": "This archive tries to write outside the profile folder, so it was refused.",
     "recordingAlreadyRunning": "A recording is already running. Stop it before starting another.",
     "profileNotRunning": "This profile's browser is not running. Start it first.",
-    "wayfern152Required": "Recording needs Wayfern 152 or newer. Update the browser for this profile.",
+    "browserUpdateRequired": "Update the browser to start this profile.",
     "recordingFailed": "The recording could not be started. {{detail}}",
     "mcpRemoteRequiresSignIn": "Sign in to your Donut account before enabling remote control.",
     "mcpRemoteUnauthorized": "Donut cloud refused this device's credentials. Sign out and sign in again.",

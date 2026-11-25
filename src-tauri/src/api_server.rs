@@ -5500,8 +5500,7 @@ async fn check_browser_downloaded(
 // resolved the way every automation endpoint is: 402 without the plan, 404 for
 // an unknown profile, 409 when it is not running, 429 from the shared limiter.
 
-/// The running browser behind `id`, and the engine its version entitles it to,
-/// refused while a dialog holds its page.
+/// The running browser behind `id`, refused while a dialog holds its page.
 async fn agent_context_for(
   id: &str,
 ) -> Result<crate::mcp_server::AgentContext, (StatusCode, String)> {
@@ -5591,7 +5590,6 @@ fn agent_error_response(error: crate::mcp_server::AgentError) -> (StatusCode, St
   use crate::mcp_server::AgentError;
   let status = match &error {
     AgentError::InvalidArgument(_)
-    | AgentError::RequiresWayfern152 { .. }
     | AgentError::AmbiguousLocator { .. }
     | AgentError::NoMatch { .. }
     | AgentError::TypingTooLong { .. }
@@ -5628,7 +5626,7 @@ fn agent_error_response(error: crate::mcp_server::AgentError) -> (StatusCode, St
   ),
   request_body = crate::wayfern_cdp::PerceptionRequest,
   responses(
-    (status = 200, description = "The page as the agent sees it: nodes, frames, text, stats, and a cursor when truncated. Node keys are the browser's own camelCase; `engine` says whether Wayfern 152 or the DOM fallback answered", body = crate::wayfern_cdp::PerceptionPage),
+    (status = 200, description = "The page as the agent sees it: nodes, frames, text, stats, and a cursor when truncated. Node keys are the browser's own camelCase; `engine` says whether the browser or the DOM fallback answered", body = crate::wayfern_cdp::PerceptionPage),
     (status = 400, description = "Malformed request, or a cursor on a profile whose browser cannot paginate"),
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
@@ -5797,7 +5795,7 @@ async fn agent_type_api(
   request_body = crate::wayfern_cdp::ExtractionRequest,
   responses(
     (status = 200, description = "The rows read, and why reading stopped. A missing container is a result with `stopReason` no-container, not an error", body = crate::wayfern_cdp::Extraction),
-    (status = 400, description = "Malformed request, or the profile runs a Wayfern older than 152 (`code` WAYFERN_152_REQUIRED)"),
+    (status = 400, description = "Malformed request"),
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
@@ -5828,7 +5826,7 @@ async fn agent_extract_api(
   request_body = crate::mcp_server::AgentPickRequest,
   responses(
     (status = 200, description = "The user clicked an element; `locator` is the smallest description that resolves to it", body = crate::wayfern_cdp::PickedElement),
-    (status = 400, description = "Malformed request, or the profile runs a Wayfern older than 152 (`code` WAYFERN_152_REQUIRED)"),
+    (status = 400, description = "Malformed request"),
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
@@ -7104,7 +7102,7 @@ mod tests {
     assert!(
       type_request.contains(&"locator".to_string()) && type_request.contains(&"text".to_string())
     );
-    for field in ["clear_first", "typos", "wpm"] {
+    for field in ["clear_first", "typos"] {
       assert!(
         !type_request.iter().any(|f| f == field),
         "{field} must be optional on a type request, required list: {type_request:?}"
@@ -7161,7 +7159,7 @@ mod tests {
     let typing = schema_required(&spec, "AgentTyping");
     assert!(
       !typing.iter().any(|f| f == "corrections"),
-      "the fallback engine counts no corrections: {typing:?}"
+      "key events count no corrections: {typing:?}"
     );
     assert!(
       typing.iter().any(|f| f == "typed_with"),
@@ -7202,11 +7200,6 @@ mod tests {
     assert_eq!(status, StatusCode::PAYMENT_REQUIRED);
     let (status, _) = agent_error_response(AgentError::RateLimited("too fast".into()));
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
-    let (status, body) = agent_error_response(AgentError::RequiresWayfern152 {
-      version: "151.0.7922.76".into(),
-    });
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert!(body.contains("WAYFERN_152_REQUIRED") && body.contains("151.0.7922.76"));
 
     // Nobody clicked: a timeout, not a fault. Escape: a conflict with what
     // the user did, not a fault either.

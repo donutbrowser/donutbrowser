@@ -2755,7 +2755,7 @@
     "profileImportUnsafeArchive": "Dieses Archiv versucht, außerhalb des Profilordners zu schreiben, und wurde daher abgelehnt.",
     "recordingAlreadyRunning": "Es läuft bereits eine Aufzeichnung. Stoppen Sie sie, bevor Sie eine neue starten.",
     "profileNotRunning": "Der Browser dieses Profils läuft nicht. Starten Sie ihn zuerst.",
-    "wayfern152Required": "Für die Aufzeichnung ist Wayfern 152 oder neuer erforderlich. Aktualisieren Sie den Browser für dieses Profil.",
+    "browserUpdateRequired": "Aktualisieren Sie den Browser, um dieses Profil zu starten.",
     "recordingFailed": "Die Aufzeichnung konnte nicht gestartet werden. {{detail}}",
     "mcpRemoteRequiresSignIn": "Melden Sie sich bei Ihrem Donut-Konto an, bevor Sie die Fernsteuerung aktivieren.",
     "mcpRemoteUnauthorized": "Die Donut-Cloud hat die Zugangsdaten dieses Geräts abgelehnt. Melden Sie sich ab und wieder an.",

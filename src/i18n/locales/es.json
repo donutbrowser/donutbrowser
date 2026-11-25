@@ -2774,7 +2774,7 @@
     "profileImportUnsafeArchive": "Este archivo intenta escribir fuera de la carpeta del perfil, así que se rechazó.",
     "recordingAlreadyRunning": "Ya hay una grabación en curso. Deténla antes de empezar otra.",
     "profileNotRunning": "El navegador de este perfil no se está ejecutando. Inícialo primero.",
-    "wayfern152Required": "La grabación necesita Wayfern 152 o posterior. Actualiza el navegador de este perfil.",
+    "browserUpdateRequired": "Actualiza el navegador para iniciar este perfil.",
     "recordingFailed": "No se pudo iniciar la grabación. {{detail}}",
     "mcpRemoteRequiresSignIn": "Inicia sesión en tu cuenta de Donut antes de activar el control remoto.",
     "mcpRemoteUnauthorized": "Donut cloud rechazó las credenciales de este dispositivo. Cierra sesión y vuelve a iniciarla.",

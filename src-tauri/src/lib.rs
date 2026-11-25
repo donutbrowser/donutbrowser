@@ -2163,7 +2163,7 @@ async fn generate_sample_fingerprint(
       .await
       .map(|generated| SampleFingerprint {
         fingerprint: generated.fingerprint,
-        identity_id: generated.identity_id,
+        identity_id: Some(generated.identity_id),
         location: generated.location,
       })
       .map_err(|e| {
@@ -3046,7 +3046,6 @@ pub fn run_with_builder(
               log::error!("Moving profiles to the latest installed browser failed err=\"{e}\"");
             }
           }
-          wayfern_identity_storage::request_conversion_pass();
 
           if !e2e_automation_enabled() {
             auto_updater::check_for_updates_with_progress(handle).await;

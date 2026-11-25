@@ -400,59 +400,79 @@ fn apply_launch_args(args: &mut Vec<String>, custom: &[String]) {
   }
 }
 
-/// First Wayfern version that ships `createIdentity`/`setIdentity`/
-/// `getIdentity`. Those commands are ADDITIVE: `setFingerprint`,
-/// `getFingerprint` and `refreshFingerprint` are all still declared in the 151
-/// protocol and still implemented, so this constant means "the identity API is
-/// available here", never "the legacy commands are gone". A profile that
-/// stores a whole device payload keeps being applied with `setFingerprint` on
-/// 151, which is the only command that reproduces such a payload exactly.
-///
-/// Written as a full version rather than a major so it can be pinned to an
-/// exact build if that is ever needed; missing components compare as zero, so
-/// `"151"` means "any 151 or newer".
-const IDENTITY_API_MIN_VERSION: &str = "151";
+/// The oldest Wayfern build this app starts. Missing components compare as
+/// zero, so `"158"` admits every 158 build.
+const MIN_WAYFERN_VERSION: &str = "158";
 
-/// Whether `version` speaks the identity API.
-///
-/// `version` must be `BrowserProfile::version`, which is the field
-/// `BrowserRunner::get_browser_executable_path` resolves the binary from, so it
-/// is by construction the version that will actually launch. Read it at the
-/// point of use and never cache it: `auto_updater` rewrites it when the browser
-/// stops (`browser_runner.rs`, the pending-update block), so a value captured
-/// before that point can describe a binary that is no longer on disk.
-///
-/// An unparsable version reads as 0.0.0.0 and therefore takes the legacy path,
-/// which is the safe direction: the legacy commands exist on every Wayfern that
-/// ever shipped, while `createIdentity` on an older build is an unknown method.
-pub fn supports_identity_api(version: &str) -> bool {
-  crate::api_client::compare_versions(version, IDENTITY_API_MIN_VERSION) != std::cmp::Ordering::Less
+/// Whether this app starts Wayfern `version`, which is
+/// `BrowserProfile::version`: the binary the launch resolves. An unparsable
+/// version reads as 0.0.0.0, so it is too old.
+pub fn is_supported_version(version: &str) -> bool {
+  crate::api_client::compare_versions(version, MIN_WAYFERN_VERSION) != std::cmp::Ordering::Less
 }
 
-/// First Wayfern version that ships the 152 launch contract: the identity file
-/// (`--wayfern-identity-file`), the `--wayfern-token` switch, WebRTC mode and
-/// exit IP, persona/icon/camera/entitlement-cache switches, the
-/// `Vellum` input domain and the perception/locator/extraction commands.
-/// Everything gated on it keeps its pre-152 path on any older browser.
-const WAYFERN_152_MIN_VERSION: &str = "152";
-
-/// Whether `version` speaks the Wayfern 152 launch and automation contract.
-/// Same rule as [`supports_identity_api`]: pass `BrowserProfile::version`, read
-/// it at the point of use, and an unparsable version takes the older path.
-pub fn supports_wayfern_152(version: &str) -> bool {
-  crate::api_client::compare_versions(version, WAYFERN_152_MIN_VERSION) != std::cmp::Ordering::Less
+fn update_required() -> String {
+  crate::backend_error("BROWSER_UPDATE_REQUIRED")
 }
 
-/// First Wayfern version that reads the stored config from the launch document
-/// and writes the config to store back to a result file. Older browsers keep
-/// the launcher-side path in `wayfern_identity_storage`.
-const LAUNCH_RESULT_MIN_VERSION: &str = "155";
+/// The newest installed Wayfern this app starts.
+fn newest_supported_install() -> Option<String> {
+  crate::auto_updater::AutoUpdater::instance()
+    .get_latest_installed_version("wayfern")
+    .filter(|version| is_supported_version(version))
+}
 
-/// Whether `version` takes the stored config in the launch document and
-/// reports the config to store. Same rule as [`supports_wayfern_152`].
-pub fn supports_launch_result(version: &str) -> bool {
-  crate::api_client::compare_versions(version, LAUNCH_RESULT_MIN_VERSION)
-    != std::cmp::Ordering::Less
+/// Download the published Wayfern and answer its version.
+async fn download_supported(app_handle: &AppHandle) -> Result<String, String> {
+  let published = crate::api_client::ApiClient::instance()
+    .fetch_wayfern_version_with_caching(true)
+    .await
+    .map_err(|e| e.to_string())?
+    .version;
+  if !is_supported_version(&published) {
+    return Err(format!("published version {published} is too old"));
+  }
+  crate::downloader::Downloader::instance()
+    .download_browser_full(app_handle, "wayfern".to_string(), published)
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// `profile` on a Wayfern this app starts. A profile on an older build moves
+/// to the newest installed one, downloaded first when none is installed, as
+/// the updater moves it. `BROWSER_UPDATE_REQUIRED` when that fails.
+pub async fn on_supported_version(
+  app_handle: &AppHandle,
+  profile: &BrowserProfile,
+) -> Result<BrowserProfile, String> {
+  if is_supported_version(&profile.version) {
+    return Ok(profile.clone());
+  }
+  let from = crate::log_redaction::Plain(&profile.version).to_string();
+  let version = match newest_supported_install() {
+    Some(version) => version,
+    None => download_supported(app_handle).await.map_err(|e| {
+      log::warn!(
+        "Browser update before launch failed profile={} from={from} err=\"{e}\"",
+        profile.id
+      );
+      update_required()
+    })?,
+  };
+  let moved = crate::profile::ProfileManager::instance()
+    .update_profile_version(app_handle, &profile.id.to_string(), &version)
+    .map_err(|e| {
+      log::warn!(
+        "Browser update before launch failed profile={} from={from} to={version} err=\"{e}\"",
+        profile.id
+      );
+      update_required()
+    })?;
+  log::info!(
+    "Profile browser updated before launch profile={} from={from} to={version}",
+    profile.id
+  );
+  Ok(moved)
 }
 
 /// Where the launch-time identity document lives inside the profile directory.
@@ -477,7 +497,7 @@ pub enum LaunchKind {
 /// Whether this launch reopens the last session, or why it does not.
 ///
 /// `identity_at_launch` says the device is committed before the first
-/// navigation (the 152 identity file), or that there is no device to commit.
+/// navigation (the launch identity file), or that there is no device to commit.
 /// Anything applied over CDP after the window opens loses the race with a
 /// restored tab, which then carries the host device for its whole lifetime,
 /// so such a launch starts on a fresh tab instead and the log says why.
@@ -551,7 +571,7 @@ pub fn session_switches(restore_session: bool, identity_file: Option<&Path>) -> 
   switches
 }
 
-/// The WebRTC posture a 152 browser is launched with.
+/// The WebRTC posture a browser is launched with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WebRtcMode {
   Auto,
@@ -594,12 +614,8 @@ impl WebRtcMode {
 /// The WebRTC switches for a launch: the mode always, and the exit IP whenever
 /// one is known and the mode can use it. A value the browser will not accept
 /// costs only the synthetic server-reflexive candidate that makes a TCP-only
-/// route look natural, never a leak. Pre-152 browsers do not read these, and
-/// get nothing.
-pub fn webrtc_switches(version: &str, mode: WebRtcMode, exit_ip: Option<&str>) -> Vec<String> {
-  if !supports_wayfern_152(version) {
-    return Vec::new();
-  }
+/// route look natural, never a leak.
+pub fn webrtc_switches(mode: WebRtcMode, exit_ip: Option<&str>) -> Vec<String> {
   let mut switches = vec![format!("--wayfern-webrtc-mode={}", mode.switch_value())];
   if mode != WebRtcMode::Block {
     if let Some(ip) = exit_ip.map(str::trim).filter(|ip| !ip.is_empty()) {
@@ -714,22 +730,6 @@ pub fn cdp_error_message(detail: &str) -> String {
   detail.trim().to_string()
 }
 
-fn cdp_error_code(detail: &str) -> Option<i64> {
-  detail
-    .split_once("CDP error: ")
-    .and_then(|(_, rest)| serde_json::from_str::<serde_json::Value>(rest.trim()).ok())
-    .and_then(|error| error.get("code").and_then(|code| code.as_i64()))
-}
-
-pub fn cdp_error_is_invalid_params(detail: &str) -> bool {
-  cdp_error_code(detail) == Some(-32602)
-}
-
-/// Whether the browser does not know the command: a build older than it.
-pub fn cdp_error_is_unknown_method(detail: &str) -> bool {
-  cdp_error_code(detail) == Some(-32601)
-}
-
 pub fn known_wayfern_failure(detail: &str, claimed_os: Option<&str>) -> Option<String> {
   let message = cdp_error_message(detail);
   let says = |needle: &str| detail.contains(needle) || message.contains(needle);
@@ -838,31 +838,10 @@ fn early_exit_error(said: &str, status: &std::process::ExitStatus) -> String {
   })
 }
 
-pub fn is_temporary_wayfern_failure(coded: &str) -> bool {
-  [
-    "WAYFERN_INSTANCE_LIMIT_REACHED",
-    "WAYFERN_PLAN_CHECK_UNAVAILABLE",
-    "WAYFERN_GENERATION_UNAVAILABLE",
-    "WAYFERN_BROWSER_BUSY",
-    "WAYFERN_GENERATION_LIMIT_REACHED",
-    "TOO_MANY_BROWSERS_RUNNING",
-  ]
-  .iter()
-  .any(|code| coded.contains(&format!("\"{code}\"")))
-}
-
 /// Write the profile's persona beside its data directory and return the switch
-/// that hands it to a 152 browser. The document is DERIVED from `seed` with
+/// that hands it to the browser. The document is DERIVED from `seed` with
 /// the user's edits applied, so it is stable per profile and unique to it.
-pub fn persona_switch(
-  version: &str,
-  profile_path: &str,
-  seed: &str,
-  edits: Option<&str>,
-) -> Option<String> {
-  if !supports_wayfern_152(version) {
-    return None;
-  }
+pub fn persona_switch(profile_path: &str, seed: &str, edits: Option<&str>) -> Option<String> {
   let edits: Vec<crate::wayfern_persona::PersonaField> = edits
     .map(str::trim)
     .filter(|edits| !edits.is_empty())
@@ -939,10 +918,7 @@ fn camera_source(profile_path: &Path, file: &str) -> String {
 /// The camera switches for a launch. A file that is not there is still passed,
 /// so the camera serves dark frames rather than the computer's own camera; the
 /// log line here names the file.
-pub fn camera_switches(version: &str, profile_path: &Path, config: &WayfernConfig) -> Vec<String> {
-  if !supports_wayfern_152(version) {
-    return Vec::new();
-  }
+pub fn camera_switches(profile_path: &Path, config: &WayfernConfig) -> Vec<String> {
   let Some(file) = config
     .camera_file
     .as_deref()
@@ -1190,6 +1166,19 @@ impl HeadlessWayfern {
       return Err(crate::backend_error("TOO_MANY_BROWSERS_RUNNING").into());
     }
     let started = std::time::Instant::now();
+    // An older build runs as the newest installed one, which is the build the
+    // profile moves to at its next launch.
+    let supported;
+    let profile = if is_supported_version(&profile.version) {
+      profile
+    } else {
+      let version = newest_supported_install().ok_or_else(update_required)?;
+      supported = BrowserProfile {
+        version,
+        ..profile.clone()
+      };
+      &supported
+    };
     let executable_path = BrowserRunner::instance()
       .get_browser_executable_path(profile)
       .map_err(|e| format!("Failed to get Wayfern executable path: {e}"))?;
@@ -1398,12 +1387,6 @@ async fn wait_for_exit(pid: u32, limit: Duration) -> bool {
 /// channel instead of being duplicated into `overrides`.
 const GEO_PARAM_KEYS: [&str; 4] = ["timezone", "language", "latitude", "longitude"];
 
-/// Location fields `apply_geolocation` also writes locally, so the stored
-/// fingerprint is complete before any browser runs. A value donut synthesised
-/// itself is filtered out of the override diff; only a value the user actually
-/// edited travels.
-const GEO_DERIVED_KEYS: [&str; 2] = ["timezoneOffset", "languages"];
-
 /// Fields the browser refuses in `overrides`. It rejects the entire call when
 /// one appears, so they must never diff into the override set — that would be a
 /// permanent, every-launch failure rather than a one-off.
@@ -1479,12 +1462,11 @@ impl ProbeTransport {
 /// A freshly generated device, plus its identity handle when the browser
 /// supports identities.
 pub struct GeneratedFingerprint {
-  /// The device the browser produced, as a flat camelCase JSON object. For a
-  /// LEGACY browser this is what `WayfernConfig::fingerprint` stores. For an
-  /// identity-backed profile it is a VIEW for the caller to show once and
-  /// discard: only `identity_id` and `location` are persisted.
+  /// The device the identity presents, as a flat camelCase JSON object: a VIEW
+  /// for the caller to show once and discard. Only `identity_id` and
+  /// `location` are persisted.
   pub fingerprint: String,
-  pub identity_id: Option<String>,
+  pub identity_id: String,
   /// `WayfernConfig::location` for the exit this device was generated
   /// against, or `None` when no location field was resolved.
   pub location: Option<String>,
@@ -1746,82 +1728,13 @@ impl WayfernManager {
     overrides
   }
 
-  /// The user's edits, recovered as the difference between the fingerprint the
-  /// profile stores and the view the browser derived from the identity.
-  ///
-  /// The fingerprint form writes the whole edited object back over
-  /// `WayfernConfig::fingerprint`, so the edits are not recorded anywhere on
-  /// their own; the baseline is what makes them recoverable. Everything absent
-  /// from the diff is supplied by the identity.
-  ///
-  /// Three exclusions, each for its own reason:
-  ///
-  /// - `GEO_PARAM_KEYS`, because `setIdentity` takes them as dedicated
-  ///   parameters; sending them twice invites the two copies to disagree.
-  /// - `DERIVED_PROVENANCE_KEYS`, because the browser rejects the whole call
-  ///   when one appears. A stored payload carrying them would otherwise diff
-  ///   every one into the override set and fail on every launch.
-  /// - a `GEO_DERIVED_KEYS` value donut synthesised itself, because the
-  ///   baseline is snapshotted BEFORE geolocation runs, so those two keys
-  ///   always differ and would otherwise be pinned as user overrides for the
-  ///   life of the profile. A value that is NOT what donut would have written
-  ///   is a genuine edit and still travels.
-  fn identity_overrides(
-    current: &serde_json::Map<String, serde_json::Value>,
-    baseline: &serde_json::Map<String, serde_json::Value>,
-  ) -> serde_json::Map<String, serde_json::Value> {
-    let synthesised = Self::donut_synthesised_geo_fields(current);
-    let mut overrides = serde_json::Map::new();
-    for (key, value) in current {
-      if GEO_PARAM_KEYS.contains(&key.as_str()) || DERIVED_PROVENANCE_KEYS.contains(&key.as_str()) {
-        continue;
-      }
-      if GEO_DERIVED_KEYS.contains(&key.as_str()) && synthesised.get(key) == Some(value) {
-        continue;
-      }
-      if baseline.get(key) != Some(value) {
-        overrides.insert(key.clone(), value.clone());
-      }
-    }
-    overrides
-  }
-
-  /// What `apply_geolocation` would write into `GEO_DERIVED_KEYS` for the
-  /// `timezone`/`language` this fingerprint already carries.
-  ///
-  /// Built by calling the same helpers the writer calls, so the two cannot
-  /// compute a different answer for the same input. A key is absent when what
-  /// it is derived from is missing or unparsable, which leaves the value
-  /// looking like an edit — the conservative direction, since it only means an
-  /// override travels that did not have to.
-  fn donut_synthesised_geo_fields(
-    fingerprint: &serde_json::Map<String, serde_json::Value>,
-  ) -> serde_json::Map<String, serde_json::Value> {
-    let mut derived = serde_json::Map::new();
-    if let Some(minutes) = fingerprint
-      .get("timezone")
-      .and_then(|v| v.as_str())
-      .and_then(Self::timezone_offset_minutes)
-    {
-      derived.insert("timezoneOffset".to_string(), json!(minutes));
-    }
-    if let Some(locale) = fingerprint.get("language").and_then(|v| v.as_str()) {
-      derived.insert(
-        "languages".to_string(),
-        json!([locale, Self::base_language(locale)]),
-      );
-    }
-    derived
-  }
-
   /// The offset of `timezone` from UTC in minutes, in the sign convention
   /// `Date.prototype.getTimezoneOffset` uses (positive west of UTC), or `None`
   /// when the IANA name does not parse.
   ///
   /// It reads the offset AT THE CURRENT INSTANT, so a zone that observes DST
   /// answers differently either side of a transition. That is what a browser
-  /// reports too, and it is why `apply_geolocation` and `identity_overrides`
-  /// share this one implementation instead of each computing their own.
+  /// reports too.
   fn timezone_offset_minutes(timezone: &str) -> Option<i32> {
     use chrono::Offset;
     let tz = timezone.parse::<chrono_tz::Tz>().ok()?;
@@ -1918,7 +1831,7 @@ impl WayfernManager {
     wayfern_failure(detail, "WAYFERN_FINGERPRINT_APPLY_FAILED", claimed_os)
   }
 
-  /// The document a 152 browser takes through `--wayfern-identity-file`, or
+  /// The document the browser takes through `--wayfern-identity-file`, or
   /// `None` when this profile cannot be described that way: a legacy device
   /// payload (only `setFingerprint` reproduces one), no identity, no claimed
   /// operating system, or no timezone. The browser requires the timezone
@@ -2762,34 +2675,8 @@ impl WayfernManager {
     }
   }
 
-  /// Ask the engine for a device: the identity API returns it from one call,
-  /// the legacy pair mints it with refresh and reads it back with get.
-  async fn generate_device(
-    &self,
-    ws_url: &str,
-    use_identity_api: bool,
-    params: serde_json::Value,
-  ) -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sync>> {
-    if use_identity_api {
-      return self
-        .send_cdp_command(ws_url, "Wayfern.createIdentity", params)
-        .await;
-    }
-    self
-      .send_cdp_command(ws_url, "Wayfern.refreshFingerprint", params)
-      .await?;
-    self
-      .send_cdp_command(ws_url, "Wayfern.getFingerprint", json!({}))
-      .await
-  }
-
-  /// Generate a device for `config` on a headless Wayfern.
-  ///
-  /// On a browser that ships the identity API this mints an identity and
-  /// returns its handle alongside the fingerprint; on older browsers it returns
-  /// the fingerprint alone. Which path runs is decided by `profile.version`,
-  /// the same field the executable path is resolved from, so the generated
-  /// device always matches the binary that ran.
+  /// Mint an identity for `config` on a headless Wayfern, and return its id
+  /// with the device it presents.
   ///
   /// Callers must only stamp `geo_proxy_signature` when
   /// `geolocation_applied` is true: the device comes from a headless Wayfern
@@ -2839,8 +2726,6 @@ impl WayfernManager {
         .unwrap()
         .insert("wayfernToken".to_string(), json!(token));
     }
-
-    let use_identity_api = supports_wayfern_152(&profile.version);
 
     // Build a transport that genuinely carries the probe through this
     // profile's upstream, or none at all. `probe_route` decides which:
@@ -2896,16 +2781,14 @@ impl WayfernManager {
     // resolve this machine instead. The engine then builds the device for the
     // exit's country. Without a location the call is the same as before, and
     // the launch-time refresh resolves the location later.
-    if use_identity_api {
-      if let (Some(geo), Some(params)) = (&exit_location, generate_params.as_object_mut()) {
-        if let Some(location) = Self::identity_location(geo).as_object() {
-          params.extend(location.clone());
-        }
+    if let (Some(geo), Some(params)) = (&exit_location, generate_params.as_object_mut()) {
+      if let Some(location) = Self::identity_location(geo).as_object() {
+        params.extend(location.clone());
       }
-      add_screen(&mut generate_params, config.screen, os);
     }
+    add_screen(&mut generate_params, config.screen, os);
     let mut generate_result = self
-      .generate_device(&ws_url, use_identity_api, generate_params.clone())
+      .send_cdp_command(&ws_url, "Wayfern.createIdentity", generate_params.clone())
       .await;
     // The server drops a token on a plan change and after a day, and the engine
     // then reads a paid account as one without a plan. One new token, one try.
@@ -2923,27 +2806,20 @@ impl WayfernManager {
         );
         generate_params["wayfernToken"] = json!(fresh);
         generate_result = self
-          .generate_device(&ws_url, use_identity_api, generate_params)
+          .send_cdp_command(&ws_url, "Wayfern.createIdentity", generate_params)
           .await;
       }
     }
 
     let (fingerprint, identity_id, geolocation_applied) = match generate_result {
       Ok(result) => {
-        // createIdentity returns { identityId, identity }; getFingerprint
-        // returns { fingerprint: {...} }. A bare object is tolerated so a
-        // response-shape change does not lose the device outright; an identity
-        // response missing identityId is rejected below instead, because a view
-        // with no UUID behind it is not reproducible.
+        // An answer without identityId is rejected below, because a device
+        // with no id behind it is not reproducible.
         let identity_id = result
           .get("identityId")
           .and_then(|v| v.as_str())
           .map(str::to_string);
-        let fp = result
-          .get("identity")
-          .or_else(|| result.get("fingerprint"))
-          .cloned()
-          .unwrap_or(result);
+        let fp = result.get("identity").cloned().unwrap_or(result);
         // Normalize the fingerprint: convert JSON string fields to proper types
         let mut normalized = Self::normalize_fingerprint(fp);
 
@@ -2959,11 +2835,6 @@ impl WayfernManager {
       }
       Err(e) => {
         session.stop().await;
-        let what = if use_identity_api {
-          "create identity"
-        } else {
-          "get fingerprint"
-        };
         let detail = e.to_string();
         let coded = explain_cross_os_refusal(wayfern_failure(
           &detail,
@@ -2971,7 +2842,7 @@ impl WayfernManager {
           config.os.as_deref(),
         ));
         log::warn!(
-          "Fingerprint generation refused profile={} step=\"{what}\" err=\"{}\"",
+          "Fingerprint generation refused profile={} err=\"{}\"",
           profile.id,
           crate::log_redaction::Plain(&cdp_error_message(&detail))
         );
@@ -3004,12 +2875,9 @@ impl WayfernManager {
       }
     );
 
-    if use_identity_api && identity_id.is_none() {
-      // Without the handle the stored fingerprint is not reproducible, which
-      // would leave a profile that silently changes device on every launch.
-      // The headless browser is already torn down by the `cleanup()` above.
+    let Some(identity_id) = identity_id else {
       return Err("Wayfern.createIdentity returned no identityId".into());
-    }
+    };
 
     Ok(GeneratedFingerprint {
       location: fingerprint.as_object().and_then(Self::location_of),
@@ -3020,8 +2888,8 @@ impl WayfernManager {
   }
 
   /// The screens `Wayfern.createIdentity` can mint for the claim `os` on
-  /// `version`, most common first. `None` when `os` has no screen choice or
-  /// the browser predates it. One headless browser reads every desktop claim,
+  /// `version`, most common first. `None` when `os` has no screen choice.
+  /// One headless browser reads every desktop claim,
   /// once per version and app run: the list is the build's own. That browser
   /// stays for the profile creation that follows (`take_screen_helper`), so
   /// the create dialog holds one browser seat, and its identity is minted
@@ -3036,29 +2904,25 @@ impl WayfernManager {
     }
     let mut choice = SCREEN_CHOICE.lock().await;
     if !choice.known.contains_key(version) {
-      let (read, helper) = self.read_screen_options(version).await?;
+      let (read, session) = self.read_screen_options(version).await?;
       choice.known.insert(version.to_string(), read);
-      if let Some(session) = helper {
-        if let Some(previous) = choice.keep(version, session) {
-          previous.stop().await;
-        }
+      if let Some(previous) = choice.keep(version, session) {
+        previous.stop().await;
       }
     }
     Ok(
       choice
         .known
         .get(version)
-        .and_then(Option::as_ref)
         .and_then(|by_os| by_os.get(os).cloned()),
     )
   }
 
-  /// The sizes `version` offers, and the browser that read them when it
-  /// offers any.
+  /// The sizes `version` offers, and the browser that read them.
   async fn read_screen_options(
     &self,
     version: &str,
-  ) -> Result<(Option<ScreensByOs>, Option<HeadlessWayfern>), String> {
+  ) -> Result<(ScreensByOs, HeadlessWayfern), String> {
     let failure = |detail: String| wayfern_failure(&detail, "WAYFERN_SCREEN_OPTIONS_FAILED", None);
     let profile = BrowserProfile {
       browser: "wayfern".to_string(),
@@ -3078,7 +2942,7 @@ impl WayfernManager {
     .map_err(|e| failure(e.to_string()))?;
     let started = std::time::Instant::now();
     let mut by_os = HashMap::new();
-    let mut outcome = Ok(true);
+    let mut outcome = Ok(());
     for os in ["windows", "macos", "linux"] {
       let call = session.call(
         self,
@@ -3088,10 +2952,6 @@ impl WayfernManager {
       match tokio::time::timeout(SCREEN_OPTIONS_LIMIT, call).await {
         Ok(Ok(reply)) => {
           by_os.insert(os.to_string(), screen_options_of(&reply));
-        }
-        Ok(Err(e)) if cdp_error_is_unknown_method(&e.to_string()) => {
-          outcome = Ok(false);
-          break;
         }
         Ok(Err(e)) => {
           outcome = Err(failure(e.to_string()));
@@ -3106,26 +2966,19 @@ impl WayfernManager {
         }
       }
     }
-    let offered = match outcome {
-      Ok(offered) => offered,
-      Err(e) => {
-        session.stop().await;
-        return Err(e);
-      }
-    };
+    if let Err(e) = outcome {
+      session.stop().await;
+      return Err(e);
+    }
     log::info!(
-      "Screen options read version={} offered={offered} windows={} macos={} linux={} elapsed_ms={}",
+      "Screen options read version={} windows={} macos={} linux={} elapsed_ms={}",
       crate::log_redaction::Plain(version),
       by_os.get("windows").map_or(0, Vec::len),
       by_os.get("macos").map_or(0, Vec::len),
       by_os.get("linux").map_or(0, Vec::len),
       started.elapsed().as_millis()
     );
-    if !offered {
-      session.stop().await;
-      return Ok((None, None));
-    }
-    Ok((Some(by_os), Some(session)))
+    Ok((by_os, session))
   }
 
   /// The device a profile presents, as a JSON object string: the stored
@@ -3141,9 +2994,7 @@ impl WayfernManager {
     if config.fingerprint.is_some() {
       return Ok(config.fingerprint);
     }
-    let Some(mut params) = Self::identity_params(&config, &profile.native_os())
-      .filter(|_| supports_identity_api(&profile.version))
-    else {
+    let Some(mut params) = Self::identity_params(&config, &profile.native_os()) else {
       return Ok(None);
     };
     let claimed_os = params["operatingSystem"].as_str().map(str::to_string);
@@ -3253,6 +3104,9 @@ impl WayfernManager {
         Vec::new()
       }
     };
+    if !is_supported_version(&profile.version) {
+      return Err(update_required().into());
+    }
     let executable_path = BrowserRunner::instance()
       .get_browser_executable_path(profile)
       .map_err(|e| format!("Failed to get Wayfern executable path: {e}"))?;
@@ -3452,26 +3306,15 @@ impl WayfernManager {
       args.push(format!("--proxy-pac-url={pac_data}"));
     }
 
-    // A 152 browser takes the identity on its command line and commits it
-    // before the first navigation, which is what lets a restored tab load on
-    // the profile's device rather than the host's. Older browsers, legacy
-    // device payloads and a profile whose location carries no timezone keep
-    // the post-launch CDP apply below.
-    let identity_document = if supports_wayfern_152(&profile.version) {
-      Self::launch_identity_document(config, &profile.native_os())
-    } else {
-      None
-    };
-    // A browser that reports a result also gets the stored config, and the
-    // launcher stores what the result says after the launch.
-    let result_file = if supports_launch_result(&profile.version) {
-      Self::clear_launch_result(profile_path, profile)
-    } else {
-      None
-    };
+    // The identity travels on the command line, so the first page already
+    // opens on the profile's device. A legacy device payload and a profile
+    // whose location carries no timezone are applied over CDP after launch.
+    let identity_document = Self::launch_identity_document(config, &profile.native_os());
+    // The browser also gets the stored config, and the launcher stores what
+    // the result says after the launch.
+    let result_file = Self::clear_launch_result(profile_path, profile);
     if identity_document.is_none()
       && result_file.is_none()
-      && supports_wayfern_152(&profile.version)
       && config.identity_id.is_some()
       && config.fingerprint.is_none()
     {
@@ -3558,7 +3401,7 @@ impl WayfernManager {
       );
     }
     let exit_ip = crate::fingerprint_consistency::cached_exit_ip(profile);
-    let webrtc = webrtc_switches(&profile.version, webrtc_mode, exit_ip.as_deref());
+    let webrtc = webrtc_switches(webrtc_mode, exit_ip.as_deref());
     if !webrtc.is_empty() {
       log::debug!(
         "WebRTC profile={} mode={} exit_ip_known={}",
@@ -3579,16 +3422,11 @@ impl WayfernManager {
       .map(str::to_string)
       .unwrap_or_else(|| profile.id.to_string());
     args.extend(persona_switch(
-      &profile.version,
       profile_path,
       &persona_seed,
       config.persona.as_deref(),
     ));
-    args.extend(camera_switches(
-      &profile.version,
-      Path::new(profile_path),
-      config,
-    ));
+    args.extend(camera_switches(Path::new(profile_path), config));
 
     apply_launch_args(&mut args, &custom_launch_args);
     let mut command = TokioCommand::new(&executable_path);
@@ -3681,13 +3519,7 @@ impl WayfernManager {
     // An identity-backed profile: the id, the user's overrides and the exit's
     // location are all the browser needs, and all the profile stores. The
     // device comes back in the response and is deliberately NOT persisted.
-    let identity_only = supports_identity_api(&profile.version)
-      && config.identity_id.is_some()
-      && config.fingerprint.is_none();
-    let identity_with_view = supports_identity_api(&profile.version)
-      && !supports_wayfern_152(&profile.version)
-      && config.identity_id.is_some()
-      && config.fingerprint.is_some();
+    let identity_only = config.identity_id.is_some() && config.fingerprint.is_none();
     if let Some(document) = verify_document.as_ref() {
       // The identity travelled on the command line. The browser never fails
       // its own launch over it (a refusal only logs), so the launcher checks,
@@ -3767,37 +3599,15 @@ impl WayfernManager {
           );
         }
       }
-    } else if identity_only || identity_with_view {
+    } else if identity_only {
       let identity_id = config.identity_id.clone().unwrap_or_default();
-      let (overrides, location) = if identity_with_view {
-        let view = config
-          .fingerprint
-          .as_deref()
-          .and_then(Self::fingerprint_object)
-          .unwrap_or_default();
-        let baseline = Self::stored_object(config.identity_baseline.as_deref());
-        let mut overrides = Self::identity_overrides(&view, &baseline);
-        overrides.extend(Self::stored_object(config.identity_overrides.as_deref()));
-        (overrides, view)
-      } else {
-        (
-          Self::stored_object(config.identity_overrides.as_deref()),
-          Self::stored_object(config.location.as_deref()),
-        )
-      };
+      let overrides = Self::stored_object(config.identity_overrides.as_deref());
+      let location = Self::stored_object(config.location.as_deref());
       let wayfern_token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
 
       let mut params = serde_json::Map::new();
       params.insert("identityId".to_string(), json!(identity_id));
-      // The claimed OS travels explicitly as well as inside the id, because an
-      // older browser cannot read an id minted by a newer one and would rebuild
-      // the HOST OS instead. Every release lets the explicit parameter win, so
-      // this keeps one stored profile portable across them.
-      if let Some(os) = config
-        .os
-        .as_deref()
-        .filter(|os| !os.is_empty() && !identity_with_view)
-      {
+      if let Some(os) = config.os.as_deref().filter(|os| !os.is_empty()) {
         params.insert("operatingSystem".to_string(), json!(os));
       }
       if !overrides.is_empty() {
@@ -4487,9 +4297,8 @@ static FINGERPRINT_VIEWS: std::sync::LazyLock<std::sync::Mutex<HashMap<String, S
 /// browser instead of starting another one.
 #[derive(Default)]
 struct ScreenChoice {
-  /// The sizes of each Wayfern version read so far; `None` for a version
-  /// without the choice.
-  known: HashMap<String, Option<ScreensByOs>>,
+  /// The sizes of each Wayfern version read so far.
+  known: HashMap<String, ScreensByOs>,
   /// The browser that read them, kept for the creation that follows.
   helper: Option<ScreenHelper>,
   kept: u64,
@@ -4709,14 +4518,7 @@ mod screen_tests {
   }
 
   #[test]
-  fn a_browser_without_the_screen_choice_is_told_apart_by_its_code() {
-    assert!(cdp_error_is_unknown_method(
-      r#"CDP error: {"code":-32601,"message":"'Wayfern.getScreenOptions' wasn't found"}"#
-    ));
-    assert!(!cdp_error_is_unknown_method(
-      r#"CDP error: {"code":-32602,"message":"Invalid operating system"}"#
-    ));
-    assert!(!cdp_error_is_unknown_method("wasn't found"));
+  fn only_a_desktop_claim_has_the_screen_choice() {
     assert!(has_screen_choice("macos") && !has_screen_choice("ios"));
   }
 
@@ -5675,36 +5477,34 @@ mod tests {
 
   #[test]
   fn the_webrtc_switches_carry_the_exit_only_when_it_can_be_used() {
-    assert!(webrtc_switches("151.0.7922.76", WebRtcMode::Block, Some("8.8.8.8")).is_empty());
     assert_eq!(
-      webrtc_switches("152.0.7977.64", WebRtcMode::Block, Some("8.8.8.8")),
+      webrtc_switches(WebRtcMode::Block, Some("8.8.8.8")),
       vec!["--wayfern-webrtc-mode=block".to_string()]
     );
     assert_eq!(
-      webrtc_switches("152.0.7977.64", WebRtcMode::TcpOnly, Some(" 8.8.8.8 ")),
+      webrtc_switches(WebRtcMode::TcpOnly, Some(" 8.8.8.8 ")),
       vec![
         "--wayfern-webrtc-mode=tcp_only".to_string(),
         "--wayfern-webrtc-exit-ip=8.8.8.8".to_string()
       ]
     );
     assert_eq!(
-      webrtc_switches("152.0.7977.64", WebRtcMode::Auto, Some("not an ip")),
+      webrtc_switches(WebRtcMode::Auto, Some("not an ip")),
       vec!["--wayfern-webrtc-mode=auto".to_string()],
       "a literal the browser would refuse is not passed at all"
     );
     assert_eq!(
-      webrtc_switches("152.0.7977.64", WebRtcMode::Auto, None),
+      webrtc_switches(WebRtcMode::Auto, None),
       vec!["--wayfern-webrtc-mode=auto".to_string()]
     );
   }
 
   #[test]
-  fn the_persona_document_is_written_per_profile_and_only_on_152() {
+  fn the_persona_document_is_written_per_profile() {
     let root = tempfile::tempdir().unwrap();
     let dir = root.path().to_string_lossy().to_string();
     let seed = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
-    assert_eq!(persona_switch("151.0.7922.76", &dir, seed, None), None);
-    let switch = persona_switch("152.0.7977.64", &dir, seed, None).unwrap();
+    let switch = persona_switch(&dir, seed, None).unwrap();
     let path = root
       .path()
       .join("wayfern-persona.json")
@@ -5723,7 +5523,6 @@ mod tests {
 
     // An edit lands, and a malformed edit blob is ignored rather than fatal.
     persona_switch(
-      "152.0.7977.64",
       &dir,
       seed,
       Some(r#"[{"id":"email","label":"Email","value":"me@example.com"}]"#),
@@ -5735,7 +5534,7 @@ mod tests {
       .unwrap()
       .iter()
       .any(|f| f["id"] == "email" && f["value"] == "me@example.com"));
-    assert!(persona_switch("152.0.7977.64", &dir, seed, Some("not json")).is_some());
+    assert!(persona_switch(&dir, seed, Some("not json")).is_some());
   }
 
   #[test]
@@ -5750,24 +5549,22 @@ mod tests {
       ..Default::default()
     };
     let profile = tempfile::tempdir().unwrap();
-    let camera_switches =
-      |version: &str, config: &WayfernConfig| camera_switches(version, profile.path(), config);
-    assert!(camera_switches("151.0.7922.76", &config(Some(&path), None)).is_empty());
-    assert!(camera_switches("152.0.7977.64", &config(None, Some("0,0,10,10"))).is_empty());
+    let camera_switches = |config: &WayfernConfig| camera_switches(profile.path(), config);
+    assert!(camera_switches(&config(None, Some("0,0,10,10"))).is_empty());
     assert_eq!(
-      camera_switches("152.0.7977.64", &config(Some("/nope/frame.png"), None)),
+      camera_switches(&config(Some("/nope/frame.png"), None)),
       vec!["--wayfern-camera-file=/nope/frame.png".to_string()],
       "a missing file still keeps the computer's camera off"
     );
     assert_eq!(
-      camera_switches("152.0.7977.64", &config(Some(&path), Some("0,0,640,480"))),
+      camera_switches(&config(Some(&path), Some("0,0,640,480"))),
       vec![
         format!("--wayfern-camera-file={path}"),
         "--wayfern-camera-crop=0,0,640,480".to_string()
       ]
     );
     assert_eq!(
-      camera_switches("152.0.7977.64", &config(Some(&path), Some("0,0,0,480"))),
+      camera_switches(&config(Some(&path), Some("0,0,0,480"))),
       vec![format!("--wayfern-camera-file={path}")],
       "a crop with no area is dropped, the source is not"
     );
@@ -6080,104 +5877,27 @@ mod tests {
   }
 
   #[test]
-  fn identity_api_switch_follows_the_chromium_major() {
-    // The profile version is the full Chromium version string.
-    assert!(!supports_identity_api("150.0.7801.12"));
-    assert!(supports_identity_api("151.0.7922.71"));
-    assert!(supports_identity_api("152.0.1.0"));
-    // A version we cannot parse must not be assumed to have the identity API:
-    // calling createIdentity on a 150 binary is an unknown-command error,
-    // whereas the legacy pair still exists on every version that ever shipped.
-    assert!(!supports_identity_api(""));
-    assert!(!supports_identity_api("not a version"));
-    assert!(!supports_wayfern_152("151.0.7922.76"));
-    assert!(supports_wayfern_152("152.0.7977.64"));
-    assert!(!supports_wayfern_152("garbage"));
+  fn only_a_supported_build_is_started() {
+    assert!(!is_supported_version("156.0.8078.80"));
+    assert!(!is_supported_version("157.0.8100.12-4"));
+    assert!(is_supported_version("158"));
+    assert!(is_supported_version("158.0.8127.37"));
+    assert!(is_supported_version("158.0.8127.37-9"));
+    assert!(is_supported_version("159.0.1.0"));
+    assert!(!is_supported_version(""));
+    assert!(!is_supported_version("not a version"));
   }
 
   #[test]
-  fn overrides_are_only_what_differs_from_the_derived_view() {
-    let baseline = obj(r#"{"hardwareConcurrency": 8, "deviceMemory": 8, "platform": "Win32"}"#);
-    let current = obj(r#"{"hardwareConcurrency": 16, "deviceMemory": 8, "platform": "Win32"}"#);
-
-    let overrides = WayfernManager::identity_overrides(&current, &baseline);
-    assert_eq!(overrides.len(), 1);
-    assert_eq!(overrides.get("hardwareConcurrency"), Some(&json!(16)));
-  }
-
-  #[test]
-  fn overrides_exclude_geolocation_and_include_added_keys() {
-    let baseline = obj(r#"{"timezone": "America/New_York", "platform": "Win32"}"#);
-    // Location is rewritten by donut on every geolocation refresh, and
-    // setIdentity takes it as its own parameter, so it must never be sent twice.
-    let current = obj(
+  fn the_location_travels_as_its_own_parameters() {
+    let stored = obj(
       r#"{"timezone": "Europe/Berlin", "language": "de-DE", "platform": "Win32", "doNotTrack": "1"}"#,
     );
-
-    let overrides = WayfernManager::identity_overrides(&current, &baseline);
-    assert_eq!(overrides.len(), 1);
-    assert_eq!(overrides.get("doNotTrack"), Some(&json!("1")));
-
-    let geo = WayfernManager::geo_params(&current);
+    let geo = WayfernManager::geo_params(&stored);
     assert_eq!(geo.get("timezone"), Some(&json!("Europe/Berlin")));
     assert_eq!(geo.get("language"), Some(&json!("de-DE")));
     assert!(geo.get("platform").is_none());
-  }
-
-  #[test]
-  fn overrides_drop_the_geo_fields_donut_synthesised_itself() {
-    // The baseline is snapshotted BEFORE geolocation runs, so it never carries
-    // these two. Without the filter they diff into the override set on the
-    // first launch and stay pinned there for the life of the profile, which
-    // permanently replaces the browser's realistic ladder with donut's.
-    let baseline = obj(
-      r#"{"platform": "Win32", "timezoneOffset": 0,
-          "languages": ["de-DE", "de", "en-US", "en"]}"#,
-    );
-    // Built through the same helper the writer uses so the fixture cannot go
-    // stale when Berlin changes its DST offset.
-    let offset = WayfernManager::timezone_offset_minutes("Europe/Berlin").expect("known zone");
-    let mut current = obj(
-      r#"{"platform": "Win32", "timezone": "Europe/Berlin",
-          "language": "de-DE", "languages": ["de-DE", "de"]}"#,
-    );
-    current.insert("timezoneOffset".to_string(), json!(offset));
-
-    let overrides = WayfernManager::identity_overrides(&current, &baseline);
-    assert!(overrides.is_empty(), "unexpected overrides: {overrides:?}");
-  }
-
-  #[test]
-  fn a_user_edited_language_ladder_still_travels_as_an_override() {
-    // Anything that is NOT what donut would have written is a real edit, so no
-    // editing capability is lost by the filter above.
-    let baseline = obj(r#"{"platform": "Win32", "languages": ["de-DE", "de"]}"#);
-    let current = obj(
-      r#"{"platform": "Win32", "timezone": "Europe/Berlin", "language": "de-DE",
-          "languages": ["de-DE", "de", "en-US", "en"]}"#,
-    );
-
-    let overrides = WayfernManager::identity_overrides(&current, &baseline);
-    assert_eq!(
-      overrides.get("languages"),
-      Some(&json!(["de-DE", "de", "en-US", "en"]))
-    );
-  }
-
-  #[test]
-  fn derived_provenance_never_travels_as_an_override() {
-    // setIdentity rejects the whole call when one of these appears, so a stored
-    // payload carrying them would fail on every launch rather than once.
-    let baseline = obj(r#"{"platform": "Win32"}"#);
-    let current = obj(
-      r#"{"platform": "Win32", "webglProfileId": "webgl-abc",
-          "mediaProfile": "media-abc", "deviceProfileApplied": true,
-          "doNotTrack": "1"}"#,
-    );
-
-    let overrides = WayfernManager::identity_overrides(&current, &baseline);
-    assert_eq!(overrides.len(), 1);
-    assert_eq!(overrides.get("doNotTrack"), Some(&json!("1")));
+    assert!(geo.get("doNotTrack").is_none());
   }
 
   #[test]
@@ -6427,10 +6147,6 @@ mod tests {
 
     let unknown = early_exit_error("", &status);
     assert_eq!(code_of(&unknown), "WAYFERN_BROWSER_EXITED");
-
-    assert!(is_temporary_wayfern_failure(&limit));
-    assert!(!is_temporary_wayfern_failure(&terms));
-    assert!(!is_temporary_wayfern_failure(&unknown));
   }
 
   #[cfg(unix)]
@@ -6446,10 +6162,7 @@ mod tests {
   }
 
   #[test]
-  fn protocol_codes_are_read_from_the_error_object() {
-    assert!(cdp_error_is_invalid_params(&cdp(-32602, "bad")));
-    assert!(!cdp_error_is_invalid_params(&cdp(-32000, "bad")));
-    assert!(!cdp_error_is_invalid_params("not a protocol error"));
+  fn protocol_messages_are_read_from_the_error_object() {
     assert_eq!(cdp_error_message(&cdp(-32000, "the words")), "the words");
     assert_eq!(cdp_error_message("  plain text "), "plain text");
   }

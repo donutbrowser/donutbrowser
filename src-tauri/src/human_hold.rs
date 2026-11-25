@@ -122,15 +122,6 @@ pub fn random_plan(requested_ms: u64) -> HoldPlan {
   plan_hold(requested_ms, &mut || rng.random::<f64>())
 }
 
-/// The CDP `buttons` mask of a held button.
-pub fn buttons_mask(button: &str) -> u8 {
-  match button {
-    "right" => 2,
-    "middle" => 4,
-    _ => 1,
-  }
-}
-
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -198,9 +189,6 @@ mod tests {
   #[test]
   fn a_hold_too_short_for_a_move_only_presses_and_lets_go() {
     assert!(plan_hold(MIN_HOLD_MS, &mut seeded(3)).moves.is_empty());
-    assert_eq!(buttons_mask("left"), 1);
-    assert_eq!(buttons_mask("right"), 2);
-    assert_eq!(buttons_mask("middle"), 4);
     assert!(random_plan(2_000).hold_ms >= 2_040);
   }
 }

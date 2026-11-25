@@ -413,14 +413,10 @@ impl ProfileManager {
       let mut geolocation_applied = true;
 
       // A caller-supplied device is a set of explicit field choices, not a
-      let supplied_device = if crate::wayfern_manager::supports_wayfern_152(version) {
-        config
-          .fingerprint
-          .take()
-          .and_then(|json| crate::wayfern_manager::WayfernManager::fingerprint_object(&json))
-      } else {
-        None
-      };
+      let supplied_device = config
+        .fingerprint
+        .take()
+        .and_then(|json| crate::wayfern_manager::WayfernManager::fingerprint_object(&json));
 
       // Generate a device if the profile has neither a legacy payload nor an
       // identity.
@@ -499,16 +495,12 @@ impl ProfileManager {
           .await
         {
           Ok(generated) => {
-            // An identity-backed profile stores the id and the location and
-            // never the device; a legacy browser stores the whole payload.
-            config.identity_id = generated.identity_id;
+            // The profile stores the identity id and the location, never the
+            // device.
+            config.identity_id = Some(generated.identity_id);
             config.location = generated.location;
             config.identity_baseline = None;
-            config.fingerprint = if config.identity_id.is_some() {
-              None
-            } else {
-              Some(generated.fingerprint)
-            };
+            config.fingerprint = None;
             geolocation_applied = generated.geolocation_applied;
             fingerprint_source = "generated";
           }
@@ -1241,35 +1233,6 @@ impl ProfileManager {
       return Err(format!("Browser version {version} is not downloaded").into());
     }
 
-    // A move back to a version without the identity API cannot carry an
-    // identity-backed device with it, and leaving it in place is worse than
-    // dropping it: the older browser would splice it onto a freshly drawn
-    // device and persist the result, which then fails on every later launch.
-    // Clearing `fingerprint` makes the next launch generate a fresh one;
-    // `geo_proxy_signature` goes with it because it certifies location fields
-    // of a fingerprint that no longer exists.
-    //
-    // Do NOT refuse the version change: `consolidate_browser_versions` only
-    // reaches this direction once the newer binary is already gone from disk,
-    // so refusing would strand the profile pointing at a missing executable.
-    // Every other direction falls through untouched.
-    let target_speaks_identity_api = crate::wayfern_manager::supports_identity_api(version);
-    if let Some(cfg) = profile
-      .wayfern_config
-      .as_mut()
-      .filter(|c| c.identity_id.is_some() && !target_speaks_identity_api)
-    {
-      cfg.identity_id = None;
-      cfg.identity_baseline = None;
-      cfg.fingerprint = None;
-      cfg.geo_proxy_signature = None;
-      log::warn!(
-        "Fingerprint cleared: incompatible with new Wayfern version; regenerated on next launch profile={} from={} to={version}",
-        profile.id,
-        profile.version
-      );
-    }
-
     // Update version
     profile.version = version.to_string();
 
@@ -1281,10 +1244,6 @@ impl ProfileManager {
     // Emit profile update event
     if let Err(e) = events::emit_empty("profiles-changed") {
       log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
-    }
-
-    if profile.browser == "wayfern" {
-      crate::wayfern_identity_storage::request_conversion_pass();
     }
 
     Ok(profile)
@@ -2387,7 +2346,6 @@ impl ProfileManager {
             {
               latest = updated;
             }
-            crate::wayfern_identity_storage::request_conversion_pass();
 
             if let Err(e) = events::emit("profile-updated", &latest) {
               log::warn!("Event emit failed event=profile-updated err=\"{e}\"");

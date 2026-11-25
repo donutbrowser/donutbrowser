@@ -2755,7 +2755,7 @@
     "profileImportUnsafeArchive": "Tệp này cố ghi ra ngoài thư mục hồ sơ nên đã bị từ chối.",
     "recordingAlreadyRunning": "Đã có một bản ghi đang chạy. Hãy dừng nó trước khi bắt đầu bản mới.",
     "profileNotRunning": "Trình duyệt của hồ sơ này chưa chạy. Hãy khởi động nó trước.",
-    "wayfern152Required": "Ghi lại cần Wayfern 152 trở lên. Hãy cập nhật trình duyệt cho hồ sơ này.",
+    "browserUpdateRequired": "Hãy cập nhật trình duyệt để khởi chạy hồ sơ này.",
     "recordingFailed": "Không thể bắt đầu ghi. {{detail}}",
     "mcpRemoteRequiresSignIn": "Đăng nhập tài khoản Donut trước khi bật điều khiển từ xa.",
     "mcpRemoteUnauthorized": "Donut cloud đã từ chối thông tin xác thực của thiết bị này. Hãy đăng xuất rồi đăng nhập lại.",

@@ -2755,7 +2755,7 @@
     "profileImportUnsafeArchive": "此存档试图写入配置文件目录之外的位置，已被拒绝。",
     "recordingAlreadyRunning": "已经有一个录制在进行。先停止它再开始新的。",
     "profileNotRunning": "该配置文件的浏览器未在运行，先启动它。",
-    "wayfern152Required": "录制需要 Wayfern 152 或更高版本。更新该配置文件的浏览器。",
+    "browserUpdateRequired": "请更新浏览器以启动此配置文件。",
     "recordingFailed": "无法开始录制。{{detail}}",
     "mcpRemoteRequiresSignIn": "启用远程控制前，先登录 Donut 账户。",
     "mcpRemoteUnauthorized": "Donut 云拒绝了此设备的凭据。退出登录后重新登录。",

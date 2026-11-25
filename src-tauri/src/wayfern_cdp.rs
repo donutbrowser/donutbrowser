@@ -1,6 +1,4 @@
-//! Typed wrappers over the Wayfern 152 automation surface.
-//!
-//! Wayfern 152 answers four things an older build cannot: a native page
+//! Typed wrappers over the Wayfern automation surface: a native page
 //! perception snapshot (`Wayfern.capturePagePerception`), a locator resolver
 //! that refuses to guess (`Wayfern.resolveLocator`), structured extraction
 //! (`Wayfern.extractStructured`) and an element picker driven by the user's own
@@ -14,10 +12,6 @@
 //! from the session's own frame and `surface` is never sent. The browser-target
 //! form, which needs `surface`, is deliberately not used: it would mean a second
 //! connection model for one feature.
-//!
-//! Nothing in this module decides WHICH engine a profile gets. That is
-//! [`Engine::for_version`], read from the profile at the point of use, and the
-//! pre-152 fallbacks live with the tools that own them.
 
 use crate::cdp_target::{self, CdpError, CdpTarget, PooledConnection};
 use serde::{Deserialize, Serialize};
@@ -62,28 +56,15 @@ const MIN_PERCEPTION_BYTE_CAP: u64 = 1024;
 pub enum Engine {
   /// The browser's native domains: no script in the page, real input path.
   Wayfern,
-  /// The script-and-`Input.dispatch*` path an older Wayfern is driven with.
+  /// The page's own DOM, when the browser's answer is incomplete.
   Fallback,
 }
 
 impl Engine {
-  /// The engine a profile on `version` gets, read at the point of use.
-  pub fn for_version(version: &str) -> Self {
-    if crate::wayfern_manager::supports_wayfern_152(version) {
-      Self::Wayfern
-    } else {
-      Self::Fallback
-    }
-  }
-
   /// Serde default for results the browser produced: they are, by definition,
   /// the native engine's.
   fn wayfern() -> Self {
     Self::Wayfern
-  }
-
-  pub fn is_wayfern(self) -> bool {
-    self == Self::Wayfern
   }
 }
 
@@ -1334,13 +1315,6 @@ pub mod vellum {
     Ok(navigated)
   }
 
-  /// Whether `error` is a browser built before `method` existed.
-  pub fn is_missing(error: &WayfernError, method: &str) -> bool {
-    error
-      .to_string()
-      .contains(&format!("'{method}' wasn't found"))
-  }
-
   /// Destroy the pointer.
   pub async fn release(
     session: &mut WayfernSession,
@@ -1438,8 +1412,6 @@ pub(crate) mod test_support {
     PickerSilent,
     /// Answer `Vellum.strike`, then emit `Page.loadEventFired`.
     StrikeNavigates,
-    /// A browser built before `Vellum.clasp` and `Vellum.unclasp`.
-    NoClasp,
     /// `resolveLocator` matches, but its `backendNodeId` names another node,
     /// as on Wayfern 152 to 155; the page finds the match as node 353.
     RenumberedNodeIds,
@@ -1634,9 +1606,7 @@ pub(crate) mod test_support {
                 }
                 ok(serde_json::json!({}))
               }
-              "Vellum.clasp" | "Vellum.unclasp" if behaviour != Fake::NoClasp => {
-                ok(serde_json::json!({}))
-              }
+              "Vellum.clasp" | "Vellum.unclasp" => ok(serde_json::json!({})),
               "Vellum.release"
               | "Page.enable"
               | "Page.disable"
@@ -1868,14 +1838,7 @@ mod tests {
   use super::*;
 
   #[test]
-  fn the_engine_follows_the_profile_version() {
-    // An older build takes the fallback path; a 152 or newer one takes the
-    // native domains. An unparsable version takes the older path, which is
-    // the one that cannot be refused by the browser.
-    assert_eq!(Engine::for_version("151.0.7922.76"), Engine::Fallback);
-    assert_eq!(Engine::for_version("152.0.7977.64"), Engine::Wayfern);
-    assert_eq!(Engine::for_version("153.0.1.1"), Engine::Wayfern);
-    assert_eq!(Engine::for_version("garbage"), Engine::Fallback);
+  fn the_engine_is_named_on_the_wire() {
     assert_eq!(
       serde_json::to_value(Engine::Wayfern).unwrap(),
       Value::from("wayfern")

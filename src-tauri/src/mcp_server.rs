@@ -1033,10 +1033,6 @@ fn vellum_typing_budget(text: &str, max_seconds: f64) -> Result<Duration, McpErr
 pub(crate) enum AgentError {
   /// The caller's arguments cannot mean anything on any page.
   InvalidArgument(String),
-  /// The profile runs a Wayfern older than the feature.
-  RequiresWayfern152 {
-    version: String,
-  },
   /// The browser refused: no paid plan behind this browser.
   PaymentRequired(String),
   /// The browser refused: too many calls too fast.
@@ -1091,7 +1087,6 @@ impl AgentError {
   pub(crate) fn code(&self) -> &'static str {
     match self {
       Self::InvalidArgument(_) => "INVALID_ARGUMENT",
-      Self::RequiresWayfern152 { .. } => "WAYFERN_152_REQUIRED",
       Self::PaymentRequired(_) => "PAYMENT_REQUIRED",
       Self::RateLimited(_) => "RATE_LIMITED",
       Self::AuthorizationUnavailable(_) => "AUTHORIZATION_UNAVAILABLE",
@@ -1121,9 +1116,6 @@ impl AgentError {
       | Self::BadRequest(m)
       | Self::Browser(m)
       | Self::Malformed(m) => m.clone(),
-      Self::RequiresWayfern152 { version } => format!(
-        "This tool requires Wayfern 152 or newer; the profile runs {version}. Update the profile's browser, or use the selector and index tools."
-      ),
       Self::AmbiguousLocator { message, .. }
       | Self::NoMatch { message }
       | Self::TypeNotApplied { message, .. } => message.clone(),
@@ -1155,9 +1147,6 @@ impl AgentError {
       Self::NoMatch { .. } => {
         detail["matchCount"] = serde_json::Value::from(0);
         detail["candidates"] = serde_json::json!([]);
-      }
-      Self::RequiresWayfern152 { version } => {
-        detail["version"] = serde_json::Value::from(version.as_str());
       }
       Self::PickerTimedOut { timeout_ms } => {
         detail["timeoutMs"] = serde_json::Value::from(*timeout_ms);
@@ -1274,33 +1263,15 @@ impl From<McpError> for AgentError {
   }
 }
 
-/// A running browser, and the engine its version entitles it to.
+/// A running browser.
 pub(crate) struct AgentContext {
   pub profile: BrowserProfile,
   pub target: CdpTarget,
-  pub engine: Engine,
 }
 
 impl AgentContext {
-  /// The engine is read from the profile HERE, at the point of use, never
-  /// cached: a profile updated to 152 gets the native path on its next call.
   pub(crate) fn new(profile: BrowserProfile, target: CdpTarget) -> Self {
-    let engine = Engine::for_version(&profile.version);
-    Self {
-      profile,
-      target,
-      engine,
-    }
-  }
-
-  fn requires_wayfern_152(&self) -> Result<(), AgentError> {
-    if self.engine.is_wayfern() {
-      Ok(())
-    } else {
-      Err(AgentError::RequiresWayfern152 {
-        version: self.profile.version.clone(),
-      })
-    }
+    Self { profile, target }
   }
 }
 
@@ -1381,10 +1352,6 @@ pub(crate) struct AgentTypeRequest {
   /// Mistype and correct a few characters, as a hand does. Default true.
   #[serde(default)]
   pub typos: Option<bool>,
-  /// Target words per minute. Honoured by the fallback engine only: Wayfern
-  /// 152 types at the profile's own rhythm.
-  #[serde(default)]
-  pub wpm: Option<f64>,
 }
 
 /// What `type_locator` did.
@@ -1393,8 +1360,8 @@ pub(crate) struct AgentTyping {
   pub typed: bool,
   /// Characters delivered.
   pub characters: u64,
-  /// Mistyped characters that were corrected. Absent on the fallback engine,
-  /// which does not count its own.
+  /// Mistyped characters that were corrected. Absent when the text went as
+  /// key events, which count none.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub corrections: Option<u64>,
   pub duration_ms: f64,
@@ -1874,16 +1841,6 @@ struct FallbackPerception {
   stats: PerceptionStats,
 }
 
-/// Where the fallback resolver left the one match, in viewport pixels.
-#[derive(Debug, Clone, Copy, Deserialize)]
-struct FallbackCenter {
-  x: f64,
-  y: f64,
-  width: f64,
-  height: f64,
-  visible: bool,
-}
-
 /// What the fallback resolver answers with.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1896,7 +1853,6 @@ struct FallbackResolution {
   candidates: Vec<serde_json::Value>,
   #[serde(rename = "match")]
   matched: Option<LocatorCandidate>,
-  center: Option<FallbackCenter>,
 }
 
 impl FallbackResolution {
@@ -2024,55 +1980,6 @@ fn ambiguity(
     ),
     candidates,
   }
-}
-
-/// What to do to the one match, once the fallback resolver has found it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FallbackAct {
-  /// Describe it and nothing more.
-  Describe,
-  /// Scroll it into view, for a click.
-  Scroll,
-}
-
-/// Resolve `locator` in the page with the fallback script.
-///
-/// Refuses ambiguity and absence in the same structured form the native
-/// resolver does, so a caller sees one contract whichever engine answered.
-async fn fallback_resolve(
-  target: &CdpTarget,
-  locator: &LocatorDescription,
-  candidate_limit: Option<u64>,
-  act: FallbackAct,
-) -> Result<(LocatorCandidate, Option<FallbackCenter>), AgentError> {
-  let act_name = match act {
-    FallbackAct::Describe => "none",
-    FallbackAct::Scroll => "scroll",
-  };
-  let script = |pick: Option<&str>| {
-    fallback_script(&serde_json::json!({
-      "mode": "resolve",
-      "locator": locator,
-      "candidateLimit": RANKED_CANDIDATES,
-      "act": act_name,
-      "pick": pick,
-    }))
-  };
-  let mut resolution =
-    FallbackResolution::from_report(evaluate_json_script(target, script(None)).await?)?;
-  if let Some(signature) = resolution.preferred_signature(locator) {
-    let picked = FallbackResolution::from_report(
-      evaluate_json_script(target, script(Some(&signature))).await?,
-    )?;
-    if picked.match_count == 1 {
-      resolution = picked;
-    }
-  }
-  let center = resolution.center;
-  Ok((
-    settle_fallback(resolution, locator, candidate_limit)?,
-    center,
-  ))
 }
 
 /// The one match a fallback resolution found, or its refusal.
@@ -2388,23 +2295,6 @@ async fn page_locate(
     backend_node_id,
     matched,
     engine: Engine::Fallback,
-  })
-}
-
-/// A point the fallback resolver left an element at, as somewhere to strike.
-fn fallback_target(center: Option<FallbackCenter>) -> Result<ViewportTarget, AgentError> {
-  let center = center
-    .ok_or_else(|| AgentError::Malformed("the fallback resolver answered no position".into()))?;
-  if !center.visible {
-    return Err(AgentError::BadRequest(
-      "the element could not be scrolled into view; it may be hidden or clipped".to_string(),
-    ));
-  }
-  Ok(ViewportTarget {
-    x: center.x,
-    y: center.y,
-    width: center.width,
-    height: center.height,
   })
 }
 
@@ -2777,27 +2667,20 @@ async fn typing_point(
 
 /// How typed keys reach a field.
 #[derive(Clone, Copy)]
-enum TypingMethod<'a> {
-  /// The browser's own humanized keyboard, Wayfern 152 and newer.
+enum TypingMethod {
+  /// The browser's own humanized keyboard.
   Vellum { typos: bool, timeout: Duration },
-  /// An accepted keystroke plan, sent as key events.
-  Keystrokes(&'a [crate::human_typing::TypingEvent]),
   /// The whole text at once, the way an input method commits it.
   Insert,
 }
 
-impl<'a> TypingMethod<'a> {
-  /// The method the budgets decided on: Vellum when it was budgeted, the plan
-  /// when one was made, otherwise all at once.
-  fn chosen(
-    vellum_timeout: Option<Duration>,
-    plan: Option<&'a [crate::human_typing::TypingEvent]>,
-    typos: bool,
-  ) -> Self {
-    match (vellum_timeout, plan) {
-      (Some(timeout), _) => Self::Vellum { typos, timeout },
-      (None, Some(plan)) => Self::Keystrokes(plan),
-      (None, None) => Self::Insert,
+impl TypingMethod {
+  /// The method the budget decided on: Vellum when it was budgeted, otherwise
+  /// all at once.
+  fn chosen(vellum_timeout: Option<Duration>, typos: bool) -> Self {
+    match vellum_timeout {
+      Some(timeout) => Self::Vellum { typos, timeout },
+      None => Self::Insert,
     }
   }
 }
@@ -2810,7 +2693,7 @@ const TYPING_SETTLE: Duration = Duration::from_millis(150);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum TypedWith {
-  /// The browser's own humanized keyboard (Wayfern 152 and newer).
+  /// The browser's own humanized keyboard.
   BrowserKeyboard,
   /// Key events paced by Donut's typing model.
   KeyEvents,
@@ -2818,11 +2701,10 @@ pub(crate) enum TypedWith {
   Inserted,
 }
 
-impl TypingMethod<'_> {
+impl TypingMethod {
   fn typed_with(self) -> TypedWith {
     match self {
       Self::Vellum { .. } => TypedWith::BrowserKeyboard,
-      Self::Keystrokes(_) => TypedWith::KeyEvents,
       Self::Insert => TypedWith::Inserted,
     }
   }
@@ -2958,7 +2840,7 @@ async fn focus_and_prepare(
   typing_step(session, field, "prepare", clear.into()).await
 }
 
-/// A trusted click at `point`, for the engines that type without Vellum.
+/// A trusted click at `point`, for typing without Vellum.
 async fn dispatch_click(
   session: &mut WayfernSession,
   point: ViewportTarget,
@@ -2996,7 +2878,7 @@ async fn type_into(
   backend_node_id: Option<i64>,
   text: &str,
   clear: bool,
-  method: TypingMethod<'_>,
+  method: TypingMethod,
 ) -> Result<FieldTyping, AgentError> {
   let field = typing_field(session, element).await?;
   let point = typing_point(session, &field, backend_node_id).await?;
@@ -3036,14 +2918,9 @@ async fn type_into(
       dispatch_click(session, point).await?;
     }
     let before = focus_and_prepare(session, &field, clear).await?;
-    match method {
-      TypingMethod::Keystrokes(plan) => dispatch_keystrokes(target, plan).await?,
-      _ => {
-        session
-          .call("Input.insertText", serde_json::json!({ "text": text }))
-          .await?;
-      }
-    }
+    session
+      .call("Input.insertText", serde_json::json!({ "text": text }))
+      .await?;
     (before, None)
   };
   tokio::time::sleep(TYPING_SETTLE).await;
@@ -3079,15 +2956,14 @@ async fn type_into(
 /// did, and the locator's match when a locator named it.
 async fn type_element(
   target: &CdpTarget,
-  engine: Engine,
   element: &ElementRef,
   text: &str,
   clear: bool,
-  method: TypingMethod<'_>,
+  method: TypingMethod,
 ) -> Result<(FieldTyping, Option<LocatedNode>), AgentError> {
   let mut session = WayfernSession::open(target).await?;
   let outcome = async {
-    let (object, located) = form_element(&mut session, engine, element).await?;
+    let (object, located) = form_element(&mut session, element).await?;
     let backend_node_id = located.as_ref().map(|l| l.backend_node_id);
     let typed = type_into(
       &mut session,
@@ -3112,10 +2988,8 @@ async fn type_element(
   outcome
 }
 
-/// Deliver an accepted keystroke plan through `Input.dispatchKeyEvent`.
-///
-/// The transport-level half of the pre-152 typing path, shared by the MCP
-/// handlers and the REST agent endpoints.
+/// Deliver an accepted keystroke plan through `Input.dispatchKeyEvent`, when
+/// the browser's own keyboard did not reach the page.
 pub(crate) async fn dispatch_keystrokes(
   target: &CdpTarget,
   events: &[crate::human_typing::TypingEvent],
@@ -3195,66 +3069,60 @@ pub(crate) async fn agent_perceive(
     }
   }
   let continuation = request.cursor.as_deref().is_some_and(|c| !c.is_empty());
-  if ctx.engine.is_wayfern() {
-    // The browser applies max_nodes to its tree in document order, before the
-    // viewport filter: after a scroll, a small ceiling held only the sticky
-    // header and never marked the result truncated. A viewport capture is
-    // taken without it, and the ceiling bounds the nodes returned instead.
-    let viewport_cap = request
-      .max_nodes
-      .filter(|&cap| cap > 0 && request.viewport_only == Some(true) && !continuation);
-    let uncapped = PerceptionRequest {
-      max_nodes: None,
-      ..request.clone()
-    };
-    let browser_request = if viewport_cap.is_some() {
-      &uncapped
-    } else {
-      request
-    };
-    let mut session = WayfernSession::open(&ctx.target).await?;
-    let page = wayfern_cdp::capture_page_perception(&mut session, browser_request).await;
-    session.close().await;
-    let page = page?;
-    // Wayfern 152 to 155 start the budget clock before the accessibility
-    // snapshot, and stop the walk when it runs out without marking the result
-    // truncated: a heavy page came back as its header and no text. A capture
-    // that used its whole budget is not trusted, nor one whose tree the
-    // renderer cut short with no ceiling from the caller; the DOM answers.
-    let budget = request.budget_ms.unwrap_or(5_000).clamp(100, 60_000);
-    let caller_ceiling = browser_request.max_nodes.is_some_and(|cap| cap > 0);
-    let reason = if continuation {
-      None
-    } else if page.stats.elapsed_ms >= budget {
-      Some("budget")
-    } else if page.stats.frames_truncated > 0 && !caller_ceiling {
-      Some("frame_cut")
-    } else if viewport_cap.is_some_and(|cap| page.nodes.len() as u64 > cap) {
-      Some("max_nodes")
-    } else {
-      None
-    };
-    let Some(reason) = reason else {
-      return Ok(page);
-    };
-    let level = if reason == "max_nodes" {
-      log::Level::Debug
-    } else {
-      log::Level::Info
-    };
-    log::log!(
-      level,
-      "Perception incomplete, answering from the page profile={} reason={reason} budget_ms={budget} elapsed_ms={} nodes={} frames_truncated={}",
-      ctx.profile.id,
-      page.stats.elapsed_ms,
-      page.nodes.len(),
-      page.stats.frames_truncated
-    );
-  } else if continuation {
-    return Err(AgentError::InvalidArgument(
-      "the fallback engine answers in one page and has no cursors to continue".to_string(),
-    ));
-  }
+  // The browser applies max_nodes to its tree in document order, before the
+  // viewport filter: after a scroll, a small ceiling held only the sticky
+  // header and never marked the result truncated. A viewport capture is
+  // taken without it, and the ceiling bounds the nodes returned instead.
+  let viewport_cap = request
+    .max_nodes
+    .filter(|&cap| cap > 0 && request.viewport_only == Some(true) && !continuation);
+  let uncapped = PerceptionRequest {
+    max_nodes: None,
+    ..request.clone()
+  };
+  let browser_request = if viewport_cap.is_some() {
+    &uncapped
+  } else {
+    request
+  };
+  let mut session = WayfernSession::open(&ctx.target).await?;
+  let page = wayfern_cdp::capture_page_perception(&mut session, browser_request).await;
+  session.close().await;
+  let page = page?;
+  // Wayfern 152 to 155 start the budget clock before the accessibility
+  // snapshot, and stop the walk when it runs out without marking the result
+  // truncated: a heavy page came back as its header and no text. A capture
+  // that used its whole budget is not trusted, nor one whose tree the
+  // renderer cut short with no ceiling from the caller; the DOM answers.
+  let budget = request.budget_ms.unwrap_or(5_000).clamp(100, 60_000);
+  let caller_ceiling = browser_request.max_nodes.is_some_and(|cap| cap > 0);
+  let reason = if continuation {
+    None
+  } else if page.stats.elapsed_ms >= budget {
+    Some("budget")
+  } else if page.stats.frames_truncated > 0 && !caller_ceiling {
+    Some("frame_cut")
+  } else if viewport_cap.is_some_and(|cap| page.nodes.len() as u64 > cap) {
+    Some("max_nodes")
+  } else {
+    None
+  };
+  let Some(reason) = reason else {
+    return Ok(page);
+  };
+  let level = if reason == "max_nodes" {
+    log::Level::Debug
+  } else {
+    log::Level::Info
+  };
+  log::log!(
+    level,
+    "Perception incomplete, answering from the page profile={} reason={reason} budget_ms={budget} elapsed_ms={} nodes={} frames_truncated={}",
+    ctx.profile.id,
+    page.stats.elapsed_ms,
+    page.nodes.len(),
+    page.stats.frames_truncated
+  );
   let opts = serde_json::json!({
     "mode": "perceive",
     "maxNodes": request.max_nodes.unwrap_or(100_000),
@@ -3291,33 +3159,16 @@ pub(crate) async fn agent_resolve_locator(
 ) -> Result<LocatorResolution, AgentError> {
   validate_locator(&request.locator)?;
   let locator = canonical_locator(&request.locator);
-  if ctx.engine.is_wayfern() {
-    let mut session = WayfernSession::open(&ctx.target).await?;
-    let located = wayfern_locate(&mut session, &locator, request.candidate_limit).await;
-    session.close().await;
-    let located = located?;
-    return Ok(LocatorResolution {
-      backend_node_id: Some(located.backend_node_id),
-      match_count: 1,
-      matched: located.matched,
-      locator,
-      engine: located.engine,
-    });
-  }
-
-  let (matched, _) = fallback_resolve(
-    &ctx.target,
-    &locator,
-    request.candidate_limit,
-    FallbackAct::Describe,
-  )
-  .await?;
+  let mut session = WayfernSession::open(&ctx.target).await?;
+  let located = wayfern_locate(&mut session, &locator, request.candidate_limit).await;
+  session.close().await;
+  let located = located?;
   Ok(LocatorResolution {
-    backend_node_id: None,
+    backend_node_id: Some(located.backend_node_id),
     match_count: 1,
-    matched,
+    matched: located.matched,
     locator,
-    engine: Engine::Fallback,
+    engine: located.engine,
   })
 }
 
@@ -3361,68 +3212,23 @@ pub(crate) async fn agent_click_locator(
   let locator = canonical_locator(&request.locator);
   let button = request.button.as_deref();
 
-  if ctx.engine.is_wayfern() {
-    let mut session = WayfernSession::open(&ctx.target).await?;
-    let outcome = async {
-      session.call("Page.enable", serde_json::json!({})).await?;
-      let located = wayfern_locate(&mut session, &locator, None).await?;
-      let point = click_point(&mut session, located.backend_node_id).await?;
-      let (_, navigated) =
-        vellum_click_in(&mut session, point, button, request.click_count).await?;
-      Ok::<_, AgentError>((located, navigated))
-    }
-    .await;
-    let _ = session.call("Page.disable", serde_json::json!({})).await;
-    session.close().await;
-    let (located, navigated) = outcome?;
-    return Ok(AgentClick {
-      clicked: true,
-      matched: located.matched,
-      engine: Engine::Wayfern,
-      navigated,
-    });
-  }
-
-  let (matched, center) =
-    fallback_resolve(&ctx.target, &locator, None, FallbackAct::Scroll).await?;
-  let point = fallback_target(center)?;
   let mut session = WayfernSession::open(&ctx.target).await?;
   let outcome = async {
     session.call("Page.enable", serde_json::json!({})).await?;
-    session
-      .call(
-        "Input.dispatchMouseEvent",
-        serde_json::json!({ "type": "mouseMoved", "x": point.x, "y": point.y }),
-      )
-      .await?;
-    let press = serde_json::json!({
-      "type": "mousePressed",
-      "x": point.x,
-      "y": point.y,
-      "button": button.unwrap_or("left"),
-      "clickCount": request.click_count.unwrap_or(1),
-    });
-    session.call("Input.dispatchMouseEvent", press).await?;
-    let release = serde_json::json!({
-      "type": "mouseReleased",
-      "x": point.x,
-      "y": point.y,
-      "button": button.unwrap_or("left"),
-      "clickCount": request.click_count.unwrap_or(1),
-    });
-    let (_, navigated) = session
-      .call_then_await_navigation("Input.dispatchMouseEvent", release, CLICK_LOAD_TIMEOUT)
-      .await?;
-    Ok::<_, AgentError>(navigated)
+    let located = wayfern_locate(&mut session, &locator, None).await?;
+    let point = click_point(&mut session, located.backend_node_id).await?;
+    let (_, navigated) = vellum_click_in(&mut session, point, button, request.click_count).await?;
+    Ok::<_, AgentError>((located, navigated))
   }
   .await;
   let _ = session.call("Page.disable", serde_json::json!({})).await;
   session.close().await;
+  let (located, navigated) = outcome?;
   Ok(AgentClick {
     clicked: true,
-    matched,
-    engine: Engine::Fallback,
-    navigated: outcome?,
+    matched: located.matched,
+    engine: Engine::Wayfern,
+    navigated,
   })
 }
 
@@ -3484,90 +3290,23 @@ async fn hold_point(
   }
 }
 
-/// Press at `point`, where the pointer already is, keep the button down as
-/// `plan` says and let go, all as CDP mouse events. A held move that stays on
-/// the pixel of the event before sends nothing, as a still mouse does.
-/// Returns whether a page load followed, and how long the button was down.
-async fn dispatch_hold(
-  session: &mut WayfernSession,
-  point: ViewportTarget,
-  button: &str,
-  plan: &crate::human_hold::HoldPlan,
-) -> Result<(bool, u64), AgentError> {
-  let mask = crate::human_hold::buttons_mask(button);
-  // Trusted events land on the device-pixel grid; whole CSS pixels are on
-  // it at every scale.
-  let mut at = (point.x.round(), point.y.round());
-  session
-    .call(
-      "Input.dispatchMouseEvent",
-      serde_json::json!({
-        "type": "mousePressed", "x": at.0, "y": at.1, "button": button, "buttons": mask, "clickCount": 1,
-      }),
-    )
-    .await?;
-  let pressed = tokio::time::Instant::now();
-  let kept = async {
-    for step in &plan.moves {
-      sleep_until(pressed, step.at_ms).await;
-      let to = ((point.x + step.dx).round(), (point.y + step.dy).round());
-      if to == at {
-        continue;
-      }
-      session
-        .call(
-          "Input.dispatchMouseEvent",
-          serde_json::json!({
-            "type": "mouseMoved", "x": to.0, "y": to.1, "button": button, "buttons": mask,
-          }),
-        )
-        .await?;
-      at = to;
-    }
-    sleep_until(pressed, plan.hold_ms).await;
-    Ok::<(), WayfernError>(())
-  }
-  .await;
-  let held_ms = pressed.elapsed().as_millis() as u64;
-  // Let go on every path: a button left down stays down for the page.
-  let release = serde_json::json!({
-    "type": "mouseReleased", "x": at.0, "y": at.1, "button": button, "buttons": 0, "clickCount": 1,
-  });
-  let let_go = session
-    .call_then_await_navigation("Input.dispatchMouseEvent", release, CLICK_LOAD_TIMEOUT)
-    .await;
-  kept?;
-  let (_, navigated) = let_go?;
-  Ok((navigated, held_ms))
-}
-
 /// Glide to `point`, clasp, glide a little while the button is down as
-/// `plan` says, and unclasp, on an open session with `Page.enable` on. A
-/// browser built before the clasp gets the press, the moves and the release
-/// as CDP mouse events at the point the pointer glided to. Returns the
-/// engine that held the button, whether a page load followed, and how long
-/// the button was down.
+/// `plan` says, and unclasp, on an open session with `Page.enable` on.
+/// Returns whether a page load followed, and how long the button was down.
 async fn vellum_hold_in(
   session: &mut WayfernSession,
   point: ViewportTarget,
   viewport: (f64, f64),
   button: &'static str,
   plan: crate::human_hold::HoldPlan,
-) -> Result<(Engine, bool, u64), AgentError> {
+) -> Result<(bool, u64), AgentError> {
   let origin = wayfern_cdp::glide_origin(&point, viewport);
   let width = Some(point.width.min(point.height));
   vellum::with_pointer(session, origin.0, origin.1, |s, p| {
     Box::pin(async move {
       vellum::glide(s, p, point.x, point.y, width).await?;
       tokio::time::sleep(Duration::from_millis(plan.settle_ms)).await;
-      match vellum::clasp(s, p, Some(button)).await {
-        Ok(()) => {}
-        Err(e) if vellum::is_missing(&e, "Vellum.clasp") => {
-          let (navigated, held_ms) = dispatch_hold(s, point, button, &plan).await?;
-          return Ok((Engine::Fallback, navigated, held_ms));
-        }
-        Err(e) => return Err(e.into()),
-      }
+      vellum::clasp(s, p, Some(button)).await?;
       let pressed = tokio::time::Instant::now();
       let kept = async {
         for step in &plan.moves {
@@ -3589,7 +3328,7 @@ async fn vellum_hold_in(
       // Let go on every path: a button left down stays down for the page.
       let let_go = vellum::unclasp_awaiting_load(s, p, CLICK_LOAD_TIMEOUT).await;
       kept?;
-      Ok::<_, AgentError>((Engine::Wayfern, let_go?, held_ms))
+      Ok::<_, AgentError>((let_go?, held_ms))
     })
   })
   .await
@@ -3610,24 +3349,12 @@ async fn agent_press_and_hold(
   let mut session = WayfernSession::open(&ctx.target).await?;
   let outcome = async {
     session.call("Page.enable", serde_json::json!({})).await?;
-    let (object, located) = form_element(&mut session, ctx.engine, element).await?;
+    let (object, located) = form_element(&mut session, element).await?;
     let backend_node_id = located.as_ref().map(|l| l.backend_node_id);
     let point = hold_point(&mut session, &object, backend_node_id).await?;
     let viewport = wayfern_cdp::layout_viewport(&mut session).await?;
     let point = clamp_to_viewport(point, viewport);
-    let held = if ctx.engine.is_wayfern() {
-      vellum_hold_in(&mut session, point, viewport, button, plan).await?
-    } else {
-      session
-        .call(
-          "Input.dispatchMouseEvent",
-          serde_json::json!({ "type": "mouseMoved", "x": point.x.round(), "y": point.y.round() }),
-        )
-        .await?;
-      tokio::time::sleep(Duration::from_millis(plan.settle_ms)).await;
-      let (navigated, held_ms) = dispatch_hold(&mut session, point, button, &plan).await?;
-      (Engine::Fallback, navigated, held_ms)
-    };
+    let held = vellum_hold_in(&mut session, point, viewport, button, plan).await?;
     Ok::<_, AgentError>((located, held))
   }
   .await;
@@ -3639,11 +3366,11 @@ async fn agent_press_and_hold(
     .await;
   let _ = session.call("Page.disable", serde_json::json!({})).await;
   session.close().await;
-  let (located, (engine, navigated, held_ms)) = outcome?;
+  let (located, (navigated, held_ms)) = outcome?;
   Ok(AgentHold {
     held: true,
     matched: located.map(|l| l.matched),
-    engine,
+    engine: Engine::Wayfern,
     navigated,
     button: button.to_string(),
     held_ms,
@@ -3693,26 +3420,15 @@ pub(crate) async fn agent_type_locator(
   let typos = request.typos.unwrap_or(true);
   let locator = canonical_locator(&request.locator);
 
-  // Budgeted and planned first, before the field is touched, for the reason
-  // the selector tools plan first: a refusal after the clear is a lie.
-  let wayfern = ctx.engine.is_wayfern();
-  let vellum_timeout = if wayfern {
-    Some(vellum_typing_budget(&request.text, max_seconds)?)
-  } else {
-    None
-  };
-  let plan = if wayfern {
-    None
-  } else {
-    Some(plan_typing(&request.text, request.wpm, max_seconds)?)
-  };
+  // Budgeted first, before the field is touched, for the reason the selector
+  // tools budget first: a refusal after the clear is a lie.
+  let vellum_timeout = vellum_typing_budget(&request.text, max_seconds)?;
   let (typed, located) = type_element(
     &ctx.target,
-    ctx.engine,
     &ElementRef::Locator(locator),
     &request.text,
     clear_first,
-    TypingMethod::chosen(vellum_timeout, plan.as_deref(), typos),
+    TypingMethod::chosen(Some(vellum_timeout), typos),
   )
   .await?;
   let matched = located
@@ -3725,34 +3441,26 @@ pub(crate) async fn agent_type_locator(
       inscription.duration_ms,
     ),
     (_, Some(ms)) => (request.text.chars().count() as u64, None, ms),
-    (None, None) => (
-      request.text.chars().count() as u64,
-      None,
-      plan
-        .as_deref()
-        .and_then(<[_]>::last)
-        .map_or(0.0, |event| event.time * 1000.0),
-    ),
+    (None, None) => (request.text.chars().count() as u64, None, 0.0),
   };
   Ok(AgentTyping {
     typed: true,
     characters,
     corrections,
     duration_ms,
-    engine: ctx.engine,
+    engine: Engine::Wayfern,
     matched,
     verified: typed.verified,
     typed_with: typed.typed_with,
   })
 }
 
-/// Read rows off the page. Wayfern 152 only.
+/// Read rows off the page.
 pub(crate) async fn agent_extract(
   ctx: &AgentContext,
   request: &ExtractionRequest,
 ) -> Result<Extraction, AgentError> {
   validate_extraction(request)?;
-  ctx.requires_wayfern_152()?;
   let mut request = request.clone();
   request.container = canonical_locator(&request.container);
   for field in &mut request.field_map {
@@ -3765,12 +3473,11 @@ pub(crate) async fn agent_extract(
   Ok(extraction?)
 }
 
-/// Arm the picker and wait for the user's click. Wayfern 152 only.
+/// Arm the picker and wait for the user's click.
 pub(crate) async fn agent_pick_element(
   ctx: &AgentContext,
   timeout_ms: u64,
 ) -> Result<PickedElement, AgentError> {
-  ctx.requires_wayfern_152()?;
   let mut session = WayfernSession::open(&ctx.target).await?;
   let picked =
     wayfern_cdp::pick_element(&mut session, Duration::from_millis(timeout_ms), true).await;
@@ -3799,16 +3506,11 @@ const FORM_GROUP: &str = "donut-form";
 /// settled when a locator named it.
 async fn form_element(
   session: &mut WayfernSession,
-  engine: Engine,
   element: &ElementRef,
 ) -> Result<(String, Option<LocatedNode>), AgentError> {
   let (expression, missing) = match element {
     ElementRef::Locator(locator) => {
-      let located = if engine.is_wayfern() {
-        wayfern_locate(session, locator, None).await?
-      } else {
-        page_locate(session, locator, None).await?
-      };
+      let located = wayfern_locate(session, locator, None).await?;
       let node = session
         .call(
           "DOM.resolveNode",
@@ -3973,7 +3675,7 @@ async fn agent_select_option(
   let mut session = WayfernSession::open(&ctx.target).await?;
   let outcome = async {
     session.call("Page.enable", serde_json::json!({})).await?;
-    let (object, located) = form_element(&mut session, ctx.engine, element).await?;
+    let (object, located) = form_element(&mut session, element).await?;
     let matched = located.map(|l| l.matched);
     let (reply, navigated) = session
       .call_then_await_navigation(
@@ -4124,7 +3826,7 @@ async fn agent_file_upload(
   let profile_id = ctx.profile.id.to_string();
   let mut session = WayfernSession::open(&ctx.target).await?;
   let outcome = async {
-    let (object, located) = form_element(&mut session, ctx.engine, element).await?;
+    let (object, located) = form_element(&mut session, element).await?;
     let matched = located.map(|l| l.matched);
     let reply = session
       .call(
@@ -6552,10 +6254,6 @@ impl McpServer {
             "instant": {
               "type": "boolean",
               "description": "Paste all text at once instead of human typing. WARNING: only use on targets without bot detection — using this on public websites risks the profile being flagged."
-            },
-            "wpm": {
-              "type": "number",
-              "description": "Target words per minute for human typing (default: 80)"
             }
           },
           "required": ["profile_id", "selector", "text"]
@@ -6710,10 +6408,6 @@ impl McpServer {
             "instant": {
               "type": "boolean",
               "description": "Paste all text at once instead of human typing. WARNING: only use on targets without bot detection."
-            },
-            "wpm": {
-              "type": "number",
-              "description": "Target words per minute for human typing (default: 80)"
             }
           },
           "required": ["profile_id", "text"]
@@ -7005,7 +6699,7 @@ impl McpServer {
       },
       McpTool {
         name: "perceive_page".to_string(),
-        description: "Read the page the way an agent needs it: every visible element with its role, accessible name, text, value, state and bounds in viewport coordinates (y is negative above the window), plus the readable text, in one call and with no script injected on Wayfern 152. A capture that uses its whole budget, or that the browser cut short, is answered from the DOM instead (engine: \"fallback\"). Far more complete than get_interactive_elements. On a profile older than Wayfern 152 the same shape is synthesised from the DOM (engine: \"fallback\"). A truncated result carries a cursor; pass it back to continue.".to_string(),
+        description: "Read the page the way an agent needs it: every visible element with its role, accessible name, text, value, state and bounds in viewport coordinates (y is negative above the window), plus the readable text, in one call. A capture that uses its whole budget, or that the browser cut short, is answered from the DOM instead (engine: \"fallback\"). Far more complete than get_interactive_elements. A truncated result carries a cursor; pass it back to continue.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -7036,7 +6730,7 @@ impl McpServer {
             "text_order": {
               "type": "string",
               "enum": ["reading", "visual"],
-              "description": "Emit text in accessibility reading order (default) or re-sorted by geometry (Wayfern 152; the fallback engine always answers in reading order)"
+              "description": "Emit text in accessibility reading order (default) or re-sorted by geometry (a DOM answer is always in reading order)"
             },
             "cursor": {
               "type": "string",
@@ -7132,10 +6826,6 @@ impl McpServer {
             "typos": {
               "type": "boolean",
               "description": "Mistype and correct a few characters, as a hand does (default: true)"
-            },
-            "wpm": {
-              "type": "number",
-              "description": "Target words per minute for the fallback engine (default: 80). Wayfern 152 types at the profile's own rhythm and ignores this"
             }
           },
           "required": ["profile_id", "locator", "text"]
@@ -11804,25 +11494,9 @@ impl McpServer {
         data: None,
       })?;
 
-    if ctx.engine.is_wayfern() {
-      vellum_wheel(&ctx.target, delta_x, delta_y)
-        .await
-        .map_err(AgentError::into_mcp)?;
-    } else {
-      self
-        .send_cdp(
-          &ctx.target,
-          "Input.dispatchMouseEvent",
-          serde_json::json!({
-            "type": "mouseWheel",
-            "x": before.width / 2.0,
-            "y": before.height / 2.0,
-            "deltaX": delta_x,
-            "deltaY": delta_y,
-          }),
-        )
-        .await?;
-    }
+    vellum_wheel(&ctx.target, delta_x, delta_y)
+      .await
+      .map_err(AgentError::into_mcp)?;
     tokio::time::sleep(SCROLL_SETTLE).await;
 
     let after = self.layout_metrics(&ctx.target).await?;
@@ -12213,69 +11887,18 @@ impl McpServer {
     let ctx = self.agent_context(profile_id).await?;
     let selector_escaped = selector.replace('\\', "\\\\").replace('\'', "\\'");
 
-    if ctx.engine.is_wayfern() {
-      // On 152 no script clicks anything. The page only says where the
-      // element is; the click comes from a real pointer that glides there
-      // and presses with the profile's own timing, through the same input
-      // path a mouse uses.
-      let point = locate_by_script(&ctx.target, element_rect_script(&selector_escaped)).await?;
-      let (_, navigated) = vellum_click(&ctx.target, point, None, None)
-        .await
-        .map_err(AgentError::into_mcp)?;
-      return Ok(
-        self
-          .with_page_line(
-            &ctx.target,
-            click_report(&format!("Clicked element: {selector}"), navigated),
-          )
-          .await,
-      );
-    }
-
-    let js = format!(
-      r#"(() => {{
-        const el = document.querySelector('{}');
-        if (!el) throw new Error('Element not found: {}');
-        el.scrollIntoView({{block: 'center'}});
-        el.click();
-        return true;
-      }})()"#,
-      selector_escaped, selector_escaped
-    );
-
-    // Use send_cdp_and_wait_for_load: if the click triggers navigation,
-    // we wait for the new page to load; if no navigation starts, the wait
-    // ends a moment after the click.
-    let result = self
-      .send_cdp_and_wait_for_load(
-        &ctx.target,
-        "Runtime.evaluate",
-        serde_json::json!({
-          "expression": js,
-          "returnByValue": true,
-        }),
-        10,
-        false,
-      )
-      .await?;
-
-    if let Some(exception) = result.get("exceptionDetails") {
-      let msg = exception
-        .get("exception")
-        .and_then(|e| e.get("description"))
-        .or_else(|| exception.get("text"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("Click failed");
-      return Err(McpError {
-        code: -32000,
-        message: msg.to_string(),
-        data: None,
-      });
-    }
-
+    // No script clicks anything. The page only says where the element is; the
+    // click comes from a real pointer that glides there.
+    let point = locate_by_script(&ctx.target, element_rect_script(&selector_escaped)).await?;
+    let (_, navigated) = vellum_click(&ctx.target, point, None, None)
+      .await
+      .map_err(AgentError::into_mcp)?;
     Ok(
       self
-        .with_page_line(&ctx.target, format!("Clicked element: {selector}"))
+        .with_page_line(
+          &ctx.target,
+          click_report(&format!("Clicked element: {selector}"), navigated),
+        )
         .await,
     )
   }
@@ -12316,44 +11939,29 @@ impl McpServer {
       .get("instant")
       .and_then(|v| v.as_bool())
       .unwrap_or(false);
-    let wpm = arguments.get("wpm").and_then(|v| v.as_f64());
     let typos = arguments
       .get("typos")
       .and_then(|v| v.as_bool())
       .unwrap_or(true);
 
-    // The engine is read off the profile before any budget is decided. A 152
-    // browser types through Vellum, which paces the keys itself, so the plan
-    // below is only built for the fallback engine.
-    let profile = self.get_wayfern_profile(profile_id)?;
-    let engine = Engine::for_version(&profile.version);
-    let humanized = engine.is_wayfern() && !instant;
-
-    // PLANNED FIRST, before anything touches the page. The planner can refuse
+    // BUDGETED FIRST, before anything touches the page. The budget can refuse
     // (TYPING_TOO_LONG), and the typing below replaces what the field holds
-    // when `clear_first` is set — so planning after it meant the server answered
-    // "refused, nothing happened" having already wiped the customer's form
-    // field. The refusal now precedes every mutation on every branch,
-    // including the Vellum budget, which is decided in the same place.
-    let plan = if instant || humanized {
+    // when `clear_first` is set, so a refusal after it would answer "refused,
+    // nothing happened" having already wiped the customer's form field.
+    let profile = self.get_wayfern_profile(profile_id)?;
+    let inscribe_timeout = if instant {
       None
     } else {
-      Some(plan_typing(text, wpm, MAX_BRIDGE_TYPING_SECONDS)?)
-    };
-    let inscribe_timeout = if humanized {
       Some(vellum_typing_budget(text, MAX_BRIDGE_TYPING_SECONDS)?)
-    } else {
-      None
     };
 
     let target = resolve_target(&profile).await?;
     let (typed, _) = type_element(
       &target,
-      engine,
       &ElementRef::Selector(selector.to_string()),
       text,
       clear_first,
-      TypingMethod::chosen(inscribe_timeout, plan.as_deref(), typos),
+      TypingMethod::chosen(inscribe_timeout, typos),
     )
     .await
     .map_err(AgentError::into_mcp)?;
@@ -12663,64 +12271,18 @@ impl McpServer {
 
     let ctx = self.agent_context(profile_id).await?;
 
-    if ctx.engine.is_wayfern() {
-      // As for click_element: the cached reference only says where the
-      // element is, and a real pointer does the clicking.
-      let point = locate_by_script(&ctx.target, indexed_rect_script(&cache, index)).await?;
-      let (_, navigated) = vellum_click(&ctx.target, point, None, None)
-        .await
-        .map_err(AgentError::into_mcp)?;
-      return Ok(
-        self
-          .with_page_line(
-            &ctx.target,
-            click_report(&format!("Clicked element at index {index}"), navigated),
-          )
-          .await,
-      );
-    }
-
-    let js = format!(
-      r#"(() => {{
-        const arr = window[{cache}];
-        if (!arr || !arr[{index}]) throw new Error('No element at index {index}. Call get_interactive_elements first or after navigation.');
-        const el = arr[{index}];
-        el.scrollIntoView({{block: 'center'}});
-        el.click();
-        return true;
-      }})()"#
-    );
-
-    let result = self
-      .send_cdp_and_wait_for_load(
-        &ctx.target,
-        "Runtime.evaluate",
-        serde_json::json!({
-          "expression": js,
-          "returnByValue": true,
-        }),
-        10,
-        false,
-      )
-      .await?;
-
-    if let Some(exception) = result.get("exceptionDetails") {
-      let msg = exception
-        .get("exception")
-        .and_then(|e| e.get("description"))
-        .or_else(|| exception.get("text"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("Click failed");
-      return Err(McpError {
-        code: -32000,
-        message: msg.to_string(),
-        data: None,
-      });
-    }
-
+    // As for click_element: the cached reference only says where the element
+    // is, and a real pointer does the clicking.
+    let point = locate_by_script(&ctx.target, indexed_rect_script(&cache, index)).await?;
+    let (_, navigated) = vellum_click(&ctx.target, point, None, None)
+      .await
+      .map_err(AgentError::into_mcp)?;
     Ok(
       self
-        .with_page_line(&ctx.target, format!("Clicked element at index {index}"))
+        .with_page_line(
+          &ctx.target,
+          click_report(&format!("Clicked element at index {index}"), navigated),
+        )
         .await,
     )
   }
@@ -12759,41 +12321,26 @@ impl McpServer {
       .get("instant")
       .and_then(|v| v.as_bool())
       .unwrap_or(false);
-    let wpm = arguments.get("wpm").and_then(|v| v.as_f64());
     let typos = arguments
       .get("typos")
       .and_then(|v| v.as_bool())
       .unwrap_or(true);
 
-    // Engine first, then budgets, then the page: see handle_type_text.
+    // The budget first, then the page: see handle_type_text.
     let profile = self.get_wayfern_profile(profile_id)?;
-    let engine = Engine::for_version(&profile.version);
-    let humanized = engine.is_wayfern() && !instant;
-
-    // PLANNED FIRST, before anything touches the page. The planner can refuse
-    // (TYPING_TOO_LONG), and the typing below replaces what the field holds
-    // when `clear_first` is set — so planning after it meant the server answered
-    // "refused, nothing happened" having already wiped the customer's form
-    // field. The refusal now precedes every mutation on every branch.
-    let plan = if instant || humanized {
+    let inscribe_timeout = if instant {
       None
     } else {
-      Some(plan_typing(text, wpm, MAX_BRIDGE_TYPING_SECONDS)?)
-    };
-    let inscribe_timeout = if humanized {
       Some(vellum_typing_budget(text, MAX_BRIDGE_TYPING_SECONDS)?)
-    } else {
-      None
     };
 
     let target = resolve_target(&profile).await?;
     let (typed, _) = type_element(
       &target,
-      engine,
       &ElementRef::Index { cache, index },
       text,
       clear_first,
-      TypingMethod::chosen(inscribe_timeout, plan.as_deref(), typos),
+      TypingMethod::chosen(inscribe_timeout, typos),
     )
     .await
     .map_err(AgentError::into_mcp)?;
@@ -12807,7 +12354,7 @@ impl McpServer {
 
   // --- Agent handlers: perception, locators, extraction, picker ---
 
-  /// The running browser behind `profile_id`, and the engine its version gets.
+  /// The running browser behind `profile_id`.
   async fn agent_context(&self, profile_id: &str) -> Result<AgentContext, McpError> {
     let profile = self.get_wayfern_profile(profile_id)?;
     let target = resolve_target(&profile).await?;
@@ -15273,8 +14820,8 @@ mod tests {
       production.matches("window[__CACHE__]").count()
         + production.matches("window[{cache}]").count()
         + production.matches("window[{slot}]").count(),
-      7,
-      "the seven cache sites (one write, four reads, two in the teardown) must \
+      6,
+      "the six cache sites (one write, three reads, two in the teardown) must \
        all be parameterised"
     );
   }
@@ -15614,10 +15161,10 @@ mod tests {
   #[test]
   fn a_refused_typing_request_has_not_already_emptied_the_field() {
     // The ORDER, which the duration bound alone never pinned. Both typing
-    // handlers used to focus the element and empty it first and call
-    // `plan_typing` only afterwards, so a TYPING_TOO_LONG was a lie: the server
-    // answered "refused" with the customer's form field already wiped. Nothing
-    // may touch the page before the plan is accepted.
+    // handlers used to focus the element and empty it first and budget only
+    // afterwards, so a TYPING_TOO_LONG was a lie: the server answered
+    // "refused" with the customer's form field already wiped. Nothing may
+    // touch the page before the budget is accepted.
     let production = include_str!("mcp_server.rs")
       .split_once("\n#[cfg(test)]")
       .map_or("", |(code, _)| code);
@@ -15630,12 +15177,12 @@ mod tests {
       let body = &rest[..rest.find("\n  async fn ").unwrap_or(rest.len())];
 
       let plan = body
-        .find("plan_typing(text, wpm, MAX_BRIDGE_TYPING_SECONDS)?")
-        .unwrap_or_else(|| panic!("{handler} must plan through the bounded builder"));
+        .find("vellum_typing_budget(text, MAX_BRIDGE_TYPING_SECONDS)?")
+        .unwrap_or_else(|| panic!("{handler} must budget through the bounded builder"));
       assert_eq!(
-        body.matches("plan_typing(").count(),
+        body.matches("vellum_typing_budget(").count(),
         1,
-        "{handler} must plan exactly once, before the page is touched"
+        "{handler} must budget exactly once, before the page is touched"
       );
 
       // Everything that touches the page comes after the plan, and the page is
@@ -15657,10 +15204,11 @@ mod tests {
         );
       }
 
-      // And the refusal really is a refusal: `?` on the plan, not a swallowed
-      // error that lets the handler carry on and clear the field anyway.
+      // And the refusal really is a refusal: `?` on the budget, not a
+      // swallowed error that lets the handler carry on and clear the field
+      // anyway.
       assert!(
-        body.contains("Some(plan_typing(text, wpm, MAX_BRIDGE_TYPING_SECONDS)?)"),
+        body.contains("Some(vellum_typing_budget(text, MAX_BRIDGE_TYPING_SECONDS)?)"),
         "{handler} must propagate the refusal rather than absorb it"
       );
     }
@@ -16286,16 +15834,16 @@ mod tests {
   // --- The agent surface --------------------------------------------------
   //
   // Driven against the fake Wayfern socket in `wayfern_cdp::test_support`,
-  // because the property that matters, WHICH engine a profile gets and what
-  // that engine puts on the wire, only shows up when something answers.
+  // because what a tool puts on the wire only shows up when something
+  // answers.
 
-  fn agent_context_for(version: &str, target: CdpTarget) -> AgentContext {
+  fn agent_context_for(target: CdpTarget) -> AgentContext {
     AgentContext::new(
       BrowserProfile {
         id: uuid::Uuid::nil(),
         name: "p".to_string(),
         browser: "wayfern".to_string(),
-        version: version.to_string(),
+        version: "158.0.8127.37".to_string(),
         ..Default::default()
       },
       target,
@@ -16316,42 +15864,8 @@ mod tests {
       .collect()
   }
 
-  /// The CDP press, held moves and release of a hold at (140, 215): whole
-  /// pixels, the held button's mask while it is down, no move to the pixel of
-  /// the event before, and the release at the last position. Answers how many
-  /// held moves there were.
-  fn assert_dispatched_hold(mouse: &[serde_json::Value], button: &str, mask: u64) -> usize {
-    let press = mouse
-      .iter()
-      .position(|e| e["type"] == "mousePressed")
-      .expect("a press");
-    let release = mouse.len() - 1;
-    assert_eq!(mouse[release]["type"], "mouseReleased");
-    assert_eq!(mouse[press]["x"], 140.0);
-    assert_eq!(mouse[press]["y"], 215.0);
-    assert_eq!(mouse[press]["button"], button);
-    assert_eq!(mouse[press]["buttons"], mask);
-    let mut previous = (140.0, 215.0);
-    for moved in &mouse[press + 1..release] {
-      assert_eq!(moved["type"], "mouseMoved");
-      assert_eq!(moved["buttons"], mask);
-      let (x, y) = (moved["x"].as_f64().unwrap(), moved["y"].as_f64().unwrap());
-      assert_eq!((x.fract(), y.fract()), (0.0, 0.0));
-      assert!(
-        (x - 140.0).abs() <= 2.0 && (y - 215.0).abs() <= 2.0,
-        "{moved}"
-      );
-      assert_ne!((x, y), previous);
-      previous = (x, y);
-    }
-    assert_eq!(mouse[release]["x"].as_f64(), Some(previous.0));
-    assert_eq!(mouse[release]["y"].as_f64(), Some(previous.1));
-    assert_eq!(mouse[release]["buttons"], 0);
-    release - press - 1
-  }
-
   #[tokio::test]
-  async fn a_152_profile_holds_with_a_clasp_and_small_glides_while_the_button_is_down() {
+  async fn a_hold_clasps_and_glides_a_little_while_the_button_is_down() {
     use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
 
     let element = ElementRef::Locator(LocatorDescription {
@@ -16360,7 +15874,7 @@ mod tests {
       ..Default::default()
     });
     let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
+    let ctx = agent_context_for(target);
     let held = agent_press_and_hold(&ctx, &element, 1200, "left")
       .await
       .expect("a cooperative browser completes the hold");
@@ -16408,55 +15922,6 @@ mod tests {
     assert_eq!(sent.last().map(String::as_str), Some("Page.disable"));
   }
 
-  #[tokio::test]
-  async fn a_hold_falls_back_to_dispatched_events_without_a_clasp_or_on_an_older_build() {
-    use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
-
-    // A Wayfern built before the clasp: the pointer still glides there, then
-    // the press, the held moves and the release are trusted mouse events.
-    let (target, frames) = fake_browser(Fake::NoClasp).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
-    let element = ElementRef::Locator(LocatorDescription {
-      role: Some("button".to_string()),
-      name: Some("Save".to_string()),
-      ..Default::default()
-    });
-    let held = agent_press_and_hold(&ctx, &element, 2500, "right")
-      .await
-      .unwrap();
-    assert_eq!(held.engine, Engine::Fallback);
-    assert!(held.held_ms >= 2550);
-    let sent = methods(&frames);
-    assert!(sent.iter().any(|m| m == "Vellum.glide"));
-    assert!(!sent.iter().any(|m| m == "Vellum.unclasp"));
-    assert_eq!(
-      sent
-        .iter()
-        .rfind(|m| m.starts_with("Vellum."))
-        .map(String::as_str),
-      Some("Vellum.release")
-    );
-    let mouse = params_of(&frames, "Input.dispatchMouseEvent");
-    let no_clasp_moves = assert_dispatched_hold(&mouse, "right", 2);
-
-    // An older build: no Vellum at all.
-    let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("151.0.7922.76", target);
-    let held = agent_press_and_hold(&ctx, &element, 2500, "left")
-      .await
-      .unwrap();
-    assert_eq!(held.engine, Engine::Fallback);
-    let sent = methods(&frames);
-    assert!(!sent.iter().any(|m| m.starts_with("Vellum.")));
-    let mouse = params_of(&frames, "Input.dispatchMouseEvent");
-    assert_eq!(mouse[0]["type"], "mouseMoved");
-    assert!(mouse[0].get("buttons").is_none());
-    let old_moves = assert_dispatched_hold(&mouse[1..], "left", 1);
-    // The pointer moves while held on at least one of the two holds; a move
-    // that rounds to the pixel it is on sends nothing, by design.
-    assert!(no_clasp_moves + old_moves >= 1);
-  }
-
   #[test]
   fn a_hold_takes_a_bounded_whole_duration_and_a_button_it_can_keep_down() {
     assert_eq!(hold_settings(None, None).unwrap(), (3000, "left"));
@@ -16483,7 +15948,7 @@ mod tests {
   async fn the_rest_hold_names_its_element_exactly_one_way() {
     use crate::wayfern_cdp::test_support::{fake_browser, Fake};
     let (target, _frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
+    let ctx = agent_context_for(target);
     for body in [
       serde_json::json!({}),
       serde_json::json!({ "selector": "  " }),
@@ -16506,7 +15971,7 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn a_152_profile_clicks_through_vellum_and_an_older_one_through_dispatch() {
+  async fn a_click_goes_through_vellum() {
     use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
 
     let request: AgentClickRequest = serde_json::from_value(serde_json::json!({
@@ -16514,13 +15979,12 @@ mod tests {
     }))
     .unwrap();
 
-    // The 152 engine: the native resolver names the node, the DOM confirms the
-    // node carries what was matched and says where it is on screen, and a real
-    // pointer strikes it. No script runs in the page and nothing is dispatched
+    // The native resolver names the node, the DOM confirms the node carries
+    // what was matched and says where it is on screen, and a real pointer
+    // strikes it. No script runs in the page and nothing is dispatched
     // synthetically.
     let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
-    assert_eq!(ctx.engine, Engine::Wayfern);
+    let ctx = agent_context_for(target);
     let clicked = agent_click_locator(&ctx, &request)
       .await
       .expect("a cooperative browser completes the click");
@@ -16558,37 +16022,6 @@ mod tests {
     assert_eq!(wire["match"]["backendNodeId"], 7);
     assert_eq!(wire["engine"], "wayfern");
     assert_eq!(wire["navigated"], false);
-
-    // The fallback engine: the locator is applied by a script and the click
-    // is a trusted mouse event at the element's centre, exactly what the
-    // selector tools have always done.
-    let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("151.0.7922.76", target);
-    assert_eq!(ctx.engine, Engine::Fallback);
-    let clicked = agent_click_locator(&ctx, &request).await.unwrap();
-    assert_eq!(clicked.engine, Engine::Fallback);
-    assert_eq!(clicked.matched.signature, "s7");
-    let sent = methods(&frames);
-    assert!(sent.iter().any(|m| m == "Runtime.evaluate"));
-    let mouse: Vec<serde_json::Value> = frames
-      .lock()
-      .unwrap()
-      .iter()
-      .filter(|f| f["method"] == "Input.dispatchMouseEvent")
-      .cloned()
-      .collect();
-    assert_eq!(mouse.len(), 3, "move, press, release: {sent:?}");
-    assert_eq!(mouse[0]["params"]["type"], "mouseMoved");
-    assert_eq!(mouse[1]["params"]["type"], "mousePressed");
-    assert_eq!(mouse[2]["params"]["type"], "mouseReleased");
-    assert_eq!(mouse[1]["params"]["x"], 140.0);
-    assert_eq!(mouse[1]["params"]["button"], "left");
-    assert!(
-      !sent
-        .iter()
-        .any(|m| m.starts_with("Vellum.") || m.starts_with("Wayfern.")),
-      "an older browser must never be sent the domains it lacks: {sent:?}"
-    );
   }
 
   /// What the fake saw, with each step of the typing function named by its
@@ -16609,8 +16042,8 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn a_152_profile_types_through_inscribe_and_an_older_one_through_key_events() {
-    use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
+  async fn typing_goes_through_inscribe() {
+    use crate::wayfern_cdp::test_support::{fake_browser, Fake};
 
     let request: AgentTypeRequest = serde_json::from_value(serde_json::json!({
       "locator": { "role": "textbox", "name": "Email" },
@@ -16620,7 +16053,7 @@ mod tests {
     .unwrap();
 
     let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
+    let ctx = agent_context_for(target);
     let typed = agent_type_locator(&ctx, &request, 300.0).await.unwrap();
     assert!(typed.typed);
     assert!(typed.verified, "the field read back holds the text");
@@ -16677,27 +16110,6 @@ mod tests {
         "a field is never emptied by assigning its value"
       );
     }
-
-    let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("151.0.7922.76", target);
-    let typed = agent_type_locator(&ctx, &request, 300.0).await.unwrap();
-    assert_eq!(typed.engine, Engine::Fallback);
-    assert_eq!(typed.characters, 2);
-    assert_eq!(typed.corrections, None);
-    assert!(typed.verified);
-    let sent = methods(&frames);
-    assert_eq!(sent.first().map(String::as_str), Some("Runtime.evaluate"));
-    assert!(
-      sent
-        .iter()
-        .filter(|m| *m == "Input.dispatchKeyEvent")
-        .count()
-        >= 4,
-      "two characters are at least two key downs and two key ups: {sent:?}"
-    );
-    assert!(!sent.iter().any(|m| m.starts_with("Vellum.")));
-    // Focused by the page before the keys, so no click was needed.
-    assert!(!sent.iter().any(|m| m == "Input.dispatchMouseEvent"));
   }
 
   #[tokio::test]
@@ -16710,7 +16122,7 @@ mod tests {
     }))
     .unwrap();
     let (target, frames) = fake_browser(Fake::BackgroundTab).await;
-    let ctx = agent_context_for("156.0.8078.80", target);
+    let ctx = agent_context_for(target);
     let typed = agent_type_locator(&ctx, &request, 300.0).await.unwrap();
     assert!(typed.verified, "the key events put the text in the field");
     assert_eq!(typed.typed_with, TypedWith::KeyEvents);
@@ -16743,7 +16155,7 @@ mod tests {
 
     // A browser that says the keys did not arrive is never taken at its count.
     let (target, frames) = fake_browser(Fake::KeysRefused).await;
-    let ctx = agent_context_for("157.0.0.0", target);
+    let ctx = agent_context_for(target);
     let typed = agent_type_locator(&ctx, &request, 300.0).await.unwrap();
     assert!(typed.verified);
     assert_eq!(typed.typed_with, TypedWith::KeyEvents);
@@ -16754,14 +16166,14 @@ mod tests {
     // In a tab that is shown, an unchanged field is the page's doing: nothing
     // is typed twice.
     let (target, frames) = fake_browser(Fake::TypingLost).await;
-    let ctx = agent_context_for("156.0.8078.80", target);
+    let ctx = agent_context_for(target);
     assert!(agent_type_locator(&ctx, &request, 300.0).await.is_err());
     assert!(!methods(&frames)
       .iter()
       .any(|m| m == "Input.dispatchKeyEvent"));
 
     let (target, _) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("156.0.8078.80", target);
+    let ctx = agent_context_for(target);
     let typed = agent_type_locator(&ctx, &request, 300.0).await.unwrap();
     assert_eq!(typed.typed_with, TypedWith::BrowserKeyboard);
     assert_eq!(
@@ -16824,7 +16236,7 @@ mod tests {
       "text": "hi"
     }))
     .unwrap();
-    let ctx = agent_context_for("156.0.8078.80", target.clone());
+    let ctx = agent_context_for(target.clone());
     let started = std::time::Instant::now();
     let refused = agent_type_locator(&ctx, &request, 300.0)
       .await
@@ -16946,25 +16358,23 @@ mod tests {
     .unwrap();
 
     // Typed, then reset by the page: the field reads back empty.
-    for version in ["152.0.7977.64", "151.0.7922.76"] {
-      let (target, _) = fake_browser(Fake::TypingLost).await;
-      let ctx = agent_context_for(version, target);
-      let refused = agent_type_locator(&ctx, &request, 300.0)
-        .await
-        .expect_err("a field that holds nothing did not take the text");
-      let error = refused.into_mcp();
-      assert_eq!(error.code, -32000);
-      let data = error.data.expect("the verdict travels in data");
-      assert_eq!(data["code"], "TYPE_NOT_APPLIED", "{version}");
-      assert_eq!(data["reason"], "value");
-      assert_eq!(data["value"], "");
-      assert!(error.message.contains("holds nothing"), "{}", error.message);
-    }
+    let (target, _) = fake_browser(Fake::TypingLost).await;
+    let ctx = agent_context_for(target);
+    let refused = agent_type_locator(&ctx, &request, 300.0)
+      .await
+      .expect_err("a field that holds nothing did not take the text");
+    let error = refused.into_mcp();
+    assert_eq!(error.code, -32000);
+    let data = error.data.expect("the verdict travels in data");
+    assert_eq!(data["code"], "TYPE_NOT_APPLIED");
+    assert_eq!(data["reason"], "value");
+    assert_eq!(data["value"], "");
+    assert!(error.message.contains("holds nothing"), "{}", error.message);
 
     // A field that never takes the focus gets no keys at all: they would land
-    // in whatever has it. The older engine clicks it before it gives up.
+    // in whatever has it.
     let (target, frames) = fake_browser(Fake::FieldUnfocusable).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
+    let ctx = agent_context_for(target);
     let refused = agent_type_locator(&ctx, &request, 300.0)
       .await
       .expect_err("no focus, no typing");
@@ -16985,26 +16395,6 @@ mod tests {
       sent.last().map(String::as_str),
       Some("Runtime.releaseObjectGroup")
     );
-
-    let (target, frames) = fake_browser(Fake::FieldUnfocusable).await;
-    let ctx = agent_context_for("151.0.7922.76", target);
-    let refused = agent_type_locator(&ctx, &request, 300.0)
-      .await
-      .expect_err("no focus, no typing");
-    assert_eq!(refused.code(), "TYPE_NOT_APPLIED");
-    let sent = methods(&frames);
-    assert_eq!(
-      sent
-        .iter()
-        .filter(|m| *m == "Input.dispatchMouseEvent")
-        .count(),
-      3,
-      "move, press and release before giving up: {sent:?}"
-    );
-    assert!(
-      !sent.iter().any(|m| m == "Input.dispatchKeyEvent"),
-      "{sent:?}"
-    );
   }
 
   #[tokio::test]
@@ -17017,7 +16407,7 @@ mod tests {
     .unwrap();
     // The page names the point (a label, an unobstructed spot); no quads.
     let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     agent_click_locator(&ctx, &request).await.unwrap();
     let steps = typing_steps(&frames);
     let point = steps.iter().position(|m| m == "point").unwrap();
@@ -17030,13 +16420,13 @@ mod tests {
 
     // In a frame the page's own coordinates are not the viewport's.
     let (target, frames) = fake_browser(Fake::FramedNode).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     agent_click_locator(&ctx, &request).await.unwrap();
     assert_eq!(node_ids_sent(&frames, "DOM.getContentQuads"), vec![7]);
 
     // Nothing to click: refused as the caller's problem, not a broken reply.
     let (target, frames) = fake_browser(Fake::HiddenControl).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let refused = agent_click_locator(&ctx, &request)
       .await
       .expect_err("no box, no click");
@@ -17055,7 +16445,7 @@ mod tests {
     }))
     .unwrap();
     let (target, frames) = fake_browser(Fake::HiddenControl).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let refused = agent_type_locator(&ctx, &typing, 300.0)
       .await
       .expect_err("no box, no typing");
@@ -17147,22 +16537,14 @@ mod tests {
   }
 
   #[test]
-  fn the_typing_method_is_the_one_the_budgets_chose() {
-    let plan = [crate::human_typing::TypingEvent {
-      time: 0.1,
-      action: crate::human_typing::TypingAction::Char('a'),
-    }];
+  fn the_typing_method_is_the_one_the_budget_chose() {
     let timeout = Duration::from_secs(5);
     assert!(matches!(
-      TypingMethod::chosen(Some(timeout), None, false),
+      TypingMethod::chosen(Some(timeout), false),
       TypingMethod::Vellum { typos: false, .. }
     ));
     assert!(matches!(
-      TypingMethod::chosen(None, Some(&plan), true),
-      TypingMethod::Keystrokes(events) if events.len() == 1
-    ));
-    assert!(matches!(
-      TypingMethod::chosen(None, None, true),
+      TypingMethod::chosen(None, true),
       TypingMethod::Insert
     ));
   }
@@ -17255,7 +16637,7 @@ mod tests {
     }))
     .unwrap();
     let (target, _) = fake_browser(Fake::AmbiguousByName).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let resolved = agent_resolve_locator(&ctx, &request).await.unwrap();
     assert_eq!(resolved.matched.name, "First Name");
     assert_eq!(resolved.matched.signature, "s8");
@@ -17271,7 +16653,7 @@ mod tests {
     }))
     .unwrap();
     let (target, frames) = fake_browser(Fake::AmbiguousForTheBrowser).await;
-    let ctx = agent_context_for("155.0.8059.79", target);
+    let ctx = agent_context_for(target);
     let resolved = agent_resolve_locator(&ctx, &request).await.unwrap();
     assert_eq!(resolved.engine, Engine::Fallback);
     assert_eq!(resolved.backend_node_id, Some(353));
@@ -17287,38 +16669,7 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn the_152_only_tools_refuse_an_older_profile_before_touching_the_browser() {
-    use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
-
-    let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("151.0.7922.76", target);
-
-    let extraction: ExtractionRequest = serde_json::from_value(serde_json::json!({
-      "container": { "role": "listitem" },
-      "field_map": [{ "key": "title", "locator": { "role": "link" }, "source": "text" }]
-    }))
-    .unwrap();
-    let refused = agent_extract(&ctx, &extraction)
-      .await
-      .expect_err("extraction has no fallback");
-    assert!(
-      matches!(&refused, AgentError::RequiresWayfern152 { version } if version == "151.0.7922.76")
-    );
-    let error = refused.into_mcp();
-    assert_eq!(error.code, -32000);
-    assert!(error.message.contains("Wayfern 152"));
-    assert_eq!(error.data.as_ref().unwrap()["code"], "WAYFERN_152_REQUIRED");
-
-    let refused = agent_pick_element(&ctx, 5_000)
-      .await
-      .expect_err("the picker has no fallback");
-    assert!(matches!(refused, AgentError::RequiresWayfern152 { .. }));
-
-    assert!(
-      methods(&frames).is_empty(),
-      "a refusal for the browser's version must not open a socket to it"
-    );
-
+  async fn a_malformed_extraction_is_refused_before_touching_the_browser() {
     // And a request that cannot mean anything is refused on either engine,
     // before the version is even consulted.
     let malformed: ExtractionRequest = serde_json::from_value(serde_json::json!({
@@ -17326,12 +16677,9 @@ mod tests {
       "field_map": [{ "key": "price", "locator": { "role": "cell" }, "source": "attribute" }]
     }))
     .unwrap();
-    let ctx = agent_context_for(
-      "152.0.7977.64",
-      CdpTarget::Local {
-        ws_url: "ws://127.0.0.1:1/never".to_string(),
-      },
-    );
+    let ctx = agent_context_for(CdpTarget::Local {
+      ws_url: "ws://127.0.0.1:1/never".to_string(),
+    });
     let refused = agent_extract(&ctx, &malformed)
       .await
       .expect_err("no attribute named");
@@ -17352,49 +16700,41 @@ mod tests {
     }))
     .unwrap();
 
-    for version in ["152.0.7977.64", "151.0.7922.76"] {
-      let (target, _) = fake_browser(Fake::AmbiguousLocator).await;
-      let ctx = agent_context_for(version, target);
-      let refused = agent_resolve_locator(&ctx, &request)
-        .await
-        .expect_err("two matches must be refused on both engines");
-      let error = refused.into_mcp();
-      assert_eq!(error.code, -32000, "{version}");
-      assert!(
-        error
-          .message
-          .starts_with("Ambiguous locator: 2 nodes match"),
-        "{version}: {}",
-        error.message
-      );
-      let data = error.data.expect("the candidates travel in data");
-      assert_eq!(data["code"], "LOCATOR_AMBIGUOUS");
-      assert_eq!(data["matchCount"], 2);
-      assert_eq!(
-        data["candidates"].as_array().map(Vec::len),
-        Some(2),
-        "{version}"
-      );
-      assert_eq!(data["candidates"][0]["backendNodeId"], 7);
-    }
+    let (target, _) = fake_browser(Fake::AmbiguousLocator).await;
+    let ctx = agent_context_for(target);
+    let refused = agent_resolve_locator(&ctx, &request)
+      .await
+      .expect_err("two matches must be refused");
+    let error = refused.into_mcp();
+    assert_eq!(error.code, -32000);
+    assert!(
+      error
+        .message
+        .starts_with("Ambiguous locator: 2 nodes match"),
+      "{}",
+      error.message
+    );
+    let data = error.data.expect("the candidates travel in data");
+    assert_eq!(data["code"], "LOCATOR_AMBIGUOUS");
+    assert_eq!(data["matchCount"], 2);
+    assert_eq!(data["candidates"].as_array().map(Vec::len), Some(2));
+    assert_eq!(data["candidates"][0]["backendNodeId"], 7);
 
-    // A clean resolution on both engines carries the engine that answered.
-    for (version, engine) in [("152.0.7977.64", "wayfern"), ("151.0.7922.76", "fallback")] {
-      let (target, _) = fake_browser(Fake::Cooperative).await;
-      let ctx = agent_context_for(version, target);
-      let resolved = agent_resolve_locator(&ctx, &request).await.unwrap();
-      let wire = serde_json::to_value(&resolved).unwrap();
-      assert_eq!(wire["engine"], engine);
-      assert_eq!(wire["matchCount"], 1);
-      assert_eq!(wire["match"]["signature"], "s7");
-      assert_eq!(wire["locator"]["name"], "Save");
-    }
+    // A clean resolution carries the engine that answered.
+    let (target, _) = fake_browser(Fake::Cooperative).await;
+    let ctx = agent_context_for(target);
+    let resolved = agent_resolve_locator(&ctx, &request).await.unwrap();
+    let wire = serde_json::to_value(&resolved).unwrap();
+    assert_eq!(wire["engine"], "wayfern");
+    assert_eq!(wire["matchCount"], 1);
+    assert_eq!(wire["match"]["signature"], "s7");
+    assert_eq!(wire["locator"]["name"], "Save");
 
     // An empty locator matches everything, which is never what was meant.
     let empty: AgentResolveRequest =
       serde_json::from_value(serde_json::json!({ "locator": {} })).unwrap();
     let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
+    let ctx = agent_context_for(target);
     let refused = agent_resolve_locator(&ctx, &empty)
       .await
       .expect_err("empty");
@@ -17403,38 +16743,16 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn perception_keeps_the_browsers_shape_on_both_engines() {
+  async fn perception_keeps_the_browsers_shape() {
     use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
 
     let request = PerceptionRequest::default();
     let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
+    let ctx = agent_context_for(target);
     let page = agent_perceive(&ctx, &request).await.unwrap();
     assert_eq!(page.engine, Engine::Wayfern);
     assert_eq!(page.nodes[0].name.as_deref(), Some("Save"));
     assert_eq!(methods(&frames), vec!["Wayfern.capturePagePerception"]);
-
-    let (target, frames) = fake_browser(Fake::Cooperative).await;
-    let ctx = agent_context_for("151.0.7922.76", target);
-    let page = agent_perceive(&ctx, &request).await.unwrap();
-    assert_eq!(page.engine, Engine::Fallback);
-    assert!(page.snapshot_id.starts_with("fallback-"));
-    assert_eq!(page.nodes[0].name.as_deref(), Some("Save"));
-    assert_eq!(page.frames[0].frame_id, "f0");
-    assert!(page.cursor.is_none());
-    assert_eq!(methods(&frames), vec!["Runtime.evaluate"]);
-    let wire = serde_json::to_value(&page).unwrap();
-    assert_eq!(wire["engine"], "fallback");
-    assert_eq!(wire["nodes"][0]["inViewport"], true);
-    assert_eq!(wire["stats"]["returnedNodes"], 1);
-
-    // A cursor is a 152 feature: the fallback cannot continue anything.
-    let continuation: PerceptionRequest =
-      serde_json::from_value(serde_json::json!({ "cursor": "snap-1.2" })).unwrap();
-    let refused = agent_perceive(&ctx, &continuation)
-      .await
-      .expect_err("no cursors");
-    assert!(matches!(refused, AgentError::InvalidArgument(_)));
   }
 
   /// The `backendNodeId` every frame of `method` named.
@@ -17460,13 +16778,13 @@ mod tests {
     .unwrap();
     // A sibling with the same markup and other text is not the match either.
     let (target, frames) = fake_browser(Fake::RenumberedToSibling).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let clicked = agent_click_locator(&ctx, &request).await.unwrap();
     assert_eq!(clicked.matched.backend_node_id, Some(353));
     assert_eq!(node_ids_sent(&frames, "DOM.resolveNode"), vec![353]);
 
     let (target, frames) = fake_browser(Fake::RenumberedNodeIds).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let clicked = agent_click_locator(&ctx, &request).await.unwrap();
     assert_eq!(clicked.engine, Engine::Wayfern);
     assert_eq!(clicked.matched.signature, "s7");
@@ -17493,7 +16811,7 @@ mod tests {
     }))
     .unwrap();
     let (target, _) = fake_browser(Fake::RenumberedNodeIds).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let resolved = agent_resolve_locator(&ctx, &resolve).await.unwrap();
     let wire = serde_json::to_value(&resolved).unwrap();
     assert_eq!(wire["backendNodeId"], 353);
@@ -17512,7 +16830,7 @@ mod tests {
     }))
     .unwrap();
     let (target, frames) = fake_browser(Fake::NativeNoMatch).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let resolved = agent_resolve_locator(&ctx, &resolve).await.unwrap();
     let wire = serde_json::to_value(&resolved).unwrap();
     assert_eq!(wire["engine"], "fallback");
@@ -17531,7 +16849,7 @@ mod tests {
     }))
     .unwrap();
     let (target, frames) = fake_browser(Fake::NativeNoMatch).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let clicked = agent_click_locator(&ctx, &click).await.unwrap();
     assert_eq!(clicked.engine, Engine::Wayfern);
     assert_eq!(node_ids_sent(&frames, "DOM.resolveNode"), vec![353]);
@@ -17542,7 +16860,7 @@ mod tests {
     }))
     .unwrap();
     let (target, frames) = fake_browser(Fake::NativeNoMatch).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let refused = agent_resolve_locator(&ctx, &nowhere)
       .await
       .expect_err("nothing matches");
@@ -17557,7 +16875,7 @@ mod tests {
     use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
 
     let (target, frames) = fake_browser(Fake::SlowPerception).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let page = agent_perceive(&ctx, &PerceptionRequest::default())
       .await
       .unwrap();
@@ -17572,7 +16890,7 @@ mod tests {
     let generous: PerceptionRequest =
       serde_json::from_value(serde_json::json!({ "budget_ms": 10_000 })).unwrap();
     let (target, _) = fake_browser(Fake::SlowPerception).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let page = agent_perceive(&ctx, &generous).await.unwrap();
     assert_eq!(page.engine, Engine::Wayfern);
 
@@ -17580,7 +16898,7 @@ mod tests {
     let continuation: PerceptionRequest =
       serde_json::from_value(serde_json::json!({ "cursor": "snap-1.2" })).unwrap();
     let (target, frames) = fake_browser(Fake::SlowPerception).await;
-    let ctx = agent_context_for("154.0.8037.57", target);
+    let ctx = agent_context_for(target);
     let page = agent_perceive(&ctx, &continuation).await.unwrap();
     assert_eq!(page.engine, Engine::Wayfern);
     assert_eq!(methods(&frames), vec!["Wayfern.capturePagePerception"]);
@@ -17605,7 +16923,7 @@ mod tests {
     use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
 
     let (target, frames) = fake_browser(Fake::CutPerception).await;
-    let ctx = agent_context_for("155.0.8059.79", target);
+    let ctx = agent_context_for(target);
     let page = agent_perceive(&ctx, &PerceptionRequest::default())
       .await
       .unwrap();
@@ -17619,7 +16937,7 @@ mod tests {
     let capped: PerceptionRequest =
       serde_json::from_value(serde_json::json!({ "max_nodes": 50 })).unwrap();
     let (target, frames) = fake_browser(Fake::CutPerception).await;
-    let ctx = agent_context_for("155.0.8059.79", target);
+    let ctx = agent_context_for(target);
     let page = agent_perceive(&ctx, &capped).await.unwrap();
     assert_eq!(page.engine, Engine::Wayfern);
     assert_eq!(page.stats.frames_truncated, 1);
@@ -17640,7 +16958,7 @@ mod tests {
     let roomy: PerceptionRequest =
       serde_json::from_value(serde_json::json!({ "viewport_only": true, "max_nodes": 3 })).unwrap();
     let (target, frames) = fake_browser(Fake::CrowdedPerception).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
+    let ctx = agent_context_for(target);
     let page = agent_perceive(&ctx, &roomy).await.unwrap();
     assert_eq!(page.engine, Engine::Wayfern);
     assert_eq!(page.nodes.len(), 3);
@@ -17652,7 +16970,7 @@ mod tests {
     let tight: PerceptionRequest =
       serde_json::from_value(serde_json::json!({ "viewport_only": true, "max_nodes": 2 })).unwrap();
     let (target, frames) = fake_browser(Fake::CrowdedPerception).await;
-    let ctx = agent_context_for("152.0.7977.64", target);
+    let ctx = agent_context_for(target);
     let page = agent_perceive(&ctx, &tight).await.unwrap();
     assert_eq!(page.engine, Engine::Fallback);
     assert_eq!(
@@ -17738,53 +17056,29 @@ mod tests {
   }
 
   #[test]
-  fn the_typing_tools_plan_only_for_the_engine_that_needs_a_plan() {
-    // The source-scanning test above pins the order of the selector and index
-    // typing tools. What is pinned here is that the 152 branch is decided from
-    // the PROFILE'S version, read at the point of use, and that the Vellum
-    // budget is decided in the same place as the plan, before the page.
+  fn the_typing_and_click_tools_go_through_the_browser() {
     let production = include_str!("mcp_server.rs")
       .split_once("\n#[cfg(test)]")
       .map_or("", |(code, _)| code);
-    for handler in ["handle_type_text", "handle_type_by_index"] {
+    let body_of = |handler: &str| {
       let rest = production
         .split(&format!("async fn {handler}("))
         .nth(1)
         .unwrap_or_else(|| panic!("{handler} must exist"));
-      let body = &rest[..rest.find("\n  async fn ").unwrap_or(rest.len())];
-      let engine = body
-        .find("Engine::for_version(&profile.version)")
-        .unwrap_or_else(|| panic!("{handler} must read the engine off the profile"));
-      let budget = body
-        .find("vellum_typing_budget(")
-        .unwrap_or_else(|| panic!("{handler} must budget Vellum typing"));
+      rest[..rest.find("\n  async fn ").unwrap_or(rest.len())].to_string()
+    };
+    for handler in ["handle_type_text", "handle_type_by_index"] {
       assert!(
-        body.matches("MAX_BRIDGE_TYPING_SECONDS").count() >= 2,
-        "{handler} must budget both engines on the MCP budget"
-      );
-      let page = body.find("type_element(").unwrap();
-      assert!(
-        engine < budget && budget < page,
-        "{handler}: engine, budget, then the page"
-      );
-      // Vellum when budgeted, the plan when made, otherwise the instant path,
-      // which every engine keeps.
-      assert!(
-        body.contains("TypingMethod::chosen(inscribe_timeout, plan.as_deref(), typos)"),
-        "{handler} must type through the method its budgets chose"
+        body_of(handler).contains("TypingMethod::chosen(inscribe_timeout, typos)"),
+        "{handler} must type through the method its budget chose"
       );
     }
     for handler in ["handle_click_element", "handle_click_by_index"] {
-      let rest = production
-        .split(&format!("async fn {handler}("))
-        .nth(1)
-        .unwrap_or_else(|| panic!("{handler} must exist"));
-      let body = &rest[..rest.find("\n  async fn ").unwrap_or(rest.len())];
-      assert!(body.contains("ctx.engine.is_wayfern()"), "{handler}");
+      let body = body_of(handler);
       assert!(body.contains("vellum_click("), "{handler}");
       assert!(
-        body.contains("el.click()"),
-        "{handler} must keep the pre-152 click"
+        !body.contains("el.click()"),
+        "{handler} clicks from a script"
       );
     }
   }

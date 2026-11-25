@@ -393,7 +393,7 @@ export type BackendErrorCode =
   | "PROFILE_NOT_RUNNING"
   | "NETWORK_CAPTURE_FAILED"
   | "NETWORK_CAPTURE_NOT_RUNNING"
-  | "WAYFERN_152_REQUIRED"
+  | "BROWSER_UPDATE_REQUIRED"
   | "RECORDING_FAILED"
   | "LAUNCH_CONSENT_EXPIRED"
   | "LAUNCH_CANCELLED"
@@ -1379,8 +1379,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       });
     case "NETWORK_CAPTURE_NOT_RUNNING":
       return t("backendErrors.networkCaptureNotRunning");
-    case "WAYFERN_152_REQUIRED":
-      return t("backendErrors.wayfern152Required");
+    case "BROWSER_UPDATE_REQUIRED":
+      return t("backendErrors.browserUpdateRequired");
     case "RECORDING_FAILED":
       return t("backendErrors.recordingFailed", {
         detail: parsed.params?.detail ?? "",

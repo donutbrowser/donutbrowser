@@ -424,18 +424,9 @@ impl BrowserRunner {
     // Handle Wayfern profiles using WayfernManager
     if profile.browser == "wayfern" {
       let launch_started = std::time::Instant::now();
-      let _launch_in_progress = crate::wayfern_identity_storage::yield_to_launch().await;
-      let converted;
-      let mut launch_only = false;
-      let profile = if crate::wayfern_identity_storage::needs_conversion(profile) {
-        converted = crate::wayfern_identity_storage::convert_for_launch(profile)
-          .await
-          .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
-        launch_only = crate::wayfern_identity_storage::is_launch_only(&converted);
-        &converted
-      } else {
-        profile
-      };
+      let profile = &crate::wayfern_manager::on_supported_version(&app_handle, profile)
+        .await
+        .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
       // Get or create wayfern config
       let mut wayfern_config = profile.wayfern_config.clone().unwrap_or_else(|| {
         log::debug!("No wayfern config, using default profile={}", profile.id);
@@ -697,29 +688,19 @@ impl BrowserRunner {
 
         let geolocation_applied = generated.geolocation_applied;
 
-        // Update the config with the new device for launching. An identity
-        // stores the id and the location only; a legacy browser stores the
-        // whole payload.
-        let is_identity = generated.identity_id.is_some();
-        wayfern_config.identity_id = generated.identity_id.clone();
+        // Update the config with the new identity for launching. The profile
+        // stores the id and the location only.
+        wayfern_config.identity_id = Some(generated.identity_id.clone());
         wayfern_config.location = generated.location.clone();
         wayfern_config.identity_baseline = None;
-        wayfern_config.fingerprint = if is_identity {
-          None
-        } else {
-          Some(generated.fingerprint.clone())
-        };
+        wayfern_config.fingerprint = None;
 
-        // Save the updated device to the profile so it persists.
+        // Save the updated identity to the profile so it persists.
         let mut updated_wayfern_config = updated_profile.wayfern_config.clone().unwrap_or_default();
-        updated_wayfern_config.identity_id = generated.identity_id;
+        updated_wayfern_config.identity_id = Some(generated.identity_id);
         updated_wayfern_config.location = generated.location;
         updated_wayfern_config.identity_baseline = None;
-        updated_wayfern_config.fingerprint = if is_identity {
-          None
-        } else {
-          Some(generated.fingerprint)
-        };
+        updated_wayfern_config.fingerprint = None;
         // Preserve the randomize flag so it persists across launches
         updated_wayfern_config.randomize_fingerprint_on_launch =
           wayfern_config.randomize_fingerprint_on_launch;
@@ -994,16 +975,7 @@ impl BrowserRunner {
       crate::profile::activity::launched(&updated_profile.id.to_string());
 
       // Save the updated profile
-      if launch_only {
-        let mut persisted = updated_profile.clone();
-        if let Some(disk) = crate::wayfern_identity_storage::read_profile(&updated_profile.id) {
-          persisted.wayfern_config = disk.wayfern_config;
-          persisted.host_os = disk.host_os;
-        }
-        self.save_process_info(&persisted)?;
-      } else {
-        self.save_process_info(&updated_profile)?;
-      }
+      self.save_process_info(&updated_profile)?;
       BROWSER_STARTED.notify_one();
       let _ = crate::tag_manager::TAG_MANAGER.lock().map(|tm| {
         let _ = tm.rebuild_from_profiles(&self.profile_manager.list_profiles().unwrap_or_default());
@@ -1524,7 +1496,6 @@ impl BrowserRunner {
           updated_profile = p;
         }
       }
-      crate::wayfern_identity_storage::request_conversion_pass();
 
       // Emit profile update event to frontend
       if let Err(e) = events::emit("profile-updated", &updated_profile) {
