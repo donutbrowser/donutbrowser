@@ -16,14 +16,6 @@ mod winfsp_fs;
 
 pub use state::VolumeState;
 
-const MIN_CAPACITY: u64 = 512 << 20;
-const MAX_CAPACITY: u64 = 4 << 30;
-
-/// A quarter of the RAM, between 512 MiB and 4 GiB.
-pub fn volume_capacity(total_ram: u64) -> u64 {
-  (total_ram / 4).clamp(MIN_CAPACITY, MAX_CAPACITY)
-}
-
 /// Why the volume cannot be used, or `Ok` when WinFsp is ready.
 pub fn winfsp_available() -> Result<(), String> {
   #[cfg(windows)]
@@ -156,7 +148,7 @@ mod windows_client {
   use std::time::{Duration, Instant};
 
   use super::host::{self, Unavailable};
-  use super::{volume_capacity, Status, VolumeState};
+  use super::{Status, VolumeState};
 
   const MOUNT_WAIT: Duration = Duration::from_secs(10);
   const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
@@ -281,11 +273,7 @@ mod windows_client {
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
     const CREATE_NO_WINDOW: u32 = 0x08000000;
 
-    let capacity = {
-      let mut system = crate::proxy_storage::process_table(sysinfo::RefreshKind::nothing());
-      system.refresh_memory();
-      volume_capacity(system.total_memory())
-    };
+    let capacity = crate::ephemeral_dirs::machine_ram_capacity();
     let exe = crate::proxy_runner::find_sidecar_executable("donut-proxy")
       .map_err(|e| format!("donut-proxy not found: {e}"))?;
     let log =
@@ -458,14 +446,6 @@ mod tests {
   use super::*;
 
   #[test]
-  fn capacity_is_a_quarter_of_ram_within_bounds() {
-    assert_eq!(volume_capacity(1 << 30), MIN_CAPACITY);
-    assert_eq!(volume_capacity(8 << 30), 2 << 30);
-    assert_eq!(volume_capacity(64 << 30), MAX_CAPACITY);
-    assert_eq!(volume_capacity(0), MIN_CAPACITY);
-  }
-
-  #[test]
   fn only_a_protected_profile_copy_holds_the_volume() {
     let dir = tempfile::tempdir().unwrap();
     let mount = dir.path().join("ephemeral-ram");
@@ -510,7 +490,7 @@ mod tests {
     assert!(winfsp_available().is_err());
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(
-      host_main(&dir.path().join("m"), MIN_CAPACITY, &dir.path().join("s")),
+      host_main(&dir.path().join("m"), 512 << 20, &dir.path().join("s")),
       2
     );
   }
