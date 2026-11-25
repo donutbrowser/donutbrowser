@@ -3581,7 +3581,6 @@ test("custom launch arguments reach only their Wayfern profile", async () => {
     const disabled = processArgs.match(/--disable-features=(\S+)/g) ?? [];
     assert.equal(disabled.length, 1, "one merged --disable-features switch");
     assert.ok(disabled[0].includes("DonutLaunchArgsTest"));
-    assert.ok(disabled[0].includes("AsyncDns"));
     assert.ok(disabled[0].includes("Prefetch"));
     assert.ok(
       processArgs.includes(

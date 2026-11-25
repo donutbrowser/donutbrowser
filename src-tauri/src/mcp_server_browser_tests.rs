@@ -194,16 +194,10 @@ impl LiveBrowser {
     command
       .arg("--headless=new")
       .arg("--remote-debugging-port=0")
-      .arg("--remote-debugging-address=127.0.0.1")
       .arg(format!(
         "--user-data-dir={}",
         user_data_dir.path().display()
       ))
-      .arg("--no-first-run")
-      .arg("--no-default-browser-check")
-      .arg("--disable-background-mode")
-      .arg("--use-mock-keychain")
-      .arg("--password-store=basic")
       .arg("--window-size=1280,900")
       .arg("about:blank")
       .env("WAYFERN_TOKEN", token)

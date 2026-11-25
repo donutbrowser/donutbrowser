@@ -79,25 +79,17 @@ async fn browser_session(user_data_dir: &Path, new_cookie: &str) -> Vec<String> 
   let mut command = tokio::process::Command::new(wayfern_executable());
   command
     .arg(format!("--remote-debugging-port={port}"))
-    .arg("--remote-debugging-address=127.0.0.1")
     .arg(format!("--user-data-dir={}", user_data_dir.display()))
     .arg("--no-first-run")
     .arg("--no-default-browser-check")
-    .arg("--disable-background-mode")
     .arg("--disable-component-update")
-    .arg("--use-mock-keychain")
-    .arg("--password-store=basic")
     .arg("--headless=new")
     .stdin(std::process::Stdio::null())
     .stdout(std::process::Stdio::null())
     .stderr(std::process::Stdio::null());
   // As a launch does on Linux, where the browser aborts without them.
   #[cfg(target_os = "linux")]
-  command.args([
-    "--no-sandbox",
-    "--disable-setuid-sandbox",
-    "--disable-dev-shm-usage",
-  ]);
+  command.args(["--no-sandbox", "--disable-dev-shm-usage"]);
   let mut child = command.spawn().expect("the browser starts");
   let pid = child.id().unwrap();
   // Reaped as soon as it exits, or the stop below sees a zombie as running.

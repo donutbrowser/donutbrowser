@@ -65,9 +65,8 @@ echo "Every Wayfern library resolves inside the sandbox."
 in_sandbox "'$chrome' --accept-terms-and-conditions" >"$out/wayfern-terms.log" 2>&1
 
 port=9333
-in_sandbox "exec '$chrome' --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
-  --no-first-run --user-data-dir='$dir/profile' --remote-debugging-address=127.0.0.1 \
-  --remote-debugging-port=$port about:blank" >"$out/wayfern-output.log" 2>&1 &
+in_sandbox "exec '$chrome' --headless=new --no-sandbox --disable-dev-shm-usage \
+  --user-data-dir='$dir/profile' --remote-debugging-port=$port about:blank" >"$out/wayfern-output.log" 2>&1 &
 wayfern_pid=$!
 
 answered=0
