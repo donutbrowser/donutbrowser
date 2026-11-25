@@ -1299,10 +1299,7 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
         new RegExp(app.dataRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
       );
       // An automation run starts clean: it never reopens a person's session.
-      // The crash-restore bubble stays hidden, and the retired switch that
-      // Chromium no longer reads is gone from the command line.
       assert.doesNotMatch(command, /--restore-last-session/);
-      assert.match(command, /--hide-crash-restore-bubble/);
       assert.doesNotMatch(command, /--disable-session-crashed-bubble/);
       assert.match(
         command,
@@ -3551,8 +3548,7 @@ test("custom launch arguments reach only their Wayfern profile", async () => {
     }
     const disabled = processArgs.match(/--disable-features=(\S+)/g) ?? [];
     assert.equal(disabled.length, 1, "one merged --disable-features switch");
-    assert.ok(disabled[0].includes("DonutLaunchArgsTest"));
-    assert.ok(disabled[0].includes("Prefetch"));
+    assert.equal(disabled[0], "--disable-features=DonutLaunchArgsTest");
     assert.ok(
       processArgs.includes(
         `--user-data-dir=${path.join(app.dataRoot, "data", "profiles", profile.id, "profile")}`,

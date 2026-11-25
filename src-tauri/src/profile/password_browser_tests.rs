@@ -80,9 +80,6 @@ async fn browser_session(user_data_dir: &Path, new_cookie: &str) -> Vec<String> 
   command
     .arg(format!("--remote-debugging-port={port}"))
     .arg(format!("--user-data-dir={}", user_data_dir.display()))
-    .arg("--no-first-run")
-    .arg("--no-default-browser-check")
-    .arg("--disable-component-update")
     .arg("--headless=new")
     .stdin(std::process::Stdio::null())
     .stdout(std::process::Stdio::null())

@@ -3124,16 +3124,11 @@ impl WayfernManager {
     let mut args = vec![
       format!("--remote-debugging-port={port}"),
       format!("--user-data-dir={profile_path}"),
-      "--no-first-run".to_string(),
-      "--no-default-browser-check".to_string(),
-      "--disable-component-update".to_string(),
-      "--hide-crash-restore-bubble".to_string(),
       // Release builds log nothing unless asked. Wayfern reports what it did
       // with the launch identity, WebRTC and the rest on stderr, and that is
       // the only channel that carries a refusal's reason.
       "--enable-logging=stderr".to_string(),
       "--log-level=0".to_string(),
-      "--disable-features=PrefetchProxy".to_string(),
     ];
 
     if headless {
@@ -4797,11 +4792,8 @@ mod tests {
   }
 
   #[test]
-  fn launch_args_merge_feature_lists_with_donuts_own() {
-    let mut args = vec![
-      "--user-data-dir=/tmp/profile".to_string(),
-      "--disable-features=AsyncDns,Prefetch".to_string(),
-    ];
+  fn launch_args_merge_repeated_feature_lists() {
+    let mut args = vec!["--user-data-dir=/tmp/profile".to_string()];
     let custom = validate_launch_args(
       &[
         "--disable-features=OverlayScrollbar,CustomFeature".to_string(),
@@ -4818,7 +4810,7 @@ mod tests {
       args,
       vec![
         "--user-data-dir=/tmp/profile",
-        "--disable-features=AsyncDns,Prefetch,OverlayScrollbar,CustomFeature,AnotherFeature",
+        "--disable-features=OverlayScrollbar,CustomFeature,AnotherFeature",
         "--enable-features=EnabledFeature,OtherEnabledFeature",
         "--disable-gpu",
       ]
