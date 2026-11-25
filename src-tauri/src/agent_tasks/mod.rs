@@ -1,5 +1,5 @@
-//! Agent tasks: natural-language tasks and routines that Wayfern's engine runs
-//! in a profile's browser. Donut is the interface only. It mints the agent
+//! Agent tasks: natural-language tasks and routines that the agent runs in a
+//! profile's browser. Donut is the interface only. It mints the agent
 //! token, launches the profiles, starts, steers and stops tasks over CDP,
 //! records what the engine reports, and tells the cloud how each routine run
 //! ended. No model is called here. A prompt carries what Donut knows that the

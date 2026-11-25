@@ -1,10 +1,5 @@
 //! How many profiles with a freshly generated fingerprint an account creates
-//! per hour.
-//!
-//! Paid plans are capped and a creation past the cap is refused: Solo at 10 an
-//! hour, Pro, Team and every other paid plan at 100. The free allowance shrinks
-//! as the profile count grows and only warns; going past it is what gets
-//! generation blocked upstream, so the desktop says so before that happens.
+//! per hour, and whether the next one is refused or only warned about.
 //!
 //! The window is kept on disk, so relaunching the app does not reset it.
 
@@ -21,8 +16,8 @@ const SOLO_PER_HOUR: u64 = 10;
 /// The free allowance per hour while the profile count is below each bound.
 const FREE_TIERS: [(usize, u64); 3] = [(40, 8), (80, 6), (120, 4)];
 const FREE_FLOOR_PER_HOUR: u64 = 2;
-/// How many browsers may run while a headless one starts beside them; the
-/// headless browser takes a seat of its own. Plans not named have no limit.
+/// How many browsers may run while a headless one starts. Plans not named
+/// have no limit.
 const FREE_RUNNING_BROWSERS: usize = 3;
 const SOLO_RUNNING_BROWSERS: usize = 9;
 /// The identity generations are counted under while nobody is signed in.
@@ -193,7 +188,7 @@ fn no_seat_left(running_browsers: Option<usize>, running: usize) -> bool {
   running_browsers.is_some_and(|allowed| running > allowed)
 }
 
-/// Whether the browsers running now leave no seat for a headless one.
+/// Whether too many browsers run now to start a headless one.
 pub async fn headless_browser_refused() -> bool {
   no_seat_left(policy().await.running_browsers, running_wayfern_browsers())
 }

@@ -132,12 +132,8 @@ pub struct ConsistencyResult {
   /// its own (or, for language, because the exit country has no CLDR data).
   ///
   /// Not a mismatch: a launch is never blocked on one, because a fingerprint
-  /// whose geolocation probe failed legitimately carries no location at all.
-  /// `wayfern_manager::apply_geolocation` writes nothing rather than inventing
-  /// `America/New_York`, and `wayfern_manager::launch_fingerprint_payload`
-  /// forwards that absence to the browser rather than filling it back in, so
-  /// "not compared" describes what the launch actually presents. But not a pass
-  /// either, these dimensions are unverified and must never be reported to the
+  /// whose geolocation lookup failed has no location at all. Not a pass
+  /// either: these dimensions are unverified and are never reported to the
   /// user as agreeing.
   #[serde(default)]
   pub unverified: Vec<String>,
@@ -226,17 +222,11 @@ fn language_matches_country(cc: &str, language: &str) -> Option<bool> {
 }
 
 /// Extract (timezone, language) from a profile's stored location, or from its
-/// legacy fingerprint payload when it still stores one.
+/// stored fingerprint.
 ///
-/// Read through `WayfernManager::fingerprint_object`, the same accessor the
-/// launcher uses to build the device it hands the browser, so both stored
-/// shapes, the bare object and the legacy `{ "fingerprint": {...} }` wrapper
-/// old profiles carry, are read identically on both sides. Reading only the
-/// top level here made a wrapped fingerprint report "declares no timezone",
-/// which sent the check down the not-compared path on exactly the profiles old
-/// enough to have the wrapper, while the launch presented the timezone nested
-/// one level down. Sharing the accessor is what keeps the two from drifting
-/// apart again.
+/// Read through `WayfernManager::fingerprint_object`, the accessor the
+/// launcher uses, so both stored shapes (the bare object and the
+/// `{ "fingerprint": {...} }` wrapper) read the same here and at launch.
 fn fingerprint_locale(profile: &BrowserProfile) -> (Option<String>, Option<String>) {
   let Some(fp) = profile
     .wayfern_config
@@ -278,12 +268,6 @@ pub fn compare_exit_to_fingerprint(
   // Three outcomes per dimension, never two. An exit whose timezone the
   // fingerprint does not declare is NOT agreement: nothing was compared, and
   // folding that into "consistent" is a green light this check has not earned.
-  // "Not compared" is also a claim about the launch, not just about this
-  // function: it is only honest because the launcher hands the browser no
-  // timezone either (`wayfern_manager::launch_fingerprint_payload`). If it ever
-  // starts supplying one again, that value is what this must compare against -
-  // reporting "nothing was compared" while a location ships is the one outcome
-  // neither side may produce.
   if let Some(exit) = &exit_timezone {
     match &fp_tz {
       Some(fp) => {
@@ -497,7 +481,7 @@ pub async fn match_profile_fingerprint_to_exit(
 
   let geoip_override = serde_json::Value::String(exit_ip);
   if let Some(fingerprint) = config.fingerprint.clone() {
-    // Legacy payload: the location lives inside the stored device.
+    // A stored fingerprint keeps the location inside it.
     let refreshed = crate::wayfern_manager::WayfernManager::refresh_fingerprint_geolocation(
       &fingerprint,
       None,
@@ -507,8 +491,7 @@ pub async fn match_profile_fingerprint_to_exit(
     .ok_or_else(|| serde_json::json!({ "code": "FINGERPRINT_MATCH_FAILED" }).to_string())?;
     config.fingerprint = Some(refreshed);
   } else {
-    // Identity-backed: only the location object moves; the device stays
-    // whatever the identity derives.
+    // An identity profile: only the location changes.
     let location = config.location.clone().unwrap_or_else(|| "{}".to_string());
     let refreshed = crate::wayfern_manager::WayfernManager::refresh_fingerprint_geolocation(
       &location,
@@ -792,7 +775,7 @@ mod tests {
   }
 
   #[test]
-  fn a_legacy_wrapped_fingerprint_is_read_the_way_the_launcher_reads_it() {
+  fn a_wrapped_fingerprint_is_read_the_way_the_launcher_reads_it() {
     // The launcher accepts `{"fingerprint": {...}}` as well as the bare object,
     // so reading only the top level here answered "this profile declares no
     // timezone" for a profile whose launch presents one. The check then skipped

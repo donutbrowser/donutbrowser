@@ -668,9 +668,8 @@ impl BrowserRunner {
         // an anti-detect product a silently wrong device is worse than no
         // launch at all, because nothing tells the user to stop using it.
         //
-        // Structured rather than prose, because the most common failure is the
-        // browser refusing a generation outright. That has to reach the user as
-        // an explanation; a raw CDP string is not one, and the frontend only
+        // Structured rather than prose: the failure has to reach the user as
+        // an explanation, a raw CDP string is not one, and the frontend only
         // translates a coded error.
         let generated = self
           .wayfern_manager
@@ -823,9 +822,8 @@ impl BrowserRunner {
           kind,
         )
         .await;
-      // The server drops a token on a plan change and after a day, and the
-      // engine then reads a paid account as one without a plan. One new token,
-      // one more try.
+      // A plan refusal can come from an old token. One new token, one more
+      // try.
       let refused_for_plan = launched
         .as_ref()
         .is_err_and(|e| e.to_string().contains("\"WAYFERN_CROSS_OS_REQUIRES_PLAN\""));
@@ -1788,9 +1786,8 @@ pub async fn launch_browser_profile_impl(
     )
     .await
   };
-  // Wayfern refuses some overrides a whole supplied device carries (which ones
-  // depends on the values). Each refusal names one property, so the property
-  // is dropped and the launch tried again, a bounded number of times.
+  // A refused override names its property, so that property is dropped and
+  // the launch tried again, a bounded number of times.
   for _ in 0..MAX_OVERRIDE_RETRIES {
     let Err(error) = &result else { break };
     let Some(dropped) = drop_refused_override(&profile, error) else {
@@ -2269,9 +2266,9 @@ mod tests {
   fn a_refusal_names_the_override_to_drop() {
     let refused = crate::backend_error_with_detail(
       "WAYFERN_IDENTITY_REFUSED",
-      "the identity file overrides were rejected: Fingerprint property was not applied: batteryLevel. Check the property name and the value type.",
+      "Fingerprint property was not applied: doNotTrack.",
     );
-    assert_eq!(refused_override(&refused).as_deref(), Some("batteryLevel"));
+    assert_eq!(refused_override(&refused).as_deref(), Some("doNotTrack"));
     assert_eq!(
       refused_override(&crate::backend_error("WAYFERN_IDENTITY_REFUSED")),
       None

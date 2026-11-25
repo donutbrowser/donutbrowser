@@ -2099,11 +2099,9 @@ async fn list_active_vpn_connections() -> Result<Vec<vpn::VpnStatus>, String> {
 
 /// What the fingerprint form gets back from `generate_sample_fingerprint`.
 ///
-/// The identity fields are `None` on a browser without the identity API. They
-/// have to travel with the fingerprint rather than be re-derived later: the
-/// form writes all three into the profile's Wayfern config in one edit, and a
-/// fingerprint stored without its identity is one the launch path would throw
-/// away and mint again.
+/// The identity fields travel with the fingerprint: the form writes all three
+/// into the profile's Wayfern config in one edit, and the launch path replaces
+/// a fingerprint stored without its identity.
 #[derive(serde::Serialize)]
 struct SampleFingerprint {
   fingerprint: String,

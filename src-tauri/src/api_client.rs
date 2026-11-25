@@ -480,7 +480,7 @@ mod tests {
       compare_versions("155.0.8059.79-1", "155.0.8059.79"),
       std::cmp::Ordering::Equal
     );
-    // The version gates of Wayfern features still see the Chromium version.
+    // A revision suffix does not move a build below its major version.
     assert_ne!(
       compare_versions("155.0.8059.79-2", "155"),
       std::cmp::Ordering::Less

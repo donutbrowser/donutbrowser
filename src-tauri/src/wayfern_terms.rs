@@ -87,7 +87,7 @@ impl WayfernTermsManager {
       Err(_) => return false,
     };
 
-    // Parse timestamp (Wayfern stores Unix timestamp as text)
+    // Parse the timestamp
     let timestamp: i64 = match contents.trim().parse() {
       Ok(t) => t,
       Err(_) => return false,

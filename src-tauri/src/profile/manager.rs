@@ -418,8 +418,7 @@ impl ProfileManager {
         .take()
         .and_then(|json| crate::wayfern_manager::WayfernManager::fingerprint_object(&json));
 
-      // Generate a device if the profile has neither a legacy payload nor an
-      // identity.
+      // Generate a fingerprint if the profile has none.
       if config.fingerprint.is_none() && config.identity_id.is_none() {
         let recorded = match crate::profile_generation_limiter::record_profile_generation().await {
           crate::profile_generation_limiter::GenerationOutcome::Allowed(recorded) => recorded,
@@ -1809,22 +1808,13 @@ impl ProfileManager {
       updated_at: Some(crate::proxy_manager::now_secs()),
     };
 
-    // A clone must NOT be linkable to its source. The source
-    // wayfern_config embeds the persisted fingerprint JSON (including the
-    // canvas_noise_seed), so copying it verbatim makes the clone emit
-    // BYTE-IDENTICAL canvas/WebGL/audio readback hashes and identical device
-    // signals as the source — trivially linkable if both run concurrently. Clear
-    // the fingerprint so the launch path mints a fresh one (a new
-    // canvas_noise_seed via RandBytes + an independent device fingerprint),
-    // exactly as create_profile does when fingerprint.is_none(). NOTE: the
-    // user-data-dir copy above still duplicates cookies/localStorage/TLS state —
-    // a separate storage-linkage vector the user must clear if they want full
-    // isolation between a clone and its source.
+    // A clone must NOT be linkable to its source, so it gets a new
+    // fingerprint: the fingerprint and the identity are cleared and the launch
+    // path generates new ones, as create_profile does. NOTE: the user-data-dir
+    // copy above still duplicates cookies, localStorage and TLS state, which
+    // the user must clear for full isolation between a clone and its source.
     if let Some(cfg) = new_profile.wayfern_config.as_mut() {
       cfg.fingerprint = None;
-      // The identity is a stronger link than the payload: the same UUID rebuilds
-      // the SAME device on any version, so a clone that kept it would stay
-      // byte-identical to its source forever, not just until the next upgrade.
       cfg.identity_id = None;
       cfg.identity_baseline = None;
       keep_source_claim(cfg, source_native_os);

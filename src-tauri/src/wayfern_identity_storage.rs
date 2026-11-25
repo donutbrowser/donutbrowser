@@ -40,9 +40,7 @@ pub fn stored_shape(config: &WayfernConfig) -> StoredShape {
   }
 }
 
-/// Keeps the person a profile presents when its identity changes: the
-/// persona is derived from the identity id, or from the profile id when there
-/// is none.
+/// Keeps the profile's persona when its identity changes.
 fn keep_persona(profile_id: &uuid::Uuid, config: &mut WayfernConfig, identity_id: &str) {
   let seed = stored_identity_id(config)
     .map(str::to_string)
@@ -312,10 +310,8 @@ mod tests {
 
   fn payload() -> String {
     json!({
-      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
       "platform": "Win32",
-      "webglRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "hardwareConcurrency": 12,
+      "hardwareConcurrency": 8,
       "timezone": "Europe/Berlin",
       "language": "de-DE",
       "languages": "de-DE,de",
@@ -325,7 +321,7 @@ mod tests {
     .to_string()
   }
 
-  const LEGACY_ID: &str = "3fa85f64-5717-4562-b3fc-2c963f66a0e1";
+  const STORED_ID: &str = "3fa85f64-5717-4562-b3fc-2c963f66a0e1";
   const CURRENT_ID: &str = "0b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8";
 
   #[test]
@@ -340,7 +336,7 @@ mod tests {
     assert_eq!(stored_shape(&payload_only), StoredShape::Payload);
 
     let with_view = WayfernConfig {
-      identity_id: Some(LEGACY_ID.to_string()),
+      identity_id: Some(STORED_ID.to_string()),
       fingerprint: Some(payload()),
       identity_baseline: Some(payload()),
       ..Default::default()
@@ -348,7 +344,7 @@ mod tests {
     assert_eq!(stored_shape(&with_view), StoredShape::IdentityWithView);
 
     let baseline_only = WayfernConfig {
-      identity_id: Some(LEGACY_ID.to_string()),
+      identity_id: Some(STORED_ID.to_string()),
       identity_baseline: Some(payload()),
       ..Default::default()
     };
@@ -380,7 +376,7 @@ mod tests {
   fn the_launch_document_carries_the_stored_config_verbatim() {
     let config = WayfernConfig {
       fingerprint: Some(format!(r#"{{"fingerprint":{}}}"#, payload())),
-      identity_id: Some(format!(" {LEGACY_ID} ")),
+      identity_id: Some(format!(" {STORED_ID} ")),
       identity_overrides: Some("not json".to_string()),
       persona: Some("p".to_string()),
       proxy: Some("socks5://127.0.0.1:1".to_string()),
@@ -399,7 +395,7 @@ mod tests {
     assert_eq!(keys["accountKnown"], json!(true));
     let stored = keys["stored"].as_object().unwrap();
     assert_eq!(stored["fingerprint"], json!(config.fingerprint.unwrap()));
-    assert_eq!(stored["identity_id"], json!(format!(" {LEGACY_ID} ")));
+    assert_eq!(stored["identity_id"], json!(format!(" {STORED_ID} ")));
     assert_eq!(stored["identity_overrides"], json!("not json"));
     let mut names: Vec<&str> = stored.keys().map(String::as_str).collect();
     names.sort_unstable();
@@ -441,7 +437,7 @@ mod tests {
     assert_eq!(result.operating_system.as_deref(), Some("windows"));
 
     let mut other = result_body(&profile, "converted", json!({}));
-    other["profileSalt"] = json!(LEGACY_ID);
+    other["profileSalt"] = json!(STORED_ID);
     let path = write_result(dir.path(), &other);
     assert!(read_launch_result(&path, &profile.id).is_none());
 
@@ -576,7 +572,7 @@ mod tests {
   }
 
   #[test]
-  fn a_returned_claim_off_the_host_keeps_the_profile_launchable_here() {
+  fn a_result_for_another_os_keeps_the_profile_launchable_here() {
     let other = if get_host_os() == "macos" {
       "windows"
     } else {

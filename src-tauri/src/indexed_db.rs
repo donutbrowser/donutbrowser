@@ -28,8 +28,8 @@ fn code(code: &str) -> String {
 }
 
 /// The origins with IndexedDB data in a profile directory: each origin's
-/// folder is named `<scheme>_<host>_<port>`, with `.indexeddb.leveldb` after it
-/// on older browsers, port 0 being the scheme's default.
+/// folder is named `<scheme>_<host>_<port>`, sometimes with
+/// `.indexeddb.leveldb` after it, port 0 being the scheme's default.
 pub fn origins_on_disk(profile_data: &Path) -> Vec<String> {
   let Ok(entries) = std::fs::read_dir(profile_data.join("Default").join("IndexedDB")) else {
     return Vec::new();
@@ -44,8 +44,8 @@ pub fn origins_on_disk(profile_data: &Path) -> Vec<String> {
 }
 
 pub(crate) fn origin_of_folder(name: &str) -> Option<String> {
-  // Older browsers name the folder `<origin>.indexeddb.leveldb`; 152 names it
-  // after the origin alone and keeps one folder per database inside.
+  // Two layouts exist: a folder named `<origin>.indexeddb.leveldb`, and a
+  // folder named after the origin alone with one folder per database inside.
   if name.contains(".indexeddb.") && !name.ends_with(".indexeddb.leveldb") {
     return None;
   }

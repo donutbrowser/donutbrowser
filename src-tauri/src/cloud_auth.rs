@@ -145,7 +145,7 @@ pub struct Entitlements {
   /// stale or edited copy here can open a screen but never run anything.
   #[serde(rename = "scheduledAutomation", default)]
   pub scheduled_automation: bool,
-  /// Natural-language tasks and routines that Wayfern's engine runs. A hidden
+  /// Natural-language tasks and routines that the agent runs. A hidden
   /// rollout flag the cloud sets per account, on any plan including free.
   /// Never derived from the plan: a backend that omits it means `false`.
   #[serde(default)]
@@ -437,12 +437,10 @@ pub struct CloudAuthManager {
   refresh_lock: tokio::sync::Mutex<()>,
   refresh_deferred_until: std::sync::Mutex<Option<Instant>>,
   wayfern_token: Mutex<Option<String>>,
-  /// When the cached Wayfern token was minted, unix seconds. The server keeps a
-  /// token for a day of wall-clock time, sleep included.
+  /// When the cached Wayfern token was issued, unix seconds.
   wayfern_token_minted_at: std::sync::Mutex<Option<u64>>,
-  /// The server's reason for refusing this desktop a Wayfern token under a
-  /// device rule, until a token is acquired again. The engine reports a
-  /// missing token as a plan problem; this is what lets MCP say the real one.
+  /// Why the server refused this device a Wayfern token, until a token is
+  /// acquired again, so MCP can name the reason.
   wayfern_device_refusal: std::sync::Mutex<Option<String>>,
   /// One replacement at a time for a token the browsers report refused, so a
   /// refusal that every running browser logs costs one new token.
@@ -1837,20 +1835,17 @@ impl CloudAuthManager {
       .and_then(|minted_at| *minted_at)
   }
 
-  /// Whether the cached Wayfern token is old enough to replace, by the clock on
-  /// the wall: a computer that slept through the night kept the app's timers
-  /// still while the server's day ran out.
+  /// Whether the cached Wayfern token is old enough to replace, by wall-clock
+  /// time, so time asleep counts.
   fn wayfern_token_due(&self, now: u64) -> bool {
     self
       .wayfern_token_minted_at()
       .is_some_and(|minted_at| wayfern_token_stale(minted_at, now))
   }
 
-  /// Replace a Wayfern token a browser reports refused, while new launches
-  /// still get it. The server revokes a token on a sign-out or a plan change,
-  /// and the cached copy does not know. Every browser launched with a refused
-  /// token tells the engine the account has no plan, and the engine then
-  /// limits all browsers on this machine to the free number.
+  /// Replace a Wayfern token a browser reports refused, so new launches get a
+  /// valid one. The server revokes a token on a sign-out or a plan change, and
+  /// the cached copy does not know.
   pub async fn renew_refused_wayfern_token(&self, refused: &str) {
     let _one_at_a_time = self.wayfern_token_renewal.lock().await;
     if self.wayfern_token.lock().await.as_deref() != Some(refused) {
@@ -1868,9 +1863,8 @@ impl CloudAuthManager {
     }
   }
 
-  /// A fresh Wayfern token after the engine refused the cached one for a
-  /// feature this plan includes. The server drops a token on a plan change
-  /// and after a day; the cached copy does not know.
+  /// A fresh Wayfern token after the browser refused the cached one. The
+  /// server can revoke a token; the cached copy does not know.
   pub async fn wayfern_token_after_refusal(&self, refused: Option<&str>) -> Option<String> {
     if !self.can_use_cross_os_fingerprints().await {
       return None;
@@ -2163,11 +2157,9 @@ pub async fn cloud_refresh_profile() -> Result<CloudUser, String> {
   let mut user = CLOUD_AUTH.fetch_profile().await?;
   user.entitlements = Some(user.entitlements());
 
-  // Minting the token is what actually unlocks cross-OS fingerprints, and it
-  // only happened at login, at startup and once every 10 hours. An account
-  // that upgraded after its last sign-in therefore refreshed into the correct
-  // entitlements while still holding no token, and "Refresh" did not fix it.
-  // Only mint when one is genuinely missing, so this stays a no-op afterwards.
+  // An account that upgraded after its last sign-in has the new entitlements
+  // but no token yet, so "Refresh" requests one. Only when one is missing, so
+  // this stays a no-op afterwards.
   if CLOUD_AUTH.is_entitled_to_wayfern_token().await
     && CLOUD_AUTH.get_wayfern_token().await.is_none()
   {
@@ -2220,17 +2212,16 @@ pub async fn cloud_get_wayfern_token() -> Result<Option<String>, String> {
   Ok(CLOUD_AUTH.get_wayfern_token().await)
 }
 
-/// How old a Wayfern token may get before it is replaced; the server keeps one
-/// for a day.
+/// How old a Wayfern token may get before it is replaced.
 const WAYFERN_TOKEN_REFRESH_SECS: u64 = 10 * 60 * 60;
 
 fn wayfern_token_stale(minted_at: u64, now: u64) -> bool {
   now.saturating_sub(minted_at) >= WAYFERN_TOKEN_REFRESH_SECS
 }
 
-/// How old a refused Wayfern token must be before a refusal replaces it. A
-/// refusal a new token cannot fix, such as the server's verify throttle, then
-/// costs one token in this time, not one per browser report.
+/// How old a refused Wayfern token must be before a refusal replaces it, so a
+/// refusal a new token cannot fix costs one token in this time, not one per
+/// browser report.
 const WAYFERN_TOKEN_RENEWAL_SECS: u64 = 10 * 60;
 
 fn wayfern_token_renewable(minted_at: u64, now: u64) -> bool {

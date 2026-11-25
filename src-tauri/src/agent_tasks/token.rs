@@ -1,6 +1,6 @@
-//! The short-lived agent token Wayfern spends credits with. Donut mints it
-//! with the signed-in account and hands it over; Wayfern never sees the
-//! account's refresh token.
+//! The short-lived agent token for agent tasks. Donut gets it with the
+//! signed-in account and hands it over; the browser never sees the account's
+//! refresh token.
 
 use serde_json::Value;
 use std::future::Future;

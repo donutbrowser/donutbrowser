@@ -1,19 +1,12 @@
 //! Key material for profile import.
 //!
-//! A Donut profile keeps its os_crypt key material in
-//! `<user-data-dir>/os_crypt_key` rather than the OS keyring, so a profile
-//! directory is self-contained and portable.
+//! A Donut profile keeps its key in `<user-data-dir>/os_crypt_key`, so a
+//! profile directory is self-contained. An imported Chrome profile's secrets
+//! are sealed with a key the source keeps in the OS keychain, so import opens
+//! them and seals them again with the profile's own key.
 //!
-//! That portability is exactly why an imported Chrome profile carries nothing:
-//! its secrets are sealed with a key held in the macOS Keychain / Windows DPAPI
-//! / the Freedesktop secret service, which the profile directory does not
-//! contain. Import has to open the source's lock and re-seal everything with
-//! the profile's own key.
-//!
-//! The key file holds one of Chromium's two key formats: the raw 32-byte
-//! AES-256-GCM key Chromium uses on Windows, or the password Chromium feeds to
-//! PBKDF2 on macOS and Linux. The format of the file and the tag of each record
-//! select the cipher, the same on every host ([`key_for_tag`]):
+//! The format of the key file and the tag of each record select the cipher,
+//! the same on every host ([`key_for_tag`]):
 //!
 //! | `os_crypt_key`           | Tag   | Cipher       | Key                                       |
 //! |--------------------------|-------|--------------|-------------------------------------------|
@@ -21,10 +14,8 @@
 //! | any other bytes          | `v10` | AES-128-CBC  | PBKDF2-HMAC-SHA1(contents, saltysalt, 1003) |
 //! | any                      | `v11` | AES-128-CBC  | PBKDF2-HMAC-SHA1(contents, saltysalt, 1)  |
 //!
-//! A new key file is minted in the host's format and records are written under
-//! the host's tag (`v10` on macOS and Windows, `v11` on Linux), so a profile
-//! created here reads exactly like one Chromium wrote on this OS. Linux writes
-//! `v11`, not `v10`: Chromium's `PosixKeyProvider` owns `v10` there.
+//! A new key file is made in the host's format and records are written under
+//! the host's tag (`v10` on macOS and Windows, `v11` on Linux).
 
 use aes::cipher::{block_padding::Pkcs7, BlockModeDecrypt, BlockModeEncrypt, KeyIvInit};
 use aes_gcm::aead::{Aead, KeyInit, Payload};

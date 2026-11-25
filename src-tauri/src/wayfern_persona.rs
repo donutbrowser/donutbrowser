@@ -19,8 +19,7 @@ pub struct PersonaField {
   pub value: String,
 }
 
-/// The browser truncates a longer submenu; keeping the same bound here means
-/// what the user edits is what the browser shows.
+/// The most rows the fill submenu shows.
 const MAX_FIELDS: usize = 24;
 /// Bounds that match what the fill submenu will render, so a value is never
 /// silently shortened.
@@ -242,9 +241,9 @@ pub fn with_edits(seed: &str, edits: &[PersonaField]) -> Vec<PersonaField> {
   fields
 }
 
-/// The stored edits that keep the person `seed` gives today once the profile
-/// derives its persona from another seed: every field as it reads now, and a
-/// blank edit for each derived field the user removed.
+/// Edits that keep the persona `seed` gives today when the profile's seed
+/// changes: every field as it reads now, and a blank edit for each field the
+/// user removed.
 pub fn pinned_edits(seed: &str, edits: Option<&str>) -> Option<String> {
   let edits: Vec<PersonaField> = edits
     .map(str::trim)

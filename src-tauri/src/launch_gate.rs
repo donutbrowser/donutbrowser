@@ -147,9 +147,9 @@ fn mismatch_error(result: &ConsistencyResult, token: &str) -> String {
 /// second used to be reported as the first.
 ///
 /// Reaching an exit and finding nothing to compare is deliberately not a block:
-/// a fingerprint whose geolocation probe failed carries no location at all,
-/// since generation stopped inventing one, and refusing to start those profiles
-/// would break profiles that are legitimately in that state. It is not a pass
+/// a fingerprint whose geolocation lookup failed carries no location at all,
+/// and refusing to start those profiles would break profiles that are
+/// legitimately in that state. It is not a pass
 /// either, so the launch says what it could not check.
 fn report_consistency(profile: &BrowserProfile, result: &ConsistencyResult) {
   if result.is_verified() {
