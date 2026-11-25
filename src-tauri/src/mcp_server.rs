@@ -3069,10 +3069,8 @@ pub(crate) async fn agent_perceive(
     }
   }
   let continuation = request.cursor.as_deref().is_some_and(|c| !c.is_empty());
-  // The browser applies max_nodes to its tree in document order, before the
-  // viewport filter: after a scroll, a small ceiling held only the sticky
-  // header and never marked the result truncated. A viewport capture is
-  // taken without it, and the ceiling bounds the nodes returned instead.
+  // A viewport capture is taken without the node ceiling, and the ceiling
+  // bounds the nodes returned instead.
   let viewport_cap = request
     .max_nodes
     .filter(|&cap| cap > 0 && request.viewport_only == Some(true) && !continuation);
@@ -3089,11 +3087,8 @@ pub(crate) async fn agent_perceive(
   let page = wayfern_cdp::capture_page_perception(&mut session, browser_request).await;
   session.close().await;
   let page = page?;
-  // Wayfern 152 to 155 start the budget clock before the accessibility
-  // snapshot, and stop the walk when it runs out without marking the result
-  // truncated: a heavy page came back as its header and no text. A capture
-  // that used its whole budget is not trusted, nor one whose tree the
-  // renderer cut short with no ceiling from the caller; the DOM answers.
+  // A capture that used its whole budget is not trusted, nor one whose tree
+  // was cut short with no ceiling from the caller; the DOM answers.
   let budget = request.budget_ms.unwrap_or(5_000).clamp(100, 60_000);
   let caller_ceiling = browser_request.max_nodes.is_some_and(|cap| cap > 0);
   let reason = if continuation {

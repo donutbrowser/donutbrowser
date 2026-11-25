@@ -612,9 +612,7 @@ impl WebRtcMode {
 }
 
 /// The WebRTC switches for a launch: the mode always, and the exit IP whenever
-/// one is known and the mode can use it. A value the browser will not accept
-/// costs only the synthetic server-reflexive candidate that makes a TCP-only
-/// route look natural, never a leak.
+/// one is known and the mode can use it.
 pub fn webrtc_switches(mode: WebRtcMode, exit_ip: Option<&str>) -> Vec<String> {
   let mut switches = vec![format!("--wayfern-webrtc-mode={}", mode.switch_value())];
   if mode != WebRtcMode::Block {
