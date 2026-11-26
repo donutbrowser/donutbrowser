@@ -1774,7 +1774,6 @@ pub async fn launch_browser_profile_impl(
   let _profile_launch_guard = lock_profile_launch(&profile.id.to_string()).await;
   let started = std::time::Instant::now();
   emit_launch_stage(&profile, "queued", None);
-  let mut profile = profile;
   let mut result = if cancel.is_set() {
     Err(crate::backend_error("LAUNCH_CANCELLED"))
   } else {
@@ -1786,29 +1785,6 @@ pub async fn launch_browser_profile_impl(
     )
     .await
   };
-  // A refused override names its property, so that property is dropped and
-  // the launch tried again, a bounded number of times.
-  for _ in 0..MAX_OVERRIDE_RETRIES {
-    let Err(error) = &result else { break };
-    let Some(dropped) = drop_refused_override(&profile, error) else {
-      break;
-    };
-    log::warn!(
-      "Override refused by the browser, dropped and launching again profile={} property={}",
-      profile.id,
-      dropped.1
-    );
-    profile = dropped.0;
-    // The refused browser was killed; a new one may only start once it is gone.
-    wait_until_stopped(&app_handle, &profile).await;
-    result = launch_browser_profile_tracked(
-      app_handle.clone(),
-      profile.clone(),
-      url.clone(),
-      options.clone(),
-    )
-    .await;
-  }
   // Cancelled while the browser was already starting: it opened, so it is
   // stopped again rather than left running against the person's choice.
   if let (true, Ok(launched)) = (cancel.is_set(), &result) {
@@ -1844,69 +1820,8 @@ pub async fn launch_browser_profile_impl(
   result
 }
 
-/// Wait, briefly, until no browser runs for `profile`.
-async fn wait_until_stopped(app_handle: &tauri::AppHandle, profile: &BrowserProfile) {
-  for _ in 0..50 {
-    match BrowserRunner::instance()
-      .check_browser_status(app_handle.clone(), profile)
-      .await
-    {
-      Ok(false) => return,
-      _ => tokio::time::sleep(std::time::Duration::from_millis(100)).await,
-    }
-  }
-  log::warn!(
-    "Refused browser still running after 5 s profile={}",
-    profile.id
-  );
-}
-
-/// How many refused overrides one launch may drop before it gives up.
-const MAX_OVERRIDE_RETRIES: usize = 6;
-
-/// The property a `WAYFERN_IDENTITY_REFUSED` error names, when it is one the
-/// profile overrides.
-fn refused_override(error: &str) -> Option<String> {
-  if !error.contains("WAYFERN_IDENTITY_REFUSED") {
-    return None;
-  }
-  let marker = "Fingerprint property was not applied: ";
-  let rest = &error[error.find(marker)? + marker.len()..];
-  let name: String = rest
-    .chars()
-    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-    .collect();
-  (!name.is_empty()).then_some(name)
-}
-
-/// `profile` without the override the browser refused, also removed from the
-/// stored copy so the next launch does not trip on it again. `None` when the
-/// error names no override this profile carries.
-fn drop_refused_override(
-  profile: &BrowserProfile,
-  error: &str,
-) -> Option<(BrowserProfile, String)> {
-  let property = refused_override(error)?;
-  let mut updated = profile.clone();
-  if !remove_override(&mut updated, &property) {
-    return None;
-  }
-  // Not an edit of the person's: the stored copy only stops asking for what the
-  // browser cannot give, so `updated_at` stays and sync is not woken. The
-  // stored copy, not `profile`: the launch's pull or an edit can be newer.
-  if let Err(e) = ProfileManager::instance()
-    .update_stored(&profile.id, |stored| remove_override(stored, &property))
-  {
-    log::warn!(
-      "Refused override not saved profile={} err=\"{e}\"",
-      profile.id
-    );
-  }
-  Some((updated, property))
-}
-
 /// Removes one identity override. Returns whether the profile had it.
-fn remove_override(profile: &mut BrowserProfile, property: &str) -> bool {
+pub(crate) fn remove_override(profile: &mut BrowserProfile, property: &str) -> bool {
   let Some(config) = profile.wayfern_config.as_mut() else {
     return false;
   };
@@ -2260,24 +2175,6 @@ mod tests {
       ..Default::default()
     };
     assert_eq!(debug_endpoint(&profile).await, None);
-  }
-
-  #[test]
-  fn a_refusal_names_the_override_to_drop() {
-    let refused = crate::backend_error_with_detail(
-      "WAYFERN_IDENTITY_REFUSED",
-      "Fingerprint property was not applied: doNotTrack.",
-    );
-    assert_eq!(refused_override(&refused).as_deref(), Some("doNotTrack"));
-    assert_eq!(
-      refused_override(&crate::backend_error("WAYFERN_IDENTITY_REFUSED")),
-      None
-    );
-    assert_eq!(
-      refused_override("Fingerprint property was not applied: x"),
-      None,
-      "only an identity refusal drops an override"
-    );
   }
 
   #[tokio::test]

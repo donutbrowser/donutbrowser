@@ -605,9 +605,7 @@
     "advancedOptions": "Options avancées",
     "moreOptions": "Plus d'options",
     "hourlyLimit": {
-      "reached": "Vous avez atteint la limite de nouveaux profils de votre offre. Vous pourrez créer le suivant dans environ {{minutes}} min.",
-      "warningTitle": "Vous créez des profils trop rapidement",
-      "warning": "Patientez un peu. Créer trop de profils trop vite bloque les nouveaux profils pendant un moment. Une offre payante a une limite plus élevée."
+      "reached": "Vous avez atteint la limite de nouveaux profils de votre offre. Vous pourrez créer le suivant dans environ {{minutes}} min."
     },
     "group": {
       "notFound": "Aucun groupe trouvé."

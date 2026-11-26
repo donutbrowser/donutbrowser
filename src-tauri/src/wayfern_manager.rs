@@ -3,7 +3,7 @@ use crate::profile::BrowserProfile;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -198,7 +198,6 @@ const DONUT_MANAGED_SWITCHES: &[&str] = &[
   "--disable-extensions-except",
   "--disk-cache-dir",
   "--disk-cache-size",
-  "--enable-logging",
   "--headless",
   "--host-resolver-rules",
   "--host-rules",
@@ -206,7 +205,6 @@ const DONUT_MANAGED_SWITCHES: &[&str] = &[
   "--lang",
   "--load-extension",
   "--log-file",
-  "--log-level",
   "--no-proxy-server",
   "--no-sandbox",
   "--password-store",
@@ -225,26 +223,17 @@ const DONUT_MANAGED_SWITCHES: &[&str] = &[
 // A feature name that contains one of these lowercase fragments is refused.
 const BLOCKED_FEATURE_FRAGMENTS: &[&str] = &[
   "automation",
-  "battery",
   "bluetooth",
-  "canvas",
   "certificate",
-  "clienthint",
   "cookie",
   "devtools",
   "dns",
   "extension",
-  "fingerprint",
-  "font",
-  "gamepad",
-  "geolocation",
   "headless",
   "hid",
   "incognito",
   "insecure",
   "isolation",
-  "language",
-  "locale",
   "partition",
   "prefetch",
   "privacy",
@@ -252,21 +241,14 @@ const BLOCKED_FEATURE_FRAGMENTS: &[&str] = &[
   "proxy",
   "remote",
   "sandbox",
-  "sensor",
   "serial",
   "storage",
   "sync",
   "thirdparty",
-  "timezone",
   "tracking",
   "unsafe",
   "update",
   "usb",
-  "useragent",
-  "wayfern",
-  "webgl",
-  "webgpu",
-  "webrtc",
 ];
 
 fn feature_list_allowed(value: &str) -> bool {
@@ -705,12 +687,6 @@ pub fn cdp_error_message(detail: &str) -> String {
 pub fn known_wayfern_failure(detail: &str, claimed_os: Option<&str>) -> Option<String> {
   let message = cdp_error_message(detail);
   let says = |needle: &str| detail.contains(needle) || message.contains(needle);
-  if says("Wayfern instance limit reached") {
-    return Some(crate::backend_error("WAYFERN_INSTANCE_LIMIT_REACHED"));
-  }
-  if says("Before using Wayfern, you must read and agree") {
-    return Some(crate::backend_error("WAYFERN_TERMS_REQUIRED"));
-  }
   if says("temporarily unavailable") {
     return Some(crate::backend_error("WAYFERN_PLAN_CHECK_UNAVAILABLE"));
   }
@@ -786,26 +762,218 @@ fn primary_device_refusal(error: &str, device_refused: bool) -> Option<String> {
   ))
 }
 
-/// The last lines a browser printed before it quit, redacted, for one log
-/// line.
-fn last_said(lines: &[String]) -> String {
-  let start = lines.len().saturating_sub(2);
-  lines[start..]
-    .iter()
-    .map(|line| {
-      crate::log_redaction::text(line)
-        .chars()
-        .take(300)
-        .collect::<String>()
-    })
-    .collect::<Vec<_>>()
-    .join(" | ")
+/// How many profiles the browser admits now, as the create dialog shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ProfileCreationAllowance {
+  /// Profiles the hour still admits; -1 when the plan has no hourly limit.
+  pub remaining: i64,
+  /// Seconds until the next one is admitted, when none remains.
+  pub retry_after_secs: Option<u64>,
 }
 
-fn early_exit_error(said: &str, status: &std::process::ExitStatus) -> String {
-  known_wayfern_failure(said, None).unwrap_or_else(|| {
-    crate::backend_error_with_detail("WAYFERN_BROWSER_EXITED", status.to_string())
+/// How long an answer of the browser is shown before it is asked again.
+const CREATION_ALLOWANCE_TTL: Duration = Duration::from_secs(30);
+
+static CREATION_ALLOWANCE: std::sync::Mutex<
+  Option<(std::time::Instant, ProfileCreationAllowance)>,
+> = std::sync::Mutex::new(None);
+
+/// Forget the shown allowance, after a profile is generated.
+fn forget_creation_allowance() {
+  *CREATION_ALLOWANCE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// The refusal of a generation the allowance does not admit.
+fn generation_limit_error(retry_after_secs: Option<u64>) -> String {
+  serde_json::json!({
+    "code": "PROFILE_GENERATION_LIMIT_REACHED",
+    "params": {
+      "retryAfterSeconds": retry_after_secs.unwrap_or(60).to_string(),
+    }
   })
+  .to_string()
+}
+
+/// The allowance a `Wayfern.getGenerationAllowance` answer states.
+fn allowance_from_answer(answer: &serde_json::Value) -> Option<ProfileCreationAllowance> {
+  let remaining = answer.get("remaining")?.as_i64()?;
+  let retry_after = answer
+    .get("retryAfterSeconds")
+    .and_then(serde_json::Value::as_u64)
+    .unwrap_or(0);
+  Some(ProfileCreationAllowance {
+    remaining,
+    retry_after_secs: (remaining == 0).then_some(retry_after),
+  })
+}
+
+/// How many profiles the browser admits now, for the create dialog. A
+/// headless browser is asked, and its answer is kept briefly. `None` when no
+/// browser answers.
+#[tauri::command]
+pub async fn get_profile_creation_allowance() -> Option<ProfileCreationAllowance> {
+  if let Some((asked, allowance)) = *CREATION_ALLOWANCE.lock().unwrap_or_else(|e| e.into_inner()) {
+    if asked.elapsed() < CREATION_ALLOWANCE_TTL {
+      return Some(allowance);
+    }
+  }
+  let version = newest_supported_install()?;
+  let profile = BrowserProfile {
+    browser: "wayfern".to_string(),
+    version,
+    ..Default::default()
+  };
+  let token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
+  let manager = WayfernManager::instance();
+  let session = match HeadlessWayfern::start(
+    manager,
+    &profile,
+    token.as_deref(),
+    "purpose=creation-allowance",
+  )
+  .await
+  {
+    Ok(session) => session,
+    Err(e) => {
+      log::debug!("Creation allowance not asked err=\"{e}\"");
+      return None;
+    }
+  };
+  let allowance = manager
+    .generation_allowance(session.page_ws_url(), token.as_deref())
+    .await;
+  session.stop().await;
+  let allowance = allowance?;
+  *CREATION_ALLOWANCE.lock().unwrap_or_else(|e| e.into_inner()) =
+    Some((std::time::Instant::now(), allowance));
+  Some(allowance)
+}
+
+/// The error for a browser that quit before it started, from the reason it
+/// wrote to the launch result.
+fn early_exit_error(
+  result: Option<&crate::wayfern_identity_storage::LaunchResult>,
+  status: &std::process::ExitStatus,
+) -> String {
+  let exited = result.filter(|result| result.launch.as_deref() == Some("exited"));
+  match exited.and_then(|result| result.reason.as_deref()) {
+    Some("termsRequired") => {
+      // The cached answer was wrong for this browser; ask it again next time.
+      crate::wayfern_terms::WayfernTermsManager::instance().forget_answers();
+      crate::backend_error("WAYFERN_TERMS_REQUIRED")
+    }
+    Some("instanceLimit") => crate::backend_error("WAYFERN_INSTANCE_LIMIT_REACHED"),
+    Some("planRequired") => crate::backend_error_with_detail(
+      "WAYFERN_CROSS_OS_REQUIRES_PLAN",
+      exited
+        .and_then(|result| result.operating_system.as_deref())
+        .unwrap_or("another operating system"),
+    ),
+    _ => crate::backend_error_with_detail("WAYFERN_BROWSER_EXITED", status.to_string()),
+  }
+}
+
+/// The error for a launch the browser refused, from the result's reason code.
+fn launch_refusal_error(result: &crate::wayfern_identity_storage::LaunchResult) -> String {
+  match result.reason.as_deref() {
+    Some("planRequired") => crate::backend_error_with_detail(
+      "WAYFERN_CROSS_OS_REQUIRES_PLAN",
+      result
+        .operating_system
+        .as_deref()
+        .unwrap_or("another operating system"),
+    ),
+    Some("planUnavailable") => crate::backend_error("WAYFERN_PLAN_CHECK_UNAVAILABLE"),
+    Some("busy" | "notDerived" | "notCommitted") => crate::backend_error("WAYFERN_BROWSER_BUSY"),
+    _ => crate::backend_error_with_detail(
+      "WAYFERN_IDENTITY_REFUSED",
+      result
+        .detail
+        .as_deref()
+        .or(result.reason.as_deref())
+        .unwrap_or("the browser refused the launch identity"),
+    ),
+  }
+}
+
+/// Whether the browser started without the profile's edits because the plan
+/// could not be checked.
+fn overrides_dropped_for_plan_check(
+  result: &crate::wayfern_identity_storage::LaunchResult,
+) -> bool {
+  result.overrides.as_deref() == Some("dropped")
+    && matches!(
+      result.overrides_reason.as_deref(),
+      Some("planUnavailable" | "planUnknown")
+    )
+}
+
+/// How long the browser may take to report the launch token's standing.
+const LAUNCH_TOKEN_REPORT_WAIT: Duration = Duration::from_secs(60);
+
+/// Renew `token` when the launch result says it grants no plan, or that the
+/// plan's limit of running browsers stopped the launch. The browser writes the
+/// token's standing once it has verified it, which can be after the first
+/// window, so the result is read again until it says.
+fn renew_token_on_refusal(result_file: PathBuf, profile_id: uuid::Uuid, token: String) {
+  tauri::async_runtime::spawn(async move {
+    let deadline = std::time::Instant::now() + LAUNCH_TOKEN_REPORT_WAIT;
+    loop {
+      let result = crate::wayfern_identity_storage::read_launch_result(&result_file, &profile_id);
+      let exited = result
+        .as_ref()
+        .is_some_and(|result| result.launch.as_deref() == Some("exited"));
+      let refused = result.as_ref().is_some_and(|result| {
+        result.token.as_deref() == Some("refused")
+          || (exited && result.reason.as_deref() == Some("instanceLimit"))
+      });
+      if refused {
+        crate::cloud_auth::CLOUD_AUTH
+          .renew_refused_wayfern_token(&token)
+          .await;
+        return;
+      }
+      let settled = exited || result.as_ref().is_some_and(|result| result.token.is_some());
+      if settled || std::time::Instant::now() >= deadline {
+        return;
+      }
+      tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+  });
+}
+
+/// Remove the edits the browser could not apply from the stored profile, so
+/// the next launch does not send them again. Not an edit of the person's, so
+/// `updated_at` stays and sync is not woken.
+fn forget_dropped_overrides(profile: &BrowserProfile, dropped: &[String]) {
+  if dropped.is_empty() {
+    return;
+  }
+  log::warn!(
+    "Overrides not applied by the browser, removed from the profile profile={} properties={dropped:?}",
+    profile.id
+  );
+  let saved = crate::profile::ProfileManager::instance().update_stored(&profile.id, |stored| {
+    let mut changed = false;
+    for property in dropped {
+      changed |= crate::browser_runner::remove_override(stored, property);
+    }
+    changed
+  });
+  if let Err(e) = saved {
+    log::warn!(
+      "Dropped overrides not saved profile={} err=\"{e}\"",
+      profile.id
+    );
+  }
+}
+
+/// This launch's result, read when the browser quit before it started.
+fn read_exit_result(
+  result_file: Option<&Path>,
+  profile_id: &uuid::Uuid,
+) -> Option<crate::wayfern_identity_storage::LaunchResult> {
+  result_file.and_then(|path| crate::wayfern_identity_storage::read_launch_result(path, profile_id))
 }
 
 /// Write the profile's persona file and return the switch that gives it to
@@ -932,145 +1100,6 @@ fn valid_camera_crop(crop: &str) -> bool {
   values[2] > 0 && values[3] > 0
 }
 
-/// The last lines the browser wrote on stderr, which the launcher reads for
-/// launch errors.
-#[derive(Clone, Default)]
-pub struct BrowserLogTap(Arc<std::sync::Mutex<VecDeque<String>>>);
-
-impl BrowserLogTap {
-  const CAPACITY: usize = 32;
-
-  pub fn push(&self, line: String) {
-    let mut lines = self.0.lock().unwrap_or_else(|e| e.into_inner());
-    if lines.len() >= Self::CAPACITY {
-      lines.pop_front();
-    }
-    lines.push_back(line);
-  }
-
-  pub fn lines(&self) -> Vec<String> {
-    self
-      .0
-      .lock()
-      .unwrap_or_else(|e| e.into_inner())
-      .iter()
-      .cloned()
-      .collect()
-  }
-
-  /// The reason of the most recent launch-identity refusal, if any.
-  pub fn identity_refusal(&self) -> Option<String> {
-    self.lines().iter().rev().find_map(|line| {
-      line
-        .split_once("Wayfern launch identity refused: ")
-        .map(|(_, reason)| reason.trim().to_string())
-    })
-  }
-
-  /// Whether the browser started without the profile's edits because the
-  /// plan check was unavailable.
-  pub fn dropped_overrides(&self) -> bool {
-    self.lines().iter().any(|line| {
-      line.contains("Wayfern launch identity: dropping")
-        && (line.contains("temporarily unavailable") || line.contains("not known yet"))
-    })
-  }
-
-  /// Whether the browser reported the launch identity as applied.
-  pub fn identity_applied(&self) -> bool {
-    self
-      .lines()
-      .iter()
-      .any(|line| line.contains("Wayfern launch identity applied"))
-  }
-
-  pub fn has_identity_verdict(&self) -> bool {
-    self.identity_applied() || self.identity_refusal().is_some()
-  }
-}
-
-/// The level a browser stderr line is logged at, or `None` to drop it. Only
-/// what the browser says about Wayfern, its own errors, and its cookie key
-/// (`os_crypt`) are kept.
-fn browser_line_level(line: &str) -> Option<log::Level> {
-  if line.contains("os_crypt") {
-    // The browser could not read or write the key that seals cookies: the
-    // profile is about to lose its sign-ins.
-    return Some(log::Level::Warn);
-  }
-  // Chromium's own errors are kept too: a browser that quits before its
-  // control port opens says why only there.
-  if line.contains("Wayfern")
-    || line.contains("wayfern_")
-    || line.contains(":ERROR:")
-    || line.contains(":FATAL:")
-  {
-    // Launch identity lines are kept at info, the rest at debug.
-    return Some(if line.contains("Wayfern launch identity") {
-      log::Level::Info
-    } else {
-      log::Level::Debug
-    });
-  }
-  None
-}
-
-/// Whether a browser line is a plan refusal, which gets a new token.
-fn says_plan_refused(line: &str) -> bool {
-  line.contains("VerifyTokenForPlan: plan=free ") || line.contains("Wayfern instance limit reached")
-}
-
-/// One `os_crypt` line per profile a minute: a browser that cannot open its
-/// key says so for every cookie.
-static OS_CRYPT_LINES: crate::log_streak::Throttle =
-  crate::log_streak::Throttle::new(Duration::from_secs(60));
-
-/// Keep reading the browser's stderr for its lifetime, keeping only what it
-/// says about Wayfern. Reading it all is what keeps the pipe from filling.
-/// `owner` is `key=value` text naming whose browser this is, and `token` the
-/// Wayfern token it was launched with: a refusal of it gets a new one.
-fn tap_browser_stderr(
-  stderr: tokio::process::ChildStderr,
-  tap: BrowserLogTap,
-  owner: String,
-  token: Option<String>,
-) {
-  tauri::async_runtime::spawn(async move {
-    use tokio::io::{AsyncBufReadExt, BufReader};
-    let mut lines = BufReader::new(stderr).lines();
-    while let Ok(Some(line)) = lines.next_line().await {
-      let Some(level) = browser_line_level(&line) else {
-        continue;
-      };
-      if let Some(refused) = token.clone().filter(|_| says_plan_refused(&line)) {
-        tauri::async_runtime::spawn(async move {
-          crate::cloud_auth::CLOUD_AUTH
-            .renew_refused_wayfern_token(&refused)
-            .await;
-        });
-      }
-      let text = crate::log_redaction::text(&line);
-      if level == log::Level::Warn {
-        let key = owner.split_whitespace().next().unwrap_or_default();
-        if let Some(dropped) = OS_CRYPT_LINES.allow(key) {
-          log::warn!(
-            "Browser cookie key error {owner} line=\"{}\"{}",
-            crate::log_redaction::Plain(&text),
-            crate::log_streak::suppressed(dropped)
-          );
-        }
-      } else {
-        log::log!(
-          level,
-          "Browser said {owner} line=\"{}\"",
-          crate::log_redaction::Plain(&text)
-        );
-      }
-      tap.push(line);
-    }
-  });
-}
-
 /// The profile id inside a profile data path (`profiles/<uuid>/profile`, or an
 /// ephemeral `<base>/<uuid>`), so a line names the profile and not the path.
 fn profile_id_in_path(path: &str) -> String {
@@ -1121,10 +1150,6 @@ impl HeadlessWayfern {
     token: Option<&str>,
     label: &str,
   ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
-    if crate::profile_generation_limiter::headless_browser_refused().await {
-      log::debug!("Headless browser not started, too many browsers running {label}");
-      return Err(crate::backend_error("TOO_MANY_BROWSERS_RUNNING").into());
-    }
     let started = std::time::Instant::now();
     // An older build runs as the newest installed one, which is the build the
     // profile moves to at its next launch.
@@ -1148,13 +1173,26 @@ impl HeadlessWayfern {
     let user_data_dir = headless_profiles_root().join(uuid::Uuid::new_v4().to_string());
     std::fs::create_dir_all(&user_data_dir)?;
 
+    // A document that names only the result file: the browser applies no
+    // identity and reports why it quit there.
+    let profile_path = user_data_dir.to_string_lossy().into_owned();
+    let result_file = WayfernManager::clear_launch_result(&profile_path, profile);
+    let identity_file = result_file.as_ref().and_then(|result_file| {
+      WayfernManager::write_launch_identity(
+        &profile_path,
+        &json!({
+          "profileSalt": profile.id.to_string(),
+          "resultFile": result_file.to_string_lossy(),
+        }),
+      )
+      .ok()
+    });
     let mut cmd = TokioCommand::new(&executable_path);
     cmd
       .arg("--headless=new")
       .arg(format!("--remote-debugging-port={port}"))
       .arg(format!("--user-data-dir={}", user_data_dir.display()))
-      .arg("--enable-logging=stderr")
-      .arg("--log-level=0");
+      .args(session_switches(false, identity_file.as_deref()));
 
     #[cfg(target_os = "linux")]
     cmd.arg("--no-sandbox").arg("--disable-dev-shm-usage");
@@ -1162,12 +1200,12 @@ impl HeadlessWayfern {
     cmd
       .stdin(Stdio::null())
       .stdout(Stdio::null())
-      .stderr(Stdio::piped());
+      .stderr(Stdio::null());
     if let Some(token) = token {
       cmd.env("WAYFERN_TOKEN", token);
     }
 
-    let mut child = match cmd.spawn() {
+    let child = match cmd.spawn() {
       Ok(child) => child,
       Err(e) => {
         let _ = std::fs::remove_dir_all(&user_data_dir);
@@ -1180,14 +1218,8 @@ impl HeadlessWayfern {
         return Err(format!("Failed to spawn headless Wayfern: {e}{hint}").into());
       }
     };
-    let log = BrowserLogTap::default();
-    if let Some(stderr) = child.stderr.take() {
-      tap_browser_stderr(
-        stderr,
-        log.clone(),
-        label.to_string(),
-        token.map(str::to_string),
-      );
+    if let (Some(result_file), Some(token)) = (&result_file, token) {
+      renew_token_on_refusal(result_file.clone(), profile.id, token.to_string());
     }
 
     let mut session = Self {
@@ -1198,7 +1230,12 @@ impl HeadlessWayfern {
     };
 
     let targets = match manager
-      .wait_for_cdp_ready_while_running(port, &mut session.child, &log)
+      .wait_for_cdp_ready_while_running(
+        port,
+        &mut session.child,
+        result_file.as_deref(),
+        &profile.id,
+      )
       .await
     {
       Ok(targets) => targets,
@@ -1347,10 +1384,6 @@ async fn wait_for_exit(pid: u32, limit: Duration) -> bool {
 /// channel instead of being duplicated into `overrides`.
 const GEO_PARAM_KEYS: [&str; 4] = ["timezone", "language", "latitude", "longitude"];
 
-/// Fields that are never sent as overrides.
-const DERIVED_PROVENANCE_KEYS: [&str; 3] =
-  ["webglProfileId", "mediaProfile", "deviceProfileApplied"];
-
 /// Location fields donutbrowser owns end to end (`apply_geolocation` writes all
 /// of them). Any of these the browser does not echo back after an identity is
 /// applied is refilled from the stored fingerprint, so what donut persists
@@ -1457,11 +1490,6 @@ struct WayfernInstance {
   profile_path: Option<String>,
   url: Option<String>,
   cdp_port: Option<u16>,
-  /// What the browser said about Wayfern on stderr, for diagnostics. Read
-  /// through `browser_log_lines`, which the WebRTC and persona launch checks
-  /// consult; nothing else needs it yet.
-  #[allow(dead_code)]
-  log_tap: BrowserLogTap,
 }
 
 struct WayfernManagerInner {
@@ -1656,8 +1684,7 @@ impl WayfernManager {
   ) -> serde_json::Map<String, serde_json::Value> {
     let mut overrides = serde_json::Map::new();
     for (key, value) in fingerprint {
-      if DERIVED_PROVENANCE_KEYS.contains(&key.as_str())
-        || GEO_PARAM_KEYS.contains(&key.as_str())
+      if GEO_PARAM_KEYS.contains(&key.as_str())
         || LOCALE_CARRY_OVER_KEYS.contains(&key.as_str())
         || value.is_null()
       {
@@ -1977,18 +2004,19 @@ impl WayfernManager {
     document: &serde_json::Value,
     observed: Option<&serde_json::Value>,
     cdp_error: Option<&str>,
-    tap: &BrowserLogTap,
+    result: Option<&crate::wayfern_identity_storage::LaunchResult>,
   ) -> Result<&'static str, String> {
-    if let Some(reason) = tap.identity_refusal() {
-      return Err(reason);
+    match result.map(|result| (result.launch.as_deref(), result)) {
+      Some((Some("refused"), result)) => return Err(launch_refusal_error(result)),
+      Some((Some("applied"), _)) => {
+        return Ok("the browser reports the launch identity as applied")
+      }
+      _ => {}
     }
     let expected_id = document["identityId"].as_str().unwrap_or_default();
     let observed_id = observed.and_then(|o| o["identityId"].as_str());
     if !expected_id.is_empty() && observed_id == Some(expected_id) {
       return Ok("the browser reports the identity");
-    }
-    if tap.identity_applied() {
-      return Ok("the browser logged the identity as applied");
     }
     let Some(observed) = observed else {
       return Err(match cdp_error {
@@ -2015,14 +2043,17 @@ impl WayfernManager {
     ))
   }
 
+  /// Wait until the browser answers CDP with a page. `result_file` is where
+  /// it reports why it quit, for the profile `profile_id`.
   async fn wait_for_cdp_ready_while_running(
     &self,
     port: u16,
     child: &mut tokio::process::Child,
-    log: &BrowserLogTap,
+    result_file: Option<&Path>,
+    profile_id: &uuid::Uuid,
   ) -> Result<Vec<CdpTarget>, Box<dyn std::error::Error + Send + Sync>> {
     self
-      .wait_for_cdp_ready_within(port, child, log, CDP_READY_LIMIT)
+      .wait_for_cdp_ready_within(port, child, result_file, profile_id, CDP_READY_LIMIT)
       .await
   }
 
@@ -2030,7 +2061,8 @@ impl WayfernManager {
     &self,
     port: u16,
     child: &mut tokio::process::Child,
-    log: &BrowserLogTap,
+    result_file: Option<&Path>,
+    profile_id: &uuid::Uuid,
     limit: Duration,
   ) -> Result<Vec<CdpTarget>, Box<dyn std::error::Error + Send + Sync>> {
     let url = format!("http://127.0.0.1:{port}/json/version");
@@ -2045,20 +2077,18 @@ impl WayfernManager {
     while std::time::Instant::now() < deadline {
       attempt += 1;
       if let Ok(Some(status)) = child.try_wait() {
-        tokio::time::sleep(Duration::from_millis(300)).await;
-        let lines = log.lines();
-        let said = lines.join("\n");
+        let result = read_exit_result(result_file, profile_id);
         log::warn!(
-          "Browser exited before CDP was ready pid={pid} cdp_port={port} status=\"{status}\" said=\"{}\"",
-          crate::log_redaction::Plain(&last_said(&lines))
+          "Browser exited before CDP was ready pid={pid} cdp_port={port} status=\"{status}\" reason={:?}",
+          result.as_ref().and_then(|result| result.reason.as_deref())
         );
-        return Err(early_exit_error(&said, &status).into());
+        return Err(early_exit_error(result.as_ref(), &status).into());
       }
       match self.http_client.get(&url).send().await {
         Ok(resp) if resp.status().is_success() => {
           log::debug!("CDP port open pid={pid} cdp_port={port} attempts={attempt}");
           return self
-            .wait_for_page_targets_while_running(port, child, log)
+            .wait_for_page_targets_while_running(port, child, result_file, profile_id)
             .await;
         }
         Ok(resp) => {
@@ -2095,17 +2125,19 @@ impl WayfernManager {
     &self,
     port: u16,
     child: &mut tokio::process::Child,
-    log: &BrowserLogTap,
+    result_file: Option<&Path>,
+    profile_id: &uuid::Uuid,
   ) -> Result<Vec<CdpTarget>, Box<dyn std::error::Error + Send + Sync>> {
     let deadline = std::time::Instant::now() + Duration::from_secs(30);
     let pid = child.id().unwrap_or_default();
     loop {
       if let Ok(Some(status)) = child.try_wait() {
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        let result = read_exit_result(result_file, profile_id);
         log::warn!(
-          "Browser exited before a page was ready pid={pid} cdp_port={port} status=\"{status}\""
+          "Browser exited before a page was ready pid={pid} cdp_port={port} status=\"{status}\" reason={:?}",
+          result.as_ref().and_then(|result| result.reason.as_deref())
         );
-        return Err(early_exit_error(&log.lines().join("\n"), &status).into());
+        return Err(early_exit_error(result.as_ref(), &status).into());
       }
       let detail = match self.get_cdp_targets(port).await {
         Ok(mut targets) => {
@@ -2603,6 +2635,29 @@ impl WayfernManager {
   ///
   /// Callers stamp `geo_proxy_signature` only when `geolocation_applied` is
   /// true, so the launch-time refresh can still set the location.
+  /// How many profiles the browser on `ws_url` admits now, for `token`'s
+  /// plan. `None` when it does not answer.
+  async fn generation_allowance(
+    &self,
+    ws_url: &str,
+    token: Option<&str>,
+  ) -> Option<ProfileCreationAllowance> {
+    let params = match token {
+      Some(token) => json!({ "wayfernToken": token }),
+      None => json!({}),
+    };
+    match self
+      .send_cdp_command(ws_url, "Wayfern.getGenerationAllowance", params)
+      .await
+    {
+      Ok(answer) => allowance_from_answer(&answer),
+      Err(e) => {
+        log::debug!("Generation allowance not read err=\"{e}\"");
+        None
+      }
+    }
+  }
+
   pub async fn generate_fingerprint_config(
     &self,
     _app_handle: &AppHandle,
@@ -2703,9 +2758,20 @@ impl WayfernManager {
       }
     }
     add_screen(&mut generate_params, config.screen, os);
+    // A generation past the hour's allowance blocks new profiles for a day,
+    // so the browser is asked first and a spent allowance stops here.
+    if let Some(allowance) = self
+      .generation_allowance(&ws_url, wayfern_token.as_deref())
+      .await
+      .filter(|allowance| allowance.remaining == 0)
+    {
+      session.stop().await;
+      return Err(generation_limit_error(allowance.retry_after_secs).into());
+    }
     let mut generate_result = self
       .send_cdp_command(&ws_url, "Wayfern.createIdentity", generate_params.clone())
       .await;
+    forget_creation_allowance();
     // A plan refusal gets one retry with a new token.
     let refused_for_plan = generate_result.as_ref().is_err_and(|e| {
       wayfern_failure(&e.to_string(), "", Some(os)).contains("\"WAYFERN_CROSS_OS_REQUIRES_PLAN\"")
@@ -3032,9 +3098,6 @@ impl WayfernManager {
     let mut args = vec![
       format!("--remote-debugging-port={port}"),
       format!("--user-data-dir={profile_path}"),
-      // Log to stderr, which the launcher reads for launch errors.
-      "--enable-logging=stderr".to_string(),
-      "--log-level=0".to_string(),
     ];
 
     if headless {
@@ -3126,34 +3189,6 @@ impl WayfernManager {
     }
     if wayfern_token.is_some() {
       TOKEN_AT_LAUNCH.succeeded();
-    }
-
-    // Without a token, refuse a profile for another OS before the browser
-    // starts. An OS this code does not know is left to the browser.
-    if wayfern_token.is_none() {
-      let stored_device = config
-        .fingerprint
-        .as_deref()
-        .and_then(Self::fingerprint_object);
-      // An identity profile with no stored `os` keeps the OS of the machine
-      // that created it.
-      let identity_claim = (config.fingerprint.is_none()
-        && config
-          .identity_id
-          .as_deref()
-          .is_some_and(|id| !id.trim().is_empty()))
-      .then(|| profile.native_os());
-      let claimed = Self::claimed_operating_system(config, stored_device.as_ref())
-        .map(str::to_string)
-        .or(identity_claim);
-      if let Some(claimed) = claimed {
-        let host_os = crate::profile::types::get_host_os();
-        if claimed != host_os {
-          return Err(
-            crate::backend_error_with_detail("WAYFERN_CROSS_OS_REQUIRES_PLAN", &claimed).into(),
-          );
-        }
-      }
     }
 
     if wayfern_token.is_none()
@@ -3309,7 +3344,7 @@ impl WayfernManager {
       .args(&args)
       .stdin(Stdio::null())
       .stdout(Stdio::null())
-      .stderr(Stdio::piped());
+      .stderr(Stdio::null());
     if let Some(ref token) = wayfern_token {
       command.env("WAYFERN_TOKEN", token);
     }
@@ -3326,22 +3361,12 @@ impl WayfernManager {
         format!("Failed to spawn Wayfern: {e}{hint}").into()
       })?;
     let process_id = child.id();
-    let log_tap = BrowserLogTap::default();
-    if let Some(stderr) = child.stderr.take() {
-      tap_browser_stderr(
-        stderr,
-        log_tap.clone(),
-        format!(
-          "profile={} pid={}",
-          profile.id,
-          process_id.unwrap_or_default()
-        ),
-        wayfern_token.clone(),
-      );
+    if let (Some(result_file), Some(token)) = (&result_file, &wayfern_token) {
+      renew_token_on_refusal(result_file.clone(), profile.id, token.clone());
     }
 
     let page_targets = match self
-      .wait_for_cdp_ready_while_running(port, &mut child, &log_tap)
+      .wait_for_cdp_ready_while_running(port, &mut child, result_file.as_deref(), &profile.id)
       .await
     {
       Ok(targets) => targets,
@@ -3369,6 +3394,9 @@ impl WayfernManager {
 
     let (launch_result, stored_profile) =
       Self::store_launch_result(profile, config, result_file.as_deref());
+    if let Some(result) = &launch_result {
+      forget_dropped_overrides(profile, &result.dropped_overrides);
+    }
     // The browser names the identity it launched on; that is the one to check.
     let verify_document = match launch_result
       .as_ref()
@@ -3412,18 +3440,16 @@ impl WayfernManager {
           }
         }
       }
-      // The stderr reader may still be a line behind.
-      if !log_tap.has_identity_verdict() {
-        tokio::time::sleep(Duration::from_millis(300)).await;
-      }
       match Self::launch_identity_verdict(
         document,
         observed.as_ref(),
         last_error.as_deref(),
-        &log_tap,
+        launch_result.as_ref(),
       ) {
         Ok(confirmation) => {
-          if log_tap.dropped_overrides()
+          if launch_result
+            .as_ref()
+            .is_some_and(overrides_dropped_for_plan_check)
             && crate::cloud_auth::CLOUD_AUTH
               .can_use_cross_os_fingerprints()
               .await
@@ -3678,7 +3704,6 @@ impl WayfernManager {
       profile_path: Some(profile_path.to_string()),
       url: url.map(|s| s.to_string()),
       cdp_port: Some(port),
-      log_tap,
     };
 
     let mut inner = self.inner.lock().await;
@@ -3835,29 +3860,6 @@ impl WayfernManager {
     Ok(())
   }
 
-  /// What the running browser for `profile_path` has said about Wayfern on
-  /// stderr so far (launch identity, refusals), newest last.
-  #[allow(dead_code)]
-  pub async fn browser_log_lines(&self, profile_path: &str) -> Vec<String> {
-    let inner = self.inner.lock().await;
-    let target_path = std::path::Path::new(profile_path)
-      .canonicalize()
-      .unwrap_or_else(|_| std::path::Path::new(profile_path).to_path_buf());
-    inner
-      .instances
-      .values()
-      .find(|instance| {
-        instance.profile_path.as_deref().is_some_and(|path| {
-          std::path::Path::new(path)
-            .canonicalize()
-            .unwrap_or_else(|_| std::path::Path::new(path).to_path_buf())
-            == target_path
-        })
-      })
-      .map(|instance| instance.log_tap.lines())
-      .unwrap_or_default()
-  }
-
   /// The DevTools port of the browser running `profile`. An ephemeral or
   /// password-protected profile runs from its RAM directory, not from its
   /// path under the profiles dir, so the lookup goes by the path it ran with.
@@ -3985,7 +3987,6 @@ impl WayfernManager {
           profile_path: Some(found_profile_path.clone()),
           url: None,
           cdp_port,
-          log_tap: BrowserLogTap::default(),
         },
       );
 
@@ -4415,42 +4416,6 @@ mod screen_tests {
 #[cfg(test)]
 mod tests {
   #[test]
-  fn only_wayfern_errors_and_cookie_key_lines_leave_the_browser() {
-    use super::browser_line_level;
-    assert_eq!(
-      browser_line_level(
-        "[1:2:1102/0:ERROR:components\\os_crypt\\sync\\os_crypt_win.cc:90] Failed to decrypt"
-      ),
-      Some(log::Level::Warn)
-    );
-    assert_eq!(
-      browser_line_level("Wayfern launch identity applied"),
-      Some(log::Level::Info)
-    );
-    assert_eq!(
-      browser_line_level("[1:2:ERROR:gpu_init.cc:1] no GPU"),
-      Some(log::Level::Debug)
-    );
-    assert_eq!(
-      browser_line_level("[1:2:INFO:visited.cc:1] https://example.com"),
-      None
-    );
-  }
-
-  #[test]
-  fn plan_refusal_lines_are_kept_and_recognised() {
-    use super::{browser_line_level, says_plan_refused};
-    let denied = "Wayfern VerifyTokenForPlan: plan=free ";
-    let capped = "Wayfern instance limit reached";
-    for line in [denied, capped] {
-      assert!(browser_line_level(line).is_some(), "{line}");
-      assert!(says_plan_refused(line), "{line}");
-    }
-    assert!(!says_plan_refused("Wayfern VerifyTokenForPlan: plan=pro "));
-    assert!(!says_plan_refused("Wayfern started"));
-  }
-
-  #[test]
   fn identity_location_carries_the_exit_for_create_identity() {
     let geo = crate::geolocation::Geolocation {
       locale: crate::geolocation::Locale {
@@ -4473,27 +4438,6 @@ mod tests {
   }
 
   use super::*;
-
-  #[test]
-  fn an_early_exit_names_the_last_lines_the_browser_printed_redacted() {
-    let lines = vec![
-      "first".to_string(),
-      "[1:2:1023/171839.224:ERROR:chrome_browser_main.cc(1)] Cannot open C:\\Users\\PC\\AppData"
-        .to_string(),
-      "[1:2:1023/171839.225:FATAL:x.cc(2)] gone".to_string(),
-    ];
-    let said = last_said(&lines);
-    assert!(!said.contains("first"), "{said}");
-    assert!(
-      said.contains(":ERROR:") && said.contains(":FATAL:"),
-      "{said}"
-    );
-    assert!(
-      !said.contains("PC"),
-      "a user folder must not reach the log: {said}"
-    );
-    assert_eq!(last_said(&[]), "");
-  }
 
   #[test]
   fn launch_args_default_and_round_trip() {
@@ -4571,6 +4515,8 @@ mod tests {
       "--force-webrtc-ip-handling-policy=default",
       "--disable-blink-features=AutomationControlled",
       "--enable-automation",
+      "--enable-logging=stderr",
+      "--log-level=3",
     ] {
       let error = validate_launch_args(&[arg.to_string()], true).unwrap_err();
       let (code, argument) = code_and_argument(&error);
@@ -4594,8 +4540,6 @@ mod tests {
       "--wayfern-identity-file=/tmp/other",
       "--window-size=800,600",
       "--load-extension=/tmp/ext",
-      "--enable-logging=stderr",
-      "--log-level=3",
       "--password-store=gnome",
       "--no-sandbox",
       "--user-agent=Other",
@@ -4632,7 +4576,6 @@ mod tests {
       "--renderer-process-limit=1000",
       "--num-raster-threads=two",
       "--disable-features=",
-      "--disable-features=WebRtcHideLocalIpsWithMdns",
       "--enable-features=BluetoothScanning",
       "--enable-features=Good,AsyncDns",
       "--enable-features=Name<Trial",
@@ -5514,63 +5457,111 @@ mod tests {
     );
   }
 
+  fn launch_result(
+    launch: &str,
+    reason: Option<&str>,
+  ) -> crate::wayfern_identity_storage::LaunchResult {
+    crate::wayfern_identity_storage::LaunchResult {
+      launch: Some(launch.to_string()),
+      reason: reason.map(str::to_string),
+      operating_system: Some("windows".to_string()),
+      ..Default::default()
+    }
+  }
+
   #[test]
-  fn the_identity_verdict_trusts_the_browser_log_first() {
+  fn the_identity_verdict_trusts_the_launch_result_first() {
     let document = json!({
       "identityId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
       "operatingSystem": "macos",
       "timezone": "Europe/Berlin",
       "language": "de-DE"
     });
-    let tap = BrowserLogTap::default();
-    tap.push("Wayfern launch identity refused: some reason".into());
     let observed = json!({"identityId": "3fa85f64-5717-4562-b3fc-2c963f66afa6", "identity": {}});
+    let refused = launch_result("refused", Some("notCommitted"));
+    let error =
+      WayfernManager::launch_identity_verdict(&document, Some(&observed), None, Some(&refused))
+        .unwrap_err();
     assert_eq!(
-      WayfernManager::launch_identity_verdict(&document, Some(&observed), None, &tap),
-      Err("some reason".to_string()),
-      "a logged refusal wins even over a matching id"
+      code_of(&error),
+      "WAYFERN_BROWSER_BUSY",
+      "a refusal in the result wins even over a matching id"
     );
-
-    let tap = BrowserLogTap::default();
     assert!(
-      WayfernManager::launch_identity_verdict(&document, Some(&observed), None, &tap).is_ok()
+      WayfernManager::launch_identity_verdict(&document, Some(&observed), None, None).is_ok()
     );
 
-    // Without an identityId in the answer, the applied line settles it.
-    let tap = BrowserLogTap::default();
-    tap.push("Wayfern launch identity applied".into());
+    // Without an identityId in the answer, the result settles it.
     let anonymous = json!({"identity": {"timezone": "Europe/Berlin", "language": "de-DE", "platform": "MacIntel"}});
-    assert!(
-      WayfernManager::launch_identity_verdict(&document, Some(&anonymous), None, &tap).is_ok()
-    );
+    let applied = launch_result("applied", None);
+    assert!(WayfernManager::launch_identity_verdict(
+      &document,
+      Some(&anonymous),
+      None,
+      Some(&applied)
+    )
+    .is_ok());
 
-    // No log line at all: the running device is compared with the document.
-    let tap = BrowserLogTap::default();
+    // No result at all: the running device is compared with the document.
     assert!(
-      WayfernManager::launch_identity_verdict(&document, Some(&anonymous), None, &tap).is_ok()
+      WayfernManager::launch_identity_verdict(&document, Some(&anonymous), None, None).is_ok()
     );
     let host = json!({"identity": {"timezone": "America/New_York", "language": "en-US", "platform": "MacIntel"}});
     let error =
-      WayfernManager::launch_identity_verdict(&document, Some(&host), None, &tap).unwrap_err();
+      WayfernManager::launch_identity_verdict(&document, Some(&host), None, None).unwrap_err();
     assert!(error.contains("America/New_York"), "{error}");
     assert!(error.contains("Europe/Berlin"), "{error}");
     assert_eq!(
-      WayfernManager::launch_identity_verdict(&document, None, Some("boom"), &tap),
+      WayfernManager::launch_identity_verdict(&document, None, Some("boom"), None),
       Err("Wayfern.getIdentity failed: boom".to_string())
     );
   }
 
   #[test]
-  fn the_log_tap_keeps_the_newest_lines() {
-    let tap = BrowserLogTap::default();
-    for i in 0..40 {
-      tap.push(format!("line {i}"));
+  fn a_generation_allowance_answer_reads_as_the_dialog_shows_it() {
+    assert_eq!(
+      allowance_from_answer(&json!({"remaining": 3, "retryAfterSeconds": 0})),
+      Some(ProfileCreationAllowance {
+        remaining: 3,
+        retry_after_secs: None
+      })
+    );
+    assert_eq!(
+      allowance_from_answer(&json!({"remaining": 0, "retryAfterSeconds": 1200})),
+      Some(ProfileCreationAllowance {
+        remaining: 0,
+        retry_after_secs: Some(1200)
+      })
+    );
+    assert_eq!(
+      allowance_from_answer(&json!({"remaining": -1, "retryAfterSeconds": 0})),
+      Some(ProfileCreationAllowance {
+        remaining: -1,
+        retry_after_secs: None
+      })
+    );
+    assert_eq!(allowance_from_answer(&json!({})), None);
+    let refusal = generation_limit_error(Some(1200));
+    assert_eq!(code_of(&refusal), "PROFILE_GENERATION_LIMIT_REACHED");
+    assert!(refusal.contains("\"1200\""), "{refusal}");
+  }
+
+  #[test]
+  fn a_launch_refusal_maps_its_reason_code() {
+    for (reason, expected) in [
+      (Some("planRequired"), "WAYFERN_CROSS_OS_REQUIRES_PLAN"),
+      (Some("planUnavailable"), "WAYFERN_PLAN_CHECK_UNAVAILABLE"),
+      (Some("busy"), "WAYFERN_BROWSER_BUSY"),
+      (Some("notDerived"), "WAYFERN_BROWSER_BUSY"),
+      (Some("notCommitted"), "WAYFERN_BROWSER_BUSY"),
+      (Some("invalidDocument"), "WAYFERN_IDENTITY_REFUSED"),
+      (None, "WAYFERN_IDENTITY_REFUSED"),
+    ] {
+      let coded = launch_refusal_error(&launch_result("refused", reason));
+      assert_eq!(code_of(&coded), expected, "{reason:?}");
     }
-    let lines = tap.lines();
-    assert_eq!(lines.len(), BrowserLogTap::CAPACITY);
-    assert_eq!(lines.first().map(String::as_str), Some("line 8"));
-    assert_eq!(lines.last().map(String::as_str), Some("line 39"));
-    assert!(!tap.has_identity_verdict());
+    let cross_os = launch_refusal_error(&launch_result("refused", Some("planRequired")));
+    assert!(cross_os.contains("windows"), "{cross_os}");
   }
 
   #[cfg(unix)]
@@ -5662,7 +5653,8 @@ mod tests {
       WayfernManager::new().wait_for_cdp_ready_while_running(
         port,
         &mut child,
-        &BrowserLogTap::default(),
+        None,
+        &uuid::Uuid::nil(),
       ),
     )
     .await
@@ -5690,7 +5682,8 @@ mod tests {
       WayfernManager::new().wait_for_cdp_ready_within(
         port,
         &mut child,
-        &BrowserLogTap::default(),
+        None,
+        &uuid::Uuid::nil(),
         Duration::from_secs(1),
       ),
     )
@@ -5715,11 +5708,29 @@ mod tests {
       }
       force_kill_process(pid);
     });
-    let log = BrowserLogTap::default();
-    log.push("Wayfern instance limit reached".into());
+    let dir = tempfile::tempdir().unwrap();
+    let result_file = dir.path().join(LAUNCH_RESULT_FILE);
+    let profile_id = uuid::Uuid::new_v4();
+    std::fs::write(
+      &result_file,
+      json!({
+        "version": 1,
+        "profileSalt": profile_id.to_string(),
+        "status": "refused",
+        "launch": "exited",
+        "reason": "instanceLimit",
+      })
+      .to_string(),
+    )
+    .unwrap();
     let error = tokio::time::timeout(
       Duration::from_secs(5),
-      WayfernManager::new().wait_for_cdp_ready_while_running(port, &mut child, &log),
+      WayfernManager::new().wait_for_cdp_ready_while_running(
+        port,
+        &mut child,
+        Some(&result_file),
+        &profile_id,
+      ),
     )
     .await
     .unwrap()
@@ -5944,33 +5955,57 @@ mod tests {
 
   #[test]
   fn a_dropped_override_batch_is_visible_to_the_launcher() {
-    let tap = BrowserLogTap::default();
-    assert!(!tap.dropped_overrides());
-    tap.push("Wayfern launch identity applied".to_string());
-    assert!(!tap.dropped_overrides());
-    tap.push("Wayfern launch identity: dropping temporarily unavailable".to_string());
-    assert!(tap.dropped_overrides());
-    assert!(tap.identity_refusal().is_none());
-
-    let settled = BrowserLogTap::default();
-    settled.push("Wayfern launch identity: dropping".to_string());
-    assert!(!settled.dropped_overrides());
-
-    let unknown = BrowserLogTap::default();
-    unknown.push("Wayfern launch identity: dropping not known yet".to_string());
-    assert!(unknown.dropped_overrides());
+    let dropped = |reason: Option<&str>| crate::wayfern_identity_storage::LaunchResult {
+      overrides: Some("dropped".to_string()),
+      overrides_reason: reason.map(str::to_string),
+      ..launch_result("applied", None)
+    };
+    assert!(!overrides_dropped_for_plan_check(&launch_result(
+      "applied", None
+    )));
+    assert!(overrides_dropped_for_plan_check(&dropped(Some(
+      "planUnavailable"
+    ))));
+    assert!(overrides_dropped_for_plan_check(&dropped(Some(
+      "planUnknown"
+    ))));
+    assert!(!overrides_dropped_for_plan_check(&dropped(Some(
+      "notIncluded"
+    ))));
+    assert!(!overrides_dropped_for_plan_check(&dropped(Some(
+      "notApplied"
+    ))));
   }
 
   #[test]
   fn a_browser_that_exits_before_it_is_ready_says_why() {
     let status = exit_status(1);
-    let limit = early_exit_error("Wayfern instance limit reached", &status);
+    let limit = early_exit_error(
+      Some(&launch_result("exited", Some("instanceLimit"))),
+      &status,
+    );
     assert_eq!(code_of(&limit), "WAYFERN_INSTANCE_LIMIT_REACHED");
 
-    let terms = early_exit_error("Before using Wayfern, you must read and agree", &status);
+    let terms = early_exit_error(
+      Some(&launch_result("exited", Some("termsRequired"))),
+      &status,
+    );
     assert_eq!(code_of(&terms), "WAYFERN_TERMS_REQUIRED");
 
-    let unknown = early_exit_error("", &status);
+    let plan = early_exit_error(
+      Some(&launch_result("exited", Some("planRequired"))),
+      &status,
+    );
+    assert_eq!(code_of(&plan), "WAYFERN_CROSS_OS_REQUIRES_PLAN");
+    assert!(plan.contains("windows"), "{plan}");
+
+    // A reason only counts when the browser says it exited.
+    let running = early_exit_error(
+      Some(&launch_result("applied", Some("instanceLimit"))),
+      &status,
+    );
+    assert_eq!(code_of(&running), "WAYFERN_BROWSER_EXITED");
+    let unknown = early_exit_error(None, &status);
     assert_eq!(code_of(&unknown), "WAYFERN_BROWSER_EXITED");
   }
 
@@ -6179,7 +6214,6 @@ mod tests {
         profile_path: Some(ram_dir.to_string_lossy().into_owned()),
         url: None,
         cdp_port: Some(9333),
-        log_tap: BrowserLogTap::default(),
       },
     );
 

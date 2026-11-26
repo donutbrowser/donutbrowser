@@ -604,9 +604,7 @@
     "advancedOptions": "高级选项",
     "moreOptions": "更多选项",
     "hourlyLimit": {
-      "reached": "你已达到套餐的新建配置文件上限。约 {{minutes}} 分钟后可创建下一个。",
-      "warningTitle": "你创建配置文件的速度太快了",
-      "warning": "稍等片刻。过快创建过多配置文件会导致一段时间内无法新建配置文件。付费套餐的上限更高。"
+      "reached": "你已达到套餐的新建配置文件上限。约 {{minutes}} 分钟后可创建下一个。"
     },
     "group": {
       "notFound": "未找到分组。"

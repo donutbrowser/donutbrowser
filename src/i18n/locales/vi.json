@@ -604,9 +604,7 @@
     "advancedOptions": "Tùy chọn nâng cao",
     "moreOptions": "Tùy chọn khác",
     "hourlyLimit": {
-      "reached": "Bạn đã đạt giới hạn hồ sơ mới của gói. Bạn có thể tạo hồ sơ tiếp theo sau khoảng {{minutes}} phút.",
-      "warningTitle": "Bạn đang tạo hồ sơ quá nhanh",
-      "warning": "Đợi một chút. Tạo quá nhiều hồ sơ quá nhanh sẽ chặn việc tạo hồ sơ mới trong một thời gian. Gói trả phí có giới hạn cao hơn."
+      "reached": "Bạn đã đạt giới hạn hồ sơ mới của gói. Bạn có thể tạo hồ sơ tiếp theo sau khoảng {{minutes}} phút."
     },
     "group": {
       "notFound": "Không tìm thấy nhóm."

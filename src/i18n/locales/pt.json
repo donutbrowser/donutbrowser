@@ -605,9 +605,7 @@
     "advancedOptions": "Opções avançadas",
     "moreOptions": "Mais opções",
     "hourlyLimit": {
-      "reached": "Você atingiu o limite de novos perfis do seu plano. Poderá criar o próximo em cerca de {{minutes}} min.",
-      "warningTitle": "Você está criando perfis rápido demais",
-      "warning": "Aguarde um pouco. Criar perfis demais rapidamente bloqueia novos perfis por algum tempo. Um plano pago tem um limite maior."
+      "reached": "Você atingiu o limite de novos perfis do seu plano. Poderá criar o próximo em cerca de {{minutes}} min."
     },
     "group": {
       "notFound": "Nenhum grupo encontrado."

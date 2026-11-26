@@ -481,23 +481,6 @@ pub async fn create_profiles(
       cancelled = true;
       break;
     }
-    // A batch stops at the hourly allowance on every plan. One profile past
-    // a free allowance is a warning; a batch past it gets generation
-    // blocked upstream.
-    let allowance = crate::profile_generation_limiter::get_profile_creation_allowance().await;
-    if let Some(retry_after) = allowance.retry_after_secs {
-      error = Some(
-        serde_json::json!({
-          "code": "PROFILE_GENERATION_LIMIT_REACHED",
-          "params": {
-            "limit": allowance.per_hour.to_string(),
-            "retryAfterSeconds": retry_after.to_string(),
-          }
-        })
-        .to_string(),
-      );
-      break;
-    }
     let made = manager
       .create_profile_with_group(
         app_handle,

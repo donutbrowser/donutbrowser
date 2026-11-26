@@ -30,7 +30,6 @@ import {
   LuPlus,
   LuShieldCheck,
   LuTrash2,
-  LuTriangleAlert,
   LuX,
 } from "react-icons/lu";
 import {
@@ -225,7 +224,7 @@ export function CreateProfileDialog({
   const loadAllowance = useCallback(async () => {
     try {
       setAllowance(
-        await invoke<ProfileCreationAllowance>(
+        await invoke<ProfileCreationAllowance | null>(
           "get_profile_creation_allowance",
         ),
       );
@@ -260,23 +259,6 @@ export function CreateProfileDialog({
     if (isOpen) selectPrefilledName(nameInputRef.current);
   }, [isOpen]);
 
-  // A browser that starts or stops can change the allowance.
-  useEffect(() => {
-    if (!isOpen) return;
-    let closed = false;
-    let unlisten: (() => void) | undefined;
-    void listen("profile-running-changed", () => void loadAllowance()).then(
-      (stop) => {
-        if (closed) stop();
-        else unlisten = stop;
-      },
-    );
-    return () => {
-      closed = true;
-      unlisten?.();
-    };
-  }, [isOpen, loadAllowance]);
-
   // Read the allowance again once the wait is over.
   useEffect(() => {
     const wait = allowance?.retry_after_secs;
@@ -288,11 +270,9 @@ export function CreateProfileDialog({
     return () => window.clearTimeout(timer);
   }, [isOpen, allowance, loadAllowance]);
 
-  const overAllowance =
-    allowance !== null && allowance.used >= allowance.per_hour;
-  const hourlyCapReached = overAllowance && allowance.enforcement === "hard";
-  const creatingQuickly = overAllowance && allowance.enforcement === "soft";
-  const closeABrowser = allowance?.close_a_browser === true;
+  // -1 is a plan with no hourly limit.
+  const limited = allowance !== null && allowance.remaining >= 0;
+  const hourlyCapReached = limited && allowance.remaining === 0;
 
   // The wait in the limit notice counts down by the minute.
   useEffect(() => {
@@ -302,10 +282,9 @@ export function CreateProfileDialog({
   }, [isOpen, hourlyCapReached, loadAllowance]);
 
   // A batch is never offered past what is left.
-  const maxCount =
-    allowance === null
-      ? MAX_BULK_CREATE
-      : Math.max(1, Math.min(MAX_BULK_CREATE, allowance.remaining));
+  const maxCount = limited
+    ? Math.max(1, Math.min(MAX_BULK_CREATE, allowance.remaining))
+    : MAX_BULK_CREATE;
   const many = count > 1;
   useEffect(() => {
     setCount((current) => Math.min(current, maxCount));
@@ -403,7 +382,7 @@ export function CreateProfileDialog({
   // Several profiles, or one from a template, go to one batch, which never
   // goes past what is left.
   const batchRefused =
-    allowance !== null &&
+    limited &&
     (many || appliedTemplate !== null) &&
     count > allowance.remaining;
   const browserReady = Boolean(creatableVersion) && !downloading;
@@ -412,7 +391,6 @@ export function CreateProfileDialog({
     (!creatableVersion && !latestVersion && !downloading) ||
     isCreating ||
     hourlyCapReached ||
-    closeABrowser ||
     batchRefused ||
     !dnsServerValid;
   const selectedVpn = selectedProxyId?.startsWith("vpn-")
@@ -1384,35 +1362,12 @@ export function CreateProfileDialog({
                 aria-hidden="true"
               />
               {t("createProfile.hourlyLimit.reached", {
-                limit: allowance.per_hour,
                 minutes: Math.max(
                   1,
                   Math.ceil((allowance.retry_after_secs ?? 60) / 60),
                 ),
               })}
             </motion.p>
-          )}
-
-          {creatingQuickly && (
-            <motion.div
-              role="status"
-              className={cn(
-                STATUS_CLASS,
-                "items-start bg-warning/10 text-warning-text",
-              )}
-              {...reveal}
-            >
-              <LuTriangleAlert
-                className="mt-0.5 size-3.5 shrink-0"
-                aria-hidden="true"
-              />
-              <div className="space-y-0.5">
-                <p className="font-medium">
-                  {t("createProfile.hourlyLimit.warningTitle")}
-                </p>
-                <p>{t("createProfile.hourlyLimit.warning")}</p>
-              </div>
-            </motion.div>
           )}
 
           <div id={advancedOptionsId} hidden={!advancedOpen}>
@@ -1681,25 +1636,7 @@ export function CreateProfileDialog({
               disabled={isCreating}
               hint={countHint}
             />
-            {closeABrowser ? (
-              <Tooltip delayDuration={300}>
-                <TooltipTrigger asChild>
-                  <span
-                    data-slot="profile-create-close-a-browser"
-                    // A disabled button takes no pointer events, so the
-                    // reason lives on its wrapper.
-                    className="inline-flex rounded-md"
-                  >
-                    {createButton}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={6} className="max-w-72">
-                  {t("backendErrors.tooManyBrowsersRunning")}
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              createButton
-            )}
+            {createButton}
           </div>
         </DialogFooter>
       </DialogContent>
@@ -1878,12 +1815,9 @@ function groupFromFilter(filter: string | undefined): string | null {
 
 /** What `get_profile_creation_allowance` returns. */
 interface ProfileCreationAllowance {
-  enforcement: "hard" | "soft";
-  per_hour: number;
-  used: number;
-  retry_after_secs: number | null;
+  /** Profiles the hour still admits; -1 when the plan has no hourly limit. */
   remaining: number;
-  close_a_browser: boolean;
+  retry_after_secs: number | null;
 }
 
 const STATUS_CLASS =

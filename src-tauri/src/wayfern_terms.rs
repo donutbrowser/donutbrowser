@@ -1,6 +1,8 @@
-use directories::BaseDirs;
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use tokio::process::Command as TokioCommand;
 
 use crate::browser::{create_browser, BrowserType};
@@ -8,16 +10,70 @@ use crate::downloaded_browsers_registry::DownloadedBrowsersRegistry;
 use crate::profile::ProfileManager;
 
 const ACCEPT_TERMS_FLAG: &str = "--accept-terms-and-conditions";
-const MIN_VALID_TIMESTAMP: i64 = 1577836800; // 2020-01-01 00:00:00 UTC
+const TERMS_STATUS_FLAG: &str = "--terms-status";
+/// The exit code of a terms status query when the terms are not accepted.
+const TERMS_NOT_ACCEPTED_EXIT_CODE: i32 = 64;
+/// A terms status query starts no browser, so it answers well within this.
+const TERMS_STATUS_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct WayfernTermsManager {
-  base_dirs: BaseDirs,
+  /// The answer of each browser executable, asked once.
+  answers: Mutex<HashMap<PathBuf, bool>>,
+}
+
+/// What a terms status query's exit code says: accepted, not accepted, or
+/// nothing.
+fn terms_answer(exit_code: Option<i32>) -> Option<bool> {
+  match exit_code {
+    Some(0) => Some(true),
+    Some(TERMS_NOT_ACCEPTED_EXIT_CODE) => Some(false),
+    _ => None,
+  }
+}
+
+/// Ask `executable` whether the terms are accepted. It runs headless on a
+/// throwaway profile and is stopped at the timeout, so a build that does not
+/// answer the query never shows a window or touches a profile.
+fn query_terms(executable: &Path) -> Option<bool> {
+  let profile = std::env::temp_dir().join(format!("donut-terms-{}", uuid::Uuid::new_v4()));
+  let child = std::process::Command::new(executable)
+    .arg(TERMS_STATUS_FLAG)
+    .arg("--headless=new")
+    .arg(format!("--user-data-dir={}", profile.display()))
+    .stdin(Stdio::null())
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .spawn();
+  let answer = match child {
+    Ok(mut child) => {
+      let deadline = Instant::now() + TERMS_STATUS_TIMEOUT;
+      loop {
+        match child.try_wait() {
+          Ok(Some(status)) => break terms_answer(status.code()),
+          Ok(None) if Instant::now() < deadline => {
+            std::thread::sleep(Duration::from_millis(50));
+          }
+          _ => {
+            let _ = child.kill();
+            let _ = child.wait();
+            break None;
+          }
+        }
+      }
+    }
+    Err(e) => {
+      log::warn!("Wayfern terms status not asked err=\"{e}\"");
+      None
+    }
+  };
+  let _ = std::fs::remove_dir_all(&profile);
+  answer
 }
 
 impl WayfernTermsManager {
   fn new() -> Self {
     Self {
-      base_dirs: BaseDirs::new().expect("Failed to get base directories"),
+      answers: Mutex::new(HashMap::new()),
     }
   }
 
@@ -25,76 +81,32 @@ impl WayfernTermsManager {
     &WAYFERN_TERMS_MANAGER
   }
 
-  fn get_license_file_path(&self) -> PathBuf {
-    #[cfg(target_os = "windows")]
-    {
-      // Windows: %APPDATA%\Wayfern\license-accepted
-      if let Some(app_data) = std::env::var_os("APPDATA") {
-        return PathBuf::from(app_data)
-          .join("Wayfern")
-          .join("license-accepted");
-      }
-      // Fallback to home directory
-      self
-        .base_dirs
-        .home_dir()
-        .join("AppData")
-        .join("Roaming")
-        .join("Wayfern")
-        .join("license-accepted")
+  /// Whether the newest downloaded browser says the terms are accepted. Each
+  /// executable is asked once; a launch that stops for the terms clears the
+  /// answers through `forget_answers`.
+  pub fn is_terms_accepted(&self) -> bool {
+    let Some(executable) = self.terms_executable() else {
+      return false;
+    };
+    if let Some(known) = self.answers().get(&executable) {
+      return *known;
     }
-
-    #[cfg(target_os = "macos")]
-    {
-      // macOS: ~/Library/Application Support/Wayfern/license-accepted
-      self
-        .base_dirs
-        .home_dir()
-        .join("Library")
-        .join("Application Support")
-        .join("Wayfern")
-        .join("license-accepted")
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-      // Linux: ~/.config/Wayfern/license-accepted or $XDG_CONFIG_HOME/Wayfern/license-accepted
-      if let Some(xdg_config) = std::env::var_os("XDG_CONFIG_HOME") {
-        let xdg_path = PathBuf::from(xdg_config);
-        if !xdg_path.as_os_str().is_empty() {
-          return xdg_path.join("Wayfern").join("license-accepted");
-        }
+    match query_terms(&executable) {
+      Some(answer) => {
+        self.answers().insert(executable, answer);
+        answer
       }
-      self
-        .base_dirs
-        .home_dir()
-        .join(".config")
-        .join("Wayfern")
-        .join("license-accepted")
+      None => false,
     }
   }
 
-  pub fn is_terms_accepted(&self) -> bool {
-    let license_file = self.get_license_file_path();
+  /// Forget every answer, so the next check asks the browser again.
+  pub fn forget_answers(&self) {
+    self.answers().clear();
+  }
 
-    if !license_file.exists() {
-      return false;
-    }
-
-    // Read the timestamp from the file
-    let contents = match std::fs::read_to_string(&license_file) {
-      Ok(c) => c,
-      Err(_) => return false,
-    };
-
-    // Parse the timestamp
-    let timestamp: i64 = match contents.trim().parse() {
-      Ok(t) => t,
-      Err(_) => return false,
-    };
-
-    // Check that timestamp is positive and after 2020-01-01
-    timestamp >= MIN_VALID_TIMESTAMP
+  fn answers(&self) -> std::sync::MutexGuard<'_, HashMap<PathBuf, bool>> {
+    self.answers.lock().unwrap_or_else(|e| e.into_inner())
   }
 
   pub fn is_wayfern_downloaded(&self) -> bool {
@@ -104,20 +116,14 @@ impl WayfernTermsManager {
   }
 
   fn get_any_wayfern_executable(&self) -> Option<PathBuf> {
-    // First try to get executable from any downloaded Wayfern version
     let registry = DownloadedBrowsersRegistry::instance();
     let versions = registry.get_downloaded_versions("wayfern");
+    // The newest version is the build every profile moves to.
+    let version = versions
+      .iter()
+      .max_by(|a, b| crate::api_client::compare_versions(a, b))?;
 
-    if versions.is_empty() {
-      return None;
-    }
-
-    // Get first available version
-    let version = versions.first()?;
-
-    // Get binaries directory
-    let binaries_dir = ProfileManager::instance().get_binaries_dir();
-    let mut browser_dir = binaries_dir;
+    let mut browser_dir = ProfileManager::instance().get_binaries_dir();
     browser_dir.push("wayfern");
     browser_dir.push(version);
 
@@ -125,30 +131,34 @@ impl WayfernTermsManager {
     browser.get_executable_path(&browser_dir).ok()
   }
 
-  pub async fn accept_terms(&self) -> Result<(), String> {
-    let executable_path = self.get_any_wayfern_executable().ok_or_else(|| {
-      "No Wayfern browser downloaded. Please download a Wayfern browser version first.".to_string()
-    })?;
-
+  /// The program to run for the terms: on macOS the executable inside an app
+  /// bundle.
+  fn terms_executable(&self) -> Option<PathBuf> {
+    let executable_path = self.get_any_wayfern_executable()?;
     #[cfg(target_os = "macos")]
     {
-      // On macOS, if it's an app bundle, we need to find the actual executable
-      let executable_str = executable_path.to_string_lossy();
-      if executable_str.ends_with(".app") {
-        // Navigate to Contents/MacOS and find the executable
+      if executable_path.to_string_lossy().ends_with(".app") {
         let macos_dir = executable_path.join("Contents").join("MacOS");
-        if let Ok(entries) = std::fs::read_dir(&macos_dir) {
-          for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_file() {
-              return self.run_accept_command(&path).await;
-            }
-          }
-        }
-        return Err("Could not find executable in Wayfern app bundle".to_string());
+        return std::fs::read_dir(&macos_dir)
+          .ok()?
+          .flatten()
+          .map(|entry| entry.path())
+          .find(|path| path.is_file());
       }
     }
+    Some(executable_path)
+  }
 
+  pub async fn accept_terms(&self) -> Result<(), String> {
+    if self.get_any_wayfern_executable().is_none() {
+      return Err(
+        "No Wayfern browser downloaded. Please download a Wayfern browser version first."
+          .to_string(),
+      );
+    }
+    let executable_path = self
+      .terms_executable()
+      .ok_or_else(|| "Could not find executable in Wayfern app bundle".to_string())?;
     self.run_accept_command(&executable_path).await
   }
 
@@ -174,13 +184,7 @@ impl WayfernTermsManager {
       ));
     }
 
-    // Verify the license file was created
-    if !self.is_terms_accepted() {
-      return Err(
-        "Terms acceptance command succeeded but license file was not created".to_string(),
-      );
-    }
-
+    self.answers().insert(executable_path.clone(), true);
     log::info!("Wayfern terms accepted");
     // The frontend only re-reads the marker when it drove the acceptance
     // itself. Anything else that accepts (the REST API, a WebDriver session)
@@ -198,38 +202,23 @@ mod tests {
   use super::*;
 
   #[test]
-  fn test_license_file_path() {
-    let manager = WayfernTermsManager::new();
-    let path = manager.get_license_file_path();
-    let path_str = path.to_string_lossy();
-
-    assert!(
-      path_str.contains("Wayfern"),
-      "License file path should contain Wayfern"
+  fn a_terms_status_exit_code_reads_as_an_answer() {
+    assert_eq!(terms_answer(Some(0)), Some(true));
+    assert_eq!(
+      terms_answer(Some(TERMS_NOT_ACCEPTED_EXIT_CODE)),
+      Some(false)
     );
-    assert!(
-      path_str.ends_with("license-accepted"),
-      "License file should be named license-accepted"
-    );
-
-    #[cfg(target_os = "macos")]
-    assert!(
-      path_str.contains("Application Support"),
-      "macOS path should contain Application Support"
-    );
-
-    #[cfg(target_os = "linux")]
-    assert!(
-      path_str.contains(".config") || std::env::var_os("XDG_CONFIG_HOME").is_some(),
-      "Linux path should be in .config or XDG_CONFIG_HOME"
-    );
+    assert_eq!(terms_answer(Some(1)), None);
+    assert_eq!(terms_answer(None), None);
   }
 
   #[test]
-  fn test_is_terms_accepted_no_file() {
+  fn an_answer_is_kept_until_it_is_forgotten() {
     let manager = WayfernTermsManager::new();
-    // This test will pass if no license file exists (which is typically the case in test env)
-    // The actual behavior depends on whether the file exists
-    let _ = manager.is_terms_accepted();
+    let executable = PathBuf::from("/tmp/wayfern");
+    manager.answers().insert(executable.clone(), true);
+    assert_eq!(manager.answers().get(&executable), Some(&true));
+    manager.forget_answers();
+    assert!(manager.answers().is_empty());
   }
 }

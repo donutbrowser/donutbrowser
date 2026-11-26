@@ -604,9 +604,7 @@
     "advancedOptions": "Advanced options",
     "moreOptions": "More options",
     "hourlyLimit": {
-      "reached": "You have reached your plan's limit for new profiles. You can create the next one in about {{minutes}} min.",
-      "warningTitle": "You're creating profiles too quickly",
-      "warning": "Wait a little. Creating too many profiles quickly blocks new profiles for a while. A paid plan has a higher limit."
+      "reached": "You have reached your plan's limit for new profiles. You can create the next one in about {{minutes}} min."
     },
     "group": {
       "notFound": "No groups found."

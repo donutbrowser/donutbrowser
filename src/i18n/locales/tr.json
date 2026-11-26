@@ -604,9 +604,7 @@
     "advancedOptions": "Gelişmiş seçenekler",
     "moreOptions": "Diğer seçenekler",
     "hourlyLimit": {
-      "reached": "Planınızın yeni profil sınırına ulaştınız. Bir sonrakini yaklaşık {{minutes}} dk sonra oluşturabilirsiniz.",
-      "warningTitle": "Profilleri çok hızlı oluşturuyorsunuz",
-      "warning": "Biraz bekleyin. Çok hızlı çok fazla profil oluşturmak, yeni profilleri bir süreliğine engeller. Ücretli bir planın sınırı daha yüksektir."
+      "reached": "Planınızın yeni profil sınırına ulaştınız. Bir sonrakini yaklaşık {{minutes}} dk sonra oluşturabilirsiniz."
     },
     "group": {
       "notFound": "Grup bulunamadı."

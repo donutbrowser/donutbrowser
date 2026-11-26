@@ -7576,51 +7576,9 @@ test("the create dialog warns past a soft allowance, holds at a hard one, and ne
         );
       };
 
-      // Soft: past the allowance the dialog warns, and one profile can
-      // still be created, but not a batch.
+      // Limit reached: Create is disabled and the dialog says when, without a
+      // number of profiles.
       await stubCommand(app, "get_profile_creation_allowance", {
-        enforcement: "soft",
-        per_hour: 8,
-        used: 8,
-        retry_after_secs: 1_200,
-        remaining: 0,
-      });
-      await openProfileCreation(app);
-      await app.waitForText(en.createProfile.hourlyLimit.warningTitle);
-      await app.waitForText(en.createProfile.hourlyLimit.warning);
-      await app.fillSelector("#profile-name", "Quick profile");
-      assert.equal(await createDisabled(), false);
-      assert.equal((await stepper()).more, true, "no batch past the allowance");
-      await closeDialog();
-
-      // Too many browsers open: Create waits for a browser to close, and its
-      // tooltip says so without naming a number.
-      await stubCommand(app, "get_profile_creation_allowance", {
-        enforcement: "soft",
-        per_hour: 8,
-        used: 0,
-        retry_after_secs: null,
-        remaining: 8,
-        close_a_browser: true,
-      });
-      await openProfileCreation(app);
-      await app.fillSelector("#profile-name", "Seat profile");
-      await app.waitFor(async () => (await createDisabled()) === true, {
-        description: "Create disabled while too many browsers are open",
-      });
-      await app.execute(
-        `document.querySelector('[data-slot="profile-create-close-a-browser"]')
-           .dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));`,
-      );
-      await app.waitForText(en.backendErrors.tooManyBrowsersRunning);
-      assert.doesNotMatch(en.backendErrors.tooManyBrowsersRunning, /\d/);
-      await closeDialog();
-
-      // Hard limit reached: Create is disabled and the dialog says why and when.
-      await stubCommand(app, "get_profile_creation_allowance", {
-        enforcement: "hard",
-        per_hour: 10,
-        used: 10,
         retry_after_secs: 1_200,
         remaining: 0,
       });
@@ -7630,26 +7588,17 @@ test("the create dialog warns past a soft allowance, holds at a hard one, and ne
         description: "Create disabled at the limit",
       });
       await app.waitForText(
-        en.createProfile.hourlyLimit.reached
-          .replace("{{limit}}", "10")
-          .replace("{{minutes}}", "20"),
+        en.createProfile.hourlyLimit.reached.replace("{{minutes}}", "20"),
       );
-      assert.equal(
-        await app.execute(
-          `return document.body.innerText.includes(arguments[0]);`,
-          [en.createProfile.hourlyLimit.warningTitle],
-        ),
-        false,
-        "a hard limit refuses, it does not warn",
+      assert.doesNotMatch(
+        en.createProfile.hourlyLimit.reached,
+        /\{\{limit\}\}/,
       );
       assert.equal((await stepper()).more, true);
       await closeDialog();
 
-      // Hard limit with three left: the stepper stops at three and says why.
+      // Three left: the stepper stops at three and says why.
       await stubCommand(app, "get_profile_creation_allowance", {
-        enforcement: "hard",
-        per_hour: 10,
-        used: 7,
         retry_after_secs: null,
         remaining: 3,
       });
@@ -7675,9 +7624,6 @@ test("the create dialog warns past a soft allowance, holds at a hard one, and ne
       // A large allowance: nothing in the footer moves from one profile to a
       // hundred, and a hundred is the most one batch makes.
       await stubCommand(app, "get_profile_creation_allowance", {
-        enforcement: "hard",
-        per_hour: 100,
-        used: 0,
         retry_after_secs: null,
         remaining: 100,
       });

@@ -214,7 +214,6 @@ mod portable_update;
 mod process_report;
 mod profile;
 mod profile_dns;
-mod profile_generation_limiter;
 mod profile_import;
 mod profile_importer;
 mod profile_previews;
@@ -3868,7 +3867,7 @@ pub fn run_with_builder(
       rotate_mcp_remote_credential,
       forget_mcp_remote_credential,
       refresh_mcp_agents,
-      profile_generation_limiter::get_profile_creation_allowance,
+      wayfern_manager::get_profile_creation_allowance,
       // VPN commands
       import_vpn_config,
       list_vpn_configs,

@@ -2006,33 +2006,6 @@ test("templates keep settings but never a device, and a batch stops at the hourl
       // Nothing to stop: cancelling with no batch running is harmless.
       await app.invoke("cancel_bulk_create_profiles");
 
-      // With the signed-out allowance used up, a batch is refused. Nothing
-      // above read the allowance, so the file is read without a restart (a
-      // restart would also drop the seeded browser, which has no binary).
-      const now = Math.floor(Date.now() / 1000);
-      await writeFile(
-        path.join(app.dataRoot, "data", "settings", "profile_generations.json"),
-        JSON.stringify({
-          generations: {
-            local: Array.from({ length: 8 }, (_, i) => now - 600 + i),
-          },
-        }),
-      );
-      const before = (await app.invoke("list_browser_profiles")).length;
-      assert.match(
-        await app.invokeError("bulk_create_profiles", {
-          settings: saved.settings,
-          name: "Batch",
-          count: 3,
-        }),
-        /PROFILE_GENERATION_LIMIT_REACHED/,
-      );
-      assert.equal(
-        (await app.invoke("list_browser_profiles")).length,
-        before,
-        "a refused batch makes nothing",
-      );
-
       await app.invoke("delete_profile_template", { templateId: mail.id });
       assert.match(
         await app.invokeError("delete_profile_template", {
@@ -2921,64 +2894,9 @@ test("Pro launch arguments persist, clone, validate, and update the edit time", 
   );
 });
 
-test("the profile creation allowance survives a restart", async () => {
+test("with no browser to ask, the profile creation allowance is unknown", async () => {
   await withApp("entities-generation-allowance", async (app) => {
-    // Signed out, the allowance only warns.
-    assert.deepEqual(await app.invoke("get_profile_creation_allowance"), {
-      enforcement: "soft",
-      per_hour: 8,
-      used: 0,
-      retry_after_secs: null,
-      remaining: 8,
-      close_a_browser: false,
-    });
-
-    // A failed creation is not counted: this suite has no Wayfern binary, so
-    // creation fails.
-    await app.invokeError("create_browser_profile_new", {
-      name: "Not generated",
-      browserStr: "wayfern",
-      version: "150.0.7871.100",
-      releaseType: "stable",
-      proxyId: null,
-      vpnId: null,
-      wayfernConfig: {},
-      groupId: null,
-      ephemeral: false,
-      dnsBlocklist: null,
-      launchHook: null,
-    });
-    assert.equal(
-      (await app.invoke("get_profile_creation_allowance")).used,
-      0,
-      "a failed generation is not counted",
-    );
-
-    const now = Math.floor(Date.now() / 1000);
-    await app.close();
-    await writeFile(
-      path.join(app.dataRoot, "data", "settings", "profile_generations.json"),
-      JSON.stringify({
-        generations: {
-          local: [
-            now - 4_000,
-            ...Array.from({ length: 8 }, (_, i) => now - 600 + i),
-          ],
-          // Another account's entries and old entries do not count.
-          "someone-else": [now - 60],
-        },
-      }),
-    );
-    await app.start();
-
-    const full = await app.invoke("get_profile_creation_allowance");
-    assert.equal(full.enforcement, "soft");
-    assert.equal(full.per_hour, 8);
-    assert.equal(full.used, 8);
-    assert.equal(full.remaining, 0, "no batch fits past the allowance");
-    assert.ok(
-      full.retry_after_secs > 2_900 && full.retry_after_secs <= 3_000,
-      `retry_after_secs ${full.retry_after_secs}`,
-    );
+    // The allowance is the browser's answer; this suite has no Wayfern binary.
+    assert.equal(await app.invoke("get_profile_creation_allowance"), null);
   });
 });

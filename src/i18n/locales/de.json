@@ -604,9 +604,7 @@
     "advancedOptions": "Erweiterte Optionen",
     "moreOptions": "Weitere Optionen",
     "hourlyLimit": {
-      "reached": "Sie haben das Limit Ihres Tarifs für neue Profile erreicht. Das nächste können Sie in etwa {{minutes}} Min. erstellen.",
-      "warningTitle": "Sie erstellen Profile zu schnell",
-      "warning": "Warten Sie einen Moment. Wenn Sie zu schnell zu viele Profile erstellen, sind neue Profile eine Zeit lang gesperrt. Ein kostenpflichtiger Tarif hat ein höheres Limit."
+      "reached": "Sie haben das Limit Ihres Tarifs für neue Profile erreicht. Das nächste können Sie in etwa {{minutes}} Min. erstellen."
     },
     "group": {
       "notFound": "Keine Gruppen gefunden."

@@ -132,13 +132,28 @@ pub fn launch_document_keys(
 }
 
 /// What the browser reported about a launch.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct LaunchResult {
-  pub status: String,
+  /// What became of the stored config: `converted`, `unchanged`, `deferred`,
+  /// `failed` or `refused`.
+  pub status: Option<String>,
   /// The identity the browser launched on, when it launched on one.
   pub identity_id: Option<String>,
   pub operating_system: Option<String>,
-  config: Option<Map<String, Value>>,
+  pub(crate) config: Option<Map<String, Value>>,
+  /// `applied`, `refused`, `none`, or `exited` when the browser quit before
+  /// it started.
+  pub launch: Option<String>,
+  /// Why the launch was refused or exited, as a code.
+  pub reason: Option<String>,
+  pub detail: Option<String>,
+  /// `applied`, or `dropped` when the browser started without the edits.
+  pub overrides: Option<String>,
+  pub overrides_reason: Option<String>,
+  /// Edits the browser could not apply.
+  pub dropped_overrides: Vec<String>,
+  /// `refused` when the launch token grants no plan.
+  pub token: Option<String>,
 }
 
 /// This launch's result for `profile_id`, or `None` when there is no
@@ -164,20 +179,46 @@ pub fn read_launch_result(path: &Path, profile_id: &uuid::Uuid) -> Option<Launch
       .filter(|value| !value.is_empty())
       .map(str::to_string)
   };
-  let status = text("status")?;
-  log::debug!("Launch result profile={profile_id} status={status}");
-  Some(LaunchResult {
+  let names = |key: &str| {
+    result
+      .get(key)
+      .and_then(Value::as_array)
+      .map(|names| {
+        names
+          .iter()
+          .filter_map(Value::as_str)
+          .map(str::to_string)
+          .collect()
+      })
+      .unwrap_or_default()
+  };
+  let read = LaunchResult {
+    status: text("status"),
     identity_id: text("identityId"),
     operating_system: text("operatingSystem"),
     config: result.get("config").and_then(Value::as_object).cloned(),
-    status,
-  })
+    launch: text("launch"),
+    reason: text("reason"),
+    detail: text("detail"),
+    overrides: text("overrides"),
+    overrides_reason: text("overridesReason"),
+    dropped_overrides: names("droppedOverrides"),
+    token: text("token"),
+  };
+  log::debug!(
+    "Launch result profile={profile_id} status={:?} launch={:?} reason={:?} token={:?}",
+    read.status,
+    read.launch,
+    read.reason,
+    read.token
+  );
+  Some(read)
 }
 
 /// `profile` with the config the browser returned, or `None` when the result
 /// carries no config to store.
 fn profile_with_result(profile: &BrowserProfile, result: &LaunchResult) -> Option<BrowserProfile> {
-  if result.status != "converted" {
+  if result.status.as_deref() != Some("converted") {
     return None;
   }
   let returned = result.config.as_ref()?;
@@ -219,7 +260,7 @@ pub fn store_launch_result(
   sent: &WayfernConfig,
   result: &LaunchResult,
 ) -> Option<BrowserProfile> {
-  if result.status != "converted" {
+  if result.status.as_deref() != Some("converted") {
     return None;
   }
   let current = read_profile(&profile.id)?;
@@ -432,7 +473,7 @@ mod tests {
 
     let path = write_result(dir.path(), &result_body(&profile, "unchanged", Value::Null));
     let result = read_launch_result(&path, &profile.id).unwrap();
-    assert_eq!(result.status, "unchanged");
+    assert_eq!(result.status.as_deref(), Some("unchanged"));
     assert_eq!(result.identity_id.as_deref(), Some(CURRENT_ID));
     assert_eq!(result.operating_system.as_deref(), Some("windows"));
 
@@ -450,7 +491,7 @@ mod tests {
     object.remove("operatingSystem");
     let path = write_result(dir.path(), &failed);
     let result = read_launch_result(&path, &profile.id).unwrap();
-    assert_eq!(result.status, "failed");
+    assert_eq!(result.status.as_deref(), Some("failed"));
     assert!(result.identity_id.is_none());
   }
 
@@ -581,12 +622,13 @@ mod tests {
     let mut profile = profile_with("158.0.8127.37", WayfernConfig::default());
     profile.host_os = None;
     let result = LaunchResult {
-      status: "converted".to_string(),
+      status: Some("converted".to_string()),
       identity_id: Some(CURRENT_ID.to_string()),
       operating_system: Some(other.to_string()),
       config: json!({ "identity_id": CURRENT_ID, "os": other, "location": "{}" })
         .as_object()
         .cloned(),
+      ..Default::default()
     };
     let updated = profile_with_result(&profile, &result).unwrap();
     assert_eq!(updated.host_os.as_deref(), Some(get_host_os().as_str()));

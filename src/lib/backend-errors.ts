@@ -1328,7 +1328,6 @@ export function translateBackendError(t: TFunction, err: unknown): string {
         10,
       );
       return t("backendErrors.profileGenerationLimitReached", {
-        limit: parsed.params?.limit ?? "",
         minutes: Number.isFinite(seconds)
           ? Math.max(1, Math.ceil(seconds / 60))
           : 60,
