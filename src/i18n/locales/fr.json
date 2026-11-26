@@ -4073,7 +4073,8 @@
       "joined": "{{agent}} a rejoint la conversation",
       "left": "{{agent}} est parti",
       "feedbackSent": "a envoyé un avis à l'équipe Donut",
-      "feedbackLogs": "Journaux joints"
+      "feedbackLogs": "Journaux joints",
+      "feedbackAnonymous": "Envoyé anonymement : l'équipe Donut ne peut pas répondre. Pour obtenir une réponse, envoyez un avis depuis le menu Plus."
     },
     "composer": {
       "label": "Note pour votre agent",

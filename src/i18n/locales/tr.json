@@ -4025,7 +4025,8 @@
       "joined": "{{agent}} katıldı",
       "left": "{{agent}} ayrıldı",
       "feedbackSent": "Donut ekibine geri bildirim gönderdi",
-      "feedbackLogs": "Günlükler eklendi"
+      "feedbackLogs": "Günlükler eklendi",
+      "feedbackAnonymous": "Anonim olarak gönderildi, bu yüzden Donut ekibi yanıt veremez. Yanıt almak için Diğer menüsünden geri bildirim gönderin."
     },
     "composer": {
       "label": "Ajanınız için not",

@@ -20,7 +20,8 @@ import {
   WAYFERN_DOWNLOAD_TIMEOUT_MS,
 } from "./limits.mjs";
 
-export const TEST_BROWSER_VERSION = "150.0.7871.100";
+/** A Wayfern version new enough for the app, for profiles that never launch. */
+export const TEST_BROWSER_VERSION = "158.0.7871.100";
 
 export function defaultWayfernPath(projectRoot) {
   if (process.env.DONUT_E2E_WAYFERN_PATH) {

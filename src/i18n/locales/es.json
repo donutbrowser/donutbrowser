@@ -4073,7 +4073,8 @@
       "joined": "{{agent}} se unió",
       "left": "{{agent}} se fue",
       "feedbackSent": "envió comentarios al equipo de Donut",
-      "feedbackLogs": "Registros adjuntos"
+      "feedbackLogs": "Registros adjuntos",
+      "feedbackAnonymous": "Enviado de forma anónima, así que el equipo de Donut no puede responder. Para recibir respuesta, envía comentarios desde el menú Más."
     },
     "composer": {
       "label": "Nota para tu agente",

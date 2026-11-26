@@ -4025,7 +4025,8 @@
       "joined": "{{agent}} joined",
       "left": "{{agent}} left",
       "feedbackSent": "sent feedback to the Donut team",
-      "feedbackLogs": "Logs attached"
+      "feedbackLogs": "Logs attached",
+      "feedbackAnonymous": "Sent anonymously, so the Donut team cannot reply. For an answer, send feedback from the More menu."
     },
     "composer": {
       "label": "Note for your agent",

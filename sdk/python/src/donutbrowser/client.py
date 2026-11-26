@@ -365,14 +365,16 @@ class DonutClient:
         dns_server: Optional[str] = None,
         status_id: Optional[str] = None,
         start_urls: Optional[Sequence[str]] = None,
+        launch_args: Optional[Sequence[str]] = None,
     ) -> ApiProfileResponse:
         """PUT /v1/profiles/{id}
 
         A profile's browser engine is fixed at creation, so there is no
         ``browser`` argument. Pass ``proxy_id=""`` or ``vpn_id=""`` to detach
         one; leaving either unset changes nothing. ``dns_server=""`` lets the
-        proxy resolve names again, ``status_id=""`` clears the status, and
-        ``start_urls=[]`` removes the start pages.
+        proxy resolve names again, ``status_id=""`` clears the status,
+        ``start_urls=[]`` removes the start pages, and ``launch_args=[]``
+        removes the Wayfern launch arguments.
         """
         return self._request(
             "PUT",
@@ -395,6 +397,7 @@ class DonutClient:
                 dns_server=dns_server,
                 status_id=status_id,
                 start_urls=list(start_urls) if start_urls is not None else None,
+                launch_args=list(launch_args) if launch_args is not None else None,
             ),
         )
 

@@ -118,10 +118,10 @@ const CASES: Case[] = [
   },
   {
     method: "updateProfile",
-    args: ["p1", { status_id: "", start_urls: [] }],
+    args: ["p1", { status_id: "", start_urls: [], launch_args: ["--mute-audio"] }],
     verb: "PUT",
     path: "/v1/profiles/p1",
-    body: { status_id: "", start_urls: [] },
+    body: { status_id: "", start_urls: [], launch_args: ["--mute-audio"] },
     operation: "PUT /v1/profiles/{id}",
   },
   {

@@ -342,7 +342,7 @@ impl ProfileManager {
     let launch_hook = Self::normalize_launch_hook(launch_hook)?;
 
     if let Some(config) = wayfern_config.as_mut() {
-      config.launch_args = config.checked_launch_args().await?;
+      config.launch_args = crate::wayfern_manager::checked_launch_args(&config.launch_args).await?;
     }
 
     // Sync cloud proxy credentials if the profile uses a cloud or cloud-derived proxy
@@ -1498,6 +1498,30 @@ impl ProfileManager {
     Ok(profile)
   }
 
+  /// Replaces the Wayfern launch arguments. Takes effect at the next launch.
+  pub async fn update_profile_launch_args(
+    &self,
+    profile_id: &str,
+    launch_args: Vec<String>,
+  ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
+    let launch_args = crate::wayfern_manager::checked_launch_args(&launch_args).await?;
+    let mut profile = self.find_profile(profile_id)?;
+    let config = profile.wayfern_config.get_or_insert_with(Default::default);
+    if config.launch_args == launch_args {
+      return Ok(profile);
+    }
+    config.launch_args = launch_args;
+    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    self.save_profile(&profile)?;
+    crate::sync::queue_profile_sync_if_eligible(&profile);
+    // The field the settings form reports for the same edit.
+    report_team_edit(&profile, "profile.update", &["fingerprint"]);
+    if let Err(e) = events::emit_empty("profiles-changed") {
+      log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
+    }
+    Ok(profile)
+  }
+
   /// Takes effect at the next launch, like every launch setting.
   pub fn update_profile_start_urls(
     &self,
@@ -1811,7 +1835,7 @@ impl ProfileManager {
     profile_id: &str,
     mut config: WayfernConfig,
   ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    config.launch_args = config.checked_launch_args().await?;
+    config.launch_args = crate::wayfern_manager::checked_launch_args(&config.launch_args).await?;
     // Find the profile by ID
     let profile_uuid = uuid::Uuid::parse_str(profile_id).map_err(
       |_| -> Box<dyn std::error::Error + Send + Sync> {

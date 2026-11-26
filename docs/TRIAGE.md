@@ -58,6 +58,9 @@ Write the report and show it to the person. Send it only after they say yes:
 
 If an issue on GitHub already describes the problem, name it in the report.
 
+The report is anonymous, so the Donut team cannot reply to it. Tell the person so. For an
+answer, they can send feedback from the More menu in Donut.
+
 ## 6. Privacy
 
 Never put profile names, email addresses, web addresses, IP addresses, proxy credentials or

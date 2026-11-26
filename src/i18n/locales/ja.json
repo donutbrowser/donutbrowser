@@ -4025,7 +4025,8 @@
       "joined": "{{agent}} が参加しました",
       "left": "{{agent}} が退出しました",
       "feedbackSent": "が Donut チームにフィードバックを送信しました",
-      "feedbackLogs": "ログ添付あり"
+      "feedbackLogs": "ログ添付あり",
+      "feedbackAnonymous": "匿名で送信されたため、Donut チームは返信できません。返信が必要な場合は「その他」メニューからフィードバックを送信してください。"
     },
     "composer": {
       "label": "エージェントへのメモ",

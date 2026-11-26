@@ -134,7 +134,7 @@ pub(super) fn tools() -> Vec<McpTool> {
 }
 
 /// A refusal from the app: the `{"code":…}` envelope as data when it is one.
-fn failed(err: String) -> McpError {
+pub(super) fn failed(err: String) -> McpError {
   let data = serde_json::from_str::<Value>(&err)
     .ok()
     .filter(|value| value.get("code").is_some());

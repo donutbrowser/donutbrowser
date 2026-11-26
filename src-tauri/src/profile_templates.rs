@@ -163,7 +163,7 @@ impl TemplateSettings {
 
     let mut wayfern_config = self.wayfern_config.map(portable);
     if let Some(config) = wayfern_config.as_mut() {
-      config.launch_args = config.checked_launch_args().await?;
+      config.launch_args = crate::wayfern_manager::checked_launch_args(&config.launch_args).await?;
     }
 
     Ok(Self {

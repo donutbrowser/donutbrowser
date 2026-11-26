@@ -17,6 +17,7 @@ import {
   CRX_EXTENSION_VERSION,
   extensionIconPngBase64,
   extensionZipBase64,
+  TEST_BROWSER_VERSION,
   wireGuardFixture,
   writeChromiumCookies,
   writeChromiumHistory,
@@ -27,7 +28,7 @@ async function createProfile(app, name = "Entity Profile") {
   return app.invoke("create_browser_profile_new", {
     name,
     browserStr: "wayfern",
-    version: "150.0.7871.100",
+    version: TEST_BROWSER_VERSION,
     releaseType: "stable",
     proxyId: null,
     vpnId: null,
@@ -797,7 +798,7 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
       const createDnsArgs = {
         name: "DNS Profile",
         browserStr: "wayfern",
-        version: "150.0.7871.100",
+        version: TEST_BROWSER_VERSION,
         releaseType: "stable",
         proxyId: null,
         vpnId: null,
@@ -1556,7 +1557,7 @@ test("a storage state file moves cookies and Local Storage into a closed profile
     const ephemeral = await app.invoke("create_browser_profile_new", {
       name: "Storage Ephemeral",
       browserStr: "wayfern",
-      version: "150.0.7871.100",
+      version: TEST_BROWSER_VERSION,
       releaseType: "stable",
       proxyId: null,
       vpnId: null,
@@ -2032,7 +2033,7 @@ test("deleted profiles land in the trash and come back intact on restore", async
     const created = await app.invoke("create_browser_profile_new", {
       name: "Recoverable",
       browserStr: "wayfern",
-      version: "150.0.7871.100",
+      version: TEST_BROWSER_VERSION,
       releaseType: "stable",
       proxyId: null,
       vpnId: null,
@@ -2081,7 +2082,7 @@ test("deleted profiles land in the trash and come back intact on restore", async
     assert.equal(trashed[0].id, created.id);
     assert.equal(trashed[0].name, "Recoverable");
     assert.equal(trashed[0].browser, "wayfern");
-    assert.equal(trashed[0].version, "150.0.7871.100");
+    assert.equal(trashed[0].version, TEST_BROWSER_VERSION);
     assert.equal(trashed[0].group_id, group.id);
     assert.equal(trashed[0].password_protected, false);
     assert.equal(trashed[0].sync_enabled, false);

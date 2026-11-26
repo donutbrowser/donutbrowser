@@ -358,6 +358,8 @@ export class DonutClient {
       status_id?: string;
       /** Replaces the start pages; `[]` removes them. */
       start_urls?: string[];
+      /** Replaces the Wayfern launch arguments; `[]` removes them. */
+      launch_args?: string[];
     },
   ): Promise<ApiProfileResponse> {
     return this.#request("PUT", `/v1/profiles/${segment(profileId)}`, body({ ...request }));

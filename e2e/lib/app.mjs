@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
+import { TEST_BROWSER_VERSION } from "./fixtures.mjs";
 import { WebDriverClient } from "./webdriver.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -184,7 +185,7 @@ export class AppSession {
       const seededVersion =
         typeof this.seedVersionCache === "string"
           ? this.seedVersionCache
-          : "150.0.7871.100";
+          : TEST_BROWSER_VERSION;
       const versionCache = path.join(
         this.root,
         "donut",
@@ -214,7 +215,7 @@ export class AppSession {
       const seededVersion =
         typeof this.seedDownloadedBrowser === "string"
           ? this.seedDownloadedBrowser
-          : "150.0.7871.100";
+          : TEST_BROWSER_VERSION;
       const installDir = path.join(
         this.dataRoot,
         "data",

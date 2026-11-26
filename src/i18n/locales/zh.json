@@ -4025,7 +4025,8 @@
       "joined": "{{agent}} 已加入",
       "left": "{{agent}} 已离开",
       "feedbackSent": "向 Donut 团队发送了反馈",
-      "feedbackLogs": "已附日志"
+      "feedbackLogs": "已附日志",
+      "feedbackAnonymous": "匿名发送，Donut 团队无法回复。如需回复，请从“更多”菜单发送反馈。"
     },
     "composer": {
       "label": "给智能体的备注",

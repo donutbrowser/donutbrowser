@@ -12,7 +12,11 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { appFromEnvironment } from "../lib/app.mjs";
-import { extensionZipBase64, wireGuardFixture } from "../lib/fixtures.mjs";
+import {
+  extensionZipBase64,
+  TEST_BROWSER_VERSION,
+  wireGuardFixture,
+} from "../lib/fixtures.mjs";
 
 const syncUrl = process.env.DONUT_E2E_SYNC_URL;
 const syncToken = process.env.DONUT_E2E_SYNC_TOKEN;
@@ -77,7 +81,7 @@ async function createProfile(app, name) {
   return app.invoke("create_browser_profile_new", {
     name,
     browserStr: "wayfern",
-    version: "150.0.7871.100",
+    version: TEST_BROWSER_VERSION,
     releaseType: "stable",
     proxyId: null,
     vpnId: null,

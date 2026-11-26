@@ -4025,7 +4025,8 @@
       "joined": "{{agent}} 참가",
       "left": "{{agent}} 나감",
       "feedbackSent": "Donut 팀에 피드백을 보냈습니다",
-      "feedbackLogs": "로그 첨부됨"
+      "feedbackLogs": "로그 첨부됨",
+      "feedbackAnonymous": "익명으로 보내져 Donut 팀이 답장할 수 없습니다. 답변이 필요하면 더 보기 메뉴에서 피드백을 보내세요."
     },
     "composer": {
       "label": "에이전트에게 보낼 메모",

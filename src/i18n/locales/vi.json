@@ -4025,7 +4025,8 @@
       "joined": "{{agent}} đã tham gia",
       "left": "{{agent}} đã rời đi",
       "feedbackSent": "đã gửi phản hồi cho đội ngũ Donut",
-      "feedbackLogs": "Đã đính kèm nhật ký"
+      "feedbackLogs": "Đã đính kèm nhật ký",
+      "feedbackAnonymous": "Đã gửi ẩn danh nên đội ngũ Donut không thể trả lời. Để nhận câu trả lời, hãy gửi phản hồi từ menu Thêm."
     },
     "composer": {
       "label": "Ghi chú cho tác nhân",

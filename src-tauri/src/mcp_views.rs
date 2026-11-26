@@ -273,6 +273,8 @@ pub fn profile_detail(profile: &BrowserProfile, names: &Names) -> Value {
       ] {
         config.remove(field);
       }
+      // Shown when empty too, so a caller can read back a cleared list.
+      config.entry("launch_args").or_insert_with(|| json!([]));
     }
     let summary = summary(profile, names);
     for field in ["group", "status", "route"] {
@@ -451,6 +453,25 @@ mod tests {
       "device internals are a separate tool"
     );
     assert!(detail.contains("\"has_launch_hook\":true"));
+  }
+
+  #[test]
+  fn the_detail_shows_launch_arguments_even_when_there_are_none() {
+    let mut shop = profile("Shop");
+    shop.wayfern_config = Some(crate::wayfern_manager::WayfernConfig::default());
+    let names = Names::default();
+    assert_eq!(
+      profile_detail(&shop, &names)["wayfern_config"]["launch_args"],
+      json!([])
+    );
+    shop.wayfern_config = Some(crate::wayfern_manager::WayfernConfig {
+      launch_args: vec!["--disable-gpu".into()],
+      ..Default::default()
+    });
+    assert_eq!(
+      profile_detail(&shop, &names)["wayfern_config"]["launch_args"],
+      json!(["--disable-gpu"])
+    );
   }
 
   #[test]

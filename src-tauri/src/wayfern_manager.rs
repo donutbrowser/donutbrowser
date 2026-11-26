@@ -114,19 +114,21 @@ fn add_screen(params: &mut serde_json::Value, screen: Option<ScreenSize>, os: &s
   }
 }
 
-impl WayfernConfig {
-  pub async fn checked_launch_args(&self) -> Result<Vec<String>, String> {
-    let has_args = self.launch_args.iter().any(|arg| !arg.trim().is_empty());
-    let allowed = !has_args
-      || crate::cloud_auth::CLOUD_AUTH
-        .can_use_browser_automation()
-        .await;
-    validate_launch_args(&self.launch_args, allowed)
-  }
+/// Launch arguments in their stored form. Any argument needs a plan with
+/// browser automation; clearing them never does.
+pub async fn checked_launch_args(args: &[String]) -> Result<Vec<String>, String> {
+  let has_args = args.iter().any(|arg| !arg.trim().is_empty());
+  let allowed = !has_args
+    || crate::cloud_auth::CLOUD_AUTH
+      .can_use_browser_automation()
+      .await;
+  validate_launch_args(args, allowed)
+}
 
+impl WayfernConfig {
   /// For imports: keep only arguments this account may store, or none.
   pub async fn sanitize_launch_args(&mut self) {
-    match self.checked_launch_args().await {
+    match checked_launch_args(&self.launch_args).await {
       Ok(args) => self.launch_args = args,
       Err(error) => {
         log::warn!("Imported launch arguments dropped err=\"{error}\"");
@@ -3060,7 +3062,7 @@ impl WayfernManager {
     headless: bool,
     kind: LaunchKind,
   ) -> Result<WayfernLaunchResult, Box<dyn std::error::Error + Send + Sync>> {
-    let custom_launch_args = match config.checked_launch_args().await {
+    let custom_launch_args = match checked_launch_args(&config.launch_args).await {
       Ok(args) => args,
       Err(error) => {
         log::warn!(

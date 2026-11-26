@@ -4073,7 +4073,8 @@
       "joined": "{{agent}} entrou",
       "left": "{{agent}} saiu",
       "feedbackSent": "enviou feedback à equipe do Donut",
-      "feedbackLogs": "Logs anexados"
+      "feedbackLogs": "Logs anexados",
+      "feedbackAnonymous": "Enviado de forma anônima, então a equipe do Donut não pode responder. Para receber uma resposta, envie feedback pelo menu Mais."
     },
     "composer": {
       "label": "Nota para o seu agente",

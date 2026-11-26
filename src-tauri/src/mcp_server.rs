@@ -153,6 +153,9 @@ pub struct McpRequest {
 
 const PROTOCOL_VERSION: &str = "2025-11-25";
 
+/// What an agent must tell the person after `send_feedback`.
+const ANONYMOUS_FEEDBACK_NOTE: &str = "Tell the person: this feedback was sent anonymously, so the Donut team cannot reply to it. For an answer, they can send feedback from the More menu in Donut.";
+
 const INITIALIZE_INSTRUCTIONS: &str = "Donut Browser MCP server. Use tools/list to discover the browser tools. A person watches your work in Donut: call get_human_updates when you start and between steps, report_progress during longer jobs, ask_human when you are unsure, and request_human_help when a page needs a person. When a Donut tool fails in a way you cannot explain, or you need something it cannot do, tell the Donut team with send_feedback. A call refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN means the person is in control; do not retry it until get_human_updates shows the pause or hold is gone.";
 
 const PLAN_WITHOUT_AUTOMATION: &str = " This account's plan does not include browser automation: tools that launch, drive or read a browser are refused with PLAN_REQUIRED. Managing profiles, groups, proxies, VPNs and extensions works.";
@@ -5144,6 +5147,11 @@ impl McpServer {
             "dns_server": {
               "type": "string",
               "description": "DNS server the profile resolves names with, through its own proxy or VPN: https://host/path (DNS over HTTPS), tls://host[:port] (DNS over TLS), tcp://host[:port] (plain DNS) or a bare host[:port]. A bare address of a well-known public resolver such as 1.1.1.1 uses its DNS over HTTPS endpoint. If the server does not answer, connections fail instead of falling back to the proxy's resolver. Empty string to let the proxy resolve names again. Takes effect at the next launch."
+            },
+            "launch_args": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Wayfern command-line switches, replacing the current ones (empty array to remove). Each string is one --name or --name=value argument, at most 64. Only supported switches are accepted (for example --disable-gpu, --mute-audio, --disable-features=Name), never one Donut manages. Needs a plan with browser automation. Takes effect at the next launch; get_profile shows them as wayfern_config.launch_args."
             }
           },
           "required": ["profile_id"]
@@ -7135,7 +7143,7 @@ impl McpServer {
       },
       McpTool {
         name: "send_feedback".to_string(),
-        description: "Send feedback about Donut Browser to the Donut team: a tool that failed or behaved unexpectedly, a capability you needed and did not find, a confusing result, or something that worked well. Say what you tried, what happened, and what you expected. Set include_logs to attach what get_diagnostics returns: facts about this install and the recent app and proxy worker logs, which help with bugs and never contain profile names, visited URLs or credentials. The feedback is anonymous: it carries nothing about the person's account. The person at this computer sees what you sent. Returns {sent: true, feedback_id}.".to_string(),
+        description: "Send feedback about Donut Browser to the Donut team: a tool that failed or behaved unexpectedly, a capability you needed and did not find, a confusing result, or something that worked well. Say what you tried, what happened, and what you expected. Set include_logs to attach what get_diagnostics returns: facts about this install and the recent app and proxy worker logs, which help with bugs and never contain profile names, visited URLs or credentials. The feedback is anonymous: it carries nothing about the person's account, so the Donut team cannot reply to it. Do not send a question that needs an answer. After it is sent, tell the person that it went anonymously and will get no reply; for an answer they can send feedback from the More menu in Donut. The person at this computer sees what you sent. Returns {sent: true, feedback_id, anonymous: true, note}.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -8673,10 +8681,49 @@ impl McpServer {
     ))
   }
 
+  /// A call that names an argument its tool does not take is refused, so a
+  /// misspelled field fails instead of being ignored by a reply that reports
+  /// success.
+  fn refuse_unknown_arguments(
+    &self,
+    tool: &str,
+    arguments: &serde_json::Value,
+  ) -> Result<(), McpError> {
+    let tools = self.get_tools();
+    let Some(known) = tools
+      .iter()
+      .find(|candidate| candidate.name == tool)
+      .and_then(|candidate| candidate.input_schema["properties"].as_object())
+    else {
+      return Ok(());
+    };
+    let unknown: Vec<&str> = arguments
+      .as_object()
+      .into_iter()
+      .flat_map(|object| object.keys())
+      .map(String::as_str)
+      .filter(|key| !known.contains_key(*key))
+      .collect();
+    if unknown.is_empty() {
+      return Ok(());
+    }
+    let accepted: Vec<&str> = known.keys().map(String::as_str).collect();
+    Err(McpError {
+      code: -32602,
+      message: format!(
+        "{tool} does not take {}; it takes {}",
+        unknown.join(", "),
+        accepted.join(", ")
+      ),
+      data: None,
+    })
+  }
+
   async fn handle_update_profile(
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
+    self.refuse_unknown_arguments("update_profile", arguments)?;
     let profile_id = arguments
       .get("profile_id")
       .and_then(|v| v.as_str())
@@ -8708,6 +8755,18 @@ impl McpServer {
         .clone()
     };
     let pm = ProfileManager::instance();
+
+    // First, so a refused value changes nothing.
+    if let Some(args) = arguments.get("launch_args") {
+      let args: Vec<String> = serde_json::from_value(args.clone()).map_err(|_| McpError {
+        code: -32602,
+        message: "launch_args must be an array of strings".to_string(),
+        data: None,
+      })?;
+      pm.update_profile_launch_args(profile_id, args)
+        .await
+        .map_err(|e| profile_tools::failed(e.to_string()))?;
+    }
 
     // Agents often send every optional field; an empty name means "unchanged".
     if let Some(new_name) = arguments
@@ -13063,6 +13122,8 @@ impl McpServer {
       "sent": true,
       "feedback_id": receipt.id,
       "logs_attached": logs_attached,
+      "anonymous": true,
+      "note": ANONYMOUS_FEEDBACK_NOTE,
     }))
   }
 
@@ -15728,6 +15789,51 @@ mod tests {
     );
     // A mode the launcher would silently read as `auto` is refused instead.
     assert!(crate::wayfern_manager::WebRtcMode::parse("sideways").is_none());
+  }
+
+  #[tokio::test]
+  async fn update_profile_refuses_an_argument_it_does_not_take() {
+    let error = McpServer::new()
+      .handle_update_profile(&serde_json::json!({
+        "profile_id": "00000000-0000-0000-0000-000000000000",
+        "launch_arguments": ["--disable-gpu"],
+      }))
+      .await
+      .expect_err("an unknown argument must not report success");
+    assert_eq!(error.code, -32602);
+    assert!(
+      error.message.contains("launch_arguments"),
+      "{}",
+      error.message
+    );
+    assert!(error.message.contains("launch_args"), "{}", error.message);
+  }
+
+  #[test]
+  fn update_profile_reads_every_argument_it_takes() {
+    let production = include_str!("mcp_server.rs")
+      .split_once("\n#[cfg(test)]")
+      .map_or("", |(code, _)| code);
+    let handler = production
+      .split("async fn handle_update_profile(")
+      .nth(1)
+      .expect("handle_update_profile exists");
+    let handler = &handler[..handler.find("\n  async fn ").unwrap_or(handler.len())];
+    let tools = McpServer::new().get_tools();
+    let update = tools
+      .iter()
+      .find(|tool| tool.name == "update_profile")
+      .expect("update_profile is a tool");
+    for key in update.input_schema["properties"]
+      .as_object()
+      .expect("properties")
+      .keys()
+    {
+      assert!(
+        handler.contains(&format!("get(\"{key}\")")),
+        "update_profile takes {key} but never reads it"
+      );
+    }
   }
 
   #[test]

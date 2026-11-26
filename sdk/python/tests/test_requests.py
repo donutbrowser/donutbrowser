@@ -107,10 +107,10 @@ CASES: List[Case] = [
     (
         "update_profile",
         ("p1",),
-        {"status_id": "", "start_urls": []},
+        {"status_id": "", "start_urls": [], "launch_args": ["--mute-audio"]},
         "PUT",
         "/v1/profiles/p1",
-        {"status_id": "", "start_urls": []},
+        {"status_id": "", "start_urls": [], "launch_args": ["--mute-audio"]},
         {},
         "/v1/profiles/{id}",
     ),

@@ -5,7 +5,7 @@ import test from "node:test";
 import Color from "color";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
 import { withApp } from "../lib/app.mjs";
-import { extensionZipBase64 } from "../lib/fixtures.mjs";
+import { extensionZipBase64, TEST_BROWSER_VERSION } from "../lib/fixtures.mjs";
 
 const slot = (name) => `[data-slot="${name}"]`;
 const profileRow = (id) => `tr[data-profile-id="${id}"]`;
@@ -21,7 +21,7 @@ async function createProfile(app, name) {
   return app.invoke("create_browser_profile_new", {
     name,
     browserStr: "wayfern",
-    version: "150.0.7871.100",
+    version: TEST_BROWSER_VERSION,
     releaseType: "stable",
     proxyId: null,
     vpnId: null,

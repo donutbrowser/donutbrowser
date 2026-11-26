@@ -227,6 +227,10 @@ pub struct UpdateProfileRequest {
   /// Replaces the start pages; an empty list removes them. Omitted or `null`
   /// leaves them unchanged.
   pub start_urls: Option<Vec<String>>,
+  /// Replaces the Wayfern launch arguments; an empty list removes them.
+  /// Omitted or `null` leaves them unchanged. Same rules as
+  /// `wayfern_config.launch_args` on create. Takes effect at the next launch.
+  pub launch_args: Option<Vec<String>>,
 }
 
 #[derive(Clone)]
@@ -2009,6 +2013,7 @@ async fn create_profile(
     (status = 200, description = "Profile updated successfully", body = ApiProfileResponse),
     (status = 400, description = "Bad request"),
     (status = 401, description = "Unauthorized"),
+    (status = 402, description = "The plan does not include custom launch arguments"),
     (status = 404, description = "Profile not found"),
     (status = 500, description = "Internal server error")
   ),
@@ -2046,6 +2051,11 @@ async fn update_profile(
   }
   if let Some(start_urls) = &request.start_urls {
     crate::profile::manager::checked_start_urls(start_urls.clone())
+      .map_err(manager_error_response)?;
+  }
+  if let Some(launch_args) = &request.launch_args {
+    crate::wayfern_manager::checked_launch_args(launch_args)
+      .await
       .map_err(manager_error_response)?;
   }
 
@@ -2177,6 +2187,15 @@ async fn update_profile(
 
   if let Some(start_urls) = request.start_urls {
     if let Err(e) = profile_manager.update_profile_start_urls(&id, start_urls) {
+      return Err(manager_error_response(e));
+    }
+  }
+
+  if let Some(launch_args) = request.launch_args {
+    if let Err(e) = profile_manager
+      .update_profile_launch_args(&id, launch_args)
+      .await
+    {
       return Err(manager_error_response(e));
     }
   }
@@ -6256,6 +6275,20 @@ mod tests {
     let config: crate::wayfern_manager::WayfernConfig =
       serde_json::from_value(request.wayfern_config.unwrap()).unwrap();
     assert_eq!(config.launch_args, vec!["--disable-gpu"]);
+
+    let update = &spec["paths"]["/v1/profiles/{id}"]["put"];
+    assert!(update["responses"]["402"]["description"]
+      .as_str()
+      .unwrap()
+      .contains("launch arguments"));
+    let schema = &spec["components"]["schemas"]["UpdateProfileRequest"];
+    assert!(schema["properties"]["launch_args"].is_object());
+    assert!(!schema["required"]
+      .as_array()
+      .is_some_and(|required| required.iter().any(|field| field == "launch_args")));
+    let request: UpdateProfileRequest =
+      serde_json::from_value(serde_json::json!({ "launch_args": [] })).unwrap();
+    assert_eq!(request.launch_args, Some(Vec::new()));
   }
 
   #[test]

@@ -4025,7 +4025,8 @@
       "joined": "{{agent}} ist beigetreten",
       "left": "{{agent}} hat die Sitzung verlassen",
       "feedbackSent": "hat dem Donut-Team Feedback gesendet",
-      "feedbackLogs": "Protokolle angehängt"
+      "feedbackLogs": "Protokolle angehängt",
+      "feedbackAnonymous": "Anonym gesendet, daher kann das Donut-Team nicht antworten. Für eine Antwort senden Sie Feedback über das Menü „Mehr“."
     },
     "composer": {
       "label": "Notiz für Ihren Agenten",

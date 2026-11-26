@@ -542,6 +542,9 @@ function ThreadEntry({
             )}
           </div>
         </div>
+        <p className="text-[11px] text-muted-foreground">
+          {t("agent.thread.feedbackAnonymous")}
+        </p>
       </div>
     );
   }
