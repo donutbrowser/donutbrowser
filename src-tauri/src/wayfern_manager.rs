@@ -807,9 +807,23 @@ fn allowance_from_answer(answer: &serde_json::Value) -> Option<ProfileCreationAl
   })
 }
 
-/// How many profiles the browser admits now, for the create dialog. A
-/// headless browser is asked, and its answer is kept briefly. `None` when no
-/// browser answers.
+/// How many profiles the browser admits now, from a status query that starts
+/// no browser. `None` when it cannot say.
+async fn status_allowance(token: Option<String>) -> Option<ProfileCreationAllowance> {
+  let status = tauri::async_runtime::spawn_blocking(move || {
+    crate::wayfern_terms::WayfernTermsManager::instance().status(token.as_deref())
+  })
+  .await
+  .ok()??;
+  let (remaining, retry_after) = status.allowance?;
+  Some(ProfileCreationAllowance {
+    remaining,
+    retry_after_secs: (remaining == 0).then_some(retry_after),
+  })
+}
+
+/// How many profiles the browser admits now, for the create dialog. The
+/// answer is kept briefly. `None` when the browser cannot say.
 #[tauri::command]
 pub async fn get_profile_creation_allowance() -> Option<ProfileCreationAllowance> {
   if let Some((asked, allowance)) = *CREATION_ALLOWANCE.lock().unwrap_or_else(|e| e.into_inner()) {
@@ -817,33 +831,8 @@ pub async fn get_profile_creation_allowance() -> Option<ProfileCreationAllowance
       return Some(allowance);
     }
   }
-  let version = newest_supported_install()?;
-  let profile = BrowserProfile {
-    browser: "wayfern".to_string(),
-    version,
-    ..Default::default()
-  };
   let token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
-  let manager = WayfernManager::instance();
-  let session = match HeadlessWayfern::start(
-    manager,
-    &profile,
-    token.as_deref(),
-    "purpose=creation-allowance",
-  )
-  .await
-  {
-    Ok(session) => session,
-    Err(e) => {
-      log::debug!("Creation allowance not asked err=\"{e}\"");
-      return None;
-    }
-  };
-  let allowance = manager
-    .generation_allowance(session.page_ws_url(), token.as_deref())
-    .await;
-  session.stop().await;
-  let allowance = allowance?;
+  let allowance = status_allowance(token).await?;
   *CREATION_ALLOWANCE.lock().unwrap_or_else(|e| e.into_inner()) =
     Some((std::time::Instant::now(), allowance));
   Some(allowance)
@@ -2665,6 +2654,13 @@ impl WayfernManager {
     config: &WayfernConfig,
   ) -> Result<GeneratedFingerprint, Box<dyn std::error::Error + Send + Sync>> {
     let wayfern_token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
+    // A spent allowance stops before any browser starts.
+    if let Some(allowance) = status_allowance(wayfern_token.clone())
+      .await
+      .filter(|allowance| allowance.remaining == 0)
+    {
+      return Err(generation_limit_error(allowance.retry_after_secs).into());
+    }
     let session = match take_screen_helper(&profile.version).await {
       Some(mut helper) => {
         helper.label = format!("purpose=generation profile={}", profile.id);

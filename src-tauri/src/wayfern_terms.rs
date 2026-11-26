@@ -10,64 +10,120 @@ use crate::downloaded_browsers_registry::DownloadedBrowsersRegistry;
 use crate::profile::ProfileManager;
 
 const ACCEPT_TERMS_FLAG: &str = "--accept-terms-and-conditions";
-const TERMS_STATUS_FLAG: &str = "--terms-status";
-/// The exit code of a terms status query when the terms are not accepted.
-const TERMS_NOT_ACCEPTED_EXIT_CODE: i32 = 64;
-/// A terms status query starts no browser, so it answers well within this.
-const TERMS_STATUS_TIMEOUT: Duration = Duration::from_secs(5);
+/// A status query starts no browser, so it answers well within this.
+const STATUS_QUERY_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct WayfernTermsManager {
-  /// The answer of each browser executable, asked once.
+  /// The terms answer of each browser executable, asked once.
   answers: Mutex<HashMap<PathBuf, bool>>,
 }
 
-/// What a terms status query's exit code says: accepted, not accepted, or
-/// nothing.
-fn terms_answer(exit_code: Option<i32>) -> Option<bool> {
-  match exit_code {
-    Some(0) => Some(true),
-    Some(TERMS_NOT_ACCEPTED_EXIT_CODE) => Some(false),
-    _ => None,
-  }
+/// What a browser answers to a status query.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WayfernStatus {
+  pub terms_accepted: bool,
+  /// Profiles the hour still admits (-1 for no hourly limit) and the seconds
+  /// until the next one is admitted; `None` when the browser cannot say
+  /// before it starts.
+  pub allowance: Option<(i64, u64)>,
 }
 
-/// Ask `executable` whether the terms are accepted. It runs headless on a
-/// throwaway profile and is stopped at the timeout, so a build that does not
-/// answer the query never shows a window or touches a profile.
-fn query_terms(executable: &Path) -> Option<bool> {
-  let profile = std::env::temp_dir().join(format!("donut-terms-{}", uuid::Uuid::new_v4()));
-  let child = std::process::Command::new(executable)
-    .arg(TERMS_STATUS_FLAG)
-    .arg("--headless=new")
-    .arg(format!("--user-data-dir={}", profile.display()))
-    .stdin(Stdio::null())
-    .stdout(Stdio::null())
-    .stderr(Stdio::null())
-    .spawn();
-  let answer = match child {
-    Ok(mut child) => {
-      let deadline = Instant::now() + TERMS_STATUS_TIMEOUT;
-      loop {
-        match child.try_wait() {
-          Ok(Some(status)) => break terms_answer(status.code()),
-          Ok(None) if Instant::now() < deadline => {
-            std::thread::sleep(Duration::from_millis(50));
-          }
-          _ => {
-            let _ = child.kill();
-            let _ = child.wait();
-            break None;
-          }
-        }
-      }
-    }
+/// The status a query's result file states.
+fn status_from_result(result: &serde_json::Value) -> Option<WayfernStatus> {
+  let terms_accepted = match result.get("terms")?.as_str()? {
+    "accepted" => true,
+    "required" => false,
+    _ => return None,
+  };
+  let allowance = result.get("allowance").and_then(|allowance| {
+    Some((
+      allowance.get("remaining")?.as_i64()?,
+      allowance
+        .get("retryAfterSeconds")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0),
+    ))
+  });
+  Some(WayfernStatus {
+    terms_accepted,
+    allowance,
+  })
+}
+
+/// Ask `executable` for its status through a status query document. The
+/// browser answers and exits before it starts; one that does not know the
+/// query runs headless on a throwaway profile and is stopped at the timeout,
+/// so it never shows a window or touches a profile.
+fn status_query(executable: &Path, token: Option<&str>) -> Option<WayfernStatus> {
+  let dir = std::env::temp_dir().join(format!("donut-status-{}", uuid::Uuid::new_v4()));
+  let profile = dir.join("profile");
+  let document = dir.join("query.json");
+  let result_file = dir.join("result.json");
+  let written = std::fs::create_dir_all(&profile).and_then(|()| {
+    std::fs::write(
+      &document,
+      serde_json::json!({
+        "profileSalt": "status",
+        "resultFile": result_file.to_string_lossy(),
+        "query": "status",
+      })
+      .to_string(),
+    )
+  });
+  let answer = match written {
+    Ok(()) => run_status_query(executable, token, &document, &profile, &result_file),
     Err(e) => {
-      log::warn!("Wayfern terms status not asked err=\"{e}\"");
+      log::warn!("Wayfern status query not written err=\"{e}\"");
       None
     }
   };
-  let _ = std::fs::remove_dir_all(&profile);
+  let _ = std::fs::remove_dir_all(&dir);
   answer
+}
+
+fn run_status_query(
+  executable: &Path,
+  token: Option<&str>,
+  document: &Path,
+  profile: &Path,
+  result_file: &Path,
+) -> Option<WayfernStatus> {
+  let mut command = std::process::Command::new(executable);
+  command
+    .args(crate::wayfern_manager::session_switches(
+      false,
+      Some(document),
+    ))
+    .arg(format!("--user-data-dir={}", profile.display()))
+    .arg("--headless=new")
+    .stdin(Stdio::null())
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .env_remove("WAYFERN_TOKEN");
+  if let Some(token) = token {
+    command.env("WAYFERN_TOKEN", token);
+  }
+  let mut child = match command.spawn() {
+    Ok(child) => child,
+    Err(e) => {
+      log::warn!("Wayfern status not asked err=\"{e}\"");
+      return None;
+    }
+  };
+  let deadline = Instant::now() + STATUS_QUERY_TIMEOUT;
+  loop {
+    match child.try_wait() {
+      Ok(Some(_)) => break,
+      Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(50)),
+      _ => {
+        let _ = child.kill();
+        let _ = child.wait();
+        return None;
+      }
+    }
+  }
+  let content = std::fs::read_to_string(result_file).ok()?;
+  status_from_result(&serde_json::from_str(&content).ok()?)
 }
 
 impl WayfernTermsManager {
@@ -91,13 +147,21 @@ impl WayfernTermsManager {
     if let Some(known) = self.answers().get(&executable) {
       return *known;
     }
-    match query_terms(&executable) {
-      Some(answer) => {
-        self.answers().insert(executable, answer);
-        answer
-      }
-      None => false,
-    }
+    // A browser that gives no answer reads as not accepted, and that is kept
+    // too, so it is not asked again on every check; accepting the terms or a
+    // launch that stops for them changes the answer.
+    let accepted = status_query(&executable, None).is_some_and(|status| status.terms_accepted);
+    self.answers().insert(executable, accepted);
+    accepted
+  }
+
+  /// The status of the newest downloaded browser for `token`'s plan, asked
+  /// now. Blocks for up to the query's timeout.
+  pub fn status(&self, token: Option<&str>) -> Option<WayfernStatus> {
+    let executable = self.terms_executable()?;
+    let status = status_query(&executable, token)?;
+    self.answers().insert(executable, status.terms_accepted);
+    Some(status)
   }
 
   /// Forget every answer, so the next check asks the browser again.
@@ -202,14 +266,27 @@ mod tests {
   use super::*;
 
   #[test]
-  fn a_terms_status_exit_code_reads_as_an_answer() {
-    assert_eq!(terms_answer(Some(0)), Some(true));
+  fn a_status_result_reads_as_an_answer() {
+    let status = |value: serde_json::Value| status_from_result(&value);
     assert_eq!(
-      terms_answer(Some(TERMS_NOT_ACCEPTED_EXIT_CODE)),
-      Some(false)
+      status(serde_json::json!({
+        "terms": "accepted",
+        "allowance": {"remaining": 3, "retryAfterSeconds": 0},
+      })),
+      Some(WayfernStatus {
+        terms_accepted: true,
+        allowance: Some((3, 0))
+      })
     );
-    assert_eq!(terms_answer(Some(1)), None);
-    assert_eq!(terms_answer(None), None);
+    assert_eq!(
+      status(serde_json::json!({"terms": "required", "allowance": null})),
+      Some(WayfernStatus {
+        terms_accepted: false,
+        allowance: None
+      })
+    );
+    assert_eq!(status(serde_json::json!({"allowance": null})), None);
+    assert_eq!(status(serde_json::json!({"terms": "maybe"})), None);
   }
 
   #[test]
