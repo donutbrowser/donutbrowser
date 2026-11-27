@@ -700,6 +700,7 @@ export function AgentWorkspace({
             onOpenConsole={() => {
               onViewChange("conversation");
             }}
+            onUpgrade={onOpenAccount}
           />
         ) : (
           <ConnectedAgentsNav

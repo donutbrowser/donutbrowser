@@ -2932,6 +2932,7 @@
     "syncPasswordBlocksRemoteRun": "同步加密密码加密了此配置文件已同步的设置，远程主机无法解密。要远程运行，在同步加密设置中删除密码。",
     "agentNotEntitled": "此账户无法使用智能体。",
     "noCredits": "智能体额度已用完。",
+    "agentPlanRequired": "智能体额度随付费套餐提供。",
     "taskBudget": "任务已达到额度上限。",
     "agentUnsupported": "此浏览器版本无法运行智能体。更新 Wayfern。",
     "agentBusy": "此配置文件已在运行任务。",
@@ -2969,7 +2970,6 @@
     "desktopOffline": "计划时间 Donut 未打开。",
     "desktopRefused": "Donut 无法开始此次运行。",
     "runLost": "Donut 已停止报告此次运行。",
-    "freeCreditsPending": "您的免费点数尚未就绪。新账户需经过简短检查后才能获得。",
     "agentColumnDuplicate": "每一列都需要不同的名称。",
     "agentExportFailed": "无法保存文件。",
     "agentSettingsNotSaved": "任务未开始：无法保存其上限。",
@@ -4214,9 +4214,7 @@
       "unlimited": "无限额度",
       "detail": "本周期已用 {{used}} / {{total}} 额度",
       "left": "剩余 {{n}} 额度",
-      "meter": "本周期剩余额度",
-      "freePending": "免费点数将于 {{time}} 到账",
-      "freeDenied": "此账户无法获得免费点数"
+      "meter": "本周期剩余额度"
     },
     "tasks": {
       "status": {

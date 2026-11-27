@@ -2952,6 +2952,7 @@
     "syncPasswordBlocksRemoteRun": "A senha da criptografia de sincronização criptografa as configurações sincronizadas deste perfil, e um host remoto não consegue descriptografá-las. Para executá-lo remotamente, remova a senha nas configurações de Criptografia de sincronização.",
     "agentNotEntitled": "O agente não está disponível nesta conta.",
     "noCredits": "Não há mais créditos para o agente.",
+    "agentPlanRequired": "Os créditos do agente vêm com um plano pago.",
     "taskBudget": "A tarefa atingiu seu limite de créditos.",
     "agentUnsupported": "Esta versão do navegador não executa o agente. Atualize o Wayfern.",
     "agentBusy": "Este perfil já está executando uma tarefa.",
@@ -2989,7 +2990,6 @@
     "desktopOffline": "O Donut não estava aberto no horário agendado.",
     "desktopRefused": "O Donut não conseguiu iniciar esta execução.",
     "runLost": "O Donut parou de informar sobre esta execução.",
-    "freeCreditsPending": "Seus créditos gratuitos ainda não estão prontos. Contas novas os recebem após uma breve verificação.",
     "agentColumnDuplicate": "Cada coluna precisa de um nome próprio.",
     "agentExportFailed": "Não foi possível salvar o arquivo.",
     "agentSettingsNotSaved": "A tarefa não começou: os limites dela não foram salvos.",
@@ -4262,9 +4262,7 @@
       "unlimited": "Créditos ilimitados",
       "detail": "{{used}} de {{total}} créditos usados neste período",
       "left": "{{n}} créditos restantes",
-      "meter": "Créditos restantes neste período",
-      "freePending": "Os créditos gratuitos chegam às {{time}}",
-      "freeDenied": "Esta conta não tem créditos gratuitos"
+      "meter": "Créditos restantes neste período"
     },
     "tasks": {
       "status": {

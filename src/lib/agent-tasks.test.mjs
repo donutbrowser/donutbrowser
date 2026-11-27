@@ -16,6 +16,7 @@ import {
   isWebUrl,
   MAX_CONCURRENCY,
   MAX_PROMPT_CHARS,
+  needsPaidPlan,
   nextRunAt,
   promptTitle,
   REPEAT_PRESETS,
@@ -83,6 +84,31 @@ test("a status is active, final or queued, and has one tone", () => {
   assert.equal(taskState("missed"), "idle");
 });
 
+test("agent credits come with a paid plan", () => {
+  const free = {
+    allowance: 0,
+    used: 0,
+    extra: 0,
+    balance: 0,
+    periodEnd: null,
+    plan: "free",
+    unlimited: false,
+  };
+  assert.ok(needsPaidPlan(free));
+  // Credits a free plan bought show as usual.
+  assert.ok(!needsPaidPlan({ ...free, extra: 5000, balance: 5000 }));
+  assert.deepEqual(creditsLeft({ ...free, extra: 5000, balance: 5000 }), {
+    left: 5000,
+    percentUsed: 0,
+  });
+  assert.ok(!needsPaidPlan({ ...free, plan: "solo", allowance: 50000 }));
+  // A paid plan with nothing left is out of credits, not on the wrong plan.
+  assert.ok(
+    !needsPaidPlan({ ...free, plan: "pro", allowance: 200000, used: 200000 }),
+  );
+  assert.ok(!needsPaidPlan({ ...free, plan: "enterprise", unlimited: true }));
+});
+
 test("progress, titles and credits read plainly", () => {
   assert.equal(
     batchProgress({ done: 2, failed: 1, stopped: 1, queued: 4, active: 2 }, 10),
@@ -92,8 +118,8 @@ test("progress, titles and credits read plainly", () => {
   assert.equal(promptTitle("Check the inbox\nthen reply"), "Check the inbox");
   assert.equal(promptTitle("x".repeat(100), 10).length, 10);
   assert.deepEqual(
-    creditsLeft({ allowance: 10000, extra: 0, used: 2500, balance: 7500 }),
-    { left: 7500, percentUsed: 25 },
+    creditsLeft({ allowance: 50000, extra: 0, used: 12500, balance: 37500 }),
+    { left: 37500, percentUsed: 25 },
   );
   assert.equal(creditsLeft({ unlimited: true }), null);
   assert.ok(isCron("0 9 * * 1-5"));

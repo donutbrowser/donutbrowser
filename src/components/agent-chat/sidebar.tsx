@@ -331,6 +331,7 @@ export function AgentSidebar({
   waiting,
   onSelect,
   onOpenConsole,
+  onUpgrade,
 }: {
   chats: AgentChatSummary[];
   batches: AgentBatch[];
@@ -344,6 +345,7 @@ export function AgentSidebar({
   waiting: number;
   onSelect: (selection: PaneSelection) => void;
   onOpenConsole: () => void;
+  onUpgrade: () => void;
 }) {
   const { t } = useTranslation();
   const { closeSidebar } = useAgentShell();
@@ -598,7 +600,14 @@ export function AgentSidebar({
       <div className="flex shrink-0 flex-col gap-1 pt-1">
         {credits && (
           <div className="px-2.5 pb-1.5">
-            <CreditsMeter credits={credits} layout="spread" />
+            <CreditsMeter
+              credits={credits}
+              layout="spread"
+              onUpgrade={() => {
+                onUpgrade();
+                closeSidebar();
+              }}
+            />
           </div>
         )}
         <button

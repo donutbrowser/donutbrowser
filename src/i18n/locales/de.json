@@ -2932,6 +2932,7 @@
     "syncPasswordBlocksRemoteRun": "Das Passwort der Sync-Verschlüsselung verschlüsselt die synchronisierten Einstellungen dieses Profils, und ein Remote-Host kann sie nicht entschlüsseln. Um es remote auszuführen, entfernen Sie das Passwort in den Einstellungen der Sync-Verschlüsselung.",
     "agentNotEntitled": "Der Agent ist für dieses Konto nicht verfügbar.",
     "noCredits": "Für den Agenten sind keine Credits mehr übrig.",
+    "agentPlanRequired": "Credits für den Agenten gibt es mit einem kostenpflichtigen Tarif.",
     "taskBudget": "Die Aufgabe hat ihr Credit-Limit erreicht.",
     "agentUnsupported": "Diese Browserversion kann den Agenten nicht ausführen. Aktualisiere Wayfern.",
     "agentBusy": "Dieses Profil führt bereits eine Aufgabe aus.",
@@ -2969,7 +2970,6 @@
     "desktopOffline": "Donut war zur geplanten Zeit nicht geöffnet.",
     "desktopRefused": "Donut konnte diesen Lauf nicht starten.",
     "runLost": "Donut hat zu diesem Lauf nichts mehr gemeldet.",
-    "freeCreditsPending": "Ihre kostenlosen Credits sind noch nicht bereit. Neue Konten erhalten sie nach einer kurzen Prüfung.",
     "agentColumnDuplicate": "Jede Spalte braucht einen eigenen Namen.",
     "agentExportFailed": "Die Datei konnte nicht gespeichert werden.",
     "agentSettingsNotSaved": "Die Aufgabe startete nicht: Ihre Limits konnten nicht gespeichert werden.",
@@ -4214,9 +4214,7 @@
       "unlimited": "Unbegrenzte Credits",
       "detail": "{{used}} von {{total}} Credits in diesem Zeitraum verbraucht",
       "left": "{{n}} Credits übrig",
-      "meter": "Verbleibende Credits in diesem Zeitraum",
-      "freePending": "Kostenlose Credits kommen um {{time}}",
-      "freeDenied": "Für dieses Konto gibt es keine kostenlosen Credits"
+      "meter": "Verbleibende Credits in diesem Zeitraum"
     },
     "tasks": {
       "status": {

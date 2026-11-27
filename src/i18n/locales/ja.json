@@ -2932,6 +2932,7 @@
     "syncPasswordBlocksRemoteRun": "同期暗号化のパスワードがこのプロファイルの同期済み設定を暗号化しているため、リモートホストでは復号できません。リモートで実行するには、同期暗号化の設定でパスワードを削除してください。",
     "agentNotEntitled": "このアカウントではエージェントを使用できません。",
     "noCredits": "エージェントのクレジットが残っていません。",
+    "agentPlanRequired": "エージェントのクレジットは有料プランに含まれます。",
     "taskBudget": "タスクがクレジット上限に達しました。",
     "agentUnsupported": "このブラウザのバージョンではエージェントを実行できません。Wayfern を更新してください。",
     "agentBusy": "このプロファイルはすでにタスクを実行中です。",
@@ -2969,7 +2970,6 @@
     "desktopOffline": "予定時刻に Donut が起動していませんでした。",
     "desktopRefused": "Donut はこの実行を開始できませんでした。",
     "runLost": "この実行について Donut からの報告が途絶えました。",
-    "freeCreditsPending": "無料クレジットはまだ準備できていません。新しいアカウントには短い確認の後で付与されます。",
     "agentColumnDuplicate": "列にはそれぞれ別の名前が必要です。",
     "agentExportFailed": "ファイルを保存できませんでした。",
     "agentSettingsNotSaved": "上限を保存できなかったため、タスクは開始しませんでした。",
@@ -4214,9 +4214,7 @@
       "unlimited": "クレジット無制限",
       "detail": "今期 {{total}} クレジット中 {{used}} を使用",
       "left": "残り {{n}} クレジット",
-      "meter": "今期の残りクレジット",
-      "freePending": "無料クレジットは {{time}} に付与されます",
-      "freeDenied": "このアカウントでは無料クレジットを利用できません"
+      "meter": "今期の残りクレジット"
     },
     "tasks": {
       "status": {

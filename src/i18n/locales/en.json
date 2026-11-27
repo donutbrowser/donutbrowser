@@ -2932,6 +2932,7 @@
     "syncPasswordBlocksRemoteRun": "The sync encryption password encrypts this profile's synced settings, and a remote host cannot decrypt them. To run it remotely, remove the password in the Sync encryption settings.",
     "agentNotEntitled": "The agent is not available on this account.",
     "noCredits": "No credits are left for the agent.",
+    "agentPlanRequired": "Agent credits come with a paid plan.",
     "taskBudget": "The task reached its credit cap.",
     "agentUnsupported": "This browser version cannot run the agent. Update Wayfern.",
     "agentBusy": "This profile is already running a task.",
@@ -2969,7 +2970,6 @@
     "desktopOffline": "Donut was not open at the scheduled time.",
     "desktopRefused": "Donut could not start this run.",
     "runLost": "Donut stopped reporting on this run.",
-    "freeCreditsPending": "Your free credits are not ready yet. New accounts get them after a short check.",
     "agentColumnDuplicate": "Each column needs its own name.",
     "agentExportFailed": "The file could not be saved.",
     "agentSettingsNotSaved": "The task did not start: its caps could not be saved.",
@@ -4214,9 +4214,7 @@
       "unlimited": "Unlimited credits",
       "detail": "{{used}} of {{total}} credits used this period",
       "left": "{{n}} credits left",
-      "meter": "Credits left this period",
-      "freePending": "Free credits arrive at {{time}}",
-      "freeDenied": "Free credits are not available on this account"
+      "meter": "Credits left this period"
     },
     "tasks": {
       "status": {

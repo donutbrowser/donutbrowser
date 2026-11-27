@@ -41,13 +41,6 @@ pub struct Credits {
   /// Enterprise and service accounts.
   #[serde(default)]
   pub unlimited: bool,
-  /// A free account's monthly credits: "granted", "pending" (the account is
-  /// new and checked first) or "denied". None on paid plans.
-  #[serde(default)]
-  pub free_grant: Option<String>,
-  /// When a pending grant is expected.
-  #[serde(default)]
-  pub free_grant_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -720,15 +713,15 @@ mod tests {
     let started: StartedBatch =
       serde_json::from_str(r#"{"batchId":"b","runs":[{"runId":"r","profileId":"p"}]}"#).unwrap();
     assert_eq!(started.runs[0].run_id, "r");
-    let credits: Credits = serde_json::from_str(r#"{"allowance":10000,"used":2500,"extra":0,"balance":7500,"periodEnd":"2026-12-01T00:00:00Z","plan":"free"}"#).unwrap();
-    assert_eq!(credits.balance, 7500);
+    let credits: Credits = serde_json::from_str(r#"{"allowance":50000,"used":2500,"extra":0,"balance":47500,"periodEnd":"2026-12-01T00:00:00Z","plan":"solo"}"#).unwrap();
+    assert_eq!(credits.balance, 47500);
     assert!(!credits.unlimited);
-    assert_eq!(credits.free_grant, None);
-    let pending: Credits = serde_json::from_str(
-      r#"{"allowance":0,"balance":0,"plan":"free","freeGrant":"pending","freeGrantAt":"2026-11-18T12:30:00Z"}"#,
+    let free: Credits = serde_json::from_str(
+      r#"{"allowance":0,"used":0,"extra":0,"balance":0,"periodEnd":null,"plan":"free","unlimited":false}"#,
     )
     .unwrap();
-    assert_eq!(pending.free_grant.as_deref(), Some("pending"));
+    assert_eq!(free.allowance, 0);
+    assert_eq!(free.plan.as_deref(), Some("free"));
     let fires: Fires =
       serde_json::from_str(r#"{"fires":[{"routineId":"r","batchId":"b"},{"routineId":"r","batchId":"c","trigger":"webhook","input":"order 42"}]}"#).unwrap();
     assert_eq!(fires.fires[0].batch_id, "b");

@@ -297,6 +297,7 @@ export type BackendErrorCode =
   | "AGENT_SESSION_NOT_FOUND"
   | "AGENT_NOT_ENTITLED"
   | "NO_CREDITS"
+  | "AGENT_PLAN_REQUIRED"
   | "TASK_BUDGET"
   | "AGENT_UNSUPPORTED"
   | "AGENT_BUSY"
@@ -321,7 +322,6 @@ export type BackendErrorCode =
   | "DESKTOP_OFFLINE"
   | "DESKTOP_REFUSED"
   | "RUN_LOST"
-  | "FREE_CREDITS_PENDING"
   | "AGENT_NO_PROFILES"
   | "AGENT_TOO_MANY_PROFILES"
   | "AGENT_TASK_NOT_FOUND"
@@ -1173,10 +1173,10 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.desktopRefused");
     case "RUN_LOST":
       return t("backendErrors.runLost");
-    case "FREE_CREDITS_PENDING":
-      return t("backendErrors.freeCreditsPending");
     case "NO_CREDITS":
       return t("backendErrors.noCredits");
+    case "AGENT_PLAN_REQUIRED":
+      return t("backendErrors.agentPlanRequired");
     case "TASK_BUDGET":
       return t("backendErrors.taskBudget");
     case "AGENT_UNSUPPORTED":

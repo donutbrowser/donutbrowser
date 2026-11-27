@@ -32,6 +32,7 @@ import {
   cronWords,
   isWebUrl,
   MAX_CONCURRENCY,
+  needsPaidPlan,
   nextRunAt,
   routinePaused,
   STATE_FILL,
@@ -101,18 +102,41 @@ export function useScheduleWords() {
 
 /**
  * The credits left this period, as a number and a thin bar: side by side, or
- * spread across the width.
+ * spread across the width. A free plan without bought credits gets the way
+ * to a paid plan instead.
  */
 export function CreditsMeter({
   credits,
   layout = "inline",
+  onUpgrade,
 }: {
   credits: AgentCredits | null;
   layout?: "inline" | "spread";
+  onUpgrade?: () => void;
 }) {
   const { t } = useTranslation();
   const format = useNumber();
   if (!credits) return null;
+  if (needsPaidPlan(credits)) {
+    return (
+      <div data-slot="agent-credits" className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+          {t("backendErrors.agentPlanRequired")}
+        </span>
+        {onUpgrade && (
+          <Button
+            type="button"
+            size="sm"
+            variant="soft"
+            className="h-7 rounded-lg text-xs"
+            onClick={onUpgrade}
+          >
+            {t("agent.setup.planAction")}
+          </Button>
+        )}
+      </div>
+    );
+  }
   const left = creditsLeft(credits);
   if (!left) {
     return (
@@ -123,17 +147,6 @@ export function CreditsMeter({
   }
   const empty = left.left === 0;
   const spread = layout === "spread";
-  const waiting =
-    credits.freeGrant === "pending" && credits.freeGrantAt
-      ? t("agent.credits.freePending", {
-          time: new Date(credits.freeGrantAt).toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-          }),
-        })
-      : credits.freeGrant === "denied"
-        ? t("agent.credits.freeDenied")
-        : null;
   return (
     <div
       data-slot="agent-credits"
@@ -141,13 +154,10 @@ export function CreditsMeter({
         "flex items-center gap-2",
         spread && "justify-between gap-3",
       )}
-      title={
-        waiting ??
-        t("agent.credits.detail", {
-          used: format(credits.used),
-          total: format(credits.allowance + credits.extra),
-        })
-      }
+      title={t("agent.credits.detail", {
+        used: format(credits.used),
+        total: format(credits.allowance + credits.extra),
+      })}
     >
       <span
         className={cn(
@@ -155,9 +165,7 @@ export function CreditsMeter({
           empty ? "text-warning-text" : "text-muted-foreground",
         )}
       >
-        {empty && waiting
-          ? waiting
-          : t("agent.credits.left", { n: format(left.left) })}
+        {t("agent.credits.left", { n: format(left.left) })}
       </span>
       <span
         role="meter"

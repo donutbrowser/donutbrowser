@@ -2932,6 +2932,7 @@
     "syncPasswordBlocksRemoteRun": "동기화 암호화 비밀번호가 이 프로필의 동기화된 설정을 암호화하므로 원격 호스트가 복호화할 수 없습니다. 원격으로 실행하려면 동기화 암호화 설정에서 비밀번호를 제거하세요.",
     "agentNotEntitled": "이 계정에서는 에이전트를 사용할 수 없습니다.",
     "noCredits": "에이전트 크레딧이 남아 있지 않습니다.",
+    "agentPlanRequired": "에이전트 크레딧은 유료 플랜에 포함됩니다.",
     "taskBudget": "작업이 크레딧 한도에 도달했습니다.",
     "agentUnsupported": "이 브라우저 버전은 에이전트를 실행할 수 없습니다. Wayfern을 업데이트하세요.",
     "agentBusy": "이 프로필은 이미 작업을 실행 중입니다.",
@@ -2969,7 +2970,6 @@
     "desktopOffline": "예약된 시간에 Donut이 열려 있지 않았습니다.",
     "desktopRefused": "Donut이 이 실행을 시작하지 못했습니다.",
     "runLost": "Donut이 이 실행에 대한 보고를 중단했습니다.",
-    "freeCreditsPending": "무료 크레딧이 아직 준비되지 않았습니다. 새 계정은 짧은 확인 후에 받습니다.",
     "agentColumnDuplicate": "열마다 다른 이름이 필요합니다.",
     "agentExportFailed": "파일을 저장하지 못했습니다.",
     "agentSettingsNotSaved": "제한을 저장하지 못해 작업이 시작되지 않았습니다.",
@@ -4214,9 +4214,7 @@
       "unlimited": "무제한 크레딧",
       "detail": "이번 기간 {{total}} 크레딧 중 {{used}} 사용",
       "left": "{{n}} 크레딧 남음",
-      "meter": "이번 기간 남은 크레딧",
-      "freePending": "무료 크레딧은 {{time}}에 지급됩니다",
-      "freeDenied": "이 계정에서는 무료 크레딧을 사용할 수 없습니다"
+      "meter": "이번 기간 남은 크레딧"
     },
     "tasks": {
       "status": {

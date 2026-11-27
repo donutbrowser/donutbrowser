@@ -1375,7 +1375,7 @@ test("agent tasks and routines follow the engine contract", async () => {
     async (app) => {
       await seedTerms(app);
       const credits = await app.invoke("get_agent_credits");
-      assert.equal(credits.allowance, 10000);
+      assert.equal(credits.allowance, 50000);
       assert.equal(credits.balance, credits.allowance - credits.used);
 
       const profile = (name) =>

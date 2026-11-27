@@ -2932,6 +2932,7 @@
     "syncPasswordBlocksRemoteRun": "Mật khẩu mã hóa đồng bộ mã hóa các cài đặt đã đồng bộ của hồ sơ này, và máy chủ từ xa không thể giải mã chúng. Để chạy từ xa, hãy xóa mật khẩu trong cài đặt Mã hóa đồng bộ.",
     "agentNotEntitled": "Tác tử không khả dụng cho tài khoản này.",
     "noCredits": "Tác tử đã hết tín dụng.",
+    "agentPlanRequired": "Tín dụng tác tử đi kèm gói trả phí.",
     "taskBudget": "Tác vụ đã chạm giới hạn tín dụng.",
     "agentUnsupported": "Phiên bản trình duyệt này không chạy được tác tử. Hãy cập nhật Wayfern.",
     "agentBusy": "Hồ sơ này đang chạy một tác vụ.",
@@ -2969,7 +2970,6 @@
     "desktopOffline": "Donut không mở vào thời điểm đã lên lịch.",
     "desktopRefused": "Donut không thể bắt đầu lần chạy này.",
     "runLost": "Donut đã ngừng báo cáo về lần chạy này.",
-    "freeCreditsPending": "Tín dụng miễn phí của bạn chưa sẵn sàng. Tài khoản mới sẽ nhận sau một bước kiểm tra ngắn.",
     "agentColumnDuplicate": "Mỗi cột cần một tên riêng.",
     "agentExportFailed": "Không lưu được tệp.",
     "agentSettingsNotSaved": "Tác vụ chưa bắt đầu: không lưu được giới hạn của nó.",
@@ -4214,9 +4214,7 @@
       "unlimited": "Tín dụng không giới hạn",
       "detail": "Đã dùng {{used}} / {{total}} tín dụng trong kỳ này",
       "left": "Còn {{n}} tín dụng",
-      "meter": "Tín dụng còn lại trong kỳ này",
-      "freePending": "Tín dụng miễn phí sẽ có lúc {{time}}",
-      "freeDenied": "Tài khoản này không có tín dụng miễn phí"
+      "meter": "Tín dụng còn lại trong kỳ này"
     },
     "tasks": {
       "status": {

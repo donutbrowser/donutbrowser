@@ -2932,6 +2932,7 @@
     "syncPasswordBlocksRemoteRun": "Eşitleme şifrelemesi parolası bu profilin eşitlenen ayarlarını şifreler ve uzak sunucu bunları çözemez. Uzakta çalıştırmak için Eşitleme şifrelemesi ayarlarından parolayı kaldırın.",
     "agentNotEntitled": "Ajan bu hesapta kullanılamıyor.",
     "noCredits": "Ajan için kredi kalmadı.",
+    "agentPlanRequired": "Ajan kredileri ücretli planlarla gelir.",
     "taskBudget": "Görev kredi sınırına ulaştı.",
     "agentUnsupported": "Bu tarayıcı sürümü ajanı çalıştıramaz. Wayfern'i güncelle.",
     "agentBusy": "Bu profil zaten bir görev çalıştırıyor.",
@@ -2969,7 +2970,6 @@
     "desktopOffline": "Donut planlanan saatte açık değildi.",
     "desktopRefused": "Donut bu çalıştırmayı başlatamadı.",
     "runLost": "Donut bu çalıştırma hakkında bilgi göndermeyi bıraktı.",
-    "freeCreditsPending": "Ücretsiz kredileriniz henüz hazır değil. Yeni hesaplar bunları kısa bir kontrolden sonra alır.",
     "agentColumnDuplicate": "Her sütunun kendi adı olmalı.",
     "agentExportFailed": "Dosya kaydedilemedi.",
     "agentSettingsNotSaved": "Görev başlamadı: sınırları kaydedilemedi.",
@@ -4214,9 +4214,7 @@
       "unlimited": "Sınırsız kredi",
       "detail": "Bu dönemde {{total}} kredinin {{used}} tanesi kullanıldı",
       "left": "{{n}} kredi kaldı",
-      "meter": "Bu dönemde kalan kredi",
-      "freePending": "Ücretsiz krediler {{time}} saatinde gelir",
-      "freeDenied": "Bu hesapta ücretsiz kredi yok"
+      "meter": "Bu dönemde kalan kredi"
     },
     "tasks": {
       "status": {

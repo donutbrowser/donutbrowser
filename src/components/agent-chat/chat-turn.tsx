@@ -22,7 +22,11 @@ import {
   type ChatTurn,
   isTurnActive,
 } from "@/lib/agent-chat";
-import { type AgentCredits, isTaskMoving } from "@/lib/agent-tasks";
+import {
+  type AgentCredits,
+  isTaskMoving,
+  needsPaidPlan,
+} from "@/lib/agent-tasks";
 import { parseBackendError, translateBackendError } from "@/lib/backend-errors";
 import { MOTION_DURATION, MOTION_EASE_OUT } from "@/lib/motion";
 import { showErrorToast } from "@/lib/toast-utils";
@@ -311,7 +315,32 @@ function Outcome({
     );
   }
   const code = errorCode(turn.error);
-  if (turn.status === "no_credits" || code === "NO_CREDITS") {
+  const outOfCredits = turn.status === "no_credits" || code === "NO_CREDITS";
+  if (
+    code === "AGENT_PLAN_REQUIRED" ||
+    (outOfCredits && credits !== null && needsPaidPlan(credits))
+  ) {
+    return (
+      <div
+        data-slot="chat-plan-required"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-warning/10 p-3"
+      >
+        <span className="text-sm font-medium text-warning-text">
+          {t("backendErrors.agentPlanRequired")}
+        </span>
+        <Button
+          type="button"
+          size="sm"
+          variant="soft"
+          className="h-8 rounded-lg text-xs"
+          onClick={onOpenAccount}
+        >
+          {t("agent.setup.planAction")}
+        </Button>
+      </div>
+    );
+  }
+  if (outOfCredits) {
     return (
       <div
         data-slot="chat-no-credits"

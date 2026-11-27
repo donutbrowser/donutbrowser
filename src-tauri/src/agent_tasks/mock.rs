@@ -297,7 +297,7 @@ pub fn table(routine_id: &str, batch_id: Option<&str>) -> Result<Table, String> 
   })
 }
 
-const ALLOWANCE: i64 = 10_000;
+const ALLOWANCE: i64 = 50_000;
 const ALREADY_USED: i64 = 1_250;
 
 pub fn credits() -> Credits {
@@ -318,10 +318,8 @@ pub fn credits() -> Credits {
     extra: 0,
     balance: ALLOWANCE - used,
     period_end: Some("2026-12-01T00:00:00Z".to_string()),
-    plan: Some("free".to_string()),
+    plan: Some("solo".to_string()),
     unlimited: false,
-    free_grant: Some("granted".to_string()),
-    free_grant_at: None,
   }
 }
 

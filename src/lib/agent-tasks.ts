@@ -142,10 +142,6 @@ export interface AgentCredits {
   periodEnd: string | null;
   plan: string | null;
   unlimited: boolean;
-  /** A free account's credits: checked first while the account is new. */
-  freeGrant: "granted" | "pending" | "denied" | null;
-  /** When a pending grant is expected. */
-  freeGrantAt: string | null;
 }
 
 export interface AgentRoutineSchedule {
@@ -475,6 +471,11 @@ export function isWebUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Agent credits come with a paid plan; a free plan has only what it bought. */
+export function needsPaidPlan(credits: AgentCredits): boolean {
+  return !credits.unlimited && credits.plan === "free" && credits.extra <= 0;
 }
 
 /** Credits left for the period, and the share used, or null when unlimited. */

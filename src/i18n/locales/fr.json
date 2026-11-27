@@ -2952,6 +2952,7 @@
     "syncPasswordBlocksRemoteRun": "Le mot de passe du chiffrement de synchronisation chiffre les réglages synchronisés de ce profil, et un hôte distant ne peut pas les déchiffrer. Pour l'exécuter à distance, supprimez le mot de passe dans les réglages Chiffrement de synchronisation.",
     "agentNotEntitled": "L’agent n’est pas disponible sur ce compte.",
     "noCredits": "Il ne reste plus de crédits pour l’agent.",
+    "agentPlanRequired": "Les crédits de l’agent sont inclus dans une offre payante.",
     "taskBudget": "La tâche a atteint son plafond de crédits.",
     "agentUnsupported": "Cette version du navigateur ne peut pas exécuter l’agent. Mettez Wayfern à jour.",
     "agentBusy": "Ce profil exécute déjà une tâche.",
@@ -2989,7 +2990,6 @@
     "desktopOffline": "Donut n'était pas ouvert à l'heure prévue.",
     "desktopRefused": "Donut n'a pas pu lancer cette exécution.",
     "runLost": "Donut a cessé de rendre compte de cette exécution.",
-    "freeCreditsPending": "Vos crédits gratuits ne sont pas encore prêts. Les nouveaux comptes les reçoivent après une courte vérification.",
     "agentColumnDuplicate": "Chaque colonne doit avoir son propre nom.",
     "agentExportFailed": "Le fichier n’a pas pu être enregistré.",
     "agentSettingsNotSaved": "La tâche n’a pas démarré : ses limites n’ont pas pu être enregistrées.",
@@ -4262,9 +4262,7 @@
       "unlimited": "Crédits illimités",
       "detail": "{{used}} sur {{total}} crédits utilisés sur cette période",
       "left": "{{n}} crédits restants",
-      "meter": "Crédits restants sur cette période",
-      "freePending": "Crédits gratuits disponibles à {{time}}",
-      "freeDenied": "Ce compte n'a pas de crédits gratuits"
+      "meter": "Crédits restants sur cette période"
     },
     "tasks": {
       "status": {
