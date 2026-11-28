@@ -37,6 +37,11 @@ export async function mcpClient(base, token, profileId) {
     const body = await call(name, args);
     assert.equal(body.error, undefined, JSON.stringify(body));
     assert.notEqual(body.result.isError, true, JSON.stringify(body.result));
+    // MCP clients refuse a result that is not an object with a content list.
+    assert.ok(
+      !Array.isArray(body.result) && Array.isArray(body.result.content),
+      `${name} answered without content: ${JSON.stringify(body.result)}`,
+    );
     return body.result.content[0];
   };
   const toolJson = async (name, args) =>

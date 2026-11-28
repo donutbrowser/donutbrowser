@@ -1021,6 +1021,79 @@ test("MCP update_profile stores launch arguments and refuses arguments it does n
   );
 });
 
+test("MCP extension tools answer with content", async () => {
+  await withApp(
+    "integrations-mcp-extensions",
+    async (app) => {
+      await seedTerms(app);
+      const settings = await app.invoke("get_app_settings");
+      const saved = await app.invoke("save_app_settings", {
+        settings: {
+          ...settings,
+          api_enabled: true,
+          api_port: 0,
+          api_token: null,
+          onboarding_completed: true,
+        },
+      });
+      const port = await app.invoke("start_api_server", { port: 0 });
+      const profile = await app.invoke("create_browser_profile_new", {
+        name: "MCP Extensions",
+        browserStr: "wayfern",
+        version: TEST_BROWSER_VERSION,
+        releaseType: "stable",
+        proxyId: null,
+        vpnId: null,
+        wayfernConfig: { fingerprint: "{}" },
+        groupId: null,
+        ephemeral: false,
+        dnsBlocklist: null,
+        launchHook: null,
+      });
+      const { tool, toolJson } = await mcpClient(
+        `http://127.0.0.1:${port}`,
+        saved.api_token,
+        profile.id,
+      );
+
+      assert.deepEqual(await toolJson("list_extensions"), []);
+      const group = await toolJson("create_extension_group", { name: "Shop" });
+      assert.equal(group.name, "Shop");
+      assert.deepEqual(
+        (await toolJson("list_extension_groups")).map((g) => g.id),
+        [group.id],
+      );
+      const renamed = await toolJson("update_extension_group", {
+        group_id: group.id,
+        name: "Shop EU",
+      });
+      assert.equal(renamed.name, "Shop EU");
+      assert.match(
+        (
+          await tool("assign_extension_group_to_profile", {
+            extension_group_id: group.id,
+          })
+        ).text,
+        /assigned/,
+      );
+      assert.match(
+        (
+          await tool("assign_extension_group_to_profile", {
+            extension_group_id: "",
+          })
+        ).text,
+        /removed/,
+      );
+      assert.match(
+        (await tool("delete_extension_group", { group_id: group.id })).text,
+        /deleted/,
+      );
+      assert.deepEqual(await toolJson("list_extension_groups"), []);
+    },
+    { extraEnv: { WAYFERN_TEST_TOKEN: "e2e-local-extension-tools" } },
+  );
+});
+
 test("an agent's feedback goes anonymously and its reply says no answer will come", async () => {
   const capture = await feedbackCaptureServer();
   try {

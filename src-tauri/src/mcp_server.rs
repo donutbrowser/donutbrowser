@@ -10719,7 +10719,7 @@ impl McpServer {
       message: format!("Failed to list extensions: {e}"),
       data: None,
     })?;
-    Ok(serde_json::to_value(extensions).unwrap())
+    Self::json_content(&extensions)
   }
 
   async fn handle_list_extension_groups(&self) -> Result<serde_json::Value, McpError> {
@@ -10736,7 +10736,7 @@ impl McpServer {
       message: format!("Failed to list extension groups: {e}"),
       data: None,
     })?;
-    Ok(serde_json::to_value(groups).unwrap())
+    Self::json_content(&groups)
   }
 
   async fn handle_add_extension(
@@ -10780,7 +10780,7 @@ impl McpServer {
         message: format!("Failed to add extension: {e}"),
         data: None,
       })?;
-    Ok(serde_json::to_value(extension).unwrap())
+    Self::json_content(&extension)
   }
 
   async fn handle_update_extension(
@@ -10837,7 +10837,7 @@ impl McpServer {
       message: format!("Failed to update extension: {e}"),
       data: None,
     })?;
-    Ok(serde_json::to_value(extension).unwrap())
+    Self::json_content(&extension)
   }
 
   async fn handle_create_extension_group(
@@ -10865,7 +10865,7 @@ impl McpServer {
       message: format!("Failed to create extension group: {e}"),
       data: None,
     })?;
-    Ok(serde_json::to_value(group).unwrap())
+    Self::json_content(&group)
   }
 
   async fn handle_update_extension_group(
@@ -10908,7 +10908,7 @@ impl McpServer {
         message: format!("Failed to update extension group: {e}"),
         data: None,
       })?;
-    Ok(serde_json::to_value(group).unwrap())
+    Self::json_content(&group)
   }
 
   async fn handle_add_extension_to_group(
@@ -10931,7 +10931,7 @@ impl McpServer {
         message: format!("Failed to add extension to group: {e}"),
         data: None,
       })?;
-    Ok(serde_json::to_value(group).unwrap())
+    Self::json_content(&group)
   }
 
   async fn handle_remove_extension_from_group(
@@ -10954,7 +10954,7 @@ impl McpServer {
         message: format!("Failed to remove extension from group: {e}"),
         data: None,
       })?;
-    Ok(serde_json::to_value(group).unwrap())
+    Self::json_content(&group)
   }
 
   fn group_and_extension_ids(arguments: &serde_json::Value) -> Result<(&str, &str), McpError> {
@@ -11004,7 +11004,9 @@ impl McpServer {
         message: format!("Failed to delete extension: {e}"),
         data: None,
       })?;
-    Ok(serde_json::json!({"success": true}))
+    Ok(serde_json::json!({
+      "content": [{ "type": "text", "text": format!("Extension '{extension_id}' deleted") }]
+    }))
   }
 
   async fn handle_delete_extension_group_mcp(
@@ -11037,7 +11039,9 @@ impl McpServer {
     if let Err(e) = crate::events::emit_empty("extensions-changed") {
       log::warn!("Event not emitted event=extensions-changed err=\"{e}\"");
     }
-    Ok(serde_json::json!({"success": true}))
+    Ok(serde_json::json!({
+      "content": [{ "type": "text", "text": format!("Extension group '{group_id}' deleted") }]
+    }))
   }
 
   async fn handle_assign_extension_group_to_profile(
@@ -11105,7 +11109,14 @@ impl McpServer {
         message: format!("Failed to assign extension group: {e}"),
         data: None,
       })?;
-    Ok(serde_json::to_value(profile).unwrap())
+    let text = match &profile.extension_group_id {
+      Some(group_id) => format!(
+        "Extension group '{group_id}' assigned to profile '{}'",
+        profile.name
+      ),
+      None => format!("Extension group removed from profile '{}'", profile.name),
+    };
+    Ok(serde_json::json!({ "content": [{ "type": "text", "text": text }] }))
   }
 
   async fn handle_get_team_locks(&self) -> Result<serde_json::Value, McpError> {
