@@ -780,6 +780,10 @@ static CREATION_ALLOWANCE: std::sync::Mutex<
   Option<(std::time::Instant, ProfileCreationAllowance)>,
 > = std::sync::Mutex::new(None);
 
+/// Held from the allowance check to the generation, so concurrent creations
+/// cannot both take the hour's last generation and block creation for a day.
+static GENERATION_TURN: AsyncMutex<()> = AsyncMutex::const_new(());
+
 /// Forget the shown allowance, after a profile is generated.
 fn forget_creation_allowance() {
   *CREATION_ALLOWANCE.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -2758,11 +2762,13 @@ impl WayfernManager {
     add_screen(&mut generate_params, config.screen, os);
     // A generation past the hour's allowance blocks new profiles for a day,
     // so the browser is asked first and a spent allowance stops here.
+    let generation_turn = GENERATION_TURN.lock().await;
     if let Some(allowance) = self
       .generation_allowance(&ws_url, wayfern_token.as_deref())
       .await
       .filter(|allowance| allowance.remaining == 0)
     {
+      drop(generation_turn);
       session.stop().await;
       return Err(generation_limit_error(allowance.retry_after_secs).into());
     }
@@ -2789,6 +2795,7 @@ impl WayfernManager {
           .await;
       }
     }
+    drop(generation_turn);
 
     let (fingerprint, identity_id, geolocation_applied) = match generate_result {
       Ok(result) => {
