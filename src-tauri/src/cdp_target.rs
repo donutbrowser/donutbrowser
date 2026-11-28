@@ -219,23 +219,8 @@ pub async fn resolve(profile: &BrowserProfile) -> Result<CdpTarget, ResolveError
     }
   }
 
-  if let Some(session) =
-    crate::remote_session::live_session_for_profile(&profile.id.to_string()).await
-  {
-    let endpoint = crate::remote_session::cdp_endpoint(&session.session_id)
-      .await
-      .map_err(|e| ResolveError::Endpoint(e.to_string()))?;
-    let bearer = crate::remote_session::access_token_for_cdp().map_err(ResolveError::Endpoint)?;
-    log::debug!(
-      "Driving profile through remote session profile={} session={}",
-      profile.id,
-      ShortId(&session.session_id)
-    );
-    return Ok(CdpTarget::Remote {
-      ws_url: endpoint.ws_url,
-      bearer,
-      session_id: session.session_id,
-    });
+  if let Some(target) = remote_target(profile).await? {
+    return Ok(target);
   }
 
   if has_local_process {
@@ -252,6 +237,29 @@ pub async fn resolve(profile: &BrowserProfile) -> Result<CdpTarget, ResolveError
     "Profile '{}' is not running",
     profile.name
   )))
+}
+
+/// The relay to the live cloud session that holds `profile`, if one does.
+pub async fn remote_target(profile: &BrowserProfile) -> Result<Option<CdpTarget>, ResolveError> {
+  let Some(session) =
+    crate::remote_session::live_session_for_profile(&profile.id.to_string()).await
+  else {
+    return Ok(None);
+  };
+  let endpoint = crate::remote_session::cdp_endpoint(&session.session_id)
+    .await
+    .map_err(|e| ResolveError::Endpoint(e.to_string()))?;
+  let bearer = crate::remote_session::access_token_for_cdp().map_err(ResolveError::Endpoint)?;
+  log::debug!(
+    "Driving profile through remote session profile={} session={}",
+    profile.id,
+    ShortId(&session.session_id)
+  );
+  Ok(Some(CdpTarget::Remote {
+    ws_url: endpoint.ws_url,
+    bearer,
+    session_id: session.session_id,
+  }))
 }
 
 /// The debugging port a locally launched browser registered for this profile.
@@ -775,18 +783,17 @@ const SETUP_REPLY_WAIT: Duration = Duration::from_secs(5);
 /// focused, while the CDP session that acted on it last is open. When that
 /// session closes, the page gets a real tab switch's events: blur, then hidden.
 /// A socket per command released the page after every click, and a menu that
-/// closes on blur closed as soon as the click that opened it returned. So the
-/// commands to a page on this computer go through one socket, kept until
-/// [`POOL_IDLE`] passes with no command. A cloud session's one-shot commands
-/// share one too: each new socket costs it a relay dial and a page attach.
+/// closes on blur closed as soon as the click that opened it returned. A cloud
+/// tab behind another tab lost its focus and turned hidden after every tool
+/// call. So the commands to a page go through one socket, kept until
+/// [`POOL_IDLE`] passes with no command.
 pub(crate) struct PooledConnection {
   pub(crate) connection: CdpConnection,
   /// Ids only grow on a socket, so a late reply to an earlier command never
   /// matches a later one.
   next_id: u64,
-  /// The pool slot this socket goes back to, or `None` when it closes after
-  /// use.
-  key: Option<String>,
+  /// The pool slot this socket goes back to.
+  key: String,
   last_used: tokio::time::Instant,
 }
 
@@ -925,26 +932,29 @@ fn reusable(result: &Result<Value, CdpError>) -> bool {
   }
 }
 
-/// A new socket to `target` that goes back to the pool slot `key` after use.
-async fn dial_pooled(
-  target: &CdpTarget,
-  key: Option<String>,
-) -> Result<PooledConnection, CdpError> {
+/// A new socket to `target` that goes back to its pool slot after use.
+async fn dial_pooled(target: &CdpTarget) -> Result<PooledConnection, CdpError> {
   Ok(PooledConnection {
     connection: target.connect().await?,
     next_id: POOL_FIRST_ID,
-    key,
+    key: target.pool_key(),
     last_used: tokio::time::Instant::now(),
   })
 }
 
-/// The socket kept for `target`, when its peer is still there.
+/// The socket kept for `target`, when its peer is still there and, on a cloud
+/// session, it is attached to the tab the session's tools drive now. Closing a
+/// socket kept for another tab gives that tab back to its window.
 async fn take_pooled(target: &CdpTarget) -> Option<PooledConnection> {
   if !POOLING {
     return None;
   }
   let mut kept = POOL.lock().await.remove(&target.pool_key())?;
-  if kept.last_used.elapsed() < POOL_IDLE && kept.connection.drain() {
+  let driven = crate::page_dialog::remote_page(target);
+  if attached_to_driven_page(target, kept.connection.page.as_deref(), driven.as_deref())
+    && kept.last_used.elapsed() < POOL_IDLE
+    && kept.connection.drain()
+  {
     target.watch_dialogs(&mut kept.connection);
     return Some(kept);
   }
@@ -952,32 +962,35 @@ async fn take_pooled(target: &CdpTarget) -> Option<PooledConnection> {
   None
 }
 
+/// Whether a socket attached to the tab `attached` addresses the page `target`
+/// names. A page socket on this computer always does; a cloud session's socket
+/// does while its tab is `driven`, the one the session's tools drive.
+fn attached_to_driven_page(
+  target: &CdpTarget,
+  attached: Option<&str>,
+  driven: Option<&str>,
+) -> bool {
+  !target.is_remote() || (driven.is_some() && attached == driven)
+}
+
 /// A socket to the page `target` names, for a caller that sends several
-/// commands: the page's pooled socket on this computer, so the page stays the
-/// one the agent drives, or a new one. A cloud session's page can move to
-/// another tab while a socket sits in the pool, so its socket is new each
-/// time.
+/// commands: the page's pooled socket, so the page stays the one the agent
+/// drives, or a new one.
 pub(crate) async fn lease(target: &CdpTarget) -> Result<PooledConnection, CdpError> {
-  if target.is_remote() {
-    return dial_pooled(target, None).await;
-  }
   match take_pooled(target).await {
     Some(kept) => Ok(kept),
-    None => dial_pooled(target, Some(target.pool_key())).await,
+    None => dial_pooled(target).await,
   }
 }
 
-/// Keep `pooled` for the next command to its page, or close it when it has no
-/// slot, its peer hung up, or it changed its session in a way the next command
-/// could trip on.
+/// Keep `pooled` for the next command to its page, or close it when its peer
+/// hung up or it changed its session in a way the next command could trip on.
 pub(crate) async fn give_back(mut pooled: PooledConnection) {
-  let key = match pooled.key.clone() {
-    Some(key) if POOLING && pooled.connection.fit_for_pool() => key,
-    _ => {
-      pooled.connection.close().await;
-      return;
-    }
-  };
+  if !(POOLING && pooled.connection.fit_for_pool()) {
+    pooled.connection.close().await;
+    return;
+  }
+  let key = pooled.key.clone();
   pooled.last_used = tokio::time::Instant::now();
   let extra = {
     let mut pool = POOL.lock().await;
@@ -1067,7 +1080,7 @@ pub async fn run_command(
       }
     }
   }
-  let mut pooled = dial_pooled(target, Some(target.pool_key())).await?;
+  let mut pooled = dial_pooled(target).await?;
   let id = pooled.allocate_id();
   let result = pooled.connection.call(id, method, params).await;
   settle(pooled, &result).await;
@@ -1751,6 +1764,28 @@ mod tests {
       ws_url: "ws://127.0.0.1:1/devtools/page/A".to_string(),
     };
     assert!(!local.is_remote());
+  }
+
+  #[test]
+  fn a_kept_cloud_socket_serves_only_the_tab_the_tools_drive() {
+    let remote = CdpTarget::Remote {
+      ws_url: "wss://api.donutbrowser.com/api/remote-sessions/cdp?session_id=s1".to_string(),
+      bearer: "t".to_string(),
+      session_id: "s1".to_string(),
+    };
+    assert!(attached_to_driven_page(&remote, Some("A"), Some("A")));
+    assert!(
+      !attached_to_driven_page(&remote, Some("A"), Some("B")),
+      "the tools drive another tab now"
+    );
+    assert!(
+      !attached_to_driven_page(&remote, Some("A"), None),
+      "no tab is known to be driven"
+    );
+    let local = CdpTarget::Local {
+      ws_url: "ws://127.0.0.1:1/devtools/page/A".to_string(),
+    };
+    assert!(attached_to_driven_page(&local, None, None));
   }
 
   #[test]

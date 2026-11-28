@@ -3001,11 +3001,20 @@ pub(crate) async fn dispatch_keystrokes(
   target: &CdpTarget,
   events: &[crate::human_typing::TypingEvent],
 ) -> Result<(), CdpError> {
+  // The page's kept socket: a socket of its own would release the page when
+  // it closed after the last key.
+  let mut socket = crate::cdp_target::lease(target).await?;
+  let sent = send_keystrokes(&mut socket, events).await;
+  crate::cdp_target::give_back(socket).await;
+  sent
+}
+
+async fn send_keystrokes(
+  socket: &mut crate::cdp_target::PooledConnection,
+  events: &[crate::human_typing::TypingEvent],
+) -> Result<(), CdpError> {
   use crate::human_typing::TypingAction;
 
-  let mut connection = target.connect().await?;
-
-  let mut cmd_id = 1u64;
   let mut last_time = 0.0;
 
   for event in events {
@@ -3047,19 +3056,18 @@ pub(crate) async fn dispatch_keystrokes(
     };
 
     for params in [down, up] {
-      connection
-        .send_command(cmd_id, "Input.dispatchKeyEvent", params)
+      let id = socket.allocate_id();
+      socket
+        .connection
+        .send_command(id, "Input.dispatchKeyEvent", params)
         .await?;
       // Drained rather than matched: the point is to keep reading so the
       // browser is never writing into a full socket while the next keystroke
       // is being timed. Bounded, because a reply that never comes must not
       // freeze typing forever — the keystroke itself was already delivered.
-      let _ = tokio::time::timeout(KEYSTROKE_ACK_TIMEOUT, connection.next_text()).await;
-      cmd_id += 1;
+      let _ = tokio::time::timeout(KEYSTROKE_ACK_TIMEOUT, socket.connection.next_text()).await;
     }
   }
-
-  connection.close().await;
   Ok(())
 }
 
@@ -11267,31 +11275,35 @@ impl McpServer {
     Ok(LayoutMetrics::from_reply(&reply))
   }
 
-  /// The running profile a tab tool names.
-  fn tab_profile(arguments: &serde_json::Value) -> Result<BrowserProfile, McpError> {
-    let profile_id = Self::require_str(arguments, "profile_id")?;
-    ProfileManager::instance()
-      .list_profiles()
-      .map_err(|e| McpError {
-        code: -32000,
-        message: format!("Failed to list profiles: {e}"),
-        data: None,
-      })?
-      .into_iter()
-      .find(|p| p.id.to_string() == profile_id)
-      .ok_or_else(|| McpError {
-        code: -32000,
-        message: format!("Profile not found: {profile_id}"),
-        data: None,
-      })
+  /// The browser whose tabs a tab tool names: on this computer, or in a cloud
+  /// session, as the browser tools find it.
+  async fn tab_browser(
+    &self,
+    arguments: &serde_json::Value,
+  ) -> Result<crate::browser_tabs::TabBrowser, McpError> {
+    let profile = self.get_wayfern_profile(Self::require_str(arguments, "profile_id")?)?;
+    #[cfg(test)]
+    if let Some((_, target)) = pinned_profiles::get(&profile.id.to_string()) {
+      if target.is_remote() {
+        return Ok(crate::browser_tabs::TabBrowser::Cloud {
+          profile_id: profile.id.to_string(),
+          target,
+        });
+      }
+    }
+    crate::browser_tabs::TabBrowser::of(profile)
+      .await
+      .map_err(tab_error)
   }
 
   async fn handle_list_tabs(
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    let profile = Self::tab_profile(arguments)?;
-    let tabs = crate::browser_tabs::list(&profile)
+    let tabs = self
+      .tab_browser(arguments)
+      .await?
+      .list()
       .await
       .map_err(tab_error)?;
     Self::json_content(&serde_json::json!({ "tabs": tabs }))
@@ -11301,9 +11313,11 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    let profile = Self::tab_profile(arguments)?;
     let url = Self::require_navigable_url(arguments, "url")?;
-    let tab = crate::browser_tabs::open(&profile, url)
+    let tab = self
+      .tab_browser(arguments)
+      .await?
+      .open(url)
       .await
       .map_err(tab_error)?;
     Self::json_content(&tab)
@@ -11313,9 +11327,11 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    let profile = Self::tab_profile(arguments)?;
     let tab_id = Self::require_str(arguments, "tab_id")?;
-    let tab = crate::browser_tabs::switch(&profile, tab_id)
+    let tab = self
+      .tab_browser(arguments)
+      .await?
+      .switch(tab_id)
       .await
       .map_err(tab_error)?;
     Self::json_content(&tab)
@@ -11325,9 +11341,11 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    let profile = Self::tab_profile(arguments)?;
     let tab_id = Self::require_str(arguments, "tab_id")?;
-    crate::browser_tabs::close(&profile, tab_id)
+    self
+      .tab_browser(arguments)
+      .await?
+      .close(tab_id)
       .await
       .map_err(tab_error)?;
     Ok(serde_json::json!({ "content": [{ "type": "text", "text": "Tab closed" }] }))
@@ -17810,5 +17828,124 @@ mod tests {
       failed["structuredContent"]["not_applied"],
       serde_json::json!(["status_id", "tags"])
     );
+  }
+
+  #[tokio::test]
+  async fn the_tab_tools_reach_a_cloud_session_and_the_page_tools_follow_the_tab_picked() {
+    use crate::page_dialog::tests::{cloud_session, forget, serve_browser};
+    use serde_json::json;
+    let (port, browser) = serve_browser(&["A", "B"], false).await;
+    let target = cloud_session(port, "tabs");
+    let profile = BrowserProfile {
+      id: uuid::Uuid::new_v4(),
+      name: "cloud tabs".to_string(),
+      browser: "wayfern".to_string(),
+      ..Default::default()
+    };
+    let profile_id = profile.id.to_string();
+    pinned_profiles::pin(profile, target.clone());
+    let server = McpServer::new();
+    let args = |mut arguments: serde_json::Value| {
+      arguments["profile_id"] = json!(profile_id);
+      arguments
+    };
+    let tabs = || async {
+      server
+        .handle_list_tabs(&args(json!({})))
+        .await
+        .expect("list_tabs")["structuredContent"]["tabs"]
+        .clone()
+    };
+    // The page each page tool reaches, as the fake browser names it.
+    let driven = || async {
+      server
+        .handle_evaluate_javascript(&args(json!({ "expression": "where" })))
+        .await
+        .expect("evaluate")["structuredContent"]["value"]
+        .clone()
+    };
+
+    assert_eq!(
+      tabs().await,
+      json!([
+        { "id": "A", "title": "", "url": "http://A.test/", "selected": true },
+        { "id": "B", "title": "", "url": "http://B.test/", "selected": false },
+      ])
+    );
+    assert_eq!(driven().await, "A");
+
+    let opened = server
+      .handle_open_tab(&args(json!({ "url": "https://example.com/" })))
+      .await
+      .expect("open_tab")["structuredContent"]
+      .clone();
+    assert_eq!(opened["selected"], true);
+    let new_tab = opened["id"].as_str().unwrap().to_string();
+    assert_eq!(driven().await, new_tab.as_str());
+
+    let switched = server
+      .handle_switch_tab(&args(json!({ "tab_id": "B" })))
+      .await
+      .expect("switch_tab")["structuredContent"]
+      .clone();
+    assert_eq!(switched["id"], "B");
+    assert_eq!(switched["selected"], true);
+    assert_eq!(driven().await, "B");
+    assert!(browser
+      .lock()
+      .unwrap()
+      .requests
+      .iter()
+      .any(|(_, request)| request["method"] == "Target.activateTarget"
+        && request["params"]["targetId"] == "B"));
+
+    server
+      .handle_close_tab(&args(json!({ "tab_id": "B" })))
+      .await
+      .expect("close_tab");
+    let left = tabs().await;
+    let ids: Vec<&str> = left
+      .as_array()
+      .unwrap()
+      .iter()
+      .filter_map(|tab| tab["id"].as_str())
+      .collect();
+    assert_eq!(ids, ["A", new_tab.as_str()]);
+    assert_eq!(
+      left
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|tab| tab["selected"] == true)
+        .count(),
+      1,
+      "{left}"
+    );
+    assert_ne!(driven().await, "B", "the tools left the closed tab");
+
+    for (name, result) in [
+      (
+        "switch_tab",
+        server
+          .handle_switch_tab(&args(json!({ "tab_id": "gone" })))
+          .await,
+      ),
+      (
+        "close_tab",
+        server
+          .handle_close_tab(&args(json!({ "tab_id": "gone" })))
+          .await,
+      ),
+    ] {
+      let error = result.expect_err(name);
+      assert_eq!(
+        error.message,
+        crate::backend_error("BROWSER_TAB_NOT_FOUND"),
+        "{name}"
+      );
+    }
+
+    pinned_profiles::unpin(&profile_id);
+    forget(&target);
   }
 }

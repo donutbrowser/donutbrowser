@@ -14,7 +14,8 @@
 //! relay socket for all its pages: it follows the session's tabs and pins the
 //! one the tools drive, so every connection to the session attaches to the
 //! page that is watched, and the watch costs one of the session's few relay
-//! attachments however many tabs it has.
+//! attachments however many tabs it has. The tab tools list, open, pick and
+//! close the session's tabs on the same socket.
 
 use crate::cdp_target::{cdp_frame, pick_remote_page_target, CdpError, CdpTarget};
 use futures_util::sink::SinkExt;
@@ -36,6 +37,10 @@ const ENABLE_WAIT: Duration = Duration::from_secs(3);
 const ENABLE_RETRY: Duration = Duration::from_secs(30);
 /// How long the browser may take to answer a dialog.
 const ANSWER_WAIT: Duration = Duration::from_secs(10);
+/// How long a cloud session's browser may take to answer a tab command.
+const TAB_WAIT: Duration = Duration::from_secs(10);
+/// How often a wait for a cloud session's tab to open or close looks again.
+const TAB_POLL: Duration = Duration::from_millis(20);
 /// How long the close of an answered dialog is waited for.
 const CLOSE_WAIT: Duration = Duration::from_secs(3);
 /// How long after a close another dialog the page opens in answer still counts
@@ -266,6 +271,25 @@ impl Link {
     lock(&self.targets).retain(|known| known["targetId"] != id);
   }
 
+  fn lists(&self, id: &str) -> bool {
+    lock(&self.targets)
+      .iter()
+      .any(|known| known["targetId"] == id)
+  }
+
+  /// Wait, at most [`ENABLE_WAIT`], until the browser lists `id`, or with
+  /// `listed` false, no longer does. False when the wait ran out.
+  async fn until_listed(&self, id: &str, listed: bool) -> bool {
+    let deadline = tokio::time::Instant::now() + ENABLE_WAIT;
+    while self.lists(id) != listed {
+      if tokio::time::Instant::now() >= deadline {
+        return false;
+      }
+      tokio::time::sleep(TAB_POLL).await;
+    }
+    true
+  }
+
   /// The page the tools drive: the pinned one while it is open, else the
   /// first page the browser lists, which is pinned from then on. The browser
   /// lists its tabs in no fixed order, so without the pin each new connection
@@ -471,6 +495,44 @@ pub fn remote_page(target: &CdpTarget) -> Option<String> {
   }
   let link = lock(&LINKS).get(&target.pool_key()).cloned()?;
   link.page()
+}
+
+/// A browser-level command on the socket of the cloud session `target`
+/// names, opened the first time: the session's tabs are its browser's targets.
+pub async fn session_call(
+  target: &CdpTarget,
+  method: &str,
+  params: Value,
+) -> Result<Value, CdpError> {
+  link_of(target)
+    .await?
+    .call(None, method, params, TAB_WAIT)
+    .await
+}
+
+/// Make `page` the tab the tools on the cloud session `target` drive. A pin
+/// holds only on a page the socket lists, so a tab opened a moment ago is
+/// waited for.
+pub async fn pin_remote_page(target: &CdpTarget, page: &str) -> Result<(), CdpError> {
+  let link = link_of(target).await?;
+  if !link.until_listed(page, true).await {
+    return Err(CdpError::NotDrivable(
+      "the remote browser does not list the tab".to_string(),
+    ));
+  }
+  *lock(&link.pinned) = Some(page.to_string());
+  Ok(())
+}
+
+/// Wait until the socket of the cloud session `target` names no longer lists
+/// `page`: the browser closes a tab after it answers the close. False when it
+/// still lists it.
+pub async fn remote_page_closed(target: &CdpTarget, page: &str) -> bool {
+  let link = lock(&LINKS).get(&target.pool_key()).cloned();
+  match link {
+    Some(link) => link.until_listed(page, false).await,
+    None => true,
+  }
 }
 
 /// The key of the page the tools on `target` drive now.
@@ -711,7 +773,7 @@ pub(crate) mod test_support {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
   use super::test_support::dialog;
   use super::*;
   use futures_util::stream::StreamExt;
@@ -1038,7 +1100,7 @@ mod tests {
   /// the Page domain on while an alert is open is told of the alert at once;
   /// its `Page.enable` is answered when the alert closes, in either case.
   #[derive(Default)]
-  struct Browser {
+  pub(crate) struct Browser {
     /// Pages, in the order `Target.getTargets` lists them.
     pages: Vec<String>,
     /// The message of the alert open on a page.
@@ -1049,7 +1111,7 @@ mod tests {
     /// until one turns the Page domain on again.
     stolen: Vec<String>,
     /// Every request, with the socket it came on.
-    requests: Vec<(usize, Value)>,
+    pub(crate) requests: Vec<(usize, Value)>,
     next_page: u32,
   }
 
@@ -1248,6 +1310,20 @@ mod tests {
           }
           self.send(socket, reply(serde_json::json!({ "targetId": page })));
         }
+        "Target.activateTarget" | "Target.closeTarget" => {
+          let wanted = params["targetId"].as_str().unwrap_or_default().to_string();
+          if !self.pages.contains(&wanted) {
+            self.send(
+              socket,
+              serde_json::json!({ "id": id, "error": { "code": -32602, "message": "No target with given id found" } }),
+            );
+            return;
+          }
+          self.send(socket, reply(serde_json::json!({})));
+          if request["method"] == "Target.closeTarget" {
+            self.close_page(&wanted);
+          }
+        }
         "Page.enable" => {
           let page = page.unwrap_or_default();
           self.sockets[socket].enabled.push(session.clone());
@@ -1308,7 +1384,10 @@ mod tests {
 
   /// Serve a [`Browser`] with `pages`. `/devtools/page/<id>` is a page
   /// socket; any other path is the browser, as a relay is.
-  async fn serve_browser(pages: &[&str], reannounce: bool) -> (u16, Arc<Mutex<Browser>>) {
+  pub(crate) async fn serve_browser(
+    pages: &[&str],
+    reannounce: bool,
+  ) -> (u16, Arc<Mutex<Browser>>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let browser = Arc::new(Mutex::new(Browser {
@@ -1369,7 +1448,7 @@ mod tests {
     (port, browser)
   }
 
-  fn cloud_session(port: u16, session: &str) -> CdpTarget {
+  pub(crate) fn cloud_session(port: u16, session: &str) -> CdpTarget {
     CdpTarget::Remote {
       ws_url: format!("ws://127.0.0.1:{port}/devtools/browser/fake"),
       bearer: "token".to_string(),
@@ -1399,7 +1478,7 @@ mod tests {
     assert!(waited.is_ok(), "{what}");
   }
 
-  fn forget(target: &CdpTarget) {
+  pub(crate) fn forget(target: &CdpTarget) {
     let key = target.pool_key();
     lock(&LINKS).remove(&key);
     lock(&WATCHES).retain(|kept, _| !kept.starts_with(&key));

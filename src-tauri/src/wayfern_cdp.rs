@@ -577,9 +577,9 @@ pub struct PickedElement {
 /// One open page session, with command ids handed out in order.
 ///
 /// A gesture sends five or more commands on one socket, and a reply matched to
-/// the wrong id is a silent wrong answer, so the socket hands out the ids. On
-/// this computer the socket is the page's pooled one ([`cdp_target::lease`]):
-/// the page stays the one the agent drives between its commands.
+/// the wrong id is a silent wrong answer, so the socket hands out the ids. The
+/// socket is the page's pooled one ([`cdp_target::lease`]): the page stays the
+/// one the agent drives between its commands.
 pub struct WayfernSession {
   socket: PooledConnection,
 }

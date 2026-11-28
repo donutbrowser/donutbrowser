@@ -1,11 +1,11 @@
-//! The dialog and typing tools on a real cloud session, reached through the
-//! cloud's CDP relay the way a profile run in the cloud is.
+//! The dialog, click, typing and tab tools on a real cloud session, reached
+//! through the cloud's CDP relay the way a profile run in the cloud is.
 //!
-//! `DONUT_FLEET_TEST_KEY` is a `dsk_` key of a Donut service account. The test
+//! `DONUT_FLEET_TEST_KEY` is a `dsk_` key of a Donut service account. A test
 //! makes a Linux profile named `fleet-dialogs` the first time, starts one
 //! session on it and stops that session whatever happens. A session costs
-//! fleet time, so the test is ignored unless asked for:
-//! `cargo test --lib fleet_ -- --ignored --nocapture`.
+//! fleet time, so the tests are ignored unless asked for, one session at a
+//! time: `pnpm test:fleet`.
 
 use super::*;
 use serde_json::{json, Value};
@@ -343,8 +343,8 @@ async fn drive(target: CdpTarget) {
   let front = front["targetId"].as_str().unwrap().to_string();
   let visibility = agent.navigate_and_build().await;
   assert_eq!(
-    visibility, "hidden",
-    "the agent's tab loaded behind the other"
+    visibility, "visible",
+    "a tab an agent drives stays a foreground page behind the other tab"
   );
   let (typed, _) = timed(
     "type_locator in the tab behind",
@@ -442,6 +442,302 @@ async fn drive(target: CdpTarget) {
   assert_eq!(agent.evaluate("1 + 1").await.expect("works again"), 2);
 
   pinned_profiles::unpin(&profile_id);
+}
+
+/// A sign-in form whose submit is an `input[type=submit]`, and a log of the
+/// focus and visibility changes the page sees.
+const FORM_FIXTURE: &str = r#"(() => {
+  document.title = 'Fleet form';
+  document.body.innerHTML = '<form id="login" action="about:blank" style="margin:40px"><label>Email <input id="email" type="email"></label> <input id="go" type="submit" value="Sign in"></form>';
+  window.__released = [];
+  window.addEventListener('blur', (e) => { if (e.target === window) window.__released.push('blur'); });
+  document.addEventListener('visibilitychange', () => window.__released.push(document.visibilityState));
+  document.getElementById('login').addEventListener('submit', (e) => { e.preventDefault(); document.body.dataset.submitted = String(Number(document.body.dataset.submitted || 0) + 1); });
+  return document.visibilityState;
+})()"#;
+
+/// What the form shows, and the focus and visibility changes since the last
+/// read.
+const FORM_STATE: &str = r#"JSON.stringify({ submitted: document.body.dataset.submitted || '0', active: document.activeElement && document.activeElement.id, email: document.getElementById('email').value, released: window.__released.splice(0) })"#;
+
+impl Agent<'_> {
+  /// The form's state, with the focus and visibility changes since the last
+  /// read added to `released`.
+  async fn form_state(&self, released: &mut Vec<Value>) -> Value {
+    let state = self.evaluate(FORM_STATE).await.expect("the form is read");
+    let state: Value =
+      serde_json::from_str(state.as_str().unwrap_or_default()).expect("the form state");
+    released.extend(state["released"].as_array().into_iter().flatten().cloned());
+    state
+  }
+}
+
+/// The index `get_interactive_elements` gave the element whose line holds
+/// `needle`.
+fn index_of(listing: &str, needle: &str) -> u64 {
+  let line = listing
+    .lines()
+    .find(|line| line.contains(needle))
+    .unwrap_or_else(|| panic!("no element with {needle} in {listing}"));
+  line[1..]
+    .chars()
+    .take_while(char::is_ascii_digit)
+    .collect::<String>()
+    .parse()
+    .unwrap()
+}
+
+/// Submit the form by index and by locator, then type into its field the same
+/// two ways, in the tab the tools drive.
+async fn drive_form(target: CdpTarget) {
+  let version = browser_version(&target).await;
+  eprintln!("fleet: browser {version}");
+  let profile = BrowserProfile {
+    id: uuid::Uuid::new_v4(),
+    name: "fleet test".to_string(),
+    browser: "wayfern".to_string(),
+    version,
+    ..Default::default()
+  };
+  let profile_id = profile.id.to_string();
+  pinned_profiles::pin(profile, target.clone());
+  let server = McpServer::new();
+  let agent = Agent {
+    server: &server,
+    profile_id: profile_id.clone(),
+  };
+  let caller = McpCaller {
+    session: Some("fleet-form"),
+    toolsets: None,
+  };
+
+  // The second time another tab is in front, and the agent's tab loads
+  // behind it.
+  let mut front = None;
+  for case in ["in front", "behind another tab"] {
+    if front.is_none() && case != "in front" {
+      let created = on_browser(
+        &target,
+        "Target.createTarget",
+        json!({ "url": "about:blank" }),
+      )
+      .await;
+      front = created["targetId"].as_str().map(str::to_string);
+    }
+    server
+      .handle_navigate(&agent.args(json!({ "url": "https://example.com/" })))
+      .await
+      .expect("navigate");
+    agent
+      .evaluate(FORM_FIXTURE)
+      .await
+      .expect("the form is built");
+    let mut released = Vec::new();
+    let listing = text_of(
+      &server
+        .handle_get_interactive_elements(caller, &agent.args(json!({})))
+        .await
+        .expect("get_interactive_elements"),
+    );
+    let (go, email) = (
+      index_of(&listing, r#"id="go""#),
+      index_of(&listing, r#"id="email""#),
+    );
+
+    let (clicked, _) = timed(
+      "click_by_index on the submit",
+      server.handle_click_by_index(caller, &agent.args(json!({ "index": go }))),
+    )
+    .await;
+    clicked.expect("click_by_index");
+    let state = agent.form_state(&mut released).await;
+    assert_eq!(state["submitted"], "1", "{case}: {state}");
+    assert_eq!(state["active"], "go", "{case}: {state}");
+
+    server
+      .handle_click_locator(&agent.args(json!({
+        "locator": { "attributes": [{ "name": "id", "value": "go" }] },
+      })))
+      .await
+      .expect("click_locator");
+    let state = agent.form_state(&mut released).await;
+    assert_eq!(state["submitted"], "2", "{case}: {state}");
+
+    let typed = json_text(
+      &server
+        .handle_type_locator(&agent.args(json!({
+          "locator": { "attributes": [{ "name": "id", "value": "email" }] },
+          "text": "fleet@example.com",
+        })))
+        .await
+        .expect("type_locator"),
+    );
+    assert_eq!(typed["verified"], true, "{case}: {typed}");
+    assert_eq!(
+      agent.form_state(&mut released).await["email"],
+      "fleet@example.com"
+    );
+    server
+      .handle_type_by_index(
+        caller,
+        &agent.args(json!({ "index": email, "text": "index@example.com" })),
+      )
+      .await
+      .expect("type_by_index");
+    let state = agent.form_state(&mut released).await;
+    assert_eq!(state["email"], "index@example.com", "{case}: {state}");
+
+    // The page kept its focus and stayed visible from one call to the next.
+    eprintln!("fleet: {case}: blur and visibility changes {released:?}");
+    assert!(released.is_empty(), "{case}: {released:?}");
+  }
+  on_browser(
+    &target,
+    "Target.closeTarget",
+    json!({ "targetId": front.expect("a tab in front") }),
+  )
+  .await;
+
+  pinned_profiles::unpin(&profile_id);
+}
+
+impl Agent<'_> {
+  async fn tabs(&self) -> Vec<Value> {
+    let listed = self
+      .server
+      .handle_list_tabs(&self.args(json!({})))
+      .await
+      .expect("list_tabs");
+    json_text(&listed)["tabs"]
+      .as_array()
+      .cloned()
+      .unwrap_or_default()
+  }
+
+  /// The id of the one tab `list_tabs` marks as the one the tools drive.
+  async fn selected_tab(&self) -> String {
+    let tabs = self.tabs().await;
+    let selected: Vec<&Value> = tabs.iter().filter(|tab| tab["selected"] == true).collect();
+    assert_eq!(selected.len(), 1, "{tabs:?}");
+    selected[0]["id"].as_str().unwrap().to_string()
+  }
+}
+
+/// List, open, pick and close the session's tabs, and drive the tab picked.
+async fn drive_tabs(target: CdpTarget) {
+  let version = browser_version(&target).await;
+  eprintln!("fleet: browser {version}");
+  let profile = BrowserProfile {
+    id: uuid::Uuid::new_v4(),
+    name: "fleet test".to_string(),
+    browser: "wayfern".to_string(),
+    version,
+    ..Default::default()
+  };
+  let profile_id = profile.id.to_string();
+  pinned_profiles::pin(profile, target.clone());
+  let server = McpServer::new();
+  let agent = Agent {
+    server: &server,
+    profile_id: profile_id.clone(),
+  };
+
+  // a) Before any page tool: the session's tabs, and the one the tools drive.
+  let (first, _) = timed("list_tabs on a new session", agent.selected_tab()).await;
+  assert_eq!(
+    crate::page_dialog::remote_page(&target).as_deref(),
+    Some(first.as_str())
+  );
+  agent
+    .evaluate("window.__tab = 'first'")
+    .await
+    .expect("the first tab is driven");
+
+  // b) A tab opened is in front and the tools drive it.
+  let (opened, _) = timed(
+    "open_tab",
+    server.handle_open_tab(&agent.args(json!({ "url": "about:blank" }))),
+  )
+  .await;
+  let opened = json_text(&opened.expect("open_tab"));
+  assert_eq!(opened["selected"], true, "{opened}");
+  let second = opened["id"].as_str().unwrap().to_string();
+  assert_ne!(second, first);
+  assert_eq!(agent.selected_tab().await, second);
+  assert!(agent.tabs().await.iter().any(|tab| tab["id"] == first));
+  assert_eq!(
+    agent.evaluate("window.__tab || null").await.unwrap(),
+    Value::Null
+  );
+  assert_eq!(
+    agent.evaluate("document.visibilityState").await.unwrap(),
+    "visible"
+  );
+  agent.evaluate("window.__tab = 'second'").await.unwrap();
+
+  // c) The first tab picked again: the tools drive it, in front.
+  let (switched, _) = timed(
+    "switch_tab",
+    server.handle_switch_tab(&agent.args(json!({ "tab_id": first }))),
+  )
+  .await;
+  let switched = json_text(&switched.expect("switch_tab"));
+  assert_eq!(switched["selected"], true, "{switched}");
+  assert_eq!(agent.selected_tab().await, first);
+  assert_eq!(agent.evaluate("window.__tab").await.unwrap(), "first");
+  assert_eq!(
+    agent.evaluate("document.visibilityState").await.unwrap(),
+    "visible"
+  );
+
+  // d) The second tab closed: it is gone from the list, the tools stay put.
+  let (closed, _) = timed(
+    "close_tab",
+    server.handle_close_tab(&agent.args(json!({ "tab_id": second }))),
+  )
+  .await;
+  closed.expect("close_tab");
+  assert!(!agent.tabs().await.iter().any(|tab| tab["id"] == second));
+  assert_eq!(agent.evaluate("window.__tab").await.unwrap(), "first");
+
+  let missing = server
+    .handle_switch_tab(&agent.args(json!({ "tab_id": second })))
+    .await
+    .expect_err("a closed tab cannot be picked");
+  assert_eq!(
+    missing.message,
+    crate::backend_error("BROWSER_TAB_NOT_FOUND")
+  );
+
+  pinned_profiles::unpin(&profile_id);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "starts a cloud session: needs DONUT_FLEET_TEST_KEY"]
+async fn fleet_tabs() {
+  let fleet = Fleet::from_env();
+  let profile_id = fleet.profile_id().await;
+  let session = fleet.start(&profile_id).await;
+  let target = fleet.target(&session).await;
+  let outcome = tokio::spawn(drive_tabs(target)).await;
+  fleet.stop(&session).await;
+  if let Err(failure) = outcome {
+    std::panic::resume_unwind(failure.into_panic());
+  }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "starts a cloud session: needs DONUT_FLEET_TEST_KEY"]
+async fn fleet_form_submit_and_typing() {
+  let fleet = Fleet::from_env();
+  let profile_id = fleet.profile_id().await;
+  let session = fleet.start(&profile_id).await;
+  let target = fleet.target(&session).await;
+  let outcome = tokio::spawn(drive_form(target)).await;
+  fleet.stop(&session).await;
+  if let Err(failure) = outcome {
+    std::panic::resume_unwind(failure.into_panic());
+  }
 }
 
 #[tokio::test(flavor = "multi_thread")]

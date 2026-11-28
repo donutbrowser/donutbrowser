@@ -1,7 +1,8 @@
-//! The tabs of a browser running on this computer, for an agent or an API
-//! client that takes it over: list them, open one, bring one to the front,
-//! close one. Every Wayfern launch listens for DevTools on 127.0.0.1, so a
-//! profile the person opened can be driven without a restart.
+//! The tabs of a running browser, for an agent or an API client that takes it
+//! over: list them, open one, bring one to the front, close one. Every Wayfern
+//! launch listens for DevTools on 127.0.0.1, so a profile the person opened can
+//! be driven without a restart. A profile running in a cloud session has its
+//! tabs reached through the session's relay socket instead.
 //!
 //! The tab a caller picked is the one the MCP browser tools act on from then
 //! on, until it closes or another is picked.
@@ -13,6 +14,7 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::cdp_target::{CdpError, CdpTarget};
 use crate::profile::BrowserProfile;
 
 const HTTP_TIMEOUT: Duration = Duration::from_secs(5);
@@ -59,7 +61,9 @@ fn unreachable(e: impl std::fmt::Display) -> String {
 }
 
 /// Pages a person would call tabs: not DevTools, not extension backgrounds.
-fn tabs_of(targets: &[Value], selected: Option<&str>) -> Vec<BrowserTab> {
+/// `id_key` names a target's id: `id` in `/json/list`, `targetId` in a
+/// `Target.getTargets` reply.
+fn tabs_of(targets: &[Value], id_key: &str, selected: Option<&str>) -> Vec<BrowserTab> {
   targets
     .iter()
     .filter(|t| t.get("type").and_then(Value::as_str) == Some("page"))
@@ -68,7 +72,7 @@ fn tabs_of(targets: &[Value], selected: Option<&str>) -> Vec<BrowserTab> {
       if url.starts_with("devtools://") {
         return None;
       }
-      let id = t.get("id").and_then(Value::as_str)?.to_string();
+      let id = t.get(id_key).and_then(Value::as_str)?.to_string();
       Some(BrowserTab {
         selected: selected == Some(id.as_str()),
         title: t
@@ -127,7 +131,11 @@ async fn port_of(profile: &BrowserProfile) -> Result<u16, String> {
 pub async fn list(profile: &BrowserProfile) -> Result<Vec<BrowserTab>, String> {
   let port = port_of(profile).await?;
   let profile_id = profile.id.to_string();
-  let tabs = tabs_of(&targets(port).await?, selected_for(&profile_id).as_deref());
+  let tabs = tabs_of(
+    &targets(port).await?,
+    "id",
+    selected_for(&profile_id).as_deref(),
+  );
   if !tabs.iter().any(|tab| tab.selected) {
     select(&profile_id, None);
   }
@@ -166,7 +174,7 @@ pub async fn open(profile: &BrowserProfile, url: &str) -> Result<BrowserTab, Str
 /// Pick the tab `tab_id` and bring it to the front.
 pub async fn switch(profile: &BrowserProfile, tab_id: &str) -> Result<BrowserTab, String> {
   let port = port_of(profile).await?;
-  let tab = tabs_of(&targets(port).await?, None)
+  let tab = tabs_of(&targets(port).await?, "id", None)
     .into_iter()
     .find(|tab| tab.id == tab_id)
     .ok_or_else(|| code("BROWSER_TAB_NOT_FOUND"))?;
@@ -223,6 +231,152 @@ fn lists(targets: &[Value], tab_id: &str) -> bool {
     .any(|target| target.get("id").and_then(Value::as_str) == Some(tab_id))
 }
 
+/// The browser a tab call goes to.
+pub enum TabBrowser {
+  /// A browser on this computer, reached on its DevTools port.
+  Here(Box<BrowserProfile>),
+  /// A cloud session's browser, reached through the session's relay socket.
+  /// The tab its tools drive is the one the session pins.
+  Cloud {
+    profile_id: String,
+    target: CdpTarget,
+  },
+}
+
+impl TabBrowser {
+  /// Where `profile`'s browser runs: on this computer first, as the browser
+  /// tools look, then in a live cloud session.
+  pub async fn of(profile: BrowserProfile) -> Result<Self, String> {
+    if local_port(&profile).await.is_some() {
+      return Ok(Self::Here(Box::new(profile)));
+    }
+    match crate::cdp_target::remote_target(&profile).await {
+      Ok(Some(target)) => Ok(Self::Cloud {
+        profile_id: profile.id.to_string(),
+        target,
+      }),
+      Ok(None) => Err(code("BROWSER_NOT_RUNNING")),
+      Err(e) => Err(unreachable(e)),
+    }
+  }
+
+  pub async fn list(&self) -> Result<Vec<BrowserTab>, String> {
+    match self {
+      Self::Here(profile) => list(profile).await,
+      Self::Cloud { target, .. } => cloud_list(target).await,
+    }
+  }
+
+  pub async fn open(&self, url: &str) -> Result<BrowserTab, String> {
+    match self {
+      Self::Here(profile) => open(profile, url).await,
+      Self::Cloud { profile_id, target } => cloud_open(profile_id, target, url).await,
+    }
+  }
+
+  pub async fn switch(&self, tab_id: &str) -> Result<BrowserTab, String> {
+    match self {
+      Self::Here(profile) => switch(profile, tab_id).await,
+      Self::Cloud { target, .. } => cloud_switch(target, tab_id).await,
+    }
+  }
+
+  pub async fn close(&self, tab_id: &str) -> Result<(), String> {
+    match self {
+      Self::Here(profile) => close(profile, tab_id).await,
+      Self::Cloud { target, .. } => cloud_close(target, tab_id).await,
+    }
+  }
+}
+
+fn cloud_error(error: CdpError) -> String {
+  match error {
+    CdpError::Protocol(message) if message.contains("No target with given id") => {
+      code("BROWSER_TAB_NOT_FOUND")
+    }
+    error => unreachable(error),
+  }
+}
+
+async fn cloud_list(target: &CdpTarget) -> Result<Vec<BrowserTab>, String> {
+  let listed = crate::page_dialog::session_call(target, "Target.getTargets", serde_json::json!({}))
+    .await
+    .map_err(cloud_error)?;
+  let infos = listed
+    .get("targetInfos")
+    .and_then(Value::as_array)
+    .map(Vec::as_slice)
+    .unwrap_or_default();
+  Ok(tabs_of(
+    infos,
+    "targetId",
+    crate::page_dialog::remote_page(target).as_deref(),
+  ))
+}
+
+/// Open `url` in a new tab of a cloud session, in front, and pin it.
+async fn cloud_open(profile_id: &str, target: &CdpTarget, url: &str) -> Result<BrowserTab, String> {
+  let created = crate::page_dialog::session_call(
+    target,
+    "Target.createTarget",
+    serde_json::json!({ "url": url }),
+  )
+  .await
+  .map_err(cloud_error)?;
+  let id = created
+    .get("targetId")
+    .and_then(Value::as_str)
+    .ok_or_else(|| code("BROWSER_TABS_UNAVAILABLE"))?
+    .to_string();
+  crate::page_dialog::pin_remote_page(target, &id)
+    .await
+    .map_err(cloud_error)?;
+  log::info!("Tab opened profile={profile_id} remote=true");
+  Ok(BrowserTab {
+    id,
+    title: String::new(),
+    url: url.to_string(),
+    selected: true,
+  })
+}
+
+/// Bring the tab `tab_id` of a cloud session to the front and pin it.
+async fn cloud_switch(target: &CdpTarget, tab_id: &str) -> Result<BrowserTab, String> {
+  let tab = cloud_list(target)
+    .await?
+    .into_iter()
+    .find(|tab| tab.id == tab_id)
+    .ok_or_else(|| code("BROWSER_TAB_NOT_FOUND"))?;
+  crate::page_dialog::session_call(
+    target,
+    "Target.activateTarget",
+    serde_json::json!({ "targetId": tab_id }),
+  )
+  .await
+  .map_err(cloud_error)?;
+  crate::page_dialog::pin_remote_page(target, tab_id)
+    .await
+    .map_err(cloud_error)?;
+  Ok(BrowserTab {
+    selected: true,
+    ..tab
+  })
+}
+
+/// Close the tab `tab_id` of a cloud session. When it was the pinned one, the
+/// tools move to a tab that is left.
+async fn cloud_close(target: &CdpTarget, tab_id: &str) -> Result<(), String> {
+  crate::page_dialog::session_call(
+    target,
+    "Target.closeTarget",
+    serde_json::json!({ "targetId": tab_id }),
+  )
+  .await
+  .map_err(cloud_error)?;
+  crate::page_dialog::remote_page_closed(target, tab_id).await;
+  Ok(())
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -239,7 +393,7 @@ mod tests {
 
   #[test]
   fn tabs_are_pages_a_person_sees() {
-    let tabs = tabs_of(&listing(), Some("B"));
+    let tabs = tabs_of(&listing(), "id", Some("B"));
     assert_eq!(
       tabs.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(),
       ["A", "B"]
