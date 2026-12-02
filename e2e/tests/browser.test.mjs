@@ -1894,6 +1894,108 @@ test("MCP locators and typing act on the field a person sees", async () => {
   }
 });
 
+test("a help request ends when the person closes the profile's window", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const localWayfernVersion = cachedFixtureVersion(
+    process.env.DONUT_E2E_PROJECT_ROOT,
+  );
+  const app = appFromEnvironment("browser-help-hold", {
+    seedVersionCache: localWayfernVersion ?? false,
+    wayfernTermsAccepted: false,
+  });
+  let browserPid;
+  try {
+    const prepared = await prepareWayfern(
+      app,
+      process.env.DONUT_E2E_PROJECT_ROOT,
+    );
+    if (!app.session) await app.start();
+    if (!(await app.invoke("check_wayfern_terms_accepted"))) {
+      await app.invoke("accept_wayfern_terms");
+    }
+    const profile = await createRealProfile(app, prepared.version, "Help");
+    const settings = await app.invoke("get_app_settings");
+    const saved = await app.invoke("save_app_settings", {
+      settings: {
+        ...settings,
+        api_enabled: true,
+        api_port: 0,
+        api_token: null,
+        onboarding_completed: true,
+      },
+    });
+    const port = await app.invoke("start_api_server", { port: 0 });
+    const base = `http://127.0.0.1:${port}`;
+    const launched = await request(`${base}/v1/profiles/${profile.id}/run`, {
+      method: "POST",
+      token: saved.api_token,
+      body: { url: `${fixtureUrl}/help`, headless: true },
+    });
+    assert.equal(launched.response.status, 200, JSON.stringify(launched.value));
+    browserPid = (await app.invoke("list_browser_profiles")).find(
+      (item) => item.id === profile.id,
+    )?.process_id;
+    const { toolJson, toolError } = await mcpClient(
+      base,
+      saved.api_token,
+      profile.id,
+    );
+
+    const asked = await toolJson("request_human_help", {
+      reason: "Pass the check",
+      wait_seconds: 0,
+    });
+    assert.equal(asked.status, "pending", JSON.stringify(asked));
+    const held = await toolJson("get_human_updates");
+    assert.deepEqual(
+      held.held_profiles.map((hold) => [hold.profile_id, hold.request_id]),
+      [[profile.id, asked.request_id]],
+    );
+    assert.equal(
+      (await toolError("navigate", { url: `${fixtureUrl}/again` })).data.code,
+      "PROFILE_HELD_BY_HUMAN",
+    );
+
+    // The hold ends only after its window was seen open.
+    await new Promise((resolve) => setTimeout(resolve, 7_000));
+    assert.equal((await toolJson("get_human_updates")).held_profiles.length, 1);
+    const debugging = `http://127.0.0.1:${launched.value.remote_debugging_port}`;
+    const targets = await (await fetch(`${debugging}/json/list`)).json();
+    for (const target of targets.filter((item) => item.type === "page")) {
+      await fetch(`${debugging}/json/close/${target.id}`).catch(() => {});
+    }
+
+    const outcome = await toolJson("wait_for_human", {
+      request_id: asked.request_id,
+      wait_seconds: 20,
+    });
+    assert.equal(outcome.status, "done", JSON.stringify(outcome));
+    assert.deepEqual((await toolJson("get_human_updates")).held_profiles, []);
+
+    await request(`${base}/v1/profiles/${profile.id}/kill`, {
+      method: "POST",
+      token: saved.api_token,
+    });
+    if (browserPid) await waitForProcessExit(app, browserPid);
+    await app.invoke("stop_api_server");
+    await app.invoke("delete_profile", { profileId: profile.id });
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    if (app.session && browserPid && processExists(browserPid)) {
+      const running = (
+        await app.invoke("list_browser_profiles").catch(() => [])
+      ).find((item) => item.process_id === browserPid);
+      if (running)
+        await app
+          .invoke("kill_browser_profile", { profile: running })
+          .catch(() => {});
+    }
+    await app.close();
+  }
+});
+
 test("MCP answers native dialogs and types into a background tab", async (t) => {
   assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
   const localWayfernVersion = cachedFixtureVersion(

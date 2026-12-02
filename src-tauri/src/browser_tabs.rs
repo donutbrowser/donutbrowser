@@ -128,6 +128,15 @@ async fn port_of(profile: &BrowserProfile) -> Result<u16, String> {
     .ok_or_else(|| code("BROWSER_NOT_RUNNING"))
 }
 
+/// How many tabs the browser running for `profile` here shows; `None` when
+/// none runs here.
+pub async fn local_tab_count(profile: &BrowserProfile) -> Result<Option<usize>, String> {
+  let Some(port) = local_port(profile).await else {
+    return Ok(None);
+  };
+  Ok(Some(tabs_of(&targets(port).await?, "id", None).len()))
+}
+
 pub async fn list(profile: &BrowserProfile) -> Result<Vec<BrowserTab>, String> {
   let port = port_of(profile).await?;
   let profile_id = profile.id.to_string();

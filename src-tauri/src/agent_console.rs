@@ -4,7 +4,7 @@
 
 use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -31,6 +31,8 @@ const MAX_CONCURRENT_WAITS: usize = 4;
 // A note sent to all agents also reaches agents that connect shortly after.
 const BROADCAST_GRACE_MS: u64 = 10 * 60 * 1000;
 const STATE_EMIT_INTERVAL_MS: u64 = 2000;
+// How often the windows of profiles held for help requests are checked.
+const WINDOW_POLL: Duration = Duration::from_secs(3);
 
 pub const HUMAN_TOOLS: [&str; 5] = [
   "ask_human",
@@ -133,7 +135,11 @@ pub struct AgentHold {
   pub profile_id: String,
   pub since: u64,
   pub note: Option<String>,
+  /// The help request that took the profile; `None` for a take-over.
   pub request_id: Option<u64>,
+  /// A window of the profile was open since the help request.
+  #[serde(skip)]
+  window_seen: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -223,6 +229,52 @@ impl Console {
 
   fn find_thread_mut(&mut self, id: u64) -> Option<&mut AgentThreadItem> {
     self.thread.iter_mut().find(|item| item.id == id)
+  }
+
+  fn open_help_requests(&self, profile_id: &str) -> Vec<u64> {
+    self
+      .thread
+      .iter()
+      .filter(|item| {
+        item.kind == ThreadKind::Help
+          && item.state == ThreadState::Open
+          && item.profile_id.as_deref() == Some(profile_id)
+      })
+      .map(|item| item.id)
+      .collect()
+  }
+
+  /// A hold taken by help requests names the oldest one still open and ends
+  /// with the last of them; a take-over stays until the person hands the
+  /// profile back.
+  fn release_if_answered(&mut self, profile_id: &str) -> bool {
+    let open = self.open_help_requests(profile_id);
+    let Some(hold) = self
+      .holds
+      .get_mut(profile_id)
+      .filter(|hold| hold.request_id.is_some())
+    else {
+      return false;
+    };
+    match open.first() {
+      Some(&oldest) => {
+        hold.request_id = Some(oldest);
+        false
+      }
+      None => {
+        self.holds.remove(profile_id);
+        true
+      }
+    }
+  }
+
+  fn help_holds(&self) -> Vec<String> {
+    self
+      .holds
+      .values()
+      .filter(|hold| hold.request_id.is_some())
+      .map(|hold| hold.profile_id.clone())
+      .collect()
   }
 
   fn evict_sessions(&mut self) {
@@ -637,13 +689,16 @@ pub async fn open_request(request: NewRequest) -> u64 {
     item.state = ThreadState::Open;
     if request.kind == ThreadKind::Help {
       if let Some(profile_id) = request.profile_id {
-        let hold = AgentHold {
-          profile_id: profile_id.clone(),
-          since: now,
-          note: None,
-          request_id: Some(item.id),
-        };
-        state.holds.insert(profile_id, hold);
+        state
+          .holds
+          .entry(profile_id.clone())
+          .or_insert_with(|| AgentHold {
+            profile_id,
+            since: now,
+            note: None,
+            request_id: Some(item.id),
+            window_seen: false,
+          });
       }
     }
     state.push_thread(item)
@@ -651,8 +706,83 @@ pub async fn open_request(request: NewRequest) -> u64 {
   emit(EVENT_THREAD, &item);
   if request.kind == ThreadKind::Help {
     emit_state(true).await;
+    watch_windows();
   }
   item.id
+}
+
+static WATCHING: AtomicBool = AtomicBool::new(false);
+
+/// Ends a help request when the person closes the profile's window or stops
+/// its browser, as a hand-back without a note. Runs while a help hold exists.
+fn watch_windows() {
+  if WATCHING.swap(true, Ordering::SeqCst) {
+    return;
+  }
+  tauri::async_runtime::spawn(async {
+    loop {
+      tokio::time::sleep(WINDOW_POLL).await;
+      let profiles = console().help_holds();
+      if profiles.is_empty() {
+        WATCHING.store(false, Ordering::SeqCst);
+        // A hold added since the check found no watcher running.
+        if console().help_holds().is_empty() || WATCHING.swap(true, Ordering::SeqCst) {
+          return;
+        }
+        continue;
+      }
+      for profile_id in profiles {
+        let Some(open) = window_open(&profile_id).await else {
+          continue;
+        };
+        let closed = {
+          let mut state = console();
+          match state.holds.get_mut(&profile_id) {
+            Some(hold) if hold.request_id.is_some() => {
+              hold.window_seen |= open;
+              hold.window_seen && !open
+            }
+            _ => false,
+          }
+        };
+        if closed {
+          release_closed(&profile_id).await;
+        }
+      }
+    }
+  });
+}
+
+/// Whether the profile shows a tab, here or in a cloud session. `None` when
+/// that cannot be read now.
+async fn window_open(profile_id: &str) -> Option<bool> {
+  let profile = crate::profile::manager::ProfileManager::instance()
+    .find_profile(profile_id)
+    .ok()?;
+  match crate::browser_tabs::local_tab_count(&profile).await {
+    Ok(Some(tabs)) => Some(tabs > 0),
+    Ok(None) => Some(
+      crate::remote_session::live_session_for_profile(profile_id)
+        .await
+        .is_some(),
+    ),
+    Err(_) => None,
+  }
+}
+
+async fn release_closed(profile_id: &str) {
+  let requests = console().open_help_requests(profile_id);
+  for request_id in &requests {
+    let _ = settle(*request_id, ThreadState::Answered, None).await;
+  }
+  let released = console().release_if_answered(profile_id);
+  if released {
+    emit_state(true).await;
+  }
+  log::info!(
+    "Help hold released, window closed profile={profile_id} requests={}",
+    requests.len()
+  );
 }
 
 pub fn request_exists(request_id: u64) -> bool {
@@ -871,6 +1001,7 @@ pub fn human_updates(session_id: Option<&str>) -> serde_json::Value {
     "held_profiles": state.holds_sorted().into_iter().map(|hold| serde_json::json!({
       "profile_id": hold.profile_id,
       "note": hold.note,
+      "request_id": hold.request_id,
     })).collect::<Vec<_>>(),
     "notes": notes.iter().map(|note| serde_json::json!({
       "id": note.id,
@@ -898,7 +1029,7 @@ pub fn outcome_json(request_id: u64, outcome: &RequestOutcome) -> serde_json::Va
       "status": "done",
       "request_id": request_id,
       "note": note,
-      "next": "The person handed the profile back. Re-read the page before you continue.",
+      "next": "The person handed the profile back. Re-read the page before you continue. If they closed its window, open the profile again.",
     }),
     RequestOutcome::Dismissed => serde_json::json!({
       "status": "dismissed",
@@ -968,19 +1099,11 @@ async fn settle(
     item.answer = answer;
     item.answered_at = Some(now);
     let item = item.clone();
-    let mut released = false;
-    if item.kind == ThreadKind::Help {
-      if let Some(profile_id) = &item.profile_id {
-        if state
-          .holds
-          .get(profile_id)
-          .is_some_and(|hold| hold.request_id == Some(request_id))
-        {
-          state.holds.remove(profile_id);
-          released = true;
-        }
-      }
-    }
+    let released = item.kind == ThreadKind::Help
+      && item
+        .profile_id
+        .as_deref()
+        .is_some_and(|profile_id| state.release_if_answered(profile_id));
     (item, released)
   };
   notify_waiters();
@@ -1076,6 +1199,7 @@ pub async fn take_over_profile(
         since: now_ms(),
         note: note.clone(),
         request_id: None,
+        window_seen: false,
       });
     hold.clone()
   };
@@ -1086,19 +1210,14 @@ pub async fn take_over_profile(
 #[tauri::command]
 pub async fn hand_back_profile(profile_id: String, note: Option<String>) -> Result<(), String> {
   let note = optional_text(note)?;
-  let removed = console().holds.remove(&profile_id);
-  let Some(hold) = removed else {
+  if console().holds.remove(&profile_id).is_none() {
     return Ok(());
-  };
-  if let Some(request_id) = hold.request_id {
-    let still_open = console()
-      .thread
-      .iter()
-      .any(|item| item.id == request_id && item.state == ThreadState::Open);
-    if still_open {
-      settle(request_id, ThreadState::Answered, note.clone()).await?;
-    }
-  } else if let Some(text) = note {
+  }
+  let requests = console().open_help_requests(&profile_id);
+  for request_id in &requests {
+    let _ = settle(*request_id, ThreadState::Answered, note.clone()).await;
+  }
+  if let Some(text) = note.filter(|_| requests.is_empty()) {
     let item = {
       let mut state = console();
       let mut item = thread_item(ThreadKind::Note, now_ms());
@@ -1227,6 +1346,7 @@ mod tests {
         since: 1,
         note: None,
         request_id: None,
+        window_seen: false,
       },
     );
     assert!(matches!(
@@ -1277,6 +1397,77 @@ mod tests {
     );
     let updates = human_updates(Some(&session));
     assert_eq!(updates["answers"], serde_json::json!([]));
+  }
+
+  async fn help(profile: &str) -> u64 {
+    open_request(NewRequest {
+      session_id: None,
+      kind: ThreadKind::Help,
+      text: "Pass the check".to_string(),
+      profile_id: Some(profile.to_string()),
+      choices: Vec::new(),
+    })
+    .await
+  }
+
+  #[tokio::test]
+  async fn a_help_hold_lasts_until_the_last_request_on_the_profile_closes() {
+    let profile = unique("profile");
+    let first = help(&profile).await;
+    let second = help(&profile).await;
+    let updates = human_updates(None);
+    let held = updates["held_profiles"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .find(|hold| hold["profile_id"] == profile.as_str())
+      .unwrap();
+    assert_eq!(held["request_id"], first);
+
+    answer_agent_request(first, String::new()).await.unwrap();
+    assert_eq!(console().holds[&profile].request_id, Some(second));
+    dismiss_agent_request(second).await.unwrap();
+    assert!(!console().holds.contains_key(&profile));
+  }
+
+  #[tokio::test]
+  async fn a_take_over_outlasts_help_requests_on_the_profile() {
+    let profile = unique("profile");
+    console().holds.insert(
+      profile.clone(),
+      AgentHold {
+        profile_id: profile.clone(),
+        since: 1,
+        note: None,
+        request_id: None,
+        window_seen: false,
+      },
+    );
+    let id = help(&profile).await;
+    answer_agent_request(id, String::new()).await.unwrap();
+    assert!(console().holds.contains_key(&profile));
+
+    let id = help(&profile).await;
+    hand_back_profile(profile.clone(), Some("all yours".to_string()))
+      .await
+      .unwrap();
+    assert!(!console().holds.contains_key(&profile));
+    assert_eq!(
+      wait_for(id, 0).await,
+      Some(RequestOutcome::Done(Some("all yours".to_string())))
+    );
+  }
+
+  #[tokio::test]
+  async fn closing_the_window_ends_the_help_requests_and_the_hold() {
+    let profile = unique("profile");
+    let first = help(&profile).await;
+    let second = help(&profile).await;
+    release_closed(&profile).await;
+    assert!(!console().holds.contains_key(&profile));
+    for id in [first, second] {
+      assert_eq!(wait_for(id, 0).await, Some(RequestOutcome::Done(None)));
+    }
   }
 
   #[tokio::test]
