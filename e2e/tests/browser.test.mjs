@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -3697,6 +3698,117 @@ test("custom launch arguments reach only their Wayfern profile", async () => {
       }
     }
     await app.close();
+  }
+});
+
+// An HTTP proxy on loopback that tunnels CONNECT straight out, so the route's
+// exit is this machine's own public address.
+async function startConnectProxy() {
+  const server = http.createServer((_request, response) => {
+    response.writeHead(405);
+    response.end();
+  });
+  server.on("connect", (request, client, head) => {
+    const [host, port] = request.url.split(":");
+    const upstream = net.connect(Number(port) || 443, host, () => {
+      client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+      if (head.length) upstream.write(head);
+      upstream.pipe(client);
+      client.pipe(upstream);
+    });
+    upstream.on("error", () => client.destroy());
+    client.on("error", () => upstream.destroy());
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return server;
+}
+
+// Wayfern reports the route's exit as the public WebRTC address. A launch from
+// the API on a cold app must hand it over the way a launch from the app does,
+// with nothing measured before.
+test("a launch from the API gives WebRTC the proxy's exit on a cold app", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const app = appFromEnvironment("browser-webrtc-exit", {
+    seedVersionCache:
+      cachedFixtureVersion(process.env.DONUT_E2E_PROJECT_ROOT) ?? false,
+    wayfernTermsAccepted: false,
+  });
+  const proxyServer = await startConnectProxy();
+  let cdp;
+  try {
+    const exitIp = (await (await fetch("https://api.ipify.org")).text()).trim();
+    assert.ok(net.isIP(exitIp), `this machine's exit: ${exitIp}`);
+    const prepared = await prepareWayfern(
+      app,
+      process.env.DONUT_E2E_PROJECT_ROOT,
+    );
+    if (!app.session) await app.start();
+    await app.invoke("accept_wayfern_terms");
+    const proxy = await app.invoke("create_stored_proxy", {
+      name: "Loopback CONNECT",
+      proxySettings: {
+        proxy_type: "http",
+        host: "127.0.0.1",
+        port: proxyServer.address().port,
+      },
+    });
+    const created = await createRealProfile(
+      app,
+      prepared.version,
+      "WebRTC Exit",
+    );
+    await app.invoke("update_profile_proxy", {
+      profileId: created.id,
+      proxyId: proxy.id,
+    });
+    const profile = (await app.invoke("list_browser_profiles")).find(
+      (p) => p.id === created.id,
+    );
+    await app.invoke("update_wayfern_config", {
+      profileId: profile.id,
+      config: { ...profile.wayfern_config, webrtc_mode: "tcp_only" },
+    });
+    const settings = await app.invoke("get_app_settings");
+    const savedSettings = await app.invoke("save_app_settings", {
+      settings: {
+        ...settings,
+        api_enabled: true,
+        api_port: 0,
+        api_token: null,
+      },
+    });
+    const port = await app.invoke("start_api_server", { port: 0 });
+    const result = await request(
+      `http://127.0.0.1:${port}/v1/profiles/${profile.id}/run`,
+      {
+        method: "POST",
+        token: savedSettings.api_token,
+        body: { url: "about:blank", headless: true },
+      },
+    );
+    assert.equal(result.response.status, 200, JSON.stringify(result.value));
+    cdp = await CdpClient.connect(result.value.remote_debugging_port);
+    const running = (await app.invoke("list_browser_profiles")).find(
+      (p) => p.id === profile.id,
+    );
+    const args = processCommandLine(running.process_id);
+    assert.ok(args.includes("--wayfern-webrtc-mode=tcp_only"), args);
+    assert.ok(args.includes(`--wayfern-webrtc-exit-ip=${exitIp}`), args);
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    cdp?.close();
+    if (app.session) {
+      const profiles = await app
+        .invoke("list_browser_profiles")
+        .catch(() => []);
+      for (const profile of profiles.filter((p) => p.process_id)) {
+        await app.invoke("kill_browser_profile", { profile }).catch(() => {});
+      }
+    }
+    await app.close();
+    proxyServer.close();
   }
 });
 

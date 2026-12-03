@@ -586,6 +586,20 @@ impl BrowserRunner {
       gate_result.map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
       let (blocklist_file, dns_allowlist_mode) = blocklist?;
 
+      // Wayfern reports the route's exit as the browser's public WebRTC
+      // address. The gate of a launch from the app has measured it already;
+      // a launch from the API, MCP or a run measures it here, alongside the
+      // proxy start and the fingerprint, so every launch starts alike.
+      let exit_ip = (crate::wayfern_manager::WebRtcMode::from_config(&wayfern_config)
+        != crate::wayfern_manager::WebRtcMode::Block)
+        .then(|| {
+          let profile = profile.clone();
+          let upstream = upstream_proxy.clone();
+          tokio::spawn(async move {
+            crate::fingerprint_consistency::launch_exit_ip(&profile, upstream.as_ref()).await
+          })
+        });
+
       // Past the gate: this launch is really happening, so tell the user's
       // webhook exactly once.
       Self::fire_launch_hook(profile);
@@ -805,6 +819,10 @@ impl BrowserRunner {
       if launch_cancelled(&profile.id.to_string()) {
         return Err(crate::backend_error("LAUNCH_CANCELLED").into());
       }
+      let exit_ip = match exit_ip {
+        Some(task) => task.await.ok().flatten(),
+        None => None,
+      };
       emit_launch_stage(profile, "starting", None);
       let mut launched = self
         .wayfern_manager
@@ -820,6 +838,7 @@ impl BrowserRunner {
           remote_debugging_port,
           headless,
           kind,
+          exit_ip.as_deref(),
         )
         .await;
       // A plan refusal can come from an old token. One new token, one more
@@ -851,6 +870,7 @@ impl BrowserRunner {
             remote_debugging_port,
             headless,
             kind,
+            exit_ip.as_deref(),
           )
           .await;
       }

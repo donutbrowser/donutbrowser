@@ -3068,6 +3068,7 @@ impl WayfernManager {
     remote_debugging_port: Option<u16>,
     headless: bool,
     kind: LaunchKind,
+    exit_ip: Option<&str>,
   ) -> Result<WayfernLaunchResult, Box<dyn std::error::Error + Send + Sync>> {
     let custom_launch_args = match checked_launch_args(&config.launch_args).await {
       Ok(args) => args,
@@ -3302,10 +3303,9 @@ impl WayfernManager {
     };
     args.extend(session_switches(restore_session, identity_file.as_deref()));
 
-    // WebRTC posture, plus the exit the launch gate measured for this route
-    // (cache only: an automation launch never probes). A direct connection
-    // has nothing cached and needs nothing: its real egress is already what
-    // every HTTP request shows.
+    // WebRTC posture, plus the route's exit that the launch measured. A
+    // direct connection has none and needs none: its real egress is already
+    // what every HTTP request shows.
     let webrtc_mode = WebRtcMode::from_config(config);
     if let Some(unknown) = config
       .webrtc_mode
@@ -3317,8 +3317,7 @@ impl WayfernManager {
         profile.id
       );
     }
-    let exit_ip = crate::fingerprint_consistency::cached_exit_ip(profile);
-    let webrtc = webrtc_switches(webrtc_mode, exit_ip.as_deref());
+    let webrtc = webrtc_switches(webrtc_mode, exit_ip);
     if !webrtc.is_empty() {
       log::debug!(
         "WebRTC profile={} mode={} exit_ip_known={}",
@@ -4107,6 +4106,7 @@ impl WayfernManager {
         None,
         false,
         LaunchKind::Interactive,
+        None,
       )
       .await
   }

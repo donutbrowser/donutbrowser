@@ -322,13 +322,86 @@ fn cached_exit(key: &ExitCacheKey) -> Option<CachedExit> {
     .cloned()
 }
 
-/// The exit IP the launch gate last measured for this profile's route, while
-/// it is still fresh. Cache-only: the gate probes on an interactive launch and
-/// an automation launch never probes, so a miss here is "unknown", not "direct".
-pub fn cached_exit_ip(profile: &BrowserProfile) -> Option<String> {
-  let key = exit_cache_key(profile)?;
-  cached_exit(&key).and_then(|cached| cached.ip)
+/// The comparison a measured exit supports. An exit the database could not
+/// place has nothing to disagree with, so it is skipped, not compared.
+fn consistency_of(profile: &BrowserProfile, exit: CachedExit) -> ConsistencyResult {
+  if exit.timezone.is_none() && exit.country_code.is_none() {
+    return ConsistencyResult::skip();
+  }
+  compare_exit_to_fingerprint(profile, exit.timezone, exit.country_code, exit.ip)
 }
+
+/// Resolve the exit IP through `settings`, place it with the bundled MaxMind
+/// database (the same source the fingerprint generator uses), and cache it.
+///
+/// One geo source everywhere means the check can never disagree with what
+/// generation produced: a second source (e.g. ip-api) routinely reports a
+/// different IANA zone for the same IP in multi-zone countries. An exit the
+/// database cannot place (missing database, private IP) is still cached by
+/// its address, which WebRTC needs either way.
+async fn measure_exit(
+  key: &ExitCacheKey,
+  settings: &crate::browser::ProxySettings,
+) -> Result<Option<CachedExit>, String> {
+  let Some(url) = probe_url(settings) else {
+    return Ok(None);
+  };
+  // Bounded independently of fetch_public_ip's own deadline: that one can be
+  // far longer than anyone will wait in front of a launch.
+  let fetched = tokio::time::timeout(PROBE_TIMEOUT, crate::ip_utils::fetch_public_ip(Some(&url)))
+    .await
+    .map_err(|_| crate::backend_error("EXIT_PROBE_FAILED"))?;
+  let exit_ip = fetched.map_err(|e| crate::backend_error_with_detail("EXIT_PROBE_FAILED", e))?;
+  let (timezone, country_code) = match crate::geolocation::get_geolocation(&exit_ip) {
+    Ok(geo) => (Some(geo.timezone), geo.locale.region.clone()),
+    Err(e) => {
+      log::debug!(
+        "Exit not geolocated err=\"{}\"",
+        crate::log_redaction::text(&e.to_string())
+      );
+      (None, None)
+    }
+  };
+  let exit = CachedExit {
+    fetched_at: crate::proxy_manager::now_secs(),
+    identity: key.identity.clone(),
+    timezone,
+    country_code,
+    ip: Some(exit_ip),
+  };
+  exit_cache().insert(key.scope.clone(), exit.clone());
+  Ok(Some(exit))
+}
+
+/// The exit IP of the profile's route for a launch: the cached one while it
+/// is fresh, else measured now. Wayfern reports it as the browser's public
+/// WebRTC address, so every launch needs it, whether the app, the API or MCP
+/// started it. `None` for a direct route, and for an exit that did not answer
+/// in time: the launch goes on without it.
+pub async fn launch_exit_ip(
+  profile: &BrowserProfile,
+  upstream: Option<&crate::browser::ProxySettings>,
+) -> Option<String> {
+  let key = exit_cache_key(profile)?;
+  if let Some(cached) = cached_exit(&key) {
+    return cached.ip;
+  }
+  let streak_key = format!("profile={}", profile.id);
+  match measure_exit(&key, upstream?).await {
+    Ok(exit) => {
+      LAUNCH_EXIT_STREAK.succeeded(&streak_key);
+      exit.and_then(|exit| exit.ip)
+    }
+    Err(e) => {
+      LAUNCH_EXIT_STREAK.failed(&streak_key, crate::log_redaction::text(&e));
+      None
+    }
+  }
+}
+
+/// A launch whose exit did not answer starts WebRTC without the address.
+static LAUNCH_EXIT_STREAK: crate::log_streak::KeyedStreak =
+  crate::log_streak::KeyedStreak::new(module_path!(), "Launch exit probe for WebRTC");
 
 /// Cache-only check. Never performs I/O, so it is safe to call before a launch
 /// and for every profile in a bulk run. Returns an unchecked result on a miss.
@@ -339,7 +412,7 @@ pub fn check_profile_consistency_cached(profile: &BrowserProfile) -> Consistency
   let Some(cached) = cached_exit(&key) else {
     return ConsistencyResult::skip();
   };
-  compare_exit_to_fingerprint(profile, cached.timezone, cached.country_code, cached.ip)
+  consistency_of(profile, cached)
 }
 
 /// Drop any cached exit for this profile, so the next check re-measures.
@@ -362,63 +435,18 @@ pub async fn probe_and_check_consistency(
   key: &ExitCacheKey,
 ) -> Result<ConsistencyResult, String> {
   if let Some(cached) = cached_exit(key) {
-    return Ok(compare_exit_to_fingerprint(
-      profile,
-      cached.timezone,
-      cached.country_code,
-      cached.ip,
-    ));
+    return Ok(consistency_of(profile, cached));
   }
-
   let Some(settings) = upstream else {
     return Ok(ConsistencyResult::skip());
   };
-  let Some(url) = probe_url(settings) else {
-    return Ok(ConsistencyResult::skip());
-  };
-
-  // Resolve the exit IP through the proxy, then geolocate it with the SAME
-  // bundled MaxMind database the fingerprint generator (and the on-demand
-  // match) use. Using one geo source everywhere means the check can never
-  // disagree with what generation produced — a second source (e.g. ip-api)
-  // routinely reports a different IANA zone for the same IP in multi-zone
-  // countries, which would flag correctly-generated fingerprints and would
-  // leave the "match to proxy" fix unable to satisfy the check.
-  //
-  // Bounded independently of fetch_public_ip's own deadline: that one can be
-  // far longer than a user will wait in front of a launch.
-  let fetched = tokio::time::timeout(PROBE_TIMEOUT, crate::ip_utils::fetch_public_ip(Some(&url)))
-    .await
-    .map_err(|_| crate::backend_error("EXIT_PROBE_FAILED"))?;
-  let exit_ip = fetched.map_err(|e| crate::backend_error_with_detail("EXIT_PROBE_FAILED", e))?;
-
-  match crate::geolocation::get_geolocation(&exit_ip) {
-    Ok(geo) => {
-      let tz = Some(geo.timezone);
-      let cc = geo.locale.region.clone();
-      exit_cache().insert(
-        key.scope.clone(),
-        CachedExit {
-          fetched_at: crate::proxy_manager::now_secs(),
-          identity: key.identity.clone(),
-          timezone: tz.clone(),
-          country_code: cc.clone(),
-          ip: Some(exit_ip.clone()),
-        },
-      );
-      Ok(compare_exit_to_fingerprint(profile, tz, cc, Some(exit_ip)))
-    }
-    // Reached the exit but couldn't place it (database missing, or a private
-    // exit IP). Skip rather than warn on an unknown location — the same
-    // database gates fingerprint geo, so there's nothing to disagree with.
-    Err(e) => {
-      log::debug!(
-        "Consistency check skipped, exit not geolocated err=\"{}\"",
-        crate::log_redaction::text(&e.to_string())
-      );
-      Ok(ConsistencyResult::skip())
-    }
-  }
+  Ok(
+    measure_exit(key, settings)
+      .await?
+      .map_or_else(ConsistencyResult::skip, |exit| {
+        consistency_of(profile, exit)
+      }),
+  )
 }
 
 /// Measure the exit this machine reaches without any proxy, and compare it to
@@ -1020,6 +1048,59 @@ mod tests {
     );
     assert!(cached_exit(&key).is_none());
     exit_cache().remove(&key.scope);
+  }
+
+  #[tokio::test]
+  async fn a_launch_takes_the_exit_from_the_cache_without_measuring() {
+    let mut profile = profile_with_fingerprint("Europe/Berlin", "de-DE");
+    profile.vpn_id = Some("vpn-launch-cached".into());
+    let key = exit_cache_key(&profile).unwrap();
+    exit_cache().insert(
+      key.scope.clone(),
+      CachedExit {
+        fetched_at: crate::proxy_manager::now_secs(),
+        identity: key.identity.clone(),
+        timezone: None,
+        country_code: None,
+        ip: Some("203.0.113.7".into()),
+      },
+    );
+    // No upstream to measure through: the answer can only be the cache.
+    assert_eq!(
+      launch_exit_ip(&profile, None).await.as_deref(),
+      Some("203.0.113.7")
+    );
+    // An exit the database could not place is skipped by the check.
+    assert!(!check_profile_consistency_cached(&profile).checked);
+    exit_cache().remove(&key.scope);
+  }
+
+  #[tokio::test]
+  async fn a_direct_launch_has_no_exit_to_hand_over() {
+    let profile = profile_with_fingerprint("Europe/Berlin", "de-DE");
+    assert_eq!(launch_exit_ip(&profile, None).await, None);
+  }
+
+  #[tokio::test]
+  async fn a_cold_launch_measures_through_its_route_and_fails_open() {
+    let mut profile = profile_with_fingerprint("Europe/Berlin", "de-DE");
+    profile.vpn_id = Some("vpn-launch-dead-route".into());
+    // A route nobody listens on: the measurement fails, the launch goes on.
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = closed.local_addr().unwrap().port();
+    drop(closed);
+    let upstream = crate::browser::ProxySettings {
+      proxy_type: "socks5".into(),
+      host: "127.0.0.1".into(),
+      port,
+      username: None,
+      password: None,
+      vless_uri: None,
+    };
+    let started = std::time::Instant::now();
+    assert_eq!(launch_exit_ip(&profile, Some(&upstream)).await, None);
+    assert!(started.elapsed() <= PROBE_TIMEOUT + std::time::Duration::from_secs(1));
+    assert!(cached_exit(&exit_cache_key(&profile).unwrap()).is_none());
   }
 
   #[test]
