@@ -3948,7 +3948,6 @@
       "notePlaceholder": "例: プロキシを変更中です。再開するまで待ってください。",
       "explain": "一時停止中も、エージェントはメモを読んだり質問したりできます。",
       "confirm": "一時停止",
-      "banner": "{{time}} からエージェントを一時停止しています。",
       "bannerNote": "メモ: {{note}}",
       "resume": "再開",
       "pausedToast": "エージェントを一時停止しました",
@@ -3972,11 +3971,9 @@
       "starterCopied": "指示をコピーしました"
     },
     "request": {
-      "needsYou": "対応が必要",
       "waitingCount": "対応待ちのリクエスト: {{count}}",
       "questionTitle": "{{agent}} からの質問",
       "helpTitle": "{{agent}} が人の操作を求めています",
-      "choices": "回答の候補",
       "answerLabel": "回答",
       "answerPlaceholder": "回答を入力",
       "send": "送信"
@@ -4714,6 +4711,17 @@
       "historySites": "タスクが見るサイト：{{sites}}",
       "actionsToday_one": "今日のアクション {{n}} 件",
       "actionsToday_other": "今日のアクション {{n}} 件"
+    },
+    "alerts": {
+      "label": "エージェントがあなたを待っています",
+      "help": "{{agent}} が {{profile}} であなたの操作を求めています",
+      "question": "{{agent}} が {{profile}} について質問しています",
+      "helpHint": "戻すかウィンドウを閉じるまで、エージェントはこのプロファイルを使えません。",
+      "held": "{{profile}} はあなたが操作中",
+      "heldHint": "戻すまで、エージェントはこのプロファイルを使えません。",
+      "paused": "エージェントは一時停止中",
+      "showMore": "さらに {{count}} 件を表示",
+      "showLess": "表示を減らす"
     }
   },
   "proxyDistribution": {

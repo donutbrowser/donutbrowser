@@ -563,6 +563,24 @@ async fn drive_form(target: CdpTarget) {
     let state = agent.form_state(&mut released).await;
     assert_eq!(state["submitted"], "2", "{case}: {state}");
 
+    let bounds = agent
+      .evaluate("JSON.stringify(document.getElementById('go').getBoundingClientRect())")
+      .await
+      .expect("the button's bounds");
+    let bounds: Value =
+      serde_json::from_str(bounds.as_str().unwrap_or_default()).expect("the bounds");
+    let centre = |start: &str, size: &str| {
+      bounds[start].as_f64().unwrap_or_default() + bounds[size].as_f64().unwrap_or_default() / 2.0
+    };
+    server
+      .handle_click_at(
+        &agent.args(json!({ "x": centre("x", "width"), "y": centre("y", "height") })),
+      )
+      .await
+      .expect("click_at");
+    let state = agent.form_state(&mut released).await;
+    assert_eq!(state["submitted"], "3", "{case}: {state}");
+
     let typed = json_text(
       &server
         .handle_type_locator(&agent.args(json!({

@@ -30,7 +30,7 @@ import {
 } from "@/lib/agent-console";
 import { translateBackendError } from "@/lib/backend-errors";
 import { notifySystem } from "@/lib/system-notify";
-import { showErrorToast, showToast } from "@/lib/toast-utils";
+import { showErrorToast } from "@/lib/toast-utils";
 import { playUiSound } from "@/lib/ui-sounds";
 
 interface ConsoleData {
@@ -69,25 +69,20 @@ export interface AgentConsole extends ConsoleData {
   showWindow: (profileId: string) => Promise<boolean>;
 }
 
-interface UseAgentConsoleOptions {
-  /** Navigates to the Agent page from a request notification. */
-  onOpenPage: () => void;
-  /** The Agent page is on screen, so a toast would repeat what it shows. */
-  pageVisible: boolean;
-}
-
-export function useAgentConsole({
-  onOpenPage,
-  pageVisible,
-}: UseAgentConsoleOptions): AgentConsole {
+/**
+ * The person's side of connected agents. A new request plays a sound, posts a
+ * system notification and asks for the window's attention; the page shows it
+ * in `AgentAlerts` until it is settled.
+ */
+export function useAgentConsole(): AgentConsole {
   const { t } = useTranslation();
   const [data, setData] = useState<ConsoleData>(EMPTY);
   const pendingActivity = useRef<AgentActivity[]>([]);
   const flushHandle = useRef<{ id: number; frame: boolean } | null>(null);
   const notified = useRef<Set<number>>(new Set());
   const sessionsRef = useRef<AgentSession[]>([]);
-  const optionsRef = useRef({ onOpenPage, pageVisible, t });
-  optionsRef.current = { onOpenPage, pageVisible, t };
+  const tRef = useRef(t);
+  tRef.current = t;
 
   useEffect(() => {
     sessionsRef.current = data.sessions;
@@ -119,12 +114,7 @@ export function useAgentConsole({
   }, [applySnapshot]);
 
   const notifyRequest = useCallback((item: AgentThreadItem) => {
-    const {
-      t: translate,
-      pageVisible: visible,
-      onOpenPage: open,
-    } = optionsRef.current;
-    const focused = typeof document !== "undefined" && document.hasFocus();
+    const translate = tRef.current;
     playUiSound("attention");
     const session = sessionsRef.current.find(
       (entry) => entry.session_id === item.session_id,
@@ -140,21 +130,9 @@ export function useAgentConsole({
         : "agent.notify.questionTitle",
       { agent },
     );
-    if (!visible || !focused) {
-      showToast({
-        id: `agent-request-${item.id}`,
-        type: "info",
-        title,
-        description:
-          item.text.length > 160 ? `${item.text.slice(0, 159)}…` : item.text,
-        duration: 12000,
-        action: { label: translate("agent.notify.open"), onClick: open },
-      });
-    }
-    // The window may be hidden behind the tray, where neither the toast nor
-    // the attention request reaches anyone.
+    // The window may be hidden behind the tray, where the page reaches no one.
     void notifySystem({ title, body: item.text });
-    if (!focused) {
+    if (typeof document !== "undefined" && !document.hasFocus()) {
       void getCurrentWindow()
         .requestUserAttention(UserAttentionType.Informational)
         .catch(() => undefined);
@@ -256,7 +234,7 @@ export function useAgentConsole({
         await action();
         return true;
       } catch (error) {
-        showErrorToast(translateBackendError(optionsRef.current.t, error));
+        showErrorToast(translateBackendError(tRef.current, error));
         return false;
       }
     },

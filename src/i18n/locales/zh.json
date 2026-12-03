@@ -3948,7 +3948,6 @@
       "notePlaceholder": "例如：我正在更换代理，等我恢复后再继续。",
       "explain": "暂停期间，智能体仍可阅读你的备注并向你提问。",
       "confirm": "暂停智能体",
-      "banner": "智能体自 {{time}} 起已暂停。",
       "bannerNote": "你的备注：{{note}}",
       "resume": "恢复",
       "pausedToast": "智能体已暂停",
@@ -3972,11 +3971,9 @@
       "starterCopied": "说明已复制"
     },
     "request": {
-      "needsYou": "需要你处理",
       "waitingCount": "等待你处理的请求：{{count}}",
       "questionTitle": "{{agent}} 提问",
       "helpTitle": "{{agent}} 需要人工操作",
-      "choices": "建议的回答",
       "answerLabel": "你的回答",
       "answerPlaceholder": "输入回答",
       "send": "发送"
@@ -4714,6 +4711,17 @@
       "historySites": "任务可以看到：{{sites}}",
       "actionsToday_one": "今天 {{n}} 次操作",
       "actionsToday_other": "今天 {{n}} 次操作"
+    },
+    "alerts": {
+      "label": "智能体在等你",
+      "help": "{{agent}} 需要你在 {{profile}} 中操作",
+      "question": "{{agent}} 询问关于 {{profile}} 的问题",
+      "helpHint": "在你交还或关闭其窗口之前，智能体无法使用此配置文件。",
+      "held": "{{profile}} 由你接管",
+      "heldHint": "在你交还之前，智能体无法使用此配置文件。",
+      "paused": "智能体已暂停",
+      "showMore": "再显示 {{count}} 项",
+      "showLess": "收起"
     }
   },
   "proxyDistribution": {

@@ -3948,7 +3948,6 @@
       "notePlaceholder": "Zum Beispiel: Ich ändere gerade die Proxys. Warte, bis ich fortsetze.",
       "explain": "Während der Pause können Agenten weiterhin Ihre Notizen lesen und Ihnen Fragen stellen.",
       "confirm": "Agenten pausieren",
-      "banner": "Agenten sind seit {{time}} pausiert.",
       "bannerNote": "Ihre Notiz: {{note}}",
       "resume": "Fortsetzen",
       "pausedToast": "Agenten pausiert",
@@ -3972,11 +3971,9 @@
       "starterCopied": "Anweisungen kopiert"
     },
     "request": {
-      "needsYou": "Braucht Sie",
       "waitingCount": "Anfragen, die auf Sie warten: {{count}}",
       "questionTitle": "{{agent}} fragt",
       "helpTitle": "{{agent}} braucht eine Person",
-      "choices": "Vorgeschlagene Antworten",
       "answerLabel": "Ihre Antwort",
       "answerPlaceholder": "Antwort eingeben",
       "send": "Senden"
@@ -4714,6 +4711,17 @@
       "historySites": "Aufgaben sehen: {{sites}}",
       "actionsToday_one": "Heute {{n}} Aktion",
       "actionsToday_other": "Heute {{n}} Aktionen"
+    },
+    "alerts": {
+      "label": "Agenten brauchen Sie",
+      "help": "{{agent}} braucht Sie in {{profile}}",
+      "question": "{{agent}} fragt zu {{profile}}",
+      "helpHint": "Agenten können dieses Profil erst wieder nutzen, wenn Sie es zurückgeben oder sein Fenster schließen.",
+      "held": "Sie steuern {{profile}}",
+      "heldHint": "Agenten können dieses Profil erst wieder nutzen, wenn Sie es zurückgeben.",
+      "paused": "Agenten sind pausiert",
+      "showMore": "{{count}} weitere anzeigen",
+      "showLess": "Weniger anzeigen"
     }
   },
   "proxyDistribution": {

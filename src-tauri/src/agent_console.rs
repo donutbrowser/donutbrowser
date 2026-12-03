@@ -183,6 +183,8 @@ pub enum Refusal {
   ProfileHeld {
     profile_id: String,
     note: Option<String>,
+    /// The help request the profile is held for; `None` for a take-over.
+    request_id: Option<u64>,
   },
 }
 
@@ -476,6 +478,7 @@ fn refusal_for(
       return Err(Refusal::ProfileHeld {
         profile_id,
         note: hold.note.clone(),
+        request_id: hold.request_id,
       });
     }
   }

@@ -3948,7 +3948,6 @@
       "notePlaceholder": "Ví dụ: Tôi đang đổi proxy. Hãy chờ đến khi tôi tiếp tục.",
       "explain": "Khi tạm dừng, tác nhân vẫn có thể đọc ghi chú và đặt câu hỏi cho bạn.",
       "confirm": "Tạm dừng tác nhân",
-      "banner": "Tác nhân đã tạm dừng từ {{time}}.",
       "bannerNote": "Ghi chú của bạn: {{note}}",
       "resume": "Tiếp tục",
       "pausedToast": "Đã tạm dừng tác nhân",
@@ -3972,11 +3971,9 @@
       "starterCopied": "Đã sao chép hướng dẫn"
     },
     "request": {
-      "needsYou": "Cần bạn",
       "waitingCount": "Yêu cầu đang chờ bạn: {{count}}",
       "questionTitle": "{{agent}} hỏi",
       "helpTitle": "{{agent}} cần người thật",
-      "choices": "Câu trả lời gợi ý",
       "answerLabel": "Câu trả lời của bạn",
       "answerPlaceholder": "Nhập câu trả lời",
       "send": "Gửi"
@@ -4714,6 +4711,17 @@
       "historySites": "Các tác vụ thấy: {{sites}}",
       "actionsToday_one": "{{n}} thao tác hôm nay",
       "actionsToday_other": "{{n}} thao tác hôm nay"
+    },
+    "alerts": {
+      "label": "Tác nhân cần bạn",
+      "help": "{{agent}} cần bạn trong {{profile}}",
+      "question": "{{agent}} hỏi về {{profile}}",
+      "helpHint": "Tác nhân không thể dùng hồ sơ này cho đến khi bạn trả lại hoặc đóng cửa sổ của nó.",
+      "held": "Bạn đang giữ {{profile}}",
+      "heldHint": "Tác nhân không thể dùng hồ sơ này cho đến khi bạn trả lại.",
+      "paused": "Tác nhân đã tạm dừng",
+      "showMore": "Hiện thêm {{count}}",
+      "showLess": "Thu gọn"
     }
   },
   "proxyDistribution": {

@@ -80,6 +80,7 @@ import type {
   AgentSource,
 } from "@/components/profile-table/agent-activity";
 import { AgentCell } from "@/components/profile-table/agent-cell";
+import { AgentHoldMark } from "@/components/profile-table/agent-hold-mark";
 import { AgentTaskMenu } from "@/components/profile-table/agent-task-menu";
 import {
   type FitColumn,
@@ -164,7 +165,7 @@ import { useTableKeyboard } from "@/hooks/use-table-tools";
 import { useTeamLocks } from "@/hooks/use-team-locks";
 import { confirmLeave } from "@/hooks/use-unsaved-changes";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
-import { showProfileWindow } from "@/lib/agent-console";
+import { type AgentHold, showProfileWindow } from "@/lib/agent-console";
 import { parseBackendError, translateBackendError } from "@/lib/backend-errors";
 import {
   getBrowserDisplayName,
@@ -388,6 +389,10 @@ interface TableMeta {
       }
     | undefined;
   onLaunchWithSync: (profile: BrowserProfile) => void;
+
+  // Profiles the person holds against connected agents.
+  agentHolds: ReadonlyMap<string, AgentHold>;
+  onAgentHandBack: (profileId: string) => Promise<boolean>;
 
   // Agent: set only when the account has the agent.
   agentActivity: AgentActivityStore | null;
@@ -2259,6 +2264,9 @@ interface ProfilesDataTableProps {
   agentActivity?: AgentActivityStore;
   /** Opens the chat or run a row's Agent cell names. */
   onOpenAgentSource?: (source: AgentSource) => void;
+  /** Profiles the person holds against connected agents. */
+  agentHolds?: readonly AgentHold[];
+  onAgentHandBack?: (profileId: string) => Promise<boolean>;
 }
 
 const EMPTY_LAUNCH_ERRORS: Record<string, string> = {};
@@ -2321,6 +2329,8 @@ export function ProfilesDataTable({
   onAskAgent,
   agentActivity,
   onOpenAgentSource,
+  agentHolds,
+  onAgentHandBack,
   onDeleteSelectedProfiles,
   selectedGroupId,
 }: ProfilesDataTableProps) {
@@ -3073,6 +3083,15 @@ export function ProfilesDataTable({
     latestRef.current.onAskAgent?.(profile);
   }, []);
   const agentEnabled = Boolean(agentActivity);
+  const holdsById = React.useMemo(
+    () => new Map((agentHolds ?? []).map((hold) => [hold.profile_id, hold])),
+    [agentHolds],
+  );
+  const handBack = React.useCallback(
+    (profileId: string) =>
+      onAgentHandBack ? onAgentHandBack(profileId) : Promise.resolve(false),
+    [onAgentHandBack],
+  );
   const openTrafficDialog = React.useCallback((profileId: string) => {
     const profile = latestRef.current.profiles.find((p) => p.id === profileId);
     setTrafficDialogProfile({ id: profileId, name: profile?.name });
@@ -3198,6 +3217,8 @@ export function ProfilesDataTable({
       cookieBotCompact,
       getProfileBotState,
       botPendingProfiles,
+      agentHolds: holdsById,
+      onAgentHandBack: handBack,
       agentActivity: agentActivity ?? null,
       onAgentOpen: agentOpen,
       onAgentAsk: agentAsk,
@@ -3286,6 +3307,8 @@ export function ProfilesDataTable({
       handleBotViewActivity,
       botFixHandler,
       profileStatuses,
+      holdsById,
+      handBack,
       agentActivity,
       agentOpen,
       agentAsk,
@@ -3563,6 +3586,7 @@ export function ProfilesDataTable({
           }
 
           const lockedEmail = meta.getProfileLockEmail(profile.id);
+          const agentHold = meta.agentHolds.get(profile.id);
           const isLocked = meta.isProfileLockedByAnother(profile.id);
           const dragProfiles = meta.selectedProfiles.includes(profile.id)
             ? meta.selectedDragProfiles
@@ -3674,6 +3698,13 @@ export function ProfilesDataTable({
                     {meta.t("sync.team.profileLocked", { email: lockedEmail })}
                   </TooltipContent>
                 </Tooltip>
+              )}
+              {agentHold && (
+                <AgentHoldMark
+                  profileName={name}
+                  helping={agentHold.request_id !== null}
+                  onHandBack={() => meta.onAgentHandBack(profile.id)}
+                />
               )}
             </div>
           );

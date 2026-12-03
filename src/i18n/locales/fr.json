@@ -3996,7 +3996,6 @@
       "notePlaceholder": "Par exemple : je change les proxys. Attendez que je reprenne.",
       "explain": "Pendant la pause, les agents peuvent toujours lire vos notes et vous poser des questions.",
       "confirm": "Mettre en pause",
-      "banner": "Agents en pause depuis {{time}}.",
       "bannerNote": "Votre note : {{note}}",
       "resume": "Reprendre",
       "pausedToast": "Agents en pause",
@@ -4020,11 +4019,9 @@
       "starterCopied": "Instructions copiées"
     },
     "request": {
-      "needsYou": "Vous attend",
       "waitingCount": "Demandes en attente : {{count}}",
       "questionTitle": "{{agent}} demande",
       "helpTitle": "{{agent}} a besoin d'une personne",
-      "choices": "Réponses suggérées",
       "answerLabel": "Votre réponse",
       "answerPlaceholder": "Saisissez une réponse",
       "send": "Envoyer"
@@ -4767,6 +4764,17 @@
       "historySites": "Les tâches voient : {{sites}}",
       "actionsToday_one": "{{n}} action aujourd’hui",
       "actionsToday_other": "{{n}} actions aujourd’hui"
+    },
+    "alerts": {
+      "label": "Les agents ont besoin de vous",
+      "help": "{{agent}} a besoin de vous dans {{profile}}",
+      "question": "{{agent}} pose une question sur {{profile}}",
+      "helpHint": "Les agents ne peuvent pas utiliser ce profil tant que vous ne rendez pas la main ou ne fermez pas sa fenêtre.",
+      "held": "Vous contrôlez {{profile}}",
+      "heldHint": "Les agents ne peuvent pas utiliser ce profil tant que vous ne rendez pas la main.",
+      "paused": "Agents en pause",
+      "showMore": "Afficher {{count}} de plus",
+      "showLess": "Afficher moins"
     }
   },
   "proxyDistribution": {

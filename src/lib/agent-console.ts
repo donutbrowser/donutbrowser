@@ -220,6 +220,34 @@ export function openRequests(
   return thread.filter(isOpenRequest).sort((a, b) => a.id - b.id);
 }
 
+export type AgentAlert =
+  | { kind: "request"; item: AgentThreadItem }
+  | { kind: "hold"; hold: AgentHold }
+  | { kind: "paused"; pause: AgentsPause };
+
+/**
+ * What blocks the agents, for every page: the pause, open requests, oldest
+ * first, then holds that no open request explains.
+ */
+export function agentAlerts(
+  thread: readonly AgentThreadItem[],
+  holds: readonly AgentHold[],
+  paused: AgentsPause | null,
+): AgentAlert[] {
+  const requests = openRequests(thread);
+  const open = new Set(requests.map((item) => item.id));
+  const alerts: AgentAlert[] = paused
+    ? [{ kind: "paused", pause: paused }]
+    : [];
+  for (const item of requests) alerts.push({ kind: "request", item });
+  for (const hold of holds) {
+    if (hold.request_id === null || !open.has(hold.request_id)) {
+      alerts.push({ kind: "hold", hold });
+    }
+  }
+  return alerts;
+}
+
 function upsertById<T, K>(
   list: readonly T[],
   item: T,

@@ -9,7 +9,6 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   LuActivity,
-  LuAppWindow,
   LuCheck,
   LuChevronsUpDown,
   LuHand,
@@ -17,13 +16,8 @@ import {
   LuMessageSquareHeart,
   LuPaperclip,
   LuSend,
-  LuUndo2,
 } from "react-icons/lu";
-import {
-  NoteAction,
-  ProgressBar,
-  useTimeFormat,
-} from "@/components/agent-console-parts";
+import { ProgressBar, useTimeFormat } from "@/components/agent-console-parts";
 import { StatusDot } from "@/components/cookie-bot-shared";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +28,6 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Popover,
@@ -78,220 +71,6 @@ function ProfileChip({ name }: { name: string }) {
       <span aria-hidden="true">·</span>
       <span className="truncate text-foreground/80">{name}</span>
     </span>
-  );
-}
-
-function RequestCard({
-  item,
-  agentName,
-  profileName,
-  agentConsole,
-  now,
-}: {
-  item: AgentThreadItem;
-  agentName: string;
-  profileName: string | null;
-  agentConsole: AgentConsole;
-  now: number;
-}) {
-  const { t } = useTranslation();
-  const { relative } = useTimeFormat();
-  const [answer, setAnswer] = useState("");
-  const [busy, setBusy] = useState(false);
-  const baseId = useId();
-  const isHelp = item.kind === "help";
-
-  const send = async (text: string) => {
-    setBusy(true);
-    const ok = await agentConsole.answer(item.id, text);
-    setBusy(false);
-    if (ok) setAnswer("");
-  };
-
-  const dismissButton = (
-    <Button
-      type="button"
-      variant="subtle"
-      size="sm"
-      className="h-8 rounded-lg text-xs"
-      disabled={busy}
-      data-testid="agent-dismiss"
-      onClick={() => {
-        void agentConsole.dismiss(item.id);
-      }}
-    >
-      {t("agent.actions.dismiss")}
-    </Button>
-  );
-
-  return (
-    <article
-      data-testid={`agent-request-${item.id}`}
-      aria-labelledby={`${baseId}-title`}
-      className="flex flex-col gap-2 rounded-xl bg-warning/10 p-3"
-    >
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        {isHelp ? (
-          <LuHand className="size-3.5 text-warning-text" aria-hidden="true" />
-        ) : (
-          <LuMessageCircleQuestion
-            className="size-3.5 text-warning-text"
-            aria-hidden="true"
-          />
-        )}
-        <span id={`${baseId}-title`} className="font-medium text-foreground">
-          {t(
-            isHelp ? "agent.request.helpTitle" : "agent.request.questionTitle",
-            { agent: agentName },
-          )}
-        </span>
-        <time dateTime={new Date(item.at).toISOString()}>
-          {relative(item.at, now)}
-        </time>
-        {profileName && <ProfileChip name={profileName} />}
-      </header>
-      <p className="text-sm break-words whitespace-pre-wrap text-foreground">
-        {item.text}
-      </p>
-      {isHelp ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {item.profile_id && (
-            <Button
-              type="button"
-              variant="soft"
-              size="sm"
-              className="h-8 gap-1.5 rounded-lg text-xs"
-              data-testid="agent-show-window"
-              onClick={() => {
-                if (item.profile_id)
-                  void agentConsole.showWindow(item.profile_id);
-              }}
-            >
-              <LuAppWindow className="size-3.5" aria-hidden="true" />
-              {t("agent.actions.showWindow")}
-            </Button>
-          )}
-          <NoteAction
-            label={t("agent.actions.handBack")}
-            icon={<LuUndo2 className="size-3.5" aria-hidden="true" />}
-            placeholder={t("agent.actions.handBackPlaceholder")}
-            testId="agent-hand-back"
-            onConfirm={(note) => agentConsole.answer(item.id, note ?? "")}
-          />
-          {dismissButton}
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          {item.choices.length > 0 && (
-            <div
-              role="group"
-              aria-label={t("agent.request.choices")}
-              className="flex flex-wrap gap-2"
-            >
-              {item.choices.map((choice) => (
-                <Button
-                  key={choice}
-                  type="button"
-                  size="sm"
-                  variant="soft"
-                  className="h-8 rounded-lg text-xs"
-                  disabled={busy}
-                  data-testid="agent-choice"
-                  onClick={() => {
-                    void send(choice);
-                  }}
-                >
-                  {choice}
-                </Button>
-              ))}
-            </div>
-          )}
-          <form
-            className="flex min-w-48 flex-1 items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (answer.trim()) void send(answer.trim());
-            }}
-          >
-            <Label htmlFor={`${baseId}-answer`} className="sr-only">
-              {t("agent.request.answerLabel")}
-            </Label>
-            <Input
-              id={`${baseId}-answer`}
-              variant="soft"
-              value={answer}
-              maxLength={MAX_TEXT_CHARS}
-              placeholder={t("agent.request.answerPlaceholder")}
-              className="h-8 text-xs md:text-xs"
-              data-testid="agent-answer-input"
-              onChange={(event) => {
-                setAnswer(event.target.value);
-              }}
-            />
-            <Button
-              type="submit"
-              size="sm"
-              className="h-8 gap-1.5 rounded-lg text-xs"
-              disabled={busy || answer.trim().length === 0}
-              data-testid="agent-answer-send"
-            >
-              <LuSend className="size-3.5" aria-hidden="true" />
-              {t("agent.request.send")}
-            </Button>
-          </form>
-          {dismissButton}
-        </div>
-      )}
-    </article>
-  );
-}
-
-/** Open questions and help requests from every agent. */
-export function NeedsYouList({
-  agentConsole,
-  profileNames,
-  now,
-}: {
-  agentConsole: AgentConsole;
-  profileNames: Map<string, string>;
-  now: number;
-}) {
-  const { t } = useTranslation();
-  const nameOf = useSessionNamer(agentConsole.sessions);
-  const requests = agentConsole.openRequests;
-
-  return (
-    <section
-      data-testid="agent-needs-you"
-      aria-labelledby="agent-needs-you-title"
-      className="flex max-h-[40vh] shrink-0 flex-col gap-2 overflow-y-auto"
-    >
-      <h3
-        id="agent-needs-you-title"
-        className="flex items-center gap-2 text-xs font-medium text-warning-text"
-      >
-        {t("agent.request.needsYou")}
-        <span className="tabular-nums">{requests.length}</span>
-      </h3>
-      <p className="sr-only" aria-live="polite">
-        {t("agent.request.waitingCount", { count: requests.length })}
-      </p>
-      {requests.map((item) => (
-        <RequestCard
-          key={item.id}
-          item={item}
-          agentName={nameOf(item.session_id)}
-          profileName={
-            item.profile_id
-              ? (profileNames.get(item.profile_id) ??
-                t("common.labels.unknownProfile"))
-              : null
-          }
-          agentConsole={agentConsole}
-          now={now}
-        />
-      ))}
-    </section>
   );
 }
 

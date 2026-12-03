@@ -3996,7 +3996,6 @@
       "notePlaceholder": "Por exemplo: estou a mudar os proxies. Aguarde até eu retomar.",
       "explain": "Durante a pausa, os agentes continuam a poder ler as suas notas e a fazer-lhe perguntas.",
       "confirm": "Pausar agentes",
-      "banner": "Agentes em pausa desde as {{time}}.",
       "bannerNote": "A sua nota: {{note}}",
       "resume": "Retomar",
       "pausedToast": "Agentes em pausa",
@@ -4020,11 +4019,9 @@
       "starterCopied": "Instruções copiadas"
     },
     "request": {
-      "needsYou": "Precisa de si",
       "waitingCount": "Pedidos à sua espera: {{count}}",
       "questionTitle": "{{agent}} pergunta",
       "helpTitle": "{{agent}} precisa de uma pessoa",
-      "choices": "Respostas sugeridas",
       "answerLabel": "A sua resposta",
       "answerPlaceholder": "Escreva uma resposta",
       "send": "Enviar"
@@ -4767,6 +4764,17 @@
       "historySites": "As tarefas veem: {{sites}}",
       "actionsToday_one": "{{n}} ação hoje",
       "actionsToday_other": "{{n}} ações hoje"
+    },
+    "alerts": {
+      "label": "Os agentes precisam de si",
+      "help": "{{agent}} precisa de si em {{profile}}",
+      "question": "{{agent}} pergunta sobre {{profile}}",
+      "helpHint": "Os agentes não podem usar este perfil até o devolver ou fechar a sua janela.",
+      "held": "Controla {{profile}}",
+      "heldHint": "Os agentes não podem usar este perfil até o devolver.",
+      "paused": "Agentes em pausa",
+      "showMore": "Mostrar mais {{count}}",
+      "showLess": "Mostrar menos"
     }
   },
   "proxyDistribution": {

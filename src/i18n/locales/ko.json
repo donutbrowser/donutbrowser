@@ -3948,7 +3948,6 @@
       "notePlaceholder": "예: 프록시를 바꾸는 중입니다. 다시 시작할 때까지 기다려 주세요.",
       "explain": "일시 중지된 동안에도 에이전트는 메모를 읽고 질문할 수 있습니다.",
       "confirm": "일시 중지",
-      "banner": "{{time}}부터 에이전트가 일시 중지되었습니다.",
       "bannerNote": "메모: {{note}}",
       "resume": "다시 시작",
       "pausedToast": "에이전트를 일시 중지했습니다",
@@ -3972,11 +3971,9 @@
       "starterCopied": "지침을 복사했습니다"
     },
     "request": {
-      "needsYou": "확인 필요",
       "waitingCount": "기다리는 요청: {{count}}",
       "questionTitle": "{{agent}}의 질문",
       "helpTitle": "{{agent}}에게 사람의 도움이 필요합니다",
-      "choices": "추천 답변",
       "answerLabel": "답변",
       "answerPlaceholder": "답변 입력",
       "send": "보내기"
@@ -4714,6 +4711,17 @@
       "historySites": "작업이 보는 사이트: {{sites}}",
       "actionsToday_one": "오늘 작업 {{n}}개",
       "actionsToday_other": "오늘 작업 {{n}}개"
+    },
+    "alerts": {
+      "label": "에이전트가 기다리고 있습니다",
+      "help": "{{agent}}이(가) {{profile}}에서 도움을 요청합니다",
+      "question": "{{agent}}이(가) {{profile}}에 대해 묻습니다",
+      "helpHint": "돌려주거나 창을 닫을 때까지 에이전트는 이 프로필을 사용할 수 없습니다.",
+      "held": "{{profile}}을(를) 내가 사용 중",
+      "heldHint": "돌려줄 때까지 에이전트는 이 프로필을 사용할 수 없습니다.",
+      "paused": "에이전트 일시 중지됨",
+      "showMore": "{{count}}개 더 보기",
+      "showLess": "간단히 보기"
     }
   },
   "proxyDistribution": {

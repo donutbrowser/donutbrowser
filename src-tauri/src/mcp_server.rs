@@ -334,6 +334,7 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "click_by_index"
     | "type_by_index"
     | "click_locator"
+    | "click_at"
     | "press_and_hold"
     | "type_locator"
     | "select_option"
@@ -1310,6 +1311,36 @@ pub(crate) struct AgentClick {
   pub navigated: bool,
 }
 
+/// The body of `click_at`.
+#[derive(Debug, Clone, Deserialize)]
+pub(crate) struct AgentClickAtRequest {
+  /// Viewport CSS pixels, as `perceive_page` bounds and screenshots give them.
+  pub x: f64,
+  pub y: f64,
+  /// "left" (default), "middle", "right", "back" or "forward".
+  #[serde(default)]
+  pub button: Option<String>,
+  /// 1 (default), 2 for a double click, 3 for a triple.
+  #[serde(default, alias = "clickCount")]
+  pub click_count: Option<u32>,
+}
+
+/// A viewport point.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub(crate) struct ViewportPoint {
+  pub x: f64,
+  pub y: f64,
+}
+
+/// What `click_at` did.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct AgentClickAt {
+  pub clicked: bool,
+  pub point: ViewportPoint,
+  /// Whether a page load followed the click.
+  pub navigated: bool,
+}
+
 /// The body of `POST /agent/hold`. The MCP tool `press_and_hold` takes the
 /// same fields, and also `index` or `element_id`.
 #[derive(Debug, Clone, Default, Deserialize, ToSchema)]
@@ -1473,7 +1504,14 @@ const MOUSE_BUTTONS: [&str; 5] = ["left", "middle", "right", "back", "forward"];
 
 fn validate_click(request: &AgentClickRequest) -> Result<(), AgentError> {
   validate_locator(&request.locator)?;
-  if let Some(button) = request.button.as_deref() {
+  validate_click_options(request.button.as_deref(), request.click_count)
+}
+
+fn validate_click_options(
+  button: Option<&str>,
+  click_count: Option<u32>,
+) -> Result<(), AgentError> {
+  if let Some(button) = button {
     if !MOUSE_BUTTONS.contains(&button) {
       return Err(AgentError::InvalidArgument(format!(
         "button must be one of {}",
@@ -1481,7 +1519,7 @@ fn validate_click(request: &AgentClickRequest) -> Result<(), AgentError> {
       )));
     }
   }
-  if let Some(count) = request.click_count {
+  if let Some(count) = click_count {
     if !(1..=3).contains(&count) {
       return Err(AgentError::InvalidArgument(
         "click_count must be 1, 2 or 3".to_string(),
@@ -1489,6 +1527,32 @@ fn validate_click(request: &AgentClickRequest) -> Result<(), AgentError> {
     }
   }
   Ok(())
+}
+
+/// The side of the box `click_at` aims at, in CSS pixels: small enough that
+/// the pointer lands on the point itself.
+const CLICK_AT_BOX: f64 = 2.0;
+
+/// The strike target for `click_at`, refused when the point is not inside
+/// the layout viewport. A point is never moved to fit.
+fn click_at_target(
+  point: ViewportPoint,
+  viewport: (f64, f64),
+) -> Result<ViewportTarget, AgentError> {
+  let (width, height) = viewport;
+  let inside = |value: f64, size: f64| value.is_finite() && value >= 0.0 && value < size;
+  if !inside(point.x, width) || !inside(point.y, height) {
+    return Err(AgentError::InvalidArgument(format!(
+      "({}, {}) is outside the viewport, which is {width}x{height} CSS pixels. Take the point from perceive_page bounds or a screenshot, and scroll the target into view first",
+      point.x, point.y
+    )));
+  }
+  Ok(ViewportTarget {
+    x: point.x,
+    y: point.y,
+    width: CLICK_AT_BOX,
+    height: CLICK_AT_BOX,
+  })
 }
 
 fn validate_extraction(request: &ExtractionRequest) -> Result<(), AgentError> {
@@ -2328,6 +2392,18 @@ async fn vellum_click_in(
 ) -> Result<(vellum::Strike, bool), AgentError> {
   let viewport = wayfern_cdp::layout_viewport(session).await?;
   let point = clamp_to_viewport(point, viewport);
+  vellum_strike_in(session, point, viewport, button, click_count).await
+}
+
+/// Glide to `point`, which lies inside `viewport`, and strike it, on an open
+/// session with `Page.enable` on, waiting for a load afterwards.
+async fn vellum_strike_in(
+  session: &mut WayfernSession,
+  point: ViewportTarget,
+  viewport: (f64, f64),
+  button: Option<&str>,
+  click_count: Option<u32>,
+) -> Result<(vellum::Strike, bool), AgentError> {
   let origin = wayfern_cdp::glide_origin(&point, viewport);
   let width = Some(point.width.min(point.height));
   // Owned by the gesture: the boxed future may only borrow what the gesture
@@ -3239,6 +3315,38 @@ pub(crate) async fn agent_click_locator(
     matched: located.matched,
     engine: Engine::Wayfern,
     navigated,
+  })
+}
+
+/// Click a viewport point, for a target no selector, locator or index
+/// reaches.
+pub(crate) async fn agent_click_at(
+  ctx: &AgentContext,
+  request: &AgentClickAtRequest,
+) -> Result<AgentClickAt, AgentError> {
+  validate_click_options(request.button.as_deref(), request.click_count)?;
+  let point = ViewportPoint {
+    x: request.x,
+    y: request.y,
+  };
+  let button = request.button.as_deref();
+
+  let mut session = WayfernSession::open(&ctx.target).await?;
+  let outcome = async {
+    session.call("Page.enable", serde_json::json!({})).await?;
+    let viewport = wayfern_cdp::layout_viewport(&mut session).await?;
+    let target = click_at_target(point, viewport)?;
+    let (_, navigated) =
+      vellum_strike_in(&mut session, target, viewport, button, request.click_count).await?;
+    Ok::<_, AgentError>(navigated)
+  }
+  .await;
+  let _ = session.call("Page.disable", serde_json::json!({})).await;
+  session.close().await;
+  Ok(AgentClickAt {
+    clicked: true,
+    point,
+    navigated: outcome?,
   })
 }
 
@@ -4181,6 +4289,7 @@ const BATCH_TOOLS: &[&str] = &[
   "click_element",
   "click_by_index",
   "click_locator",
+  "click_at",
   "type_text",
   "type_by_index",
   "type_locator",
@@ -4816,6 +4925,7 @@ impl McpServer {
         | "perceive_page"
         | "resolve_locator"
         | "click_locator"
+        | "click_at"
         | "press_and_hold"
         | "type_locator"
         | "extract_structured"
@@ -6807,6 +6917,41 @@ impl McpServer {
         }),
       },
       McpTool {
+        name: "click_at".to_string(),
+        description: "Click a point of the page with a humanized pointer, which glides there and presses exactly on it. Use it only for a target no selector, locator or index reaches: a canvas, a cross-origin frame, a drawn widget. Take x and y from perceive_page bounds or a screenshot, in viewport CSS pixels; a point outside the viewport is refused, never moved. Waits for a page load when the click causes one.".to_string(),
+        input_schema: serde_json::json!({
+          "type": "object",
+          "properties": {
+            "profile_id": {
+              "type": "string",
+              "description": "The UUID of the running profile"
+            },
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Distance from the viewport's left edge, in CSS pixels"
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Distance from the viewport's top edge, in CSS pixels"
+            },
+            "button": {
+              "type": "string",
+              "enum": ["left", "middle", "right", "back", "forward"],
+              "description": "Mouse button (default: left)"
+            },
+            "click_count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "description": "1 for a click (default), 2 for a double click, 3 for a triple"
+            }
+          },
+          "required": ["profile_id", "x", "y"]
+        }),
+      },
+      McpTool {
         name: "press_and_hold".to_string(),
         description: "Press and hold an element, for a press-and-hold check: the pointer moves onto it as for a click, the button stays down for duration_ms while the pointer makes the small movements of a real hand, then it lets go. Name the element by selector, locator, or index from get_interactive_elements. Returns held_ms, how long the button was down (a little more than asked), and whether a page load followed.".to_string(),
         input_schema: form_tool_schema(
@@ -7869,6 +8014,14 @@ impl McpServer {
         )
         .await?;
         self.handle_click_locator(arguments).await
+      }
+      "click_at" => {
+        Self::require_capability(
+          "Browser automation",
+          CLOUD_AUTH.can_use_browser_automation().await,
+        )
+        .await?;
+        self.handle_click_at(arguments).await
       }
       "press_and_hold" => {
         Self::require_capability(
@@ -12514,6 +12667,19 @@ impl McpServer {
     Self::json_content(&clicked)
   }
 
+  async fn handle_click_at(
+    &self,
+    arguments: &serde_json::Value,
+  ) -> Result<serde_json::Value, McpError> {
+    let profile_id = Self::require_str(arguments, "profile_id")?;
+    let request: AgentClickAtRequest = Self::agent_arguments(arguments)?;
+    let ctx = self.agent_context(profile_id).await?;
+    let clicked = agent_click_at(&ctx, &request)
+      .await
+      .map_err(AgentError::into_mcp)?;
+    Self::json_content(&clicked)
+  }
+
   async fn handle_press_and_hold(
     &self,
     caller: McpCaller<'_>,
@@ -12828,13 +12994,18 @@ impl McpServer {
         },
         data: Some(serde_json::json!({ "code": "AGENT_PAUSED", "note": note })),
       },
-      crate::agent_console::Refusal::ProfileHeld { profile_id, note } => McpError {
+      crate::agent_console::Refusal::ProfileHeld {
+        profile_id,
+        note,
+        request_id,
+      } => McpError {
         code: -32000,
-        message: match &note {
-          Some(note) => format!("The person at this computer has taken over profile {profile_id}: {note}. Work on other profiles; get_human_updates shows when it is handed back."),
-          None => format!("The person at this computer has taken over profile {profile_id}. Work on other profiles; get_human_updates shows when it is handed back."),
+        message: match (request_id, &note) {
+          (Some(request_id), _) => format!("Profile {profile_id} is held for your help request {request_id}. Call wait_for_human with request_id {request_id}, or work on other profiles. The person sees the request in Donut; the hold ends when they hand the profile back or close its window."),
+          (None, Some(note)) => format!("The person at this computer has taken over profile {profile_id}: {note}. Work on other profiles; get_human_updates shows when it is handed back."),
+          (None, None) => format!("The person at this computer has taken over profile {profile_id}. Work on other profiles; get_human_updates shows when it is handed back."),
         },
-        data: Some(serde_json::json!({ "code": "PROFILE_HELD_BY_HUMAN", "profileId": profile_id, "note": note })),
+        data: Some(serde_json::json!({ "code": "PROFILE_HELD_BY_HUMAN", "profileId": profile_id, "note": note, "requestId": request_id })),
       },
     }
   }
@@ -14085,7 +14256,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      128,
+      129,
       "the tool list is a published contract; update this number deliberately"
     );
 
@@ -14175,6 +14346,7 @@ mod tests {
     assert!(tool_names.contains(&"perceive_page"));
     assert!(tool_names.contains(&"resolve_locator"));
     assert!(tool_names.contains(&"click_locator"));
+    assert!(tool_names.contains(&"click_at"));
     assert!(tool_names.contains(&"press_and_hold"));
     assert!(tool_names.contains(&"type_locator"));
     assert!(tool_names.contains(&"select_option"));
@@ -15919,6 +16091,7 @@ mod tests {
       "perceive_page",
       "resolve_locator",
       "click_locator",
+      "click_at",
       "type_locator",
       "extract_structured",
       "pick_element",
@@ -16168,6 +16341,136 @@ mod tests {
     assert_eq!(wire["match"]["backendNodeId"], 7);
     assert_eq!(wire["engine"], "wayfern");
     assert_eq!(wire["navigated"], false);
+  }
+
+  #[tokio::test]
+  async fn click_at_needs_numeric_x_and_y() {
+    let server = McpServer::new();
+    for arguments in [
+      serde_json::json!({ "profile_id": "p", "y": 10 }),
+      serde_json::json!({ "profile_id": "p", "x": 10 }),
+      serde_json::json!({ "profile_id": "p", "x": "10", "y": 10 }),
+      serde_json::json!({ "profile_id": "p", "x": 10, "y": null }),
+      serde_json::json!({ "profile_id": "p", "x": [10], "y": 10 }),
+    ] {
+      let error = server.handle_click_at(&arguments).await.unwrap_err();
+      assert_eq!(error.code, -32602, "{arguments}");
+      assert_eq!(McpServer::error_code_of(&error), "INVALID_ARGUMENT");
+    }
+    let missing = server
+      .handle_click_at(&serde_json::json!({ "x": 1, "y": 1 }))
+      .await
+      .unwrap_err();
+    assert_eq!(missing.message, "Missing profile_id");
+
+    let request: AgentClickAtRequest = McpServer::agent_arguments(&serde_json::json!({
+      "profile_id": "p", "x": 10, "y": 20.5, "clickCount": 2
+    }))
+    .unwrap();
+    assert_eq!(
+      (request.x, request.y, request.click_count),
+      (10.0, 20.5, Some(2))
+    );
+  }
+
+  #[test]
+  fn click_at_refuses_a_point_outside_the_viewport() {
+    let viewport = (1280.0, 720.0);
+    for (x, y) in [
+      (-1.0, 10.0),
+      (10.0, -0.5),
+      (1280.0, 10.0),
+      (10.0, 720.0),
+      (5000.0, 5000.0),
+      (f64::NAN, 1.0),
+      (1.0, f64::INFINITY),
+    ] {
+      let error = click_at_target(ViewportPoint { x, y }, viewport)
+        .unwrap_err()
+        .into_mcp();
+      assert_eq!(error.code, -32602, "({x}, {y})");
+      assert_eq!(error.data.unwrap()["code"], "INVALID_ARGUMENT");
+      assert!(error.message.contains("1280x720"), "{}", error.message);
+    }
+    // The edges inside the viewport are struck where they are, never moved.
+    for (x, y) in [(0.0, 0.0), (1279.5, 719.5), (640.25, 1.0)] {
+      let target = click_at_target(ViewportPoint { x, y }, viewport).unwrap();
+      assert_eq!((target.x, target.y), (x, y));
+      assert_eq!((target.width, target.height), (CLICK_AT_BOX, CLICK_AT_BOX));
+    }
+  }
+
+  #[tokio::test]
+  async fn click_at_strikes_the_point_through_vellum() {
+    use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
+
+    let (target, frames) = fake_browser(Fake::Cooperative).await;
+    let ctx = agent_context_for(target);
+    let request: AgentClickAtRequest = serde_json::from_value(serde_json::json!({
+      "x": 640.5, "y": 30, "button": "right", "click_count": 2
+    }))
+    .unwrap();
+    let clicked = agent_click_at(&ctx, &request).await.unwrap();
+    let wire = serde_json::to_value(&clicked).unwrap();
+    assert_eq!(
+      wire,
+      serde_json::json!({ "clicked": true, "point": { "x": 640.5, "y": 30.0 }, "navigated": false })
+    );
+    let sent = frames.lock().unwrap().clone();
+    let frame = |method: &str| {
+      sent
+        .iter()
+        .find(|f| f["method"] == method)
+        .unwrap_or_else(|| panic!("no {method}"))
+        .clone()
+    };
+    let glide = frame("Vellum.glide");
+    assert_eq!(glide["params"]["x"], 640.5);
+    assert_eq!(glide["params"]["y"], 30.0);
+    assert_eq!(glide["params"]["width"], CLICK_AT_BOX);
+    let strike = frame("Vellum.strike");
+    assert_eq!(strike["params"]["button"], "right");
+    assert_eq!(strike["params"]["clickCount"], 2);
+    let sent = methods(&frames);
+    assert!(
+      !sent
+        .iter()
+        .any(|m| m == "Input.dispatchMouseEvent" || m == "Runtime.evaluate"),
+      "{sent:?}"
+    );
+    assert_eq!(sent.first().map(String::as_str), Some("Page.enable"));
+    assert_eq!(sent.last().map(String::as_str), Some("Page.disable"));
+
+    let (target, _) = fake_browser(Fake::StrikeNavigates).await;
+    let request: AgentClickAtRequest =
+      serde_json::from_value(serde_json::json!({ "x": 1, "y": 1 })).unwrap();
+    let clicked = agent_click_at(&agent_context_for(target), &request)
+      .await
+      .unwrap();
+    assert!(clicked.navigated);
+  }
+
+  #[tokio::test]
+  async fn click_at_strikes_nothing_it_refuses() {
+    use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
+
+    let (target, frames) = fake_browser(Fake::Cooperative).await;
+    let ctx = agent_context_for(target);
+    for body in [
+      serde_json::json!({ "x": 1280, "y": 10 }),
+      serde_json::json!({ "x": -1, "y": 10 }),
+      serde_json::json!({ "x": 10, "y": 10, "button": "side" }),
+      serde_json::json!({ "x": 10, "y": 10, "click_count": 4 }),
+      serde_json::json!({ "x": 10, "y": 10, "click_count": 0 }),
+    ] {
+      let request: AgentClickAtRequest = serde_json::from_value(body.clone()).unwrap();
+      let error = agent_click_at(&ctx, &request).await.unwrap_err();
+      assert_eq!(error.code(), "INVALID_ARGUMENT", "{body}");
+    }
+    assert!(
+      !methods(&frames).iter().any(|m| m.starts_with("Vellum.")),
+      "a refused point is never struck"
+    );
   }
 
   /// What the fake saw, with each step of the typing function named by its
@@ -17246,6 +17549,7 @@ mod tests {
       "perceive_page",
       "resolve_locator",
       "click_locator",
+      "click_at",
       "type_locator",
       "extract_structured",
       "pick_element",
@@ -17463,6 +17767,7 @@ mod tests {
       refused["error"]["data"]["code"], "PROFILE_HELD_BY_HUMAN",
       "{refused}"
     );
+    assert_eq!(refused["error"]["data"]["requestId"], help, "{refused}");
     let (updates, _) = call(
       Some(session.clone()),
       tool(6, "get_human_updates", serde_json::json!({})),

@@ -1815,6 +1815,28 @@ test("MCP locators and typing act on the field a person sees", async () => {
       "18",
     );
 
+    // The same grid by a point taken from a cell's bounds, and a point
+    // outside the viewport refused.
+    const cell = await cdp.evaluate(`(() => {
+      const day = document.querySelector('[data-day="19"]');
+      day.scrollIntoView({ block: "center" });
+      const box = day.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    })()`);
+    const at = await toolJson("click_at", cell);
+    assert.equal(at.clicked, true, JSON.stringify(at));
+    assert.deepEqual(at.point, cell);
+    assert.equal(
+      await cdp.evaluate("document.querySelector('#days').dataset.picked"),
+      "19",
+    );
+    const outside = await toolError("click_at", { x: cell.x, y: -1 });
+    assert.equal(
+      outside.data?.code,
+      "INVALID_ARGUMENT",
+      JSON.stringify(outside),
+    );
+
     // A field the page will not change: typing fails, and says what it holds.
     const locked = await toolError("type_locator", {
       locator: byId("locked"),

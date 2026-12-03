@@ -4702,14 +4702,30 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
           payload: null,
         });
 
-        // Two open requests reach the rail before the page is opened.
+        // Two open requests reach the rail and the alerts above the Profiles
+        // page before the Agent page is opened.
         await app.waitFor(
           async () => (await painted("agent-rail-badge")) === "2",
           { description: "the rail badge counts open requests" },
         );
+        const alerts = await waitPainted("agent-alerts");
+        assert.match(alerts, /Which shipping address should I use\?/);
+        assert.match(alerts, /Solve the verification on the sign-in page/);
+        assert.match(alerts, new RegExp(en.agent.alerts.helpHint));
+        // The held profile's row carries the hold, with its hand-back.
+        assert.equal(
+          await app.execute(
+            `return Boolean(document.querySelector('tr[data-profile-id="' + arguments[0] + '"] [data-slot="profile-agent-hold"]'));`,
+            [profile.id],
+          ),
+          true,
+        );
+        await app.capture("agent-alerts");
         const waitingLabel = en.rail.agentWaiting.replace("{{count}}", "2");
         await app.clickSelector(`[aria-label="${waitingLabel}"]`);
-        await waitPainted("agent-needs-you");
+        await waitPainted("agent-thread");
+        // The alerts stay above the Agent page too.
+        await waitPainted("agent-request-9001");
         // The page holds the seeded snapshot now; later reads go to the backend.
         await app.execute(`delete window.__donutStubs.get_agent_console;`);
         await app.capture("agent-conversation");
@@ -4805,6 +4821,11 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
             ),
           { description: "the take-over reached the backend" },
         );
+        // A take-over shows above every page until it is handed back.
+        assert.match(
+          await waitPainted(`agent-hold-${profile.id}`),
+          /Fixing the address/,
+        );
         await app.waitFor(
           () =>
             app.execute(
@@ -4822,6 +4843,7 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
             (await app.invoke("get_agent_console")).holds.length === 0,
           { description: "the hand-back reached the backend" },
         );
+        await absent(`agent-hold-${profile.id}`);
 
         await app.clickSelector('[data-testid="agent-tab-activity"]');
         const activity = await waitPainted("agent-activity-list");

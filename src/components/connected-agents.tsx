@@ -9,23 +9,14 @@ import {
   LuHourglass,
   LuLock,
   LuMessagesSquare,
-  LuPause,
-  LuPlay,
   LuPlug,
   LuPower,
   LuScrollText,
   LuUsers,
 } from "react-icons/lu";
 import { AgentActivityFeed } from "@/components/agent-activity";
-import {
-  SetupPanel,
-  useNow,
-  useTimeFormat,
-} from "@/components/agent-console-parts";
-import {
-  AgentConversation,
-  NeedsYouList,
-} from "@/components/agent-conversation";
+import { SetupPanel, useNow } from "@/components/agent-console-parts";
+import { AgentConversation } from "@/components/agent-conversation";
 import { AgentProfiles } from "@/components/agent-profiles";
 import { AgentRecipes } from "@/components/agent-recipes";
 import { AgentSchedules } from "@/components/agent-schedules";
@@ -288,51 +279,6 @@ function PauseControl({ agentConsole }: { agentConsole: AgentConsole }) {
   );
 }
 
-function PausedBanner({ agentConsole }: { agentConsole: AgentConsole }) {
-  const { t } = useTranslation();
-  const { shortClock } = useTimeFormat();
-  const [busy, setBusy] = useState(false);
-  const paused = agentConsole.paused;
-  if (!paused) return null;
-  return (
-    <div
-      role="status"
-      data-testid="agent-paused-banner"
-      className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl bg-warning/10 px-3.5 py-2.5 text-sm text-warning-text"
-    >
-      <LuPause className="size-4 shrink-0" aria-hidden="true" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="font-medium">
-          {t("agent.pause.banner", { time: shortClock(paused.since) })}
-        </span>
-        {paused.note && (
-          <span className="truncate text-xs">
-            {t("agent.pause.bannerNote", { note: paused.note })}
-          </span>
-        )}
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        variant="soft"
-        className="h-8 gap-1.5 rounded-lg text-xs"
-        disabled={busy}
-        aria-busy={busy}
-        data-testid="agent-resume"
-        onClick={async () => {
-          setBusy(true);
-          const ok = await agentConsole.setPaused(false, null);
-          setBusy(false);
-          if (ok) showSuccessToast(t("agent.pause.resumedToast"));
-        }}
-      >
-        <LuPlay className="size-3.5" aria-hidden="true" />
-        {t("agent.pause.resume")}
-      </Button>
-    </div>
-  );
-}
-
 /**
  * The console's sidebar: its views, then the limit, the pause and the way to
  * connect another agent. `onBack` leads back to the chats.
@@ -524,43 +470,30 @@ export function ConnectedAgentsPane({
     switch (tab) {
       case "conversation": {
         const ready = agentConsole.loaded && remoteKnown;
-        const needsYou = agentConsole.openRequests.length > 0 && (
-          <NeedsYouList
-            agentConsole={agentConsole}
-            profileNames={profileNames}
-            now={now}
-          />
-        );
         if (hasSessions) {
           return (
             <AgentConversation
               lead={
-                <>
-                  {needsYou}
-                  {remoteOff && (
-                    <div
-                      data-testid="agent-setup-remote-off"
-                      className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl bg-foreground/5 px-3.5 py-2.5 text-xs text-muted-foreground"
+                remoteOff && (
+                  <div
+                    data-testid="agent-setup-remote-off"
+                    className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl bg-foreground/5 px-3.5 py-2.5 text-xs text-muted-foreground"
+                  >
+                    <LuPower className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      {t("agent.setup.remoteOffInline")}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="soft"
+                      className="h-8 rounded-lg text-xs"
+                      data-testid="agent-setup-turn-on"
+                      onClick={onConnectAgent}
                     >
-                      <LuPower
-                        className="size-3.5 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 flex-1">
-                        {t("agent.setup.remoteOffInline")}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="soft"
-                        className="h-8 rounded-lg text-xs"
-                        data-testid="agent-setup-turn-on"
-                        onClick={onConnectAgent}
-                      >
-                        {t("agent.setup.remoteOffAction")}
-                      </Button>
-                    </div>
-                  )}
-                </>
+                      {t("agent.setup.remoteOffAction")}
+                    </Button>
+                  </div>
+                )
               }
               agentConsole={agentConsole}
               profiles={profiles}
@@ -578,7 +511,6 @@ export function ConnectedAgentsPane({
         }
         return (
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
-            {needsYou}
             {!ready ? null : remoteOff ? (
               <SetupPanel
                 testId="agent-setup-remote-off"
@@ -694,7 +626,6 @@ export function ConnectedAgentsPane({
           blocker === "plan" ? t("agent.console.title") : t(`agent.tabs.${tab}`)
         }
       />
-      {blocker === null && <PausedBanner agentConsole={agentConsole} />}
       <div className="flex min-h-0 flex-1 flex-col">{body()}</div>
     </section>
   );

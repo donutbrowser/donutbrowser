@@ -3948,7 +3948,6 @@
       "notePlaceholder": "For example: I am changing proxies. Wait until I resume.",
       "explain": "While paused, agents can still read your notes and ask you questions.",
       "confirm": "Pause agents",
-      "banner": "Agents are paused since {{time}}.",
       "bannerNote": "Your note: {{note}}",
       "resume": "Resume",
       "pausedToast": "Agents paused",
@@ -3972,11 +3971,9 @@
       "starterCopied": "Instructions copied"
     },
     "request": {
-      "needsYou": "Needs you",
       "waitingCount": "Requests waiting for you: {{count}}",
       "questionTitle": "{{agent}} asks",
       "helpTitle": "{{agent}} needs a person",
-      "choices": "Suggested answers",
       "answerLabel": "Your answer",
       "answerPlaceholder": "Type an answer",
       "send": "Send"
@@ -4053,7 +4050,7 @@
         "state": "State"
       },
       "state": {
-        "held": "Held by you",
+        "held": "You control it",
         "working": "Working",
         "idle": "Idle",
         "error": "Error"
@@ -4714,6 +4711,17 @@
       "historySites": "Tasks see: {{sites}}",
       "actionsToday_one": "{{n}} action today",
       "actionsToday_other": "{{n}} actions today"
+    },
+    "alerts": {
+      "label": "Agents need you",
+      "help": "{{agent}} needs you in {{profile}}",
+      "question": "{{agent}} asks about {{profile}}",
+      "helpHint": "Agents cannot use this profile until you hand it back or close its window.",
+      "held": "You control {{profile}}",
+      "heldHint": "Agents cannot use this profile until you hand it back.",
+      "paused": "Agents are paused",
+      "showMore": "Show {{count}} more",
+      "showLess": "Show less"
     }
   },
   "proxyDistribution": {

@@ -2,15 +2,12 @@ import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  type AgentFocus,
   type AgentWait,
-  focusOf,
   INBOX_EVENTS,
   listAgentInbox,
   newWaits,
 } from "@/lib/agent-inbox";
 import { notifySystem } from "@/lib/system-notify";
-import { showToast } from "@/lib/toast-utils";
 import { playUiSound } from "@/lib/ui-sounds";
 
 /** Waits are read again this long after the last change, at most. */
@@ -30,38 +27,28 @@ export function useWaitWords() {
 
 /**
  * Everything that waits for the person, live. With `notify`, each new wait
- * posts one notification and, while the agent page is away, a toast whose
- * button opens it.
+ * plays a sound and posts one system notification; the page shows it in
+ * `AgentAlerts`.
  */
 export function useAgentInbox({
   enabled,
   notify = false,
-  pageVisible = false,
   nameOf,
-  onOpen,
 }: {
   enabled: boolean;
   notify?: boolean;
-  pageVisible?: boolean;
   nameOf?: (profileId: string) => string;
-  onOpen?: (focus: AgentFocus) => void;
 }) {
   const { t } = useTranslation();
   const words = useWaitWords();
   const [waits, setWaits] = useState<AgentWait[]>([]);
   const [loaded, setLoaded] = useState(false);
   const seen = useRef(new Set<string>());
-  const latest = useRef({ t, words, pageVisible, nameOf, onOpen, notify });
-  latest.current = { t, words, pageVisible, nameOf, onOpen, notify };
+  const latest = useRef({ t, words, nameOf, notify });
+  latest.current = { t, words, nameOf, notify };
 
   const announce = useCallback((fresh: AgentWait[]) => {
-    const {
-      t: translate,
-      words: say,
-      pageVisible: visible,
-      nameOf: name,
-      onOpen: open,
-    } = latest.current;
+    const { t: translate, words: say, nameOf: name } = latest.current;
     if (fresh.length === 0) return;
     playUiSound("attention");
     for (const wait of fresh) {
@@ -71,23 +58,7 @@ export function useAgentInbox({
           : "agent.inbox.notifyQuestion",
         { name: name?.(wait.profileId) ?? wait.title },
       );
-      const body = say(wait);
-      void notifySystem({ title, body });
-      if (!visible && open) {
-        showToast({
-          id: `agent-wait-${wait.key}`,
-          type: "info",
-          title,
-          description: body.length > 160 ? `${body.slice(0, 159)}…` : body,
-          duration: 12000,
-          action: {
-            label: translate("agent.notify.open"),
-            onClick: () => {
-              open(focusOf(wait));
-            },
-          },
-        });
-      }
+      void notifySystem({ title, body: say(wait) });
     }
   }, []);
 

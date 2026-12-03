@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   activityDetail,
   activityStats,
+  agentAlerts,
   appendActivity,
   collapseProgressRuns,
   isSessionActive,
@@ -105,6 +106,30 @@ test("only open questions and help requests need the person, oldest first", () =
     openRequests(thread).map((entry) => entry.id),
     [2, 5],
   );
+});
+
+test("alerts list the pause, open requests, then holds no open request explains", () => {
+  const help = item({ id: 2, kind: "help", profile_id: "p1" });
+  const thread = [
+    item({ id: 1, state: "answered" }),
+    help,
+    item({ id: 3, kind: "help", profile_id: "p2", state: "answered" }),
+    item({ id: 4 }),
+  ];
+  const holds = [
+    { profile_id: "p1", since: NOW, note: null, request_id: 2 },
+    { profile_id: "p2", since: NOW, note: null, request_id: 3 },
+    { profile_id: "p3", since: NOW, note: "mine", request_id: null },
+  ];
+  const pause = { since: NOW, note: null };
+  assert.deepEqual(agentAlerts(thread, holds, pause), [
+    { kind: "paused", pause },
+    { kind: "request", item: help },
+    { kind: "request", item: thread[3] },
+    { kind: "hold", hold: holds[1] },
+    { kind: "hold", hold: holds[2] },
+  ]);
+  assert.deepEqual(agentAlerts([], [], null), []);
 });
 
 test("sessions upsert by id and stay ordered by last call", () => {

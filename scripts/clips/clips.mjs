@@ -1108,38 +1108,34 @@ export const CLIPS = {
     },
   },
   agent: {
-    length: 6200,
+    length: 5200,
     fps: 18,
     fade: 300,
-    poster: 0.3,
-    viewport: { width: 900, height: 560 },
-    ready: "body",
+    poster: 0.1,
+    viewport: { width: 820, height: 520 },
     demo: { agents: true, settings: { mcp_remote_enabled: true } },
     async setup(take) {
       const { page } = take;
-      await page.waitForSelector("tbody tr");
-      await page.keyboard.press("Meta+j");
-      await page.getByText("Needs you").waitFor();
+      const alerts = page.locator('[data-testid="agent-alerts"]');
+      await alerts.waitFor();
       await page.waitForTimeout(600);
-      const card = await page.getByText("Needs you").boundingBox();
-      const note = await page.getByPlaceholder(/Write a note/).boundingBox();
-      await take.camera(union(card, note), { dur: 0, pad: 6 });
-      take.state.rest = { x: note.x + note.width * 0.5, y: card.y + 150 };
+      const box = await alerts.boundingBox();
+      const below = await row(page, "Shop · UK").boundingBox();
+      await take.camera(union(box, below), { dur: 0, pad: 6 });
+      take.state.rest = {
+        x: box.x + box.width * 0.35,
+        y: below.y + below.height / 2,
+      };
       await take.place(take.state.rest);
     },
     async run(take) {
       const { page } = take;
-      await take.wait(600);
+      await take.wait(700);
       await take.click(
         page.getByRole("button", { name: "The billing address" }),
-        {
-          dur: 700,
-        },
+        { dur: 700 },
       );
-      await take.wait(900);
-      await take.click(page.getByPlaceholder(/Write a note/), { dur: 700 });
-      await take.type("Skip order 1043 for now.", { cps: 18 });
-      await take.press("Enter", { after: 1300 });
+      await take.wait(1700);
       await take.move(take.state.rest, { dur: 700, hover: false });
     },
   },

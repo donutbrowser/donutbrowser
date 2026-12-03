@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { AboutDialog } from "@/components/about-dialog";
+import { AgentAlerts } from "@/components/agent-alerts";
 import type { ChatSeed } from "@/components/agent-chat/workspace";
 import {
   AgentFirstTask,
@@ -106,7 +107,7 @@ import { useVersionUpdater } from "@/hooks/use-version-updater";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { useWayfernTerms } from "@/hooks/use-wayfern-terms";
 import { showProfileWindow } from "@/lib/agent-console";
-import { requestAgentFocus } from "@/lib/agent-inbox";
+import { type AgentFocus, requestAgentFocus } from "@/lib/agent-inbox";
 import {
   leaseExpiryTime,
   parseBackendError,
@@ -782,24 +783,31 @@ export default function Home() {
     setAgentView("conversation");
     handleRailNavigate("agent");
   }, [handleRailNavigate]);
-  const agentConsole = useAgentConsole({
-    onOpenPage: openAgentConversation,
-    pageVisible: currentPage === "agent",
-  });
-  // Questions and changes of agent runs and chats: one notification each,
-  // and a toast that opens the chat or run.
-  const agentInbox = useAgentInbox({
-    enabled: agent.entitled,
-    notify: true,
-    pageVisible: currentPage === "agent",
-    nameOf: (profileId) =>
+  const agentConsole = useAgentConsole();
+  const handBackAgentProfile = useCallback(
+    (profileId: string) => agentConsole.handBack(profileId, null),
+    [agentConsole.handBack],
+  );
+  const profileNameOf = useCallback(
+    (profileId: string) =>
       profiles.find((profile) => profile.id === profileId)?.name ??
       t("agent.tasks.unknownProfile"),
-    onOpen: (focus) => {
+    [profiles, t],
+  );
+  const openAgentWait = useCallback(
+    (focus: AgentFocus) => {
       requestAgentFocus(focus);
       setAgentView("chat");
       handleRailNavigate("agent");
     },
+    [handleRailNavigate],
+  );
+  // Questions and changes of agent runs and chats: one notification each;
+  // AgentAlerts shows them on every page.
+  const agentInbox = useAgentInbox({
+    enabled: agent.entitled,
+    notify: true,
+    nameOf: profileNameOf,
   });
 
   // The agent's first task comes before the day's tip, which waits for it.
@@ -3175,6 +3183,12 @@ export default function Home() {
             }
           />
           <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+            <AgentAlerts
+              agentConsole={agentConsole}
+              waits={agentInbox.waits}
+              nameOf={profileNameOf}
+              onOpenWait={openAgentWait}
+            />
             <PageTransition
               pageKey={transitionKey}
               direction={pageMove.dir}
@@ -3283,6 +3297,8 @@ export default function Home() {
                     }
                     agentActivity={agent.entitled ? agentActivity : undefined}
                     onOpenAgentSource={openAgentPane}
+                    agentHolds={agentConsole.holds}
+                    onAgentHandBack={handBackAgentProfile}
                   />
                   <TipCoachMark
                     flow={tipsFlow}

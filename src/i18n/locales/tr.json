@@ -3948,7 +3948,6 @@
       "notePlaceholder": "Örneğin: Proxy'leri değiştiriyorum. Devam edene kadar bekleyin.",
       "explain": "Duraklatılmışken ajanlar notlarınızı okumaya ve size soru sormaya devam edebilir.",
       "confirm": "Ajanları duraklat",
-      "banner": "Ajanlar {{time}} saatinden beri duraklatıldı.",
       "bannerNote": "Notunuz: {{note}}",
       "resume": "Devam et",
       "pausedToast": "Ajanlar duraklatıldı",
@@ -3972,11 +3971,9 @@
       "starterCopied": "Talimatlar kopyalandı"
     },
     "request": {
-      "needsYou": "Size ihtiyaç var",
       "waitingCount": "Sizi bekleyen istekler: {{count}}",
       "questionTitle": "{{agent}} soruyor",
       "helpTitle": "{{agent}} bir insana ihtiyaç duyuyor",
-      "choices": "Önerilen yanıtlar",
       "answerLabel": "Yanıtınız",
       "answerPlaceholder": "Bir yanıt yazın",
       "send": "Gönder"
@@ -4714,6 +4711,17 @@
       "historySites": "Görevlerin gördükleri: {{sites}}",
       "actionsToday_one": "Bugün {{n}} eylem",
       "actionsToday_other": "Bugün {{n}} eylem"
+    },
+    "alerts": {
+      "label": "Ajanlar sizi bekliyor",
+      "help": "{{agent}}, {{profile}} içinde size ihtiyaç duyuyor",
+      "question": "{{agent}}, {{profile}} hakkında soruyor",
+      "helpHint": "Geri verene veya penceresini kapatana kadar ajanlar bu profili kullanamaz.",
+      "held": "{{profile}} sizde",
+      "heldHint": "Geri verene kadar ajanlar bu profili kullanamaz.",
+      "paused": "Ajanlar duraklatıldı",
+      "showMore": "{{count}} tane daha göster",
+      "showLess": "Daha az göster"
     }
   },
   "proxyDistribution": {
