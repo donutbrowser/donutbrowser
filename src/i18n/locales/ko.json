@@ -2084,14 +2084,14 @@
     },
     "import": {
       "title": "VPN 구성 가져오기",
-      "descDropzone": "WireGuard (.conf) 구성 파일 가져오기",
+      "descDropzone": "WireGuard/AmneziaWG (.conf) 구성 파일 가져오기",
       "descPreview": "가져올 VPN 구성 검토",
       "descResult": "VPN 가져오기가 완료되었습니다",
-      "dropzonePrompt": "WireGuard .conf 파일을 끌어다 놓거나 클릭하여 찾아보세요",
+      "dropzonePrompt": "WireGuard/AmneziaWG .conf 파일을 끌어다 놓거나 클릭하여 찾아보세요",
       "pasteHint": "{{modKey}}+V로 클립보드에서 붙여넣기",
       "invalidContent": "내용이 유효한 VPN 구성으로 보이지 않습니다",
       "fileReadError": "파일 읽기 실패",
-      "wrongFileType": "WireGuard .conf 파일을 끌어다 놓으세요",
+      "wrongFileType": "WireGuard/AmneziaWG .conf 파일을 끌어다 놓으세요",
       "configurationLabel": "{{type}} 구성",
       "endpointLabel": "엔드포인트: {{endpoint}}",
       "vpnNameLabel": "VPN 이름",
@@ -2927,7 +2927,7 @@
     "proxyUpstreamUnreachable": "프록시에 연결할 수 없습니다.",
     "proxyUpstreamTimeout": "프록시가 응답하지 않습니다.",
     "proxyAuthFailed": "프록시가 사용자 이름 또는 비밀번호를 거부했습니다.",
-    "vpnUnreachable": "VPN 서버가 응답하지 않습니다.",
+    "vpnUnreachable": "VPN 서버가 응답하지 않습니다. 네트워크가 WireGuard를 차단한다면 VPN 제공업체에 AmneziaWG 설정을 요청하세요.",
     "entityInUse": "프로필 {{count}}개에서 사용 중입니다. 먼저 다른 프록시나 VPN으로 바꾸세요.",
     "syncPasswordBlocksRemoteRun": "동기화 암호화 비밀번호가 이 프로필의 동기화된 설정을 암호화하므로 원격 호스트가 복호화할 수 없습니다. 원격으로 실행하려면 동기화 암호화 설정에서 비밀번호를 제거하세요.",
     "agentNotEntitled": "이 계정에서는 에이전트를 사용할 수 없습니다.",
@@ -4929,7 +4929,7 @@
       "vpn": {
         "label": "VPN",
         "title": "프로필을 VPN으로 연결",
-        "body": "네트워크 페이지에서 WireGuard 파일이나 VLESS, VMess, Trojan, Hysteria2 링크를 가져오세요. 그런 다음 프로필에 지정하면 그 프로필만 터널을 사용합니다.",
+        "body": "네트워크 페이지에서 WireGuard/AmneziaWG 파일이나 VLESS, VMess, Trojan, Hysteria2 링크를 가져오세요. 그런 다음 프로필에 지정하면 그 프로필만 터널을 사용합니다.",
         "action": "VPN 열기"
       },
       "requireRoute": {

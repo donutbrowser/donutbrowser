@@ -358,6 +358,7 @@ mod tests {
       allowed_ips: vec!["0.0.0.0/0".to_string()],
       persistent_keepalive: Some(25),
       preshared_key: None,
+      amnezia: None,
     }
   }
 

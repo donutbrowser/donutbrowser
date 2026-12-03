@@ -2084,14 +2084,14 @@
     },
     "import": {
       "title": "VPN 設定をインポート",
-      "descDropzone": "WireGuard (.conf) 設定ファイルをインポート",
+      "descDropzone": "WireGuard/AmneziaWG (.conf) 設定ファイルをインポート",
       "descPreview": "インポートする VPN 設定を確認してください",
       "descResult": "VPN のインポートが完了しました",
-      "dropzonePrompt": "WireGuard .conf ファイルをここにドロップするか、クリックして参照してください",
+      "dropzonePrompt": "WireGuard/AmneziaWG .conf ファイルをここにドロップするか、クリックして参照してください",
       "pasteHint": "{{modKey}}+V でクリップボードから貼り付け",
       "invalidContent": "コンテンツは有効な VPN 設定ではないようです",
       "fileReadError": "ファイルの読み込みに失敗しました",
-      "wrongFileType": "WireGuard .conf ファイルをドロップしてください",
+      "wrongFileType": "WireGuard/AmneziaWG .conf ファイルをドロップしてください",
       "configurationLabel": "{{type}} 設定",
       "endpointLabel": "エンドポイント: {{endpoint}}",
       "vpnNameLabel": "VPN 名",
@@ -2927,7 +2927,7 @@
     "proxyUpstreamUnreachable": "プロキシに接続できませんでした。",
     "proxyUpstreamTimeout": "プロキシが応答しません。",
     "proxyAuthFailed": "プロキシがユーザー名またはパスワードを拒否しました。",
-    "vpnUnreachable": "VPN サーバーが応答しません。",
+    "vpnUnreachable": "VPN サーバーが応答しません。ネットワークが WireGuard をブロックしている場合は、VPN プロバイダーに AmneziaWG の設定を依頼してください。",
     "entityInUse": "{{count}} 件のプロファイルで使用中です。先に別のプロキシまたはVPNに切り替えてください。",
     "syncPasswordBlocksRemoteRun": "同期暗号化のパスワードがこのプロファイルの同期済み設定を暗号化しているため、リモートホストでは復号できません。リモートで実行するには、同期暗号化の設定でパスワードを削除してください。",
     "agentNotEntitled": "このアカウントではエージェントを使用できません。",
@@ -4929,7 +4929,7 @@
       "vpn": {
         "label": "VPN",
         "title": "プロファイルを VPN 経由にする",
-        "body": "ネットワークページで WireGuard ファイル、または VLESS、VMess、Trojan、Hysteria2 のリンクをインポートします。プロファイルで選ぶと、そのプロファイルだけがトンネルを使います。",
+        "body": "ネットワークページで WireGuard/AmneziaWG ファイル、または VLESS、VMess、Trojan、Hysteria2 のリンクをインポートします。プロファイルで選ぶと、そのプロファイルだけがトンネルを使います。",
         "action": "VPN を開く"
       },
       "requireRoute": {

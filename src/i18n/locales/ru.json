@@ -2114,14 +2114,14 @@
     },
     "import": {
       "title": "Импорт конфигурации VPN",
-      "descDropzone": "Импортируйте файл конфигурации WireGuard (.conf)",
+      "descDropzone": "Импортируйте файл конфигурации WireGuard/AmneziaWG (.conf)",
       "descPreview": "Проверьте конфигурацию VPN перед импортом",
       "descResult": "Импорт VPN завершён",
-      "dropzonePrompt": "Перетащите файл .conf WireGuard сюда или нажмите для выбора",
+      "dropzonePrompt": "Перетащите файл .conf WireGuard/AmneziaWG сюда или нажмите для выбора",
       "pasteHint": "Вставить из буфера обмена через {{modKey}}+V",
       "invalidContent": "Содержимое не похоже на валидную конфигурацию VPN",
       "fileReadError": "Не удалось прочитать файл",
-      "wrongFileType": "Перетащите файл .conf WireGuard",
+      "wrongFileType": "Перетащите файл .conf WireGuard/AmneziaWG",
       "configurationLabel": "Конфигурация {{type}}",
       "endpointLabel": "Endpoint: {{endpoint}}",
       "vpnNameLabel": "Имя VPN",
@@ -2967,7 +2967,7 @@
     "proxyUpstreamUnreachable": "Не удалось подключиться к прокси.",
     "proxyUpstreamTimeout": "Прокси не отвечает.",
     "proxyAuthFailed": "Прокси отклонил имя пользователя или пароль.",
-    "vpnUnreachable": "VPN-сервер не отвечает.",
+    "vpnUnreachable": "VPN-сервер не отвечает. Если ваша сеть блокирует WireGuard, попросите у VPN-провайдера конфигурацию AmneziaWG.",
     "entityInUse": "Используется в {{count}} профилях. Сначала переключите их на другой прокси или VPN.",
     "syncPasswordBlocksRemoteRun": "Пароль шифрования синхронизации шифрует синхронизированные настройки этого профиля, и удалённый хост не может их расшифровать. Чтобы запустить профиль удалённо, удалите пароль в настройках шифрования синхронизации.",
     "agentNotEntitled": "Агент недоступен для этого аккаунта.",
@@ -5045,7 +5045,7 @@
       "vpn": {
         "label": "VPN",
         "title": "Пустите профиль через VPN",
-        "body": "Импортируйте файл WireGuard или ссылку VLESS, VMess, Trojan или Hysteria2 на странице «Сеть». Затем выберите его для профиля: туннель использует только этот профиль.",
+        "body": "Импортируйте файл WireGuard/AmneziaWG или ссылку VLESS, VMess, Trojan или Hysteria2 на странице «Сеть». Затем выберите его для профиля: туннель использует только этот профиль.",
         "action": "Открыть VPN"
       },
       "requireRoute": {

@@ -2084,14 +2084,14 @@
     },
     "import": {
       "title": "VPN Yapılandırması İçe Aktar",
-      "descDropzone": "Bir WireGuard (.conf) yapılandırma dosyası içe aktarın",
+      "descDropzone": "Bir WireGuard/AmneziaWG (.conf) yapılandırma dosyası içe aktarın",
       "descPreview": "İçe aktarılacak VPN yapılandırmasını gözden geçirin",
       "descResult": "VPN içe aktarma tamamlandı",
-      "dropzonePrompt": "Buraya bir WireGuard .conf dosyası bırakın veya göz atmak için tıklayın",
+      "dropzonePrompt": "Buraya bir WireGuard/AmneziaWG .conf dosyası bırakın veya göz atmak için tıklayın",
       "pasteHint": "{{modKey}}+V ile panodan yapıştırın",
       "invalidContent": "İçerik geçerli bir VPN yapılandırması gibi görünmüyor",
       "fileReadError": "Dosya okunamadı",
-      "wrongFileType": "Bir WireGuard .conf dosyası bırakın",
+      "wrongFileType": "Bir WireGuard/AmneziaWG .conf dosyası bırakın",
       "configurationLabel": "{{type}} Yapılandırması",
       "endpointLabel": "Uç nokta: {{endpoint}}",
       "vpnNameLabel": "VPN Adı",
@@ -2927,7 +2927,7 @@
     "proxyUpstreamUnreachable": "Proxy'ye bağlanılamadı.",
     "proxyUpstreamTimeout": "Proxy yanıt vermiyor.",
     "proxyAuthFailed": "Proxy kullanıcı adını veya parolayı reddetti.",
-    "vpnUnreachable": "VPN sunucusu yanıt vermiyor.",
+    "vpnUnreachable": "VPN sunucusu yanıt vermiyor. Ağınız WireGuard'ı engelliyorsa VPN sağlayıcınızdan bir AmneziaWG yapılandırması isteyin.",
     "entityInUse": "{{count}} profil tarafından kullanılıyor. Önce onları başka bir proxy'ye veya VPN'e geçirin.",
     "syncPasswordBlocksRemoteRun": "Eşitleme şifrelemesi parolası bu profilin eşitlenen ayarlarını şifreler ve uzak sunucu bunları çözemez. Uzakta çalıştırmak için Eşitleme şifrelemesi ayarlarından parolayı kaldırın.",
     "agentNotEntitled": "Ajan bu hesapta kullanılamıyor.",
@@ -4929,7 +4929,7 @@
       "vpn": {
         "label": "VPN",
         "title": "Bir profili VPN üzerinden geçirin",
-        "body": "Ağ sayfasında bir WireGuard dosyası veya VLESS, VMess, Trojan ya da Hysteria2 bağlantısı içe aktarın. Sonra onu bir profil için seçin: tüneli yalnızca o profil kullanır.",
+        "body": "Ağ sayfasında bir WireGuard/AmneziaWG dosyası veya VLESS, VMess, Trojan ya da Hysteria2 bağlantısı içe aktarın. Sonra onu bir profil için seçin: tüneli yalnızca o profil kullanır.",
         "action": "VPN'leri aç"
       },
       "requireRoute": {

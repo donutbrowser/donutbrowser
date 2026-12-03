@@ -1,5 +1,6 @@
 //! VPN configuration types and parsing.
 
+use super::amnezia::AmneziaParams;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use thiserror::Error;
@@ -75,6 +76,9 @@ pub struct WireGuardConfig {
   pub allowed_ips: Vec<String>,
   pub persistent_keepalive: Option<u16>,
   pub preshared_key: Option<String>,
+  /// AmneziaWG settings; `None` for plain WireGuard.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub amnezia: Option<AmneziaParams>,
 }
 
 /// Result of importing a VPN configuration
@@ -215,6 +219,7 @@ pub fn parse_wireguard_config(content: &str) -> Result<WireGuardConfig, VpnError
     allowed_ips,
     persistent_keepalive,
     preshared_key,
+    amnezia: AmneziaParams::from_interface(&interface)?,
   })
 }
 
@@ -232,13 +237,17 @@ pub fn wireguard_peer_count(content: &str) -> usize {
 }
 
 /// Validate that a WireGuard key is a base64-encoded 32-byte value.
-/// Reports the field name and a short preview of the bad value so users can
-/// see exactly what went wrong (e.g. a redacted/masked key).
 fn validate_wireguard_key(key: &str, field: &str) -> Result<(), VpnError> {
+  decode_key(key, field).map(|_| ())
+}
+
+/// A base64-encoded 32-byte key. The error names the field and shows the
+/// start of the bad value, so a redacted or masked key is easy to spot.
+pub(super) fn decode_key(key: &str, field: &str) -> Result<[u8; 32], VpnError> {
   use base64::Engine;
 
   let decoded = base64::engine::general_purpose::STANDARD
-    .decode(key)
+    .decode(key.trim())
     .map_err(|e| {
       let preview: String = key.chars().take(8).collect();
       VpnError::InvalidWireGuard(format!(
@@ -252,7 +261,9 @@ fn validate_wireguard_key(key: &str, field: &str) -> Result<(), VpnError> {
       decoded.len()
     )));
   }
-  Ok(())
+  let mut bytes = [0u8; 32];
+  bytes.copy_from_slice(&decoded);
+  Ok(bytes)
 }
 
 #[cfg(test)]

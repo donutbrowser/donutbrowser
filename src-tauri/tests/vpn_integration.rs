@@ -301,6 +301,7 @@ async fn test_wireguard_tunnel_init() {
     allowed_ips: vec!["0.0.0.0/0".to_string()],
     persistent_keepalive: Some(25),
     preshared_key: None,
+    amnezia: None,
   };
 
   use donutbrowser_lib::vpn::{VpnTunnel, WireGuardTunnel};
@@ -841,5 +842,162 @@ async fn test_wireguard_traffic_flows_through_donut_proxy(
     run_proxy_feature_suite(&binary_path, &vpn_config.id, &wg_config.server_tunnel_ip).await;
   cleanup_runtime().await;
 
+  result
+}
+
+/// A UDP relay that drops what a DPI box matching WireGuard drops: a
+/// 148-byte datagram that starts with the handshake initiation's type, 1.
+/// Everything else passes both ways.
+struct DpiRelay {
+  address: std::net::SocketAddr,
+  dropped: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+  task: tokio::task::JoinHandle<()>,
+}
+
+impl DpiRelay {
+  async fn start(server: std::net::SocketAddr) -> std::io::Result<Self> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let listener = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
+    let upstream = tokio::net::UdpSocket::bind(if server.is_ipv6() {
+      "[::]:0"
+    } else {
+      "0.0.0.0:0"
+    })
+    .await?;
+    upstream.connect(server).await?;
+    let address = listener.local_addr()?;
+    let dropped = std::sync::Arc::new(AtomicUsize::new(0));
+    let counter = dropped.clone();
+    let task = tokio::spawn(async move {
+      let mut client = None;
+      let mut from_client = vec![0u8; 2048];
+      let mut from_server = vec![0u8; 2048];
+      loop {
+        tokio::select! {
+          Ok((len, from)) = listener.recv_from(&mut from_client) => {
+            if len == 148 && from_client[..4] == [1, 0, 0, 0] {
+              counter.fetch_add(1, Ordering::SeqCst);
+              continue;
+            }
+            client = Some(from);
+            let _ = upstream.send(&from_client[..len]).await;
+          }
+          Ok(len) = upstream.recv(&mut from_server) => {
+            if let Some(client) = client {
+              let _ = listener.send_to(&from_server[..len], client).await;
+            }
+          }
+        }
+      }
+    });
+    Ok(Self {
+      address,
+      dropped,
+      task,
+    })
+  }
+
+  fn dropped(&self) -> usize {
+    self.dropped.load(std::sync::atomic::Ordering::SeqCst)
+  }
+}
+
+impl Drop for DpiRelay {
+  fn drop(&mut self) {
+    self.task.abort();
+  }
+}
+
+/// Plain WireGuard does not get through a filter that matches its handshake;
+/// AmneziaWG 2 and 3 do, and carry traffic to the server's side.
+#[tokio::test]
+#[serial]
+async fn test_amneziawg_passes_a_filter_that_blocks_wireguard(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+  let _env = TestEnvGuard::new()?;
+
+  cleanup_runtime().await;
+  if !test_harness::is_docker_available() {
+    eprintln!("skipping AmneziaWG e2e test because Docker cannot run Linux containers");
+    return Ok(());
+  }
+
+  let binary_path = ensure_donut_proxy_binary().await?;
+  let servers = test_harness::start_amneziawg_servers()
+    .await
+    .map_err(|error| format!("failed to start the AmneziaWG fixture: {error}"))?;
+
+  let result = async {
+    for (name, config, subnet, passes) in [
+      ("WireGuard", &servers.plain, "10.65.0", false),
+      ("AmneziaWG 2", &servers.v2, "10.66.0", true),
+      ("AmneziaWG 3", &servers.v3, "10.67.0", true),
+    ] {
+      let endpoint = config
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Endpoint = "))
+        .ok_or("fixture config has no endpoint")?
+        .to_string();
+      let server = tokio::net::lookup_host(&endpoint)
+        .await?
+        .next()
+        .ok_or("endpoint does not resolve")?;
+      let relay = DpiRelay::start(server).await?;
+      let config = config.replace(&endpoint, &relay.address.to_string());
+      assert_eq!(
+        parse_wireguard_config(&config)?.amnezia.is_some(),
+        passes,
+        "{name}"
+      );
+
+      let vpn_config = new_test_vpn_config(name, VpnType::WireGuard, config);
+      {
+        let storage = donutbrowser_lib::vpn::VPN_STORAGE.lock().unwrap();
+        storage.save_config(&vpn_config)?;
+      }
+      let worker = donutbrowser_lib::vpn_worker_runner::start_vpn_worker(&vpn_config.id).await;
+      if !passes {
+        assert!(
+          worker.is_err(),
+          "{name} got through a filter that drops its handshake"
+        );
+        assert!(
+          relay.dropped() > 0,
+          "{name}: the filter saw no handshake; the worker said: {}",
+          worker
+            .err()
+            .map(|error| error.to_string())
+            .unwrap_or_default()
+        );
+        continue;
+      }
+      let worker = worker.map_err(|error| format!("{name}: {error}"))?;
+      let upstream = worker
+        .local_url
+        .clone()
+        .ok_or("VPN worker did not expose a local URL")?;
+      let proxy = start_proxy_with_upstream(&binary_path, &upstream, &[], None, None).await?;
+      let response = wait_for_tunnel(
+        proxy.local_port,
+        &format!("http://{subnet}.1:8080/"),
+        &format!("{subnet}.1:8080"),
+        Duration::from_secs(30),
+      )
+      .await?;
+      assert!(
+        response.contains("WG-TUNNEL-OK"),
+        "{name}: HTTP through the tunnel failed, got: {}",
+        &response[..response.len().min(300)]
+      );
+      assert_eq!(relay.dropped(), 0, "{name} sent a plain handshake");
+      stop_proxy(&binary_path, &proxy.id).await?;
+      donutbrowser_lib::vpn_worker_runner::stop_vpn_worker(&worker.id)
+        .await
+        .map_err(|error| error.to_string())?;
+    }
+    Ok::<_, Box<dyn std::error::Error + Send + Sync>>(())
+  }
+  .await;
+  cleanup_runtime().await;
   result
 }

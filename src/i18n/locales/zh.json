@@ -2084,14 +2084,14 @@
     },
     "import": {
       "title": "导入 VPN 配置",
-      "descDropzone": "导入 WireGuard (.conf) 配置文件",
+      "descDropzone": "导入 WireGuard/AmneziaWG (.conf) 配置文件",
       "descPreview": "查看要导入的 VPN 配置",
       "descResult": "VPN 导入完成",
-      "dropzonePrompt": "将 WireGuard .conf 文件拖到这里或点击浏览",
+      "dropzonePrompt": "将 WireGuard/AmneziaWG .conf 文件拖到这里或点击浏览",
       "pasteHint": "使用 {{modKey}}+V 从剪贴板粘贴",
       "invalidContent": "内容似乎不是有效的 VPN 配置",
       "fileReadError": "读取文件失败",
-      "wrongFileType": "拖放 WireGuard .conf 文件",
+      "wrongFileType": "拖放 WireGuard/AmneziaWG .conf 文件",
       "configurationLabel": "{{type}} 配置",
       "endpointLabel": "端点：{{endpoint}}",
       "vpnNameLabel": "VPN 名称",
@@ -2927,7 +2927,7 @@
     "proxyUpstreamUnreachable": "无法连接到代理。",
     "proxyUpstreamTimeout": "代理没有响应。",
     "proxyAuthFailed": "代理拒绝了用户名或密码。",
-    "vpnUnreachable": "VPN 服务器没有响应。",
+    "vpnUnreachable": "VPN 服务器没有响应。如果你的网络屏蔽了 WireGuard，请向 VPN 提供商索取 AmneziaWG 配置。",
     "entityInUse": "有 {{count}} 个配置文件正在使用。先将它们改用其他代理或 VPN。",
     "syncPasswordBlocksRemoteRun": "同步加密密码加密了此配置文件已同步的设置，远程主机无法解密。要远程运行，在同步加密设置中删除密码。",
     "agentNotEntitled": "此账户无法使用智能体。",
@@ -4929,7 +4929,7 @@
       "vpn": {
         "label": "VPN",
         "title": "让配置文件走 VPN",
-        "body": "在网络页面导入 WireGuard 文件或 VLESS、VMess、Trojan、Hysteria2 链接。然后为配置文件选择它：只有该配置文件使用隧道。",
+        "body": "在网络页面导入 WireGuard/AmneziaWG 文件或 VLESS、VMess、Trojan、Hysteria2 链接。然后为配置文件选择它：只有该配置文件使用隧道。",
         "action": "打开 VPN"
       },
       "requireRoute": {

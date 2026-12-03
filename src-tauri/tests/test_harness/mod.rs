@@ -157,8 +157,99 @@ pub async fn start_wireguard_server() -> Result<WireGuardTestConfig, String> {
 /// Stop all VPN test servers
 pub async fn stop_vpn_servers() {
   let _ = Command::new("docker")
-    .args(["rm", "-f", WG_CONTAINER])
+    .args(["rm", "-f", WG_CONTAINER, AWG_CONTAINER])
     .output();
+}
+
+/// The official AmneziaWG server image. It is published for amd64 only;
+/// Docker emulates it elsewhere.
+const AMNEZIAWG_IMAGE: &str = "amneziavpn/amneziawg-go:3.1.20261116";
+const AWG_CONTAINER: &str = "donut-awg-test";
+
+/// Client configs of the servers that `fixtures/amneziawg-servers.sh` starts,
+/// with their endpoints filled in.
+pub struct AmneziaServers {
+  pub plain: String,
+  pub v2: String,
+  pub v3: String,
+}
+
+fn docker(args: &[&str]) -> Result<String, String> {
+  let output = Command::new("docker")
+    .args(args)
+    .output()
+    .map_err(|e| format!("docker {}: {e}", args.join(" ")))?;
+  if !output.status.success() {
+    return Err(format!(
+      "docker {} failed: {}",
+      args.first().unwrap_or(&""),
+      String::from_utf8_lossy(&output.stderr)
+    ));
+  }
+  Ok(String::from_utf8_lossy(&output.stdout).to_string())
+}
+
+/// Starts plain WireGuard, AmneziaWG 2 and AmneziaWG 3 servers in one
+/// container of the official image.
+pub async fn start_amneziawg_servers() -> Result<AmneziaServers, String> {
+  if !is_docker_available() {
+    return Err("Docker is not available for local testing".to_string());
+  }
+  let _ = docker(&["rm", "-f", AWG_CONTAINER]);
+  docker(&[
+    "run",
+    "-d",
+    "--name",
+    AWG_CONTAINER,
+    "--platform",
+    "linux/amd64",
+    "--cap-add=NET_ADMIN",
+    "--device=/dev/net/tun",
+    "-p",
+    "51820/udp",
+    "-p",
+    "51821/udp",
+    "-p",
+    "51822/udp",
+    "--entrypoint",
+    "sleep",
+    AMNEZIAWG_IMAGE,
+    "infinity",
+  ])?;
+  let configs = docker(&[
+    "exec",
+    AWG_CONTAINER,
+    "sh",
+    "-c",
+    include_str!("../fixtures/amneziawg-servers.sh"),
+  ])?;
+
+  let mut filled = configs;
+  for port in ["51820", "51821", "51822"] {
+    let published = docker(&["port", AWG_CONTAINER, &format!("{port}/udp")])?;
+    let published = published
+      .lines()
+      .next()
+      .and_then(|line| line.rsplit(':').next())
+      .ok_or_else(|| format!("port {port} is not published"))?
+      .trim()
+      .to_string();
+    filled = filled.replace(&format!("HOST:{port}"), &format!("127.0.0.1:{published}"));
+  }
+  let config = |name: &str| -> Result<String, String> {
+    filled
+      .split("=== ")
+      .find_map(|block| block.strip_prefix(&format!("{name}\n")))
+      .map(str::to_string)
+      .ok_or_else(|| format!("no client config for {name} in: {filled}"))
+  };
+  // The userspace servers take a moment to answer under emulation.
+  sleep(Duration::from_secs(2)).await;
+  Ok(AmneziaServers {
+    plain: config("wg0")?,
+    v2: config("awg2")?,
+    v3: config("awg3")?,
+  })
 }
 
 /// WireGuard test configuration

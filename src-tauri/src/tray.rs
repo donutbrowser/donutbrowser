@@ -518,8 +518,8 @@ pub(crate) fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
   let tray_image = tauri::image::Image::new_owned(tray_rgba.into_raw(), tray_w, tray_h);
 
   TrayIconBuilder::with_id("main")
-    // A template on macOS, so the menu bar tints it; a plain icon elsewhere.
-    .icon_templated(tray_image)
+    .icon(tray_image)
+    .icon_as_template(cfg!(target_os = "macos"))
     .tooltip("Donut Browser")
     .menu(&menu)
     .show_menu_on_left_click(false)

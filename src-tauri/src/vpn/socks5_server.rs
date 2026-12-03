@@ -1,6 +1,6 @@
 use super::config::{VpnError, WireGuardConfig};
+use super::wire::{handshake, new_tunnel, PeerLink};
 use boringtun::noise::{Tunn, TunnResult};
-use boringtun::x25519::{PublicKey, StaticSecret};
 use smoltcp::iface::{Config as IfaceConfig, Interface, PollResult, SocketHandle, SocketSet};
 use smoltcp::phy::{Device, DeviceCapabilities, Medium, RxToken, TxToken};
 use smoltcp::socket::dns;
@@ -9,8 +9,9 @@ use smoltcp::socket::udp;
 use smoltcp::time::Instant as SmolInstant;
 use smoltcp::wire::{HardwareAddress, IpAddress, IpCidr, IpEndpoint, Ipv4Address};
 use std::collections::VecDeque;
-use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
+use std::net::{SocketAddr, UdpSocket};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tokio::net::{TcpListener, TcpStream};
 
 const SMOLTCP_TCP_RX_BUF: usize = 65536;
@@ -114,8 +115,7 @@ fn build_udp_datagram(src: IpEndpoint, payload: &[u8]) -> Vec<u8> {
 
 struct WgDevice {
   tunn: Arc<Mutex<Box<Tunn>>>,
-  udp_socket: Arc<UdpSocket>,
-  peer_addr: SocketAddr,
+  link: PeerLink,
   rx_queue: VecDeque<Vec<u8>>,
   tx_queue: VecDeque<Vec<u8>>,
 }
@@ -126,22 +126,23 @@ impl WgDevice {
     let mut recv_buf = vec![0u8; 2048];
     let mut received = 0;
     loop {
-      match self.udp_socket.recv_from(&mut recv_buf) {
-        Ok((len, _)) => {
+      match self.link.recv(&mut recv_buf) {
+        Ok(Some(packet)) => {
           received += 1;
           let mut dst = vec![0u8; 2048];
           let mut tunn = self.tunn.lock().unwrap();
-          let result = tunn.decapsulate(None, &recv_buf[..len], &mut dst);
+          let result = tunn.decapsulate(None, &packet, &mut dst);
           match result {
             TunnResult::WriteToTunnelV4(data, _) | TunnResult::WriteToTunnelV6(data, _) => {
               self.rx_queue.push_back(data.to_vec());
             }
             TunnResult::WriteToNetwork(response) => {
-              let _ = self.udp_socket.send_to(response, self.peer_addr);
+              let _ = self.link.send(response);
             }
             _ => {}
           }
         }
+        Ok(None) => received += 1,
         Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
         Err(_) => break,
       }
@@ -159,7 +160,7 @@ impl WgDevice {
       let result = tunn.encapsulate(&ip_packet, &mut dst);
       match result {
         TunnResult::WriteToNetwork(packet) => {
-          if let Err(e) = self.udp_socket.send_to(packet, self.peer_addr) {
+          if let Err(e) = self.link.send(packet) {
             crate::proxy_server::warn_throttled(&format!("WireGuard UDP send failed err=\"{e}\""));
           }
         }
@@ -187,7 +188,7 @@ impl WgDevice {
     let mut tunn = self.tunn.lock().unwrap();
     let result = tunn.update_timers(&mut dst);
     if let TunnResult::WriteToNetwork(packet) = result {
-      let _ = self.udp_socket.send_to(packet, self.peer_addr);
+      let _ = self.link.send(packet);
     }
   }
 }
@@ -250,20 +251,6 @@ impl Device for WgDevice {
     caps.max_transmission_unit = 1420;
     caps
   }
-}
-
-fn parse_key(key: &str) -> Result<[u8; 32], VpnError> {
-  let decoded = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, key)
-    .map_err(|e| VpnError::InvalidWireGuard(format!("Invalid key encoding: {e}")))?;
-  if decoded.len() != 32 {
-    return Err(VpnError::InvalidWireGuard(format!(
-      "Invalid key length: {} (expected 32)",
-      decoded.len()
-    )));
-  }
-  let mut key_bytes = [0u8; 32];
-  key_bytes.copy_from_slice(&decoded);
-  Ok(key_bytes)
 }
 
 fn parse_one_cidr(entry: &str) -> Result<(IpCidr, IpAddress), VpnError> {
@@ -347,155 +334,36 @@ impl WireGuardSocks5Server {
     Self { config, port }
   }
 
-  fn create_tunnel(&self) -> Result<Box<Tunn>, VpnError> {
-    let private_key_bytes = parse_key(&self.config.private_key)?;
-    let static_private = StaticSecret::from(private_key_bytes);
-
-    let peer_public_bytes = parse_key(&self.config.peer_public_key)?;
-    let peer_public = PublicKey::from(peer_public_bytes);
-
-    let preshared_key = if let Some(ref psk) = self.config.preshared_key {
-      Some(parse_key(psk)?)
-    } else {
-      None
-    };
-
-    Ok(Box::new(Tunn::new(
-      static_private,
-      peer_public,
-      preshared_key,
-      self.config.persistent_keepalive,
-      0,
-      None,
-    )))
-  }
-
-  fn resolve_endpoint(&self) -> Result<SocketAddr, VpnError> {
-    self
-      .config
-      .peer_endpoint
-      .to_socket_addrs()
-      .map_err(|e| {
-        VpnError::Connection(format!(
-          "Failed to resolve endpoint '{}': {e}",
-          self.config.peer_endpoint
-        ))
-      })?
-      .next()
-      .ok_or_else(|| {
-        VpnError::Connection(format!(
-          "No addresses found for endpoint: {}",
-          self.config.peer_endpoint
-        ))
-      })
-  }
-
-  /// Returns how many attempts the handshake took.
-  fn do_handshake(
-    tunn: &mut Tunn,
-    socket: &UdpSocket,
-    peer_addr: SocketAddr,
-  ) -> Result<u32, VpnError> {
-    socket
-      .set_read_timeout(Some(std::time::Duration::from_secs(5)))
-      .map_err(|e| VpnError::Connection(format!("Failed to set timeout: {e}")))?;
-
-    // WireGuard handshakes use UDP which can silently lose packets, especially
-    // through Docker port-forwarding layers. Retry the handshake initiation up
-    // to 5 times (25s total) before giving up — the protocol is designed for
-    // retransmission and peers handle duplicate initiations correctly.
-    let max_attempts = 5;
-    let mut last_error = String::from("no handshake attempt completed");
-
-    for attempt in 1..=max_attempts {
-      let mut dst = vec![0u8; 2048];
-      let result = tunn.format_handshake_initiation(&mut dst, false);
-
-      match result {
-        TunnResult::WriteToNetwork(packet) => {
-          socket
-            .send_to(packet, peer_addr)
-            .map_err(|e| VpnError::Connection(format!("Failed to send handshake: {e}")))?;
-        }
-        TunnResult::Err(e) => {
-          return Err(VpnError::Tunnel(format!(
-            "Handshake initiation failed: {e:?}"
-          )));
-        }
-        _ => {}
-      }
-
-      let mut recv_buf = vec![0u8; 2048];
-      match socket.recv_from(&mut recv_buf) {
-        Ok((len, _)) => {
-          let result = tunn.decapsulate(None, &recv_buf[..len], &mut dst);
-          match result {
-            TunnResult::WriteToNetwork(response) => {
-              socket
-                .send_to(response, peer_addr)
-                .map_err(|e| VpnError::Connection(format!("Failed to send response: {e}")))?;
-            }
-            TunnResult::Done => {}
-            TunnResult::Err(e) => {
-              last_error = format!("handshake response error: {e:?}");
-              log::debug!(
-                "WireGuard handshake attempt failed attempt={attempt}/{max_attempts} err=\"{last_error}\""
-              );
-              continue;
-            }
-            _ => {}
-          }
-
-          socket
-            .set_read_timeout(None)
-            .map_err(|e| VpnError::Connection(format!("Failed to clear timeout: {e}")))?;
-          return Ok(attempt);
-        }
-        Err(e) if attempt < max_attempts => {
-          log::debug!(
-            "WireGuard handshake attempt timed out attempt={attempt}/{max_attempts} err=\"{e}\""
-          );
-          last_error = format!("timeout: {e}");
-          continue;
-        }
-        Err(e) => {
-          last_error = format!("timeout: {e}");
-        }
-      }
-    }
-
-    Err(VpnError::Connection(format!(
-      "Handshake failed after {max_attempts} attempts: {last_error}"
-    )))
-  }
-
   pub async fn run(
     self,
     config_id: String,
     config_path: Option<std::path::PathBuf>,
   ) -> Result<(), VpnError> {
     let started = std::time::Instant::now();
-    let peer_addr = self.resolve_endpoint()?;
-    let mut tunn = self.create_tunnel()?;
+    let mut link = PeerLink::connect(&self.config)?;
+    let mut tunn = Box::new(new_tunnel(&self.config)?);
+    // Five tries of five seconds: Docker's port forwarding and busy links
+    // lose handshake packets.
+    let handshake_attempts = handshake(&mut tunn, &mut link, 5, Duration::from_secs(5))?;
 
-    let udp_socket = UdpSocket::bind("0.0.0.0:0")
-      .map_err(|e| VpnError::Connection(format!("Failed to create UDP socket: {e}")))?;
-
-    let handshake_attempts = Self::do_handshake(&mut tunn, &udp_socket, peer_addr)?;
-
-    udp_socket
+    link
+      .socket()
       .set_nonblocking(true)
       .map_err(|e| VpnError::Connection(format!("Failed to set non-blocking: {e}")))?;
+    let peer_addr = link.peer();
+    let vpn_type = if link.is_amnezia() {
+      "amneziawg"
+    } else {
+      "wireguard"
+    };
 
     let local_addrs = parse_cidr_addresses(&self.config.address)?;
 
     let tunn_arc = Arc::new(Mutex::new(tunn));
-    let udp_arc = Arc::new(udp_socket);
 
     let mut device = WgDevice {
       tunn: tunn_arc.clone(),
-      udp_socket: udp_arc.clone(),
-      peer_addr,
+      link,
       rx_queue: VecDeque::new(),
       tx_queue: VecDeque::new(),
     };
@@ -586,7 +454,7 @@ impl WireGuardSocks5Server {
     }
 
     log::info!(
-      "Worker started kind=vpn id={config_id} pid={} listen=127.0.0.1:{actual_port} vpn={vpn_id} vpn_type=wireguard peer={peer_addr} handshake_attempts={handshake_attempts} elapsed_ms={}",
+      "Worker started kind=vpn id={config_id} pid={} listen=127.0.0.1:{actual_port} vpn={vpn_id} vpn_type={vpn_type} peer={peer_addr} handshake_attempts={handshake_attempts} elapsed_ms={}",
       std::process::id(),
       started.elapsed().as_millis()
     );
@@ -1269,17 +1137,6 @@ mod tests {
     assert!(matches!(addrs[1].1, IpAddress::Ipv6(_)));
     assert!(addrs.iter().any(|(_, ip)| matches!(ip, IpAddress::Ipv4(_))));
     assert!(addrs.iter().any(|(_, ip)| matches!(ip, IpAddress::Ipv6(_))));
-  }
-
-  #[test]
-  fn test_parse_key_valid() {
-    let key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-    assert!(parse_key(key).is_ok());
-  }
-
-  #[test]
-  fn test_parse_key_invalid() {
-    assert!(parse_key("not-valid").is_err());
   }
 
   #[test]

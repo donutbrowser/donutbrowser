@@ -2099,14 +2099,14 @@
     },
     "import": {
       "title": "Importer la Configuration VPN",
-      "descDropzone": "Importez un fichier de configuration WireGuard (.conf)",
+      "descDropzone": "Importez un fichier de configuration WireGuard/AmneziaWG (.conf)",
       "descPreview": "Vérifiez la configuration VPN à importer",
       "descResult": "Importation VPN terminée",
-      "dropzonePrompt": "Déposez un fichier .conf WireGuard ici ou cliquez pour parcourir",
+      "dropzonePrompt": "Déposez un fichier .conf WireGuard/AmneziaWG ici ou cliquez pour parcourir",
       "pasteHint": "Coller depuis le presse-papiers avec {{modKey}}+V",
       "invalidContent": "Le contenu ne semble pas être une configuration VPN valide",
       "fileReadError": "Échec de la lecture du fichier",
-      "wrongFileType": "Déposez un fichier .conf WireGuard",
+      "wrongFileType": "Déposez un fichier .conf WireGuard/AmneziaWG",
       "configurationLabel": "Configuration {{type}}",
       "endpointLabel": "Endpoint : {{endpoint}}",
       "vpnNameLabel": "Nom du VPN",
@@ -2947,7 +2947,7 @@
     "proxyUpstreamUnreachable": "Impossible de se connecter au proxy.",
     "proxyUpstreamTimeout": "Le proxy ne répond pas.",
     "proxyAuthFailed": "Le proxy a refusé le nom d'utilisateur ou le mot de passe.",
-    "vpnUnreachable": "Le serveur VPN ne répond pas.",
+    "vpnUnreachable": "Le serveur VPN ne répond pas. Si votre réseau bloque WireGuard, demandez à votre fournisseur VPN une configuration AmneziaWG.",
     "entityInUse": "Utilisé par {{count}} profils. Attribuez-leur d'abord un autre proxy ou VPN.",
     "syncPasswordBlocksRemoteRun": "Le mot de passe du chiffrement de synchronisation chiffre les réglages synchronisés de ce profil, et un hôte distant ne peut pas les déchiffrer. Pour l'exécuter à distance, supprimez le mot de passe dans les réglages Chiffrement de synchronisation.",
     "agentNotEntitled": "L’agent n’est pas disponible sur ce compte.",
@@ -4982,7 +4982,7 @@
       "vpn": {
         "label": "VPN",
         "title": "Faire passer un profil par un VPN",
-        "body": "Importez un fichier WireGuard ou un lien VLESS, VMess, Trojan ou Hysteria2 sur la page Réseau. Choisissez-le ensuite pour un profil : seul ce profil utilise le tunnel.",
+        "body": "Importez un fichier WireGuard/AmneziaWG ou un lien VLESS, VMess, Trojan ou Hysteria2 sur la page Réseau. Choisissez-le ensuite pour un profil : seul ce profil utilise le tunnel.",
         "action": "Ouvrir les VPN"
       },
       "requireRoute": {

@@ -81,7 +81,7 @@ donutbrowser/
 │   │   ├── cloud_api.rs             # Signed-in JSON calls to Donut cloud, with token refresh and error codes
 │   │   ├── feedback.rs              # Feedback to the Donut team from the dialog and the send_feedback MCP tool, optional redacted logs
 │   │   ├── sync/                    # Cloud sync (engine, encryption, manifest, scheduler, lease: one device at a time per profile)
-│   │   ├── vpn/                     # WireGuard tunnels
+│   │   ├── vpn/                     # WireGuard and AmneziaWG tunnels (amnezia.rs: the obfuscation that gets past DPI)
 │   │   ├── ramfs/                   # Windows RAM volume for ephemeral profiles: in-memory file system on WinFsp, hosted by donut-proxy
 │   │   ├── xray/                    # Xray share links (VLESS, VMess, Trojan, Hysteria2): parse, export, client config
 │   │   ├── xray_worker_runner.rs    # Xray-core sidecar lifecycle

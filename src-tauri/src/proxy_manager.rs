@@ -3324,70 +3324,23 @@ async fn probe_vpn_route(vpn_id: &str) -> Option<String> {
 }
 
 /// Send handshake initiations until the server answers, within the check's
-/// time. `Err` carries the code when it never does.
+/// time, through the same link the tunnel uses (AmneziaWG included). `Err`
+/// carries the code when it never does.
 fn wireguard_handshake(config: &crate::vpn::WireGuardConfig) -> Result<(), String> {
-  use boringtun::noise::{Tunn, TunnResult};
-  use boringtun::x25519::{PublicKey, StaticSecret};
-  use std::net::ToSocketAddrs;
-
-  let key = |encoded: &str| -> Option<[u8; 32]> {
-    base64::Engine::decode(&base64::engine::general_purpose::STANDARD, encoded.trim())
-      .ok()?
-      .try_into()
-      .ok()
-  };
   // A config that does not parse is the launch's to report.
-  let (Some(private), Some(public)) = (key(&config.private_key), key(&config.peer_public_key))
-  else {
+  let Ok(mut tunnel) = crate::vpn::new_tunnel(config) else {
     return Ok(());
   };
-  let preshared = config.preshared_key.as_deref().and_then(key);
-  let Some(peer) = config
-    .peer_endpoint
-    .to_socket_addrs()
-    .ok()
-    .and_then(|mut addresses| addresses.next())
-  else {
-    return Err("VPN_UNREACHABLE".to_string());
-  };
-  let mut tunnel = Tunn::new(
-    StaticSecret::from(private),
-    PublicKey::from(public),
-    preshared,
-    None,
-    0,
-    None,
-  );
-  let bind = if peer.is_ipv6() {
-    "[::]:0"
-  } else {
-    "0.0.0.0:0"
-  };
-  let socket = std::net::UdpSocket::bind(bind).map_err(|_| "VPN_UNREACHABLE".to_string())?;
-  socket
-    .set_read_timeout(Some(std::time::Duration::from_millis(1800)))
-    .map_err(|_| "VPN_UNREACHABLE".to_string())?;
-  for _ in 0..2 {
-    let mut packet = vec![0u8; 2048];
-    if let TunnResult::WriteToNetwork(initiation) =
-      tunnel.format_handshake_initiation(&mut packet, true)
-    {
-      if socket.send_to(initiation, peer).is_err() {
-        return Err("VPN_UNREACHABLE".to_string());
-      }
-    }
-    let mut reply = vec![0u8; 2048];
-    if let Ok((len, _)) = socket.recv_from(&mut reply) {
-      let mut out = vec![0u8; 2048];
-      if !matches!(
-        tunnel.decapsulate(None, &reply[..len], &mut out),
-        TunnResult::Err(_)
-      ) {
-        return Ok(());
-      }
-    }
-  }
-  Err("VPN_UNREACHABLE".to_string())
+  let unreachable = |_| "VPN_UNREACHABLE".to_string();
+  let mut link = crate::vpn::PeerLink::connect(config).map_err(unreachable)?;
+  crate::vpn::handshake(
+    &mut tunnel,
+    &mut link,
+    2,
+    std::time::Duration::from_millis(1800),
+  )
+  .map(drop)
+  .map_err(unreachable)
 }
 
 /// How often the route health of running profiles is read.

@@ -2099,14 +2099,14 @@
     },
     "import": {
       "title": "Importar Configuración VPN",
-      "descDropzone": "Importa un archivo de configuración WireGuard (.conf)",
+      "descDropzone": "Importa un archivo de configuración WireGuard/AmneziaWG (.conf)",
       "descPreview": "Revisa la configuración VPN a importar",
       "descResult": "Importación VPN completada",
-      "dropzonePrompt": "Suelta un archivo .conf de WireGuard aquí o haz clic para buscar",
+      "dropzonePrompt": "Suelta un archivo .conf de WireGuard/AmneziaWG aquí o haz clic para buscar",
       "pasteHint": "Pegar desde el portapapeles con {{modKey}}+V",
       "invalidContent": "El contenido no parece ser una configuración VPN válida",
       "fileReadError": "Error al leer el archivo",
-      "wrongFileType": "Suelta un archivo .conf de WireGuard",
+      "wrongFileType": "Suelta un archivo .conf de WireGuard/AmneziaWG",
       "configurationLabel": "Configuración {{type}}",
       "endpointLabel": "Endpoint: {{endpoint}}",
       "vpnNameLabel": "Nombre de la VPN",
@@ -2947,7 +2947,7 @@
     "proxyUpstreamUnreachable": "No se pudo conectar con el proxy.",
     "proxyUpstreamTimeout": "El proxy no responde.",
     "proxyAuthFailed": "El proxy rechazó el usuario o la contraseña.",
-    "vpnUnreachable": "El servidor VPN no responde.",
+    "vpnUnreachable": "El servidor VPN no responde. Si tu red bloquea WireGuard, pide a tu proveedor de VPN una configuración de AmneziaWG.",
     "entityInUse": "Lo usan {{count}} perfiles. Asígnales primero otro proxy o VPN.",
     "syncPasswordBlocksRemoteRun": "La contraseña del cifrado de sincronización cifra los ajustes sincronizados de este perfil, y un host remoto no puede descifrarlos. Para ejecutarlo en remoto, elimina la contraseña en los ajustes de Cifrado de sincronización.",
     "agentNotEntitled": "El agente no está disponible en esta cuenta.",
@@ -4982,7 +4982,7 @@
       "vpn": {
         "label": "VPN",
         "title": "Enruta un perfil por una VPN",
-        "body": "Importa un archivo de WireGuard o un enlace VLESS, VMess, Trojan o Hysteria2 en la página Red. Luego elígelo para un perfil: solo ese perfil usa el túnel.",
+        "body": "Importa un archivo de WireGuard/AmneziaWG o un enlace VLESS, VMess, Trojan o Hysteria2 en la página Red. Luego elígelo para un perfil: solo ese perfil usa el túnel.",
         "action": "Abrir VPN"
       },
       "requireRoute": {

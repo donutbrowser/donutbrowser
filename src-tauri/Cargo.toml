@@ -34,7 +34,7 @@ resvg = { version = "0.50", default-features = false }
 [dependencies]
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
-tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-opener = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-shell = "2"
@@ -126,6 +126,11 @@ quick-xml = { version = "0.42", features = ["serialize"] }
 
 # VPN support
 boringtun = "0.7"
+# AmneziaWG: WireGuard's MACs and cookie over rewritten messages, and the
+# AmneziaWG 3 header cipher. The versions boringtun already uses.
+blake2 = "0.10"
+chacha20 = "0.9"
+chacha20poly1305 = "0.10"
 smoltcp = { version = "0.14", default-features = false, features = ["std", "medium-ip", "proto-ipv4", "proto-ipv6", "socket-tcp", "socket-udp", "socket-dns"] }
 
 # PNG for the tray icon, JPEG for live previews.
@@ -143,8 +148,10 @@ nix = { version = "0.32", features = ["signal", "process"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 # Held on the minor that tao, wry and tray-icon use. gtk-sys declares
 # `links = "gtk-3"`, and Cargo refuses two crates with the same `links` value,
-# so this moves only when Tauri moves.
-gtk = "0.19"
+# so this moves only when Tauri moves. Tauri 2.13 moved to gtk 0.19, but the
+# E2E driver tauri-wd 0.2.2 still links gtk 0.18 on Linux, so Tauri stays on
+# 2.12 until tauri-wd moves.
+gtk = "0.18"
 # Reading the source browser's "<Brand> Safe Storage" secret during profile
 # import, so its cookies and passwords can be re-encrypted for Wayfern.
 secret-service = { version = "6", default-features = false, features = ["rt-tokio", "crypto-rust"] }
