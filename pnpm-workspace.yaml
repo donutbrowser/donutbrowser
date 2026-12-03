@@ -11,7 +11,7 @@ onlyBuiltDependencies:
 # no longer reads that field; settings live here now.
 overrides:
   # Keep the API used by plugins on the Rust crate's minor version.
-  '@tauri-apps/api': '~2.12.1'
+  '@tauri-apps/api': '~2.13.0'
 
 allowBuilds:
   '@parcel/watcher': false

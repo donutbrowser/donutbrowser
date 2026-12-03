@@ -34,7 +34,7 @@ resvg = { version = "0.50", default-features = false }
 [dependencies]
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
-tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
 tauri-plugin-opener = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-shell = "2"
@@ -80,7 +80,7 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 tar = "0"
 bzip2 = "0"
 flate2 = "1"
-lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "optimization", "xz"] }
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "optimization", "xz"] }
 msi-extract = "0"
 
 uuid = { version = "1.29", features = ["v4", "serde"] }
@@ -106,7 +106,7 @@ sha2 = "0.11"
 # From 1.25 the `aead-cipher` feature builds the aws-lc crypto backend, next to
 # the `ring` that boringtun brings. On Windows it needs `prebuilt-nasm`, below.
 shadowsocks = { version = "1.25", default-features = false, features = ["aead-cipher"] }
-hyper = { version = "1.12", features = ["full"] }
+hyper = { version = "1.13", features = ["full"] }
 hyper-util = { version = "0.1", features = ["full"] }
 http-body-util = "0.1"
 clap = { version = "4", features = ["derive"] }
@@ -144,10 +144,10 @@ nix = { version = "0.32", features = ["signal", "process"] }
 # Held on the minor that tao, wry and tray-icon use. gtk-sys declares
 # `links = "gtk-3"`, and Cargo refuses two crates with the same `links` value,
 # so this moves only when Tauri moves.
-gtk = "0.18"
+gtk = "0.19"
 # Reading the source browser's "<Brand> Safe Storage" secret during profile
 # import, so its cookies and passwords can be re-encrypted for Wayfern.
-secret-service = { version = "5", default-features = false, features = ["rt-tokio-crypto-rust"] }
+secret-service = { version = "6", default-features = false, features = ["rt-tokio", "crypto-rust"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation = "0.10"
@@ -201,12 +201,12 @@ winfsp = { version = "0.13", default-features = false, features = ["delayload"] 
 [dev-dependencies]
 tempfile = "3.27.0"
 wiremock = "0.6"
-hyper = { version = "1.12", features = ["full"] }
+hyper = { version = "1.13", features = ["full"] }
 hyper-util = { version = "0.1", features = ["full"] }
 http-body-util = "0.1"
 futures-util = "0.3"
 serial_test = "4"
-lzma-rust2 = { version = "0.25", features = ["encoder"] }
+lzma-rust2 = { version = "0.26", features = ["encoder"] }
 
 # Integration test configuration
 [[test]]
