@@ -242,6 +242,16 @@ fn is_safe_manifest_path(path: &str) -> bool {
     .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
 }
 
+/// The profile whose sync manifest `key` is (`profiles/<id>/manifest.json`).
+/// A browser file can be named manifest.json too, such as an extension's
+/// under `profiles/<id>/files/`; that key names no profile.
+fn profile_manifest_id(key: &str) -> Option<&str> {
+  key
+    .strip_prefix("profiles/")?
+    .strip_suffix("/manifest.json")
+    .filter(|id| !id.is_empty() && !id.contains('/'))
+}
+
 /// Whether this machine syncs the profile's browser files, or only its
 /// metadata. Every Wayfern profile syncs its files, whichever OS created it;
 /// only a profile of a browser bound to another OS keeps to its metadata.
@@ -3460,14 +3470,8 @@ impl SyncEngine {
     // Extract unique profile IDs with their key prefix
     let mut profiles_to_check: HashMap<String, String> = HashMap::new();
     for obj in all_objects {
-      if obj.key.starts_with("profiles/") && obj.key.ends_with("/manifest.json") {
-        if let Some(profile_id) = obj
-          .key
-          .strip_prefix("profiles/")
-          .and_then(|s| s.strip_suffix("/manifest.json"))
-        {
-          profiles_to_check.insert(profile_id.to_string(), String::new());
-        }
+      if let Some(profile_id) = profile_manifest_id(&obj.key) {
+        profiles_to_check.insert(profile_id.to_string(), String::new());
       }
     }
 
@@ -3478,14 +3482,8 @@ impl SyncEngine {
         let team_list_key = format!("{}profiles/", team_prefix);
         if let Ok(team_objects) = self.client.list_all(&team_list_key).await {
           for obj in team_objects {
-            if obj.key.starts_with("profiles/") && obj.key.ends_with("/manifest.json") {
-              if let Some(profile_id) = obj
-                .key
-                .strip_prefix("profiles/")
-                .and_then(|s| s.strip_suffix("/manifest.json"))
-              {
-                profiles_to_check.insert(profile_id.to_string(), team_prefix.clone());
-              }
+            if let Some(profile_id) = profile_manifest_id(&obj.key) {
+              profiles_to_check.insert(profile_id.to_string(), team_prefix.clone());
             }
           }
         }
@@ -5119,6 +5117,23 @@ fn extension_file_key(ext: &crate::extension_manager::Extension) -> String {
 
 #[cfg(test)]
 mod tests {
+  #[test]
+  fn only_a_profile_manifest_names_a_remote_profile() {
+    let id = "d2410fc7-18e9-4312-b225-d24bf8bafea6";
+    assert_eq!(
+      super::profile_manifest_id(&format!("profiles/{id}/manifest.json")),
+      Some(id)
+    );
+    for key in [
+      format!("profiles/{id}/files/profile/Default/Extensions/abc/1.0_0/manifest.json"),
+      format!("profiles/{id}/metadata.json"),
+      "profiles//manifest.json".to_string(),
+      format!("teams/t/profiles/{id}/manifest.json"),
+    ] {
+      assert_eq!(super::profile_manifest_id(&key), None, "{key}");
+    }
+  }
+
   #[test]
   fn a_launch_waits_for_a_pull_that_is_still_writing() {
     assert!(super::launch_after_pull(true).is_ok());
