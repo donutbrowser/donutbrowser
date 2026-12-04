@@ -22,6 +22,7 @@ import {
   CRX_EXTENSION_VERSION,
   extensionZipBase64,
   TEST_BROWSER_VERSION,
+  TEST_IDENTITY_ID,
   wireGuardFixture,
   writeUnpackedExtension,
 } from "../lib/fixtures.mjs";
@@ -4887,7 +4888,7 @@ async function createUiProfile(app, name) {
     releaseType: "stable",
     proxyId: null,
     vpnId: null,
-    wayfernConfig: { fingerprint: "{}" },
+    wayfernConfig: { identity_id: TEST_IDENTITY_ID },
     groupId: null,
     ephemeral: false,
     dnsBlocklist: null,

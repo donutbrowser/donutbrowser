@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
-import { TEST_BROWSER_VERSION } from "./fixtures.mjs";
+import { seedWayfernStatusStub, TEST_BROWSER_VERSION } from "./fixtures.mjs";
 import { WebDriverClient } from "./webdriver.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -85,6 +85,7 @@ export class AppSession {
     args = [],
     seedVersionCache = true,
     seedDownloadedBrowser = false,
+    wayfernStatusStub = false,
     onboardingCompleted = true,
     wayfernTermsAccepted = true,
     settings = {},
@@ -99,6 +100,7 @@ export class AppSession {
     this.args = args;
     this.seedVersionCache = seedVersionCache;
     this.seedDownloadedBrowser = seedDownloadedBrowser;
+    this.wayfernStatusStub = wayfernStatusStub;
     this.onboardingCompleted = onboardingCompleted;
     this.wayfernTermsAccepted = wayfernTermsAccepted;
     // Extra keys for the seeded app_settings.json, on top of the defaults.
@@ -206,6 +208,13 @@ export class AppSession {
           throw error;
         }
       });
+    }
+    if (this.wayfernStatusStub) {
+      await seedWayfernStatusStub(
+        this.dataRoot,
+        TEST_BROWSER_VERSION,
+        this.cwd,
+      );
     }
     if (this.seedDownloadedBrowser) {
       // Registers a Wayfern version as "downloaded" without installing a
@@ -667,6 +676,7 @@ export function appFromEnvironment(name, options = {}) {
     args: options.args,
     seedVersionCache: options.seedVersionCache,
     seedDownloadedBrowser: options.seedDownloadedBrowser,
+    wayfernStatusStub: options.wayfernStatusStub,
     onboardingCompleted: options.onboardingCompleted,
     wayfernTermsAccepted: options.wayfernTermsAccepted,
     settings: options.settings,

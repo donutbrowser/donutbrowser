@@ -12,6 +12,7 @@ import {
   OVERSIZED_EXTENSION_NAME,
   oversizedExtensionZipBase64,
   TEST_BROWSER_VERSION,
+  TEST_IDENTITY_ID,
   writeUnpackedExtension,
 } from "../lib/fixtures.mjs";
 import { mcpClient } from "../lib/mcp.mjs";
@@ -44,9 +45,9 @@ async function jsonRequest(
   return { response, value };
 }
 
-async function seedTerms(app) {
-  await mkdir(path.dirname(app.wayfernTermsFile), { recursive: true });
-  await writeFile(app.wayfernTermsFile, String(Math.floor(Date.now() / 1000)));
+/** An app whose terms gate is open: a stand-in Wayfern says they are accepted. */
+function withTermsApp(name, callback, options = {}) {
+  return withApp(name, callback, { ...options, wayfernStatusStub: true });
 }
 
 async function invokeContract(app, command, args = {}) {
@@ -98,8 +99,7 @@ async function assertCommandErrorCode(app, command, code, args = {}) {
 }
 
 test("authenticated REST API serves its complete OpenAPI contract and CRUD lifecycle", async () => {
-  await withApp("integrations-rest", async (app) => {
-    await seedTerms(app);
+  await withTermsApp("integrations-rest", async (app) => {
     const settings = await app.invoke("get_app_settings");
     const saved = await app.invoke("save_app_settings", {
       settings: {
@@ -580,7 +580,7 @@ test("authenticated REST API serves its complete OpenAPI contract and CRUD lifec
       vpnId: null,
       // A stored fingerprint keeps this suite off the real browser; the
       // browser suite covers generation.
-      wayfernConfig: { fingerprint: "{}" },
+      wayfernConfig: { identity_id: TEST_IDENTITY_ID },
       groupId: null,
       ephemeral: false,
       dnsBlocklist: null,
@@ -778,8 +778,7 @@ test("authenticated REST API serves its complete OpenAPI contract and CRUD lifec
 });
 
 test("MCP tools keep statuses, templates and storage state, and say what cloud sync needs", async () => {
-  await withApp("integrations-mcp-profile-tools", async (app) => {
-    await seedTerms(app);
+  await withTermsApp("integrations-mcp-profile-tools", async (app) => {
     const settings = await app.invoke("get_app_settings");
     const saved = await app.invoke("save_app_settings", {
       settings: {
@@ -798,7 +797,7 @@ test("MCP tools keep statuses, templates and storage state, and say what cloud s
       releaseType: "stable",
       proxyId: null,
       vpnId: null,
-      wayfernConfig: { fingerprint: "{}" },
+      wayfernConfig: { identity_id: TEST_IDENTITY_ID },
       groupId: null,
       ephemeral: false,
       dnsBlocklist: null,
@@ -916,10 +915,9 @@ test("MCP tools keep statuses, templates and storage state, and say what cloud s
 });
 
 test("MCP update_profile stores launch arguments and refuses arguments it does not take", async () => {
-  await withApp(
+  await withTermsApp(
     "integrations-mcp-launch-args",
     async (app) => {
-      await seedTerms(app);
       const settings = await app.invoke("get_app_settings");
       const saved = await app.invoke("save_app_settings", {
         settings: {
@@ -938,7 +936,7 @@ test("MCP update_profile stores launch arguments and refuses arguments it does n
         releaseType: "stable",
         proxyId: null,
         vpnId: null,
-        wayfernConfig: { fingerprint: "{}" },
+        wayfernConfig: { identity_id: TEST_IDENTITY_ID },
         groupId: null,
         ephemeral: false,
         dnsBlocklist: null,
@@ -1022,10 +1020,9 @@ test("MCP update_profile stores launch arguments and refuses arguments it does n
 });
 
 test("MCP extension tools answer with content", async () => {
-  await withApp(
+  await withTermsApp(
     "integrations-mcp-extensions",
     async (app) => {
-      await seedTerms(app);
       const settings = await app.invoke("get_app_settings");
       const saved = await app.invoke("save_app_settings", {
         settings: {
@@ -1044,7 +1041,7 @@ test("MCP extension tools answer with content", async () => {
         releaseType: "stable",
         proxyId: null,
         vpnId: null,
-        wayfernConfig: { fingerprint: "{}" },
+        wayfernConfig: { identity_id: TEST_IDENTITY_ID },
         groupId: null,
         ephemeral: false,
         dnsBlocklist: null,
@@ -1097,10 +1094,9 @@ test("MCP extension tools answer with content", async () => {
 test("an agent's feedback goes anonymously and its reply says no answer will come", async () => {
   const capture = await feedbackCaptureServer();
   try {
-    await withApp(
+    await withTermsApp(
       "integrations-mcp-feedback",
       async (app) => {
-        await seedTerms(app);
         const settings = await app.invoke("get_app_settings");
         const saved = await app.invoke("save_app_settings", {
           settings: {
@@ -1225,8 +1221,7 @@ test("MCP clients are installed only against the remote endpoint", async () => {
 });
 
 test("the agent console keeps notes, take-overs and the pause for connected agents", async () => {
-  await withApp("integrations-agent-console", async (app) => {
-    await seedTerms(app);
+  await withTermsApp("integrations-agent-console", async (app) => {
     const empty = await app.invoke("get_agent_console");
     assert.deepEqual(empty.sessions, []);
     assert.deepEqual(empty.activity, []);
@@ -1305,7 +1300,7 @@ test("the agent console keeps notes, take-overs and the pause for connected agen
       releaseType: "stable",
       proxyId: null,
       vpnId: null,
-      wayfernConfig: { fingerprint: "{}" },
+      wayfernConfig: { identity_id: TEST_IDENTITY_ID },
       groupId: null,
       ephemeral: false,
       dnsBlocklist: null,
@@ -1443,10 +1438,9 @@ test("the agent stays off without the entitlement", async () => {
 });
 
 test("agent tasks and routines follow the engine contract", async () => {
-  await withApp(
+  await withTermsApp(
     "integrations-agent-tasks",
     async (app) => {
-      await seedTerms(app);
       const credits = await app.invoke("get_agent_credits");
       assert.equal(credits.allowance, 50000);
       assert.equal(credits.balance, credits.allowance - credits.used);
@@ -1459,7 +1453,7 @@ test("agent tasks and routines follow the engine contract", async () => {
           releaseType: "stable",
           proxyId: null,
           vpnId: null,
-          wayfernConfig: { fingerprint: "{}" },
+          wayfernConfig: { identity_id: TEST_IDENTITY_ID },
           groupId: null,
           ephemeral: false,
           dnsBlocklist: null,
@@ -1805,10 +1799,9 @@ async function seedBrowsing(app, profileId) {
 }
 
 test("agentic v2: options, memory, history, logins, playbooks, columns, triggers and the inbox", async () => {
-  await withApp(
+  await withTermsApp(
     "integrations-agent-v2",
     async (app) => {
-      await seedTerms(app);
       const profile = (name) =>
         app.invoke("create_browser_profile_new", {
           name,
@@ -1817,7 +1810,7 @@ test("agentic v2: options, memory, history, logins, playbooks, columns, triggers
           releaseType: "stable",
           proxyId: null,
           vpnId: null,
-          wayfernConfig: { fingerprint: "{}" },
+          wayfernConfig: { identity_id: TEST_IDENTITY_ID },
           groupId: null,
           ephemeral: false,
           dnsBlocklist: null,
@@ -2246,9 +2239,7 @@ test("agentic v2: options, memory, history, logins, playbooks, columns, triggers
 });
 
 test("the remote-control bridge refuses a signed-out desktop and stays off", async () => {
-  await withApp("integrations-mcp-remote", async (app) => {
-    await seedTerms(app);
-
+  await withTermsApp("integrations-mcp-remote", async (app) => {
     // Off by default, and it must stay that way without an explicit opt-in: the
     // bridge hands Donut cloud the ability to drive this browser, which is not
     // something to switch on for somebody because their plan allows it.
@@ -2421,9 +2412,9 @@ test("the remote-control bridge refuses before the terms are accepted", async ()
   // open an internet-facing hook into itself.
   //
   // `wayfernTermsAccepted: false` is what makes this session different: the
-  // harness seeds the acceptance file by DEFAULT, so merely omitting the
-  // explicit `seedTerms` call leaves the terms accepted and this test proves
-  // nothing (it first ran that way and hit the sign-in gate instead).
+  // harness seeds the acceptance file by DEFAULT, so the stand-in Wayfern would
+  // say the terms are accepted and this test would prove nothing (it first ran
+  // that way and hit the sign-in gate instead).
   await withApp(
     "integrations-mcp-remote-terms",
     async (app) => {
@@ -2455,10 +2446,9 @@ test("the remote-control bridge refuses before the terms are accepted", async ()
 });
 
 test("REST browser automation requests hit the shared automation rate limit", async () => {
-  await withApp(
+  await withTermsApp(
     "integrations-rate-limit",
     async (app) => {
-      await seedTerms(app);
       const settings = await app.invoke("get_app_settings");
       const saved = await app.invoke("save_app_settings", {
         settings: {

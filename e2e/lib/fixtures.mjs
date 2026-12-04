@@ -23,6 +23,13 @@ import {
 /** A Wayfern version new enough for the app, for profiles that never launch. */
 export const TEST_BROWSER_VERSION = "158.0.7871.100";
 
+/**
+ * An identity for profiles that never launch. Creating a Wayfern profile
+ * without one starts the browser to make one, which needs a downloaded
+ * Wayfern and the network; browser.test.mjs covers that.
+ */
+export const TEST_IDENTITY_ID = "e2e-identity";
+
 export function defaultWayfernPath(projectRoot) {
   if (process.env.DONUT_E2E_WAYFERN_PATH) {
     return path.resolve(process.env.DONUT_E2E_WAYFERN_PATH);
@@ -235,6 +242,58 @@ async function cacheDownloadedWayfern(app, projectRoot, version) {
   } finally {
     await rm(retired, { recursive: true, force: true });
   }
+}
+
+/**
+ * The script of a stand-in Wayfern that answers Donut's status query and
+ * nothing else: the terms are accepted when Wayfern's terms file is in the
+ * session's home. A query passes its document as the identity file, and the
+ * answer goes to the document's `resultFile`.
+ */
+const WAYFERN_STATUS_STUB = `#!/bin/sh
+doc=
+for arg in "$@"; do
+  case "$arg" in --wayfern-identity-file=*) doc="\${arg#--wayfern-identity-file=}" ;; esac
+done
+[ -n "$doc" ] || exit 1
+result=$(sed -n 's/.*"resultFile":"\\([^"]*\\)".*/\\1/p' "$doc")
+terms=required
+if [ -f "$HOME/Library/Application Support/Wayfern/license-accepted" ] ||
+  [ -f "\${XDG_CONFIG_HOME:-$HOME/.config}/Wayfern/license-accepted" ]; then
+  terms=accepted
+fi
+printf '{"terms":"%s"}' "$terms" > "$result"
+`;
+
+/**
+ * Installs the stand-in Wayfern as `version`, for suites that never launch a
+ * browser but need the terms gate open. Windows runs a real executable only,
+ * so there the cached Wayfern fixture stands in.
+ */
+export async function seedWayfernStatusStub(dataRoot, version, projectRoot) {
+  if (process.platform === "win32") {
+    return seedWayfern(dataRoot, {
+      ...inspectWayfern(defaultWayfernPath(projectRoot)),
+      version,
+    });
+  }
+  const source = path.join(dataRoot, "wayfern-status-stub");
+  const executable =
+    process.platform === "darwin"
+      ? path.join(source, "Wayfern.app", "Contents", "MacOS", "Wayfern")
+      : path.join(source, "wayfern");
+  await mkdir(path.dirname(executable), { recursive: true });
+  await writeFile(executable, WAYFERN_STATUS_STUB, { mode: 0o755 });
+  const installDir = await seedWayfern(dataRoot, {
+    bundlePath:
+      process.platform === "darwin"
+        ? path.join(source, "Wayfern.app")
+        : executable,
+    executable,
+    version,
+  });
+  await rm(source, { recursive: true, force: true });
+  return installDir;
 }
 
 export async function seedWayfern(dataRoot, wayfern) {

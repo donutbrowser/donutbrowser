@@ -18,6 +18,7 @@ import {
   extensionIconPngBase64,
   extensionZipBase64,
   TEST_BROWSER_VERSION,
+  TEST_IDENTITY_ID,
   wireGuardFixture,
   writeChromiumCookies,
   writeChromiumHistory,
@@ -34,7 +35,7 @@ async function createProfile(app, name = "Entity Profile") {
     vpnId: null,
     // CRUD-focused suites use a deterministic stored fingerprint. The browser
     // suite separately exercises real Wayfern fingerprint generation.
-    wayfernConfig: { fingerprint: "{}" },
+    wayfernConfig: { identity_id: TEST_IDENTITY_ID },
     groupId: null,
     ephemeral: false,
     dnsBlocklist: null,
@@ -601,7 +602,7 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         duplicateStrategy: "rename",
         // A stored fingerprint, as elsewhere in this suite: generating a real
         // one shells out to the Wayfern binary, which no CRUD suite installs.
-        wayfernConfig: { fingerprint: "{}" },
+        wayfernConfig: { identity_id: TEST_IDENTITY_ID },
       });
       assert.equal(
         importBatch.imported_count,
@@ -743,7 +744,7 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         ],
         groupId: null,
         duplicateStrategy: "rename",
-        wayfernConfig: { fingerprint: "{}" },
+        wayfernConfig: { identity_id: TEST_IDENTITY_ID },
       });
       assert.equal(geckoBatch.failed_count, 1);
       assert.match(
@@ -766,7 +767,7 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         ],
         groupId: null,
         duplicateStrategy: "rename",
-        wayfernConfig: { fingerprint: "{}" },
+        wayfernConfig: { identity_id: TEST_IDENTITY_ID },
         importId: "e2e-cancelled",
       });
       assert.equal(cancelledBatch.cancelled, true);
@@ -802,7 +803,7 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         releaseType: "stable",
         proxyId: null,
         vpnId: null,
-        wayfernConfig: { fingerprint: "{}" },
+        wayfernConfig: { identity_id: TEST_IDENTITY_ID },
         groupId: null,
         ephemeral: false,
         dnsBlocklist: null,
@@ -1561,7 +1562,7 @@ test("a storage state file moves cookies and Local Storage into a closed profile
       releaseType: "stable",
       proxyId: null,
       vpnId: null,
-      wayfernConfig: { fingerprint: "{}" },
+      wayfernConfig: { identity_id: TEST_IDENTITY_ID },
       groupId: null,
       ephemeral: true,
       dnsBlocklist: null,
@@ -1845,8 +1846,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       assert.equal(profile.wayfern_config.block_images, true);
       assert.equal(profile.wayfern_config.webrtc_mode, "block");
       assert.equal(
-        profile.wayfern_config.fingerprint,
-        "{}",
+        profile.wayfern_config.identity_id,
+        TEST_IDENTITY_ID,
         "the device stays unless asked",
       );
     }
@@ -1883,7 +1884,7 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       assert.equal(profile.note ?? null, null);
       assert.equal(profile.group_id ?? null, null);
       assert.equal(profile.status_id, status.id, "left out means kept");
-      assert.equal(profile.wayfern_config.fingerprint ?? null, null);
+      assert.equal(profile.wayfern_config.identity_id ?? null, null);
       assert.equal(profile.wayfern_config.block_images, true);
     }
     assert.deepEqual((await app.invoke("get_all_tags")).sort(), ["bulk"]);
@@ -1965,7 +1966,7 @@ test("templates keep settings but never a device, and a batch stops at the hourl
           tags: ["mail", " mail "],
           ephemeral: true,
           clear_on_close: true,
-          wayfern_config: { fingerprint: "{}", os: "linux" },
+          wayfern_config: { identity_id: TEST_IDENTITY_ID, os: "linux" },
         },
       });
       assert.equal(mail.settings.name_prefix, "Mail");
@@ -2038,7 +2039,6 @@ test("deleted profiles land in the trash and come back intact on restore", async
       proxyId: null,
       vpnId: null,
       wayfernConfig: {
-        fingerprint: "{}",
         identity_id: "identity-e2e",
         identity_overrides: JSON.stringify({ userAgent: "Custom UA" }),
         location: JSON.stringify({
@@ -2773,7 +2773,10 @@ test("custom launch arguments require Pro and can be cleared after access ends",
         browserStr: "wayfern",
         version: profile.version,
         releaseType: "stable",
-        wayfernConfig: { fingerprint: "{}", launch_args: ["--disable-gpu"] },
+        wayfernConfig: {
+          identity_id: TEST_IDENTITY_ID,
+          launch_args: ["--disable-gpu"],
+        },
       });
       assert.match(createError, /"code":"WAYFERN_LAUNCH_ARGS_REQUIRES_PRO"/);
       assert.equal((await app.invoke("list_browser_profiles")).length, 1);

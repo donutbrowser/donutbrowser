@@ -15,6 +15,7 @@ import { appFromEnvironment } from "../lib/app.mjs";
 import {
   extensionZipBase64,
   TEST_BROWSER_VERSION,
+  TEST_IDENTITY_ID,
   wireGuardFixture,
 } from "../lib/fixtures.mjs";
 
@@ -87,7 +88,7 @@ async function createProfile(app, name) {
     vpnId: null,
     // Keep sync tests deterministic and network-free; browser.test.mjs covers
     // generation through the real Wayfern binary.
-    wayfernConfig: { fingerprint: "{}" },
+    wayfernConfig: { identity_id: TEST_IDENTITY_ID },
     groupId: null,
     ephemeral: false,
     dnsBlocklist: null,
