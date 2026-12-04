@@ -2761,6 +2761,8 @@ test("an assigned extension group reaches Wayfern and each profile stages its ow
         extension.id,
         "manifest.json",
       );
+    // Wayfern 158 runs a component extension of its own (`thunk.js`), so
+    // only the assigned extension's worker counts.
     const extensionWorkers = async (debuggingPort) => {
       const targets = await fetch(
         `http://127.0.0.1:${debuggingPort}/json`,
@@ -2768,7 +2770,7 @@ test("an assigned extension group reaches Wayfern and each profile stages its ow
       return targets.filter(
         (target) =>
           target.type === "service_worker" &&
-          String(target.url).startsWith("chrome-extension://"),
+          /^chrome-extension:\/\/\w+\/background\.js$/.test(String(target.url)),
       );
     };
     const launchWithExtension = async (name) => {
