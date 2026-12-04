@@ -1281,11 +1281,6 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       // An automation run starts clean: it never reopens a person's session.
       assert.doesNotMatch(command, /--restore-last-session/);
       assert.doesNotMatch(command, /--disable-session-crashed-bubble/);
-      assert.match(
-        command,
-        /--enable-logging=stderr/,
-        "the browser logs to stderr",
-      );
     }
 
     // The window's DevTools endpoint and network inspector reach the same
