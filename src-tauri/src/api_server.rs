@@ -6293,16 +6293,26 @@ mod tests {
 
   #[test]
   fn malformed_wayfern_config_is_an_error_not_a_default() {
-    // `fingerprint` is a JSON-encoded string, so passing an object fails to
-    // parse. The handler must surface that as a 400: previously `.ok()` threw
-    // the whole config away, dropping the caller's `os` with it and returning
-    // a host-OS profile with 200 and no diagnostic.
-    let json = r#"{"os": "android", "fingerprint": {"platform": "Linux armv81"}}"#;
-    let value: serde_json::Value = serde_json::from_str(json).expect("value parses");
-    let parsed = serde_json::from_value::<crate::wayfern_manager::WayfernConfig>(value);
+    // The handler must surface a config that does not parse as a 400:
+    // previously `.ok()` threw the whole config away, dropping the caller's
+    // `os` with it and returning a host-OS profile with 200 and no diagnostic.
+    let parse = |json: &str| {
+      serde_json::from_value::<crate::wayfern_manager::WayfernConfig>(
+        serde_json::from_str(json).expect("value parses"),
+      )
+    };
     assert!(
-      parsed.is_err(),
-      "an object fingerprint must not silently deserialize"
+      parse(r#"{"os": "android", "screen_max_width": "wide"}"#).is_err(),
+      "a malformed config must not silently deserialize"
+    );
+    // A fingerprint sent as the object itself, not as its JSON text, is read
+    // as that text, and the `os` next to it stays.
+    let config = parse(r#"{"os": "android", "fingerprint": {"platform": "Linux armv81"}}"#)
+      .expect("an object fingerprint is read as its text");
+    assert_eq!(config.os.as_deref(), Some("android"));
+    assert_eq!(
+      config.fingerprint.as_deref(),
+      Some(r#"{"platform":"Linux armv81"}"#)
     );
   }
 

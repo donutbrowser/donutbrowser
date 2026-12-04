@@ -13,9 +13,29 @@ use tokio::process::Command as TokioCommand;
 use tokio::sync::Mutex as AsyncMutex;
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 
+/// A field that holds a JSON object as text. Scripts and hand edits often
+/// write the object itself; it is read as its text, so the profile still
+/// loads.
+fn json_text<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+  D: serde::Deserializer<'de>,
+{
+  Ok(
+    match Option::<serde_json::Value>::deserialize(deserializer)? {
+      None | Some(serde_json::Value::Null) => None,
+      Some(serde_json::Value::String(text)) => Some(text),
+      Some(value) => Some(value.to_string()),
+    },
+  )
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct WayfernConfig {
-  #[serde(default, skip_serializing_if = "Option::is_none")]
+  #[serde(
+    default,
+    deserialize_with = "json_text",
+    skip_serializing_if = "Option::is_none"
+  )]
   pub fingerprint: Option<String>,
   #[serde(default)]
   pub randomize_fingerprint_on_launch: Option<bool>,
@@ -43,7 +63,7 @@ pub struct WayfernConfig {
   /// The user's edits to the profile's persona, as a JSON array of
   /// `{id,label,value}`. It holds only edits. An empty value removes that row
   /// from what the browser offers.
-  #[serde(default)]
+  #[serde(default, deserialize_with = "json_text")]
   pub persona: Option<String>,
   /// A still (.png) or clip (.y4m/.mjpeg) the camera shows, as an absolute
   /// path. `None` means the computer's own camera. A file that is set is
@@ -76,15 +96,19 @@ pub struct WayfernConfig {
   pub geo_proxy_signature: Option<String>,
   #[serde(default)]
   pub identity_id: Option<String>,
-  #[serde(default, skip_serializing_if = "Option::is_none")]
+  #[serde(
+    default,
+    deserialize_with = "json_text",
+    skip_serializing_if = "Option::is_none"
+  )]
   pub identity_baseline: Option<String>,
   /// The user's own edits to the fingerprint, as a JSON object of fingerprint
   /// fields, sent as `setIdentity` overrides. `None` means no edits.
-  #[serde(default)]
+  #[serde(default, deserialize_with = "json_text")]
   pub identity_overrides: Option<String>,
   /// The location of the profile's exit (timezone, timezoneOffset, language,
   /// languages, latitude, longitude, accuracy) as a JSON object.
-  #[serde(default)]
+  #[serde(default, deserialize_with = "json_text")]
   pub location: Option<String>,
 }
 
@@ -4420,6 +4444,41 @@ mod screen_tests {
 
 #[cfg(test)]
 mod tests {
+  #[test]
+  fn json_text_fields_read_an_object_as_its_text() {
+    let config: super::WayfernConfig = serde_json::from_value(serde_json::json!({
+      "fingerprint": "{\"platform\":\"Win32\"}",
+      "identity_overrides": { "brand": "Google Chrome" },
+      "location": { "timezone": "Europe/Paris" },
+      "persona": [{ "id": "name", "label": "Name", "value": "A" }],
+      "identity_baseline": null,
+    }))
+    .unwrap();
+    assert_eq!(
+      config.fingerprint.as_deref(),
+      Some(r#"{"platform":"Win32"}"#)
+    );
+    assert_eq!(
+      config.identity_overrides.as_deref(),
+      Some(r#"{"brand":"Google Chrome"}"#)
+    );
+    assert_eq!(
+      config.location.as_deref(),
+      Some(r#"{"timezone":"Europe/Paris"}"#)
+    );
+    assert_eq!(
+      config.persona.as_deref(),
+      Some(r#"[{"id":"name","label":"Name","value":"A"}]"#)
+    );
+    assert_eq!(config.identity_baseline, None);
+    assert_eq!(
+      serde_json::from_str::<super::WayfernConfig>("{}")
+        .unwrap()
+        .identity_overrides,
+      None
+    );
+  }
+
   #[test]
   fn identity_location_carries_the_exit_for_create_identity() {
     let geo = crate::geolocation::Geolocation {

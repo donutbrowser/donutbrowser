@@ -44,8 +44,18 @@ fn holds_profile(content: &str, expected: &BrowserProfile) -> Result<bool, serde
   Ok(serde_json::to_value(&stored)? == serde_json::to_value(expected)?)
 }
 
+/// Where `content` stops being a profile, such as `wayfern_config.location`.
+fn invalid_field(content: &str) -> String {
+  let mut deserializer = serde_json::Deserializer::from_str(content);
+  match serde_path_to_error::deserialize::<_, BrowserProfile>(&mut deserializer) {
+    Ok(_) => ".".to_string(),
+    Err(e) => e.path().to_string(),
+  }
+}
+
 /// `list_profiles` runs every few seconds, so a broken profile warns once per run.
-fn warn_skipped_profile(dir: &Path, why: &str, err: &dyn std::fmt::Display) {
+/// The field names the part of the file that failed, when it parsed as JSON.
+fn warn_skipped_profile(dir: &Path, why: &str, field: Option<&str>, err: &dyn std::fmt::Display) {
   static WARNED: std::sync::Mutex<Option<std::collections::HashSet<PathBuf>>> =
     std::sync::Mutex::new(None);
   let first = WARNED
@@ -62,9 +72,10 @@ fn warn_skipped_profile(dir: &Path, why: &str, err: &dyn std::fmt::Display) {
   } else {
     log::Level::Debug
   };
+  let field = field.map(|f| format!(" field={f}")).unwrap_or_default();
   log::log!(
     level,
-    "Profile skipped: {why} metadata.json profile={profile} err=\"{err}\""
+    "Profile skipped: {why} metadata profile={profile}{field} err=\"{err}\""
   );
 }
 
@@ -119,14 +130,15 @@ fn load_metadata(metadata_file: &Path) -> Option<BrowserProfile> {
   let content = match fs::read_to_string(metadata_file) {
     Ok(c) => c,
     Err(e) => {
-      warn_skipped_profile(dir, "unreadable", &e);
+      warn_skipped_profile(dir, "unreadable", None, &e);
       return None;
     }
   };
   let mut profile: BrowserProfile = match serde_json::from_str(&content) {
     Ok(p) => p,
     Err(e) => {
-      warn_skipped_profile(dir, "invalid", &e);
+      let field = invalid_field(&content);
+      warn_skipped_profile(dir, "invalid", Some(&field), &e);
       cache_metadata(metadata_file, stamp, None);
       return None;
     }
@@ -1835,7 +1847,6 @@ impl ProfileManager {
     profile_id: &str,
     mut config: WayfernConfig,
   ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    config.launch_args = crate::wayfern_manager::checked_launch_args(&config.launch_args).await?;
     // Find the profile by ID
     let profile_uuid = uuid::Uuid::parse_str(profile_id).map_err(
       |_| -> Box<dyn std::error::Error + Send + Sync> {
@@ -1858,6 +1869,17 @@ impl ProfileManager {
 
     if is_running {
       return Err(crate::backend_error("PROFILE_RUNNING").into());
+    }
+
+    // Only new arguments are checked. Arguments an older version stored, which
+    // the launch now leaves out, must not refuse a fingerprint edit.
+    let stored_args = profile
+      .wayfern_config
+      .as_ref()
+      .map(|c| c.launch_args.as_slice())
+      .unwrap_or_default();
+    if config.launch_args != stored_args {
+      config.launch_args = crate::wayfern_manager::checked_launch_args(&config.launch_args).await?;
     }
 
     let config = merge_submitted_wayfern_config(profile.wayfern_config.as_ref(), config);
@@ -2454,6 +2476,33 @@ mod tests {
     let mut changed = expected.clone();
     changed.wayfern_config.as_mut().unwrap().identity_id = Some("id-1".to_string());
     assert!(!holds_profile(legacy, &changed).unwrap());
+  }
+
+  #[test]
+  fn a_hand_edited_file_still_loads_or_names_its_bad_field() {
+    let edited = r#"{
+      "id": "7b0f7c9e-3f55-4c1b-9d7e-0f2f1f0c5a11",
+      "name": "Edited",
+      "browser": "wayfern",
+      "version": "158.0.8127.37",
+      "wayfern_config": {
+        "identity_id": "id-1",
+        "identity_overrides": { "brand": "Google Chrome" }
+      }
+    }"#;
+    let profile: BrowserProfile = serde_json::from_str(edited).unwrap();
+    assert_eq!(
+      profile
+        .wayfern_config
+        .unwrap()
+        .identity_overrides
+        .as_deref(),
+      Some(r#"{"brand":"Google Chrome"}"#)
+    );
+
+    let broken = edited.replace(r#""identity_id": "id-1""#, r#""identity_id": 7"#);
+    assert!(serde_json::from_str::<BrowserProfile>(&broken).is_err());
+    assert_eq!(invalid_field(&broken), "wayfern_config.identity_id");
   }
 
   fn create_test_profile_manager() -> (&'static ProfileManager, TempDir) {
