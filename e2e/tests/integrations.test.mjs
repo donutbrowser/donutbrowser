@@ -47,7 +47,7 @@ async function jsonRequest(
 
 /** An app whose terms gate is open: a stand-in Wayfern says they are accepted. */
 function withTermsApp(name, callback, options = {}) {
-  return withApp(name, callback, { ...options, wayfernStatusStub: true });
+  return withApp(name, callback, { ...options, seedDownloadedBrowser: true });
 }
 
 async function invokeContract(app, command, args = {}) {

@@ -2173,10 +2173,9 @@ test("About shows diagnostics and hides a donut lab that takes bites inside the 
 });
 
 test("the Wayfern terms gate lifts when the backend announces acceptance", async () => {
-  // No Wayfern binary in this suite, so the test writes the acceptance file
-  // and replays the backend's announcement. The dialog must close on that
-  // event alone: a REST or automation acceptance never presses the dialog's
-  // own button.
+  // The stand-in Wayfern takes the acceptance the backend sends, as REST and
+  // automation sessions do. The dialog must close on the backend's
+  // announcement alone: those acceptances never press the dialog's own button.
   await withApp(
     "motion-terms-gate",
     async (app) => {
@@ -2189,13 +2188,8 @@ test("the Wayfern terms gate lifts when the backend announces acceptance", async
         description: "the Wayfern terms dialog before acceptance",
       });
       await app.capture("terms-gate-closed");
-      await mkdir(path.dirname(app.wayfernTermsFile), { recursive: true });
-      await writeFile(
-        app.wayfernTermsFile,
-        `${Math.floor(Date.now() / 1000)}\n`,
-      );
+      await app.invoke("accept_wayfern_terms");
       assert.equal(await app.invoke("check_wayfern_terms_accepted"), true);
-      await emit(app, "wayfern-terms-accepted", null);
       await app.waitFor(async () => !(await termsDialogVisible()), {
         description: "the Wayfern terms dialog to close on the event",
       });

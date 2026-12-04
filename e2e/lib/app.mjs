@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
-import { seedWayfernStatusStub, TEST_BROWSER_VERSION } from "./fixtures.mjs";
+import { installWayfernStatusStub, TEST_BROWSER_VERSION } from "./fixtures.mjs";
 import { WebDriverClient } from "./webdriver.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -85,7 +85,6 @@ export class AppSession {
     args = [],
     seedVersionCache = true,
     seedDownloadedBrowser = false,
-    wayfernStatusStub = false,
     onboardingCompleted = true,
     wayfernTermsAccepted = true,
     settings = {},
@@ -100,7 +99,6 @@ export class AppSession {
     this.args = args;
     this.seedVersionCache = seedVersionCache;
     this.seedDownloadedBrowser = seedDownloadedBrowser;
-    this.wayfernStatusStub = wayfernStatusStub;
     this.onboardingCompleted = onboardingCompleted;
     this.wayfernTermsAccepted = wayfernTermsAccepted;
     // Extra keys for the seeded app_settings.json, on top of the defaults.
@@ -209,18 +207,12 @@ export class AppSession {
         }
       });
     }
-    if (this.wayfernStatusStub) {
-      await seedWayfernStatusStub(
-        this.dataRoot,
-        TEST_BROWSER_VERSION,
-        this.cwd,
-      );
-    }
     if (this.seedDownloadedBrowser) {
-      // Registers a Wayfern version as "downloaded" without installing a
-      // binary. Profile import derives its version from this registry and
-      // fails with BROWSER_NOT_DOWNLOADED otherwise, so suites that exercise
-      // import but never launch a browser need the entry and nothing else.
+      // Registers a Wayfern version as "downloaded" with a stand-in that only
+      // answers the terms query. Profile import derives its version from this
+      // registry and fails with BROWSER_NOT_DOWNLOADED otherwise, and the
+      // terms gate asks the browser, so suites that never launch a browser
+      // need the entry and the stand-in.
       const seededVersion =
         typeof this.seedDownloadedBrowser === "string"
           ? this.seedDownloadedBrowser
@@ -233,6 +225,7 @@ export class AppSession {
         seededVersion,
       );
       await mkdir(installDir, { recursive: true });
+      await installWayfernStatusStub(installDir, this.cwd);
       const registryPath = path.join(
         this.dataRoot,
         "data",
@@ -676,7 +669,6 @@ export function appFromEnvironment(name, options = {}) {
     args: options.args,
     seedVersionCache: options.seedVersionCache,
     seedDownloadedBrowser: options.seedDownloadedBrowser,
-    wayfernStatusStub: options.wayfernStatusStub,
     onboardingCompleted: options.onboardingCompleted,
     wayfernTermsAccepted: options.wayfernTermsAccepted,
     settings: options.settings,

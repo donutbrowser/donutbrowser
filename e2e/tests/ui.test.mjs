@@ -141,7 +141,7 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
             window.__donutProfileRequests.push(structuredClone(payload));
             payload.proxyId = null;
             payload.vpnId = null;
-            payload.wayfernConfig = { ...payload.wayfernConfig, fingerprint: '{}' };
+            payload.wayfernConfig = { ...payload.wayfernConfig, identity_id: ${JSON.stringify(TEST_IDENTITY_ID)} };
             return originalFetch.call(window, input, { ...init, body: JSON.stringify(payload) });
           }
           return originalFetch.apply(window, arguments);
@@ -642,7 +642,7 @@ test("the create dialog offers the browser's screen sizes and sends the chosen o
         if (url.endsWith('/create_browser_profile_new')) {
           const payload = JSON.parse(init.body);
           window.__donutScreenRequests.push(structuredClone(payload));
-          payload.wayfernConfig = { ...payload.wayfernConfig, fingerprint: '{}' };
+          payload.wayfernConfig = { ...payload.wayfernConfig, identity_id: ${JSON.stringify(TEST_IDENTITY_ID)} };
           return originalFetch.call(window, input, { ...init, body: JSON.stringify(payload) });
         }
         return originalFetch.apply(window, arguments);
@@ -2424,178 +2424,182 @@ test("a rotated credential reaches the connected clients, and Retry never mints 
 });
 
 test("the local API page shows a one-line example and opens runnable examples in a dialog", async () => {
-  await withApp("ui-integrations-examples", async (app) => {
-    const settings = await app.invoke("get_app_settings");
-    const saved = await app.invoke("save_app_settings", {
-      settings: {
-        ...settings,
-        api_enabled: true,
-        api_port: 0,
-        api_token: null,
-      },
-    });
-    const token = saved.api_token;
-    assert.ok(token?.length >= 32);
-    const port = await app.invoke("start_api_server", { port: 0 });
-    const baseUrl = `http://127.0.0.1:${port}`;
+  await withApp(
+    "ui-integrations-examples",
+    async (app) => {
+      const settings = await app.invoke("get_app_settings");
+      const saved = await app.invoke("save_app_settings", {
+        settings: {
+          ...settings,
+          api_enabled: true,
+          api_port: 0,
+          api_token: null,
+        },
+      });
+      const token = saved.api_token;
+      assert.ok(token?.length >= 32);
+      const port = await app.invoke("start_api_server", { port: 0 });
+      const baseUrl = `http://127.0.0.1:${port}`;
 
-    await app.clickSelector('[aria-label="Integrations"]');
-    // The section label is set in capitals, so innerText reads it that way.
-    await app.waitForText(en.integrations.apiExampleRequest.toUpperCase());
-    await app.execute(
-      `window.__copied = [];
+      await app.clickSelector('[aria-label="Integrations"]');
+      // The section label is set in capitals, so innerText reads it that way.
+      await app.waitForText(en.integrations.apiExampleRequest.toUpperCase());
+      await app.execute(
+        `window.__copied = [];
        navigator.clipboard.writeText = async (text) => { window.__copied.push(text); };`,
-    );
-    const copied = () => app.execute("return window.__copied;");
+      );
+      const copied = () => app.execute("return window.__copied;");
 
-    // The page shows only the ends of the token, and the copy carries all of
-    // it, so a pasted command runs as is.
-    const quickStart = '[data-testid="integrations-api-example"]';
-    const shown = await app.execute(
-      "return document.querySelector(arguments[0]).innerText;",
-      [quickStart],
-    );
-    assert.ok(!shown.includes(token), "the full token is never on screen");
-    assert.ok(shown.includes(maskToken(token)));
-    assert.ok(shown.includes(`${baseUrl}/v1/profiles`));
-    await app.clickSelector(
-      `[data-slot="code-snippet"]:has(${quickStart}) button`,
-    );
-    await app.waitFor(async () => (await copied()).length === 1, {
-      description: "the quick start was copied",
-    });
-    assert.equal(
-      (await copied())[0],
-      oneLine(curlSnippet(LOCAL_API_EXAMPLES[0].request, { baseUrl, token })),
-    );
+      // The page shows only the ends of the token, and the copy carries all of
+      // it, so a pasted command runs as is.
+      const quickStart = '[data-testid="integrations-api-example"]';
+      const shown = await app.execute(
+        "return document.querySelector(arguments[0]).innerText;",
+        [quickStart],
+      );
+      assert.ok(!shown.includes(token), "the full token is never on screen");
+      assert.ok(shown.includes(maskToken(token)));
+      assert.ok(shown.includes(`${baseUrl}/v1/profiles`));
+      await app.clickSelector(
+        `[data-slot="code-snippet"]:has(${quickStart}) button`,
+      );
+      await app.waitFor(async () => (await copied()).length === 1, {
+        description: "the quick start was copied",
+      });
+      assert.equal(
+        (await copied())[0],
+        oneLine(curlSnippet(LOCAL_API_EXAMPLES[0].request, { baseUrl, token })),
+      );
 
-    // The connection test is one row until it runs: no stations and no
-    // verdicts before there is a result.
-    const diagnostics = '[data-slot="integration-diagnostics"]';
-    const probe = () =>
-      app.execute(
-        `const panel = document.querySelector(arguments[0]);
+      // The connection test is one row until it runs: no stations and no
+      // verdicts before there is a result.
+      const diagnostics = '[data-slot="integration-diagnostics"]';
+      const probe = () =>
+        app.execute(
+          `const panel = document.querySelector(arguments[0]);
          return {
            height: panel.getBoundingClientRect().height,
            flow: panel.querySelector('[data-slot="operation-flow"]')?.dataset.state ?? null,
            problem: panel.querySelector('[data-slot="integration-diagnostics-problem"]')?.innerText ?? null,
            text: panel.innerText,
          };`,
-        [diagnostics],
+          [diagnostics],
+        );
+      const idle = await probe();
+      assert.equal(idle.flow, null);
+      assert.ok(!idle.text.includes(en.appFeedback.notVerified), idle.text);
+      assert.ok(idle.height < 110, `idle connection test is ${idle.height}px`);
+      await app.clickTextIn(diagnostics, en.appFeedback.testConnection, {
+        roles: ["button"],
+      });
+      await app.waitFor(async () => (await probe()).flow === "done", {
+        description: "the running API accepting the saved token",
+      });
+      const passed = await probe();
+      assert.equal(passed.problem, null);
+      assert.ok(passed.text.includes("HTTP 200"), passed.text);
+      assert.ok(
+        passed.height < 170,
+        `tested connection test is ${passed.height}px`,
       );
-    const idle = await probe();
-    assert.equal(idle.flow, null);
-    assert.ok(!idle.text.includes(en.appFeedback.notVerified), idle.text);
-    assert.ok(idle.height < 110, `idle connection test is ${idle.height}px`);
-    await app.clickTextIn(diagnostics, en.appFeedback.testConnection, {
-      roles: ["button"],
-    });
-    await app.waitFor(async () => (await probe()).flow === "done", {
-      description: "the running API accepting the saved token",
-    });
-    const passed = await probe();
-    assert.equal(passed.problem, null);
-    assert.ok(passed.text.includes("HTTP 200"), passed.text);
-    assert.ok(
-      passed.height < 170,
-      `tested connection test is ${passed.height}px`,
-    );
-    await app.capture("integrations-local-api");
+      await app.capture("integrations-local-api");
 
-    // A refusal names the station and the reason, and stays.
-    await stubCommand(app, "check_integration_connection", {
-      configured: true,
-      reachable: true,
-      authorized: false,
-      http_status: 401,
-      checked_at: Math.floor(Date.now() / 1000),
-    });
-    await app.clickTextIn(diagnostics, en.appFeedback.testConnection, {
-      roles: ["button"],
-    });
-    await app.waitFor(async () => (await probe()).flow === "failed", {
-      description: "the refused credential reported",
-    });
-    const refused = await probe();
-    assert.equal(refused.problem, en.appFeedback.probeRefused);
-    assert.ok(refused.text.includes("HTTP 401"), refused.text);
-    assert.equal(
-      await app.execute(
-        `return document.querySelector(arguments[0] + ' [data-slot="operation-marker"]')?.dataset.nodeState ?? null;`,
-        [diagnostics],
-      ),
-      "failed",
-    );
-    await app.capture("integrations-local-api-refused");
+      // A refusal names the station and the reason, and stays.
+      await stubCommand(app, "check_integration_connection", {
+        configured: true,
+        reachable: true,
+        authorized: false,
+        http_status: 401,
+        checked_at: Math.floor(Date.now() / 1000),
+      });
+      await app.clickTextIn(diagnostics, en.appFeedback.testConnection, {
+        roles: ["button"],
+      });
+      await app.waitFor(async () => (await probe()).flow === "failed", {
+        description: "the refused credential reported",
+      });
+      const refused = await probe();
+      assert.equal(refused.problem, en.appFeedback.probeRefused);
+      assert.ok(refused.text.includes("HTTP 401"), refused.text);
+      assert.equal(
+        await app.execute(
+          `return document.querySelector(arguments[0] + ' [data-slot="operation-marker"]')?.dataset.nodeState ?? null;`,
+          [diagnostics],
+        ),
+        "failed",
+      );
+      await app.capture("integrations-local-api-refused");
 
-    await app.clickText(en.integrations.examples.open);
-    await app.waitForText(en.integrations.examples.apiTitle);
-    for (const example of LOCAL_API_EXAMPLES) {
-      await app.clickSelector(`[data-testid="code-example-${example.id}"]`);
+      await app.clickText(en.integrations.examples.open);
+      await app.waitForText(en.integrations.examples.apiTitle);
+      for (const example of LOCAL_API_EXAMPLES) {
+        await app.clickSelector(`[data-testid="code-example-${example.id}"]`);
+        await app.waitFor(
+          async () =>
+            (
+              (await dialogText(app, en.integrations.examples.apiTitle)) ?? ""
+            ).includes(en.integrations.examples.items[example.id].description),
+          { description: `${example.id} example` },
+        );
+      }
+
+      // The JavaScript the dialog hands over is real code against the real
+      // server: run the copy and read the profiles it prints.
+      await app.clickSelector('[data-testid="code-example-listProfiles"]');
+      await app.clickText(en.integrations.examples.languages.javascript, {
+        roles: ["tab"],
+      });
+      await app.clickSelector(
+        '[data-testid="code-examples-dialog"] [data-slot="code-snippet"] button',
+      );
+      await app.waitFor(async () => (await copied()).length === 2, {
+        description: "the JavaScript example was copied",
+      });
+      const javascript = (await copied())[1];
+      assert.equal(
+        javascript,
+        javascriptSnippet(LOCAL_API_EXAMPLES[0].request, { baseUrl, token }),
+      );
+      const printed = [];
+      await new (async () => {}).constructor("fetch", "console", javascript)(
+        fetch,
+        { log: (value) => printed.push(value) },
+      );
+      assert.equal(printed.length, 1);
+      assert.ok(Array.isArray(printed[0].profiles), JSON.stringify(printed[0]));
+
+      // "Try it" sends the listing to the running server with the saved token
+      // and shows the answer in the dialog.
+      await app.clickSelector('[data-slot="code-example-try"]');
+      await app.waitFor(
+        () =>
+          app.execute(
+            `const panel = document.querySelector('[data-slot="code-example-live-response"]');
+           return panel?.dataset.status === "200" && panel.innerText.includes('"profiles"');`,
+          ),
+        { description: "the live answer of the local API" },
+      );
+
+      // The language is the reader's choice and stays as they move on.
+      await app.clickSelector('[data-testid="code-example-createProxy"]');
       await app.waitFor(
         async () =>
           (
             (await dialogText(app, en.integrations.examples.apiTitle)) ?? ""
-          ).includes(en.integrations.examples.items[example.id].description),
-        { description: `${example.id} example` },
+          ).includes("JSON.stringify({"),
+        { description: "JavaScript stays selected" },
       );
-    }
+      await app.capture("integrations-local-api-examples");
+      await dismissSurface(app);
+      await dismissSurface(app);
 
-    // The JavaScript the dialog hands over is real code against the real
-    // server: run the copy and read the profiles it prints.
-    await app.clickSelector('[data-testid="code-example-listProfiles"]');
-    await app.clickText(en.integrations.examples.languages.javascript, {
-      roles: ["tab"],
-    });
-    await app.clickSelector(
-      '[data-testid="code-examples-dialog"] [data-slot="code-snippet"] button',
-    );
-    await app.waitFor(async () => (await copied()).length === 2, {
-      description: "the JavaScript example was copied",
-    });
-    const javascript = (await copied())[1];
-    assert.equal(
-      javascript,
-      javascriptSnippet(LOCAL_API_EXAMPLES[0].request, { baseUrl, token }),
-    );
-    const printed = [];
-    await new (async () => {}).constructor("fetch", "console", javascript)(
-      fetch,
-      { log: (value) => printed.push(value) },
-    );
-    assert.equal(printed.length, 1);
-    assert.ok(Array.isArray(printed[0].profiles), JSON.stringify(printed[0]));
-
-    // "Try it" sends the listing to the running server with the saved token
-    // and shows the answer in the dialog.
-    await app.clickSelector('[data-slot="code-example-try"]');
-    await app.waitFor(
-      () =>
-        app.execute(
-          `const panel = document.querySelector('[data-slot="code-example-live-response"]');
-           return panel?.dataset.status === "200" && panel.innerText.includes('"profiles"');`,
-        ),
-      { description: "the live answer of the local API" },
-    );
-
-    // The language is the reader's choice and stays as they move on.
-    await app.clickSelector('[data-testid="code-example-createProxy"]');
-    await app.waitFor(
-      async () =>
-        (
-          (await dialogText(app, en.integrations.examples.apiTitle)) ?? ""
-        ).includes("JSON.stringify({"),
-      { description: "JavaScript stays selected" },
-    );
-    await app.capture("integrations-local-api-examples");
-    await dismissSurface(app);
-    await dismissSurface(app);
-
-    await app.clickSelector(`[aria-label="${en.rail.account}"]`);
-    await app.waitForText(en.account.signedOutDescription);
-    await app.capture("account-signed-out");
-    await dismissSurface(app);
-  });
+      await app.clickSelector(`[aria-label="${en.rail.account}"]`);
+      await app.waitForText(en.account.signedOutDescription);
+      await app.capture("account-signed-out");
+      await dismissSurface(app);
+    },
+    { seedDownloadedBrowser: true },
+  );
 });
 
 test("all primary navigation buttons and sub-page tabs render and remain interactive", async () => {

@@ -245,55 +245,53 @@ async function cacheDownloadedWayfern(app, projectRoot, version) {
 }
 
 /**
- * The script of a stand-in Wayfern that answers Donut's status query and
+ * The script of a stand-in Wayfern that answers Donut's terms questions and
  * nothing else: the terms are accepted when Wayfern's terms file is in the
- * session's home. A query passes its document as the identity file, and the
- * answer goes to the document's `resultFile`.
+ * session's home, and accepting them writes it. A status query passes its
+ * document as the identity file, and the answer goes to the document's
+ * `resultFile`.
  */
 const WAYFERN_STATUS_STUB = `#!/bin/sh
+if [ "$(uname)" = Darwin ]; then
+  terms_file="$HOME/Library/Application Support/Wayfern/license-accepted"
+else
+  terms_file="\${XDG_CONFIG_HOME:-$HOME/.config}/Wayfern/license-accepted"
+fi
 doc=
 for arg in "$@"; do
-  case "$arg" in --wayfern-identity-file=*) doc="\${arg#--wayfern-identity-file=}" ;; esac
+  case "$arg" in
+    --accept-terms-and-conditions)
+      mkdir -p "$(dirname "$terms_file")" && date +%s > "$terms_file"
+      exit $? ;;
+    --wayfern-identity-file=*) doc="\${arg#--wayfern-identity-file=}" ;;
+  esac
 done
 [ -n "$doc" ] || exit 1
 result=$(sed -n 's/.*"resultFile":"\\([^"]*\\)".*/\\1/p' "$doc")
 terms=required
-if [ -f "$HOME/Library/Application Support/Wayfern/license-accepted" ] ||
-  [ -f "\${XDG_CONFIG_HOME:-$HOME/.config}/Wayfern/license-accepted" ]; then
-  terms=accepted
-fi
+[ -f "$terms_file" ] && terms=accepted
 printf '{"terms":"%s"}' "$terms" > "$result"
 `;
 
 /**
- * Installs the stand-in Wayfern as `version`, for suites that never launch a
- * browser but need the terms gate open. Windows runs a real executable only,
- * so there the cached Wayfern fixture stands in.
+ * Puts the stand-in Wayfern into `installDir`, for suites that never launch a
+ * browser but meet the terms gate, which asks the browser. Windows runs a real
+ * executable only, so there the cached Wayfern fixture stands in when present.
  */
-export async function seedWayfernStatusStub(dataRoot, version, projectRoot) {
+export async function installWayfernStatusStub(installDir, projectRoot) {
   if (process.platform === "win32") {
-    return seedWayfern(dataRoot, {
-      ...inspectWayfern(defaultWayfernPath(projectRoot)),
-      version,
-    });
+    const fixture = defaultWayfernPath(projectRoot);
+    if (existsSync(fixture)) {
+      await cp(fixture, installDir, { recursive: true });
+    }
+    return;
   }
-  const source = path.join(dataRoot, "wayfern-status-stub");
   const executable =
     process.platform === "darwin"
-      ? path.join(source, "Wayfern.app", "Contents", "MacOS", "Wayfern")
-      : path.join(source, "wayfern");
+      ? path.join(installDir, "Wayfern.app", "Contents", "MacOS", "Wayfern")
+      : path.join(installDir, "wayfern");
   await mkdir(path.dirname(executable), { recursive: true });
   await writeFile(executable, WAYFERN_STATUS_STUB, { mode: 0o755 });
-  const installDir = await seedWayfern(dataRoot, {
-    bundlePath:
-      process.platform === "darwin"
-        ? path.join(source, "Wayfern.app")
-        : executable,
-    executable,
-    version,
-  });
-  await rm(source, { recursive: true, force: true });
-  return installDir;
 }
 
 export async function seedWayfern(dataRoot, wayfern) {
