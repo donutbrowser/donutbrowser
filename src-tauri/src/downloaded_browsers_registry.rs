@@ -259,25 +259,24 @@ impl DownloadedBrowsersRegistry {
   }
 
   /// Find and remove unused browser binaries that are not referenced by any active profiles
+  /// Removes every downloaded browser nothing needs. `active_profiles`,
+  /// `running_profiles` and `pending_updates` are (browser, version) pairs:
+  /// the versions profiles use, the versions running browsers run, and the
+  /// versions running profiles move to when they close. The newest version
+  /// of each browser always stays: new profiles and updates use it.
   fn cleanup_unused_binaries_internal(
     &self,
-    active_profiles: &[(String, String)], // (browser, version) pairs
-    running_profiles: &[(String, String)], // (browser, version) pairs for running profiles
+    active_profiles: &[(String, String)],
+    running_profiles: &[(String, String)],
+    pending_updates: &[(String, String)],
   ) -> Result<Vec<String>, Box<dyn std::error::Error + Send + Sync>> {
     let active_set: std::collections::HashSet<(String, String)> =
       active_profiles.iter().cloned().collect();
     let running_set: std::collections::HashSet<(String, String)> =
       running_profiles.iter().cloned().collect();
+    let pending_set: std::collections::HashSet<(String, String)> =
+      pending_updates.iter().cloned().collect();
     let mut cleaned_up = Vec::new();
-
-    // Get pending update versions from auto updater
-    let pending_updates = match self.auto_updater.get_pending_update_versions() {
-      Ok(updates) => updates,
-      Err(e) => {
-        log::warn!("Pending update lookup failed, cleanup ignores pending updates err=\"{e}\"");
-        std::collections::HashSet::new()
-      }
-    };
 
     // Collect all downloaded browsers that are not in active profiles
     let mut to_remove = Vec::new();
@@ -299,16 +298,9 @@ impl DownloadedBrowsersRegistry {
             continue;
           }
 
-          // Don't remove if this version has a pending update for a running profile
-          // This handles the case where a running profile has an update downloaded but not yet applied
-          if pending_updates.contains(&browser_version) {
-            // Check if there are any running profiles for this browser that could be updated
-            let has_running_profile_for_browser =
-              running_profiles.iter().any(|(b, _)| b == browser);
-            if has_running_profile_for_browser {
-              log::debug!("Keeping browser={browser} version={version} reason=pending_update");
-              continue;
-            }
+          if pending_set.contains(&browser_version) {
+            log::debug!("Keeping browser={browser} version={version} reason=pending_update");
+            continue;
           }
 
           // Mark for removal
@@ -318,44 +310,15 @@ impl DownloadedBrowsersRegistry {
       }
     }
 
-    // For each browser where every registered version would be removed (no
-    // profile uses any), keep the newest one by semver. Without this, the
-    // version preserved depends on HashMap iteration order, so a freshly
-    // downloaded version can be deleted in favor of an older orphan — leaving
-    // the UI stuck on "needs to be downloaded".
     {
       let data = self.data.lock().unwrap();
-      let mut removal_versions_by_browser: std::collections::HashMap<String, Vec<String>> =
-        std::collections::HashMap::new();
-      for (browser, version) in &to_remove {
-        removal_versions_by_browser
-          .entry(browser.clone())
-          .or_default()
-          .push(version.clone());
-      }
-      let mut keep_per_browser: std::collections::HashMap<String, String> =
-        std::collections::HashMap::new();
-      for (browser, versions) in &removal_versions_by_browser {
-        let total = data
-          .browsers
-          .get(browser.as_str())
-          .map(|v| v.len())
-          .unwrap_or(0);
-        if versions.len() >= total {
-          if let Some(latest) = versions
-            .iter()
-            .max_by(|a, b| crate::api_client::compare_versions(a, b))
-          {
-            keep_per_browser.insert(browser.clone(), latest.clone());
-          }
-        }
-      }
-      drop(data);
       to_remove.retain(|(browser, version)| {
-        if keep_per_browser
-          .get(browser)
-          .is_some_and(|keep| keep == version)
-        {
+        let newest = data.browsers.get(browser.as_str()).and_then(|versions| {
+          versions
+            .keys()
+            .max_by(|a, b| crate::api_client::compare_versions(a, b))
+        });
+        if newest == Some(version) {
           log::debug!("Keeping browser={browser} version={version} reason=latest");
           return false;
         }
@@ -543,6 +506,7 @@ impl DownloadedBrowsersRegistry {
     binaries_dir: &std::path::Path,
     active_profiles: &[(String, String)],
     running_profiles: &[(String, String)],
+    pending_updates: &[(String, String)],
   ) -> Result<Vec<String>, Box<dyn std::error::Error + Send + Sync>> {
     let mut cleanup_results = Vec::new();
 
@@ -552,7 +516,7 @@ impl DownloadedBrowsersRegistry {
 
     // Then perform the regular cleanup
     let regular_cleanup =
-      self.cleanup_unused_binaries_internal(active_profiles, running_profiles)?;
+      self.cleanup_unused_binaries_internal(active_profiles, running_profiles, pending_updates)?;
     cleanup_results.extend(regular_cleanup);
 
     // Verify and cleanup stale entries
@@ -1051,12 +1015,24 @@ impl DownloadedBrowsersRegistry {
     // Get running browser versions (only running profiles)
     let running_versions = self.get_running_browser_versions(&profiles);
 
+    let pending_updates = match self.auto_updater.pending_update_targets(&running_versions) {
+      Ok(targets) => targets,
+      Err(e) => {
+        log::warn!("Pending update lookup failed, cleanup ignores pending updates err=\"{e}\"");
+        Vec::new()
+      }
+    };
+
     // Get binaries directory from profile manager
     let binaries_dir = self.profile_manager.get_binaries_dir();
 
     // Use comprehensive cleanup that syncs registry with disk and removes unused binaries
-    let cleaned_up =
-      self.comprehensive_cleanup(&binaries_dir, &active_versions, &running_versions)?;
+    let cleaned_up = self.comprehensive_cleanup(
+      &binaries_dir,
+      &active_versions,
+      &running_versions,
+      &pending_updates,
+    )?;
 
     // Registry is already saved by comprehensive_cleanup
     Ok(cleaned_up)
@@ -1272,7 +1248,7 @@ mod tests {
     // A profile still on the first build keeps it.
     let registry = registry_with_both();
     let cleaned = registry
-      .cleanup_unused_binaries_internal(&[wayfern(first), wayfern(rebuilt)], &[])
+      .cleanup_unused_binaries_internal(&[wayfern(first), wayfern(rebuilt)], &[], &[])
       .expect("cleanup should succeed");
     assert!(!cleaned.contains(&first_entry), "{cleaned:?}");
     assert!(registry.is_browser_registered("wayfern", first));
@@ -1280,7 +1256,7 @@ mod tests {
     // A running profile on the first build keeps it, also when no profile lists it as active.
     let registry = registry_with_both();
     let cleaned = registry
-      .cleanup_unused_binaries_internal(&[wayfern(rebuilt)], &[wayfern(first)])
+      .cleanup_unused_binaries_internal(&[wayfern(rebuilt)], &[wayfern(first)], &[])
       .expect("cleanup should succeed");
     assert!(!cleaned.contains(&first_entry), "{cleaned:?}");
     assert!(registry.is_browser_registered("wayfern", first));
@@ -1289,11 +1265,62 @@ mod tests {
     // and the rebuild stays.
     let registry = registry_with_both();
     let cleaned = registry
-      .cleanup_unused_binaries_internal(&[wayfern(rebuilt)], &[])
+      .cleanup_unused_binaries_internal(&[wayfern(rebuilt)], &[], &[])
       .expect("cleanup should succeed");
     assert!(cleaned.contains(&first_entry), "{cleaned:?}");
     assert!(!registry.is_browser_registered("wayfern", first));
     assert!(registry.is_browser_registered("wayfern", rebuilt));
+  }
+
+  #[test]
+  fn old_builds_go_once_no_profile_runs_or_awaits_them() {
+    let wayfern = |version: &str| ("wayfern".to_string(), version.to_string());
+    let versions = [
+      "156.0.8078.82",
+      "156.0.8078.85",
+      "156.0.8078.86",
+      "158.0.8127.37",
+    ];
+    let registry_with_all = || {
+      let registry = DownloadedBrowsersRegistry::new();
+      for version in versions {
+        registry.add_browser(DownloadedBrowserInfo {
+          browser: "wayfern".to_string(),
+          version: version.to_string(),
+          file_path: PathBuf::from(format!("/test/wayfern/{version}")),
+        });
+      }
+      registry
+    };
+
+    // A running profile on 156.0.8078.86 waits to move to 158: both stay.
+    let registry = registry_with_all();
+    let cleaned = registry
+      .cleanup_unused_binaries_internal(
+        &[wayfern("156.0.8078.86")],
+        &[wayfern("156.0.8078.86")],
+        &[wayfern("158.0.8127.37")],
+      )
+      .expect("cleanup should succeed");
+    assert_eq!(cleaned.len(), 2, "{cleaned:?}");
+    assert!(registry.is_browser_registered("wayfern", "156.0.8078.86"));
+    assert!(registry.is_browser_registered("wayfern", "158.0.8127.37"));
+
+    // Every profile is on 158, and nothing waits: only 158 stays, even while
+    // its browsers run.
+    let registry = registry_with_all();
+    let cleaned = registry
+      .cleanup_unused_binaries_internal(
+        &[wayfern("158.0.8127.37")],
+        &[wayfern("158.0.8127.37")],
+        &[],
+      )
+      .expect("cleanup should succeed");
+    assert_eq!(cleaned.len(), 3, "{cleaned:?}");
+    assert_eq!(
+      registry.get_downloaded_versions("wayfern"),
+      vec!["158.0.8127.37".to_string()]
+    );
   }
 
   #[test]
@@ -1321,25 +1348,16 @@ mod tests {
 
     // No active or running profiles
     let result = registry
-      .cleanup_unused_binaries_internal(&[], &[])
+      .cleanup_unused_binaries_internal(&[], &[], &[])
       .expect("cleanup should succeed");
 
-    // testbrowser 139.0 should be kept (last version), chromium should lose one but keep one
-    // The exact one kept depends on iteration order, but at least one must remain
+    // The newest version of each browser stays; older ones nothing uses go.
     assert!(
       !result.contains(&"testbrowser 139.0".to_string()),
       "Last version of testbrowser should not be cleaned up"
     );
-    // At most one chromium version should have been cleaned up
-    let chromium_cleaned: Vec<_> = result
-      .iter()
-      .filter(|r| r.starts_with("chromium"))
-      .collect();
-    assert!(
-      chromium_cleaned.len() <= 1,
-      "At most one chromium version should be cleaned up, got: {:?}",
-      chromium_cleaned
-    );
+    assert!(result.contains(&"chromium 120.0".to_string()), "{result:?}");
+    assert!(registry.is_browser_registered("chromium", "121.0"));
 
     // Verify testbrowser is still registered
     assert!(

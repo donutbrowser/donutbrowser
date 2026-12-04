@@ -31,6 +31,21 @@ pub struct AutoUpdater {
   profile_manager: &'static ProfileManager,
 }
 
+/// Drops the pending updates no running profile can take: each waits for a
+/// running profile on the version it updates from. Returns how many went.
+fn drop_untakeable_updates(
+  updates: &mut Vec<UpdateNotification>,
+  running: &[(String, String)],
+) -> usize {
+  let before = updates.len();
+  updates.retain(|update| {
+    running
+      .iter()
+      .any(|(browser, version)| *browser == update.browser && *version == update.current_version)
+  });
+  before - updates.len()
+}
+
 impl AutoUpdater {
   fn new() -> Self {
     Self {
@@ -456,20 +471,27 @@ impl AutoUpdater {
     Ok(())
   }
 
-  /// Get pending update versions for a specific browser
-  /// Returns a set of (browser, version) pairs that have pending updates
-  pub fn get_pending_update_versions(
+  /// The versions running profiles move to when they close. An update whose
+  /// profile no longer runs the version it updates from can never apply: that
+  /// profile closed by another path, moved on, or was deleted. Such updates
+  /// are dropped, so they never keep an old browser on disk.
+  pub fn pending_update_targets(
     &self,
-  ) -> Result<std::collections::HashSet<(String, String)>, Box<dyn std::error::Error + Send + Sync>>
-  {
-    let state = self.load_auto_update_state()?;
-    let mut pending_versions = std::collections::HashSet::new();
-
-    for update in &state.pending_updates {
-      pending_versions.insert((update.browser.clone(), update.new_version.clone()));
+    running: &[(String, String)],
+  ) -> Result<Vec<(String, String)>, Box<dyn std::error::Error + Send + Sync>> {
+    let mut state = self.load_auto_update_state()?;
+    let dropped = drop_untakeable_updates(&mut state.pending_updates, running);
+    if dropped > 0 {
+      self.save_auto_update_state(&state)?;
+      log::info!("Stale browser updates dropped count={dropped}");
     }
-
-    Ok(pending_versions)
+    Ok(
+      state
+        .pending_updates
+        .into_iter()
+        .map(|update| (update.browser, update.new_version))
+        .collect(),
+    )
   }
 
   /// Get pending update for a specific browser version if it exists
@@ -998,6 +1020,29 @@ mod tests {
         .contains("testbrowser-1.1.0"),
       "testbrowser download should not be tracked anymore"
     );
+  }
+
+  #[test]
+  fn an_update_waits_only_while_its_profile_runs_the_old_version() {
+    let update = |from: &str, to: &str| UpdateNotification {
+      id: format!("wayfern_{from}_to_{to}"),
+      browser: "wayfern".to_string(),
+      current_version: from.to_string(),
+      new_version: to.to_string(),
+      affected_profiles: vec!["Profile".to_string()],
+      timestamp: 0,
+    };
+    let mut updates = vec![
+      update("156.0.8078.81", "156.0.8078.82"),
+      update("156.0.8078.84", "156.0.8078.85"),
+      update("156.0.8078.86", "158.0.8127.37"),
+    ];
+    let running = [("wayfern".to_string(), "156.0.8078.86".to_string())];
+    assert_eq!(super::drop_untakeable_updates(&mut updates, &running), 2);
+    assert_eq!(updates.len(), 1);
+    assert_eq!(updates[0].new_version, "158.0.8127.37");
+    assert_eq!(super::drop_untakeable_updates(&mut updates, &[]), 1);
+    assert!(updates.is_empty());
   }
 
   #[test]
