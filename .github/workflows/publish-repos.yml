@@ -57,6 +57,9 @@ jobs:
         run: |
           # Mirror the local/Docker setup from CLAUDE.md exactly: the same apt
           # packages and the same pip-installed awscli the working local run uses.
+          # A hung mirror fails in 30 s and is retried, instead of holding the job
+          # until its timeout.
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-timeouts > /dev/null
           sudo apt-get update
           sudo apt-get install -y dpkg-dev createrepo-c python3-pip
           pip3 install --break-system-packages awscli
