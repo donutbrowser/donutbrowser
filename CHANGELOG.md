@@ -1,6 +1,164 @@
 # Changelog
 
 
+## v0.37.0 (2026-12-04)
+
+### Features
+
+- AmneziaWG VPN support
+- alerts, click_at tool
+- paid-only credits
+- drop wayfern mirrors
+- require Wayfern 158
+- zoom agent clips
+- on-point triage bot
+- agentic v2
+- MCP cloud sync tools
+- UX review fixes
+- screen size picker
+- mcp download tools
+- cloud update notice
+- agent templates
+- tip recordings
+- agent page refresh
+- sync agent chats
+- profile QoL
+- chat routines and runs
+- show profile window
+- one device per profile
+- profile sync leases
+- feedback profile picker
+- exit location at mint
+- engine restart error
+- agent chat
+- engine error texts
+- site data repair
+- sleek agent run view
+- unseal and review fixes
+- sealed part uploads
+- agent tasks UI
+- agent task backend
+- agent entitlement flag
+- verify-at-rest command
+
+### Bug Fixes
+
+- remove old browsers
+- skip file manifests
+- load edited profiles
+- webrtc exit on api runs
+- release stale help holds
+- serialize generations
+- mcp extension results
+- tab tools on cloud
+- launch args and feedback
+- ask status, take no seat
+- public udp name targets
+- keep wpm parameter
+- small macOS RAM disk
+- coach mark under toast
+- windows zip extraction
+- triage files in temp dir
+- code scanning alerts
+- slow proxy launch check
+- keep agent page socket
+- publish sync mode change
+- bypass rules and links
+- show proxy bypass rules
+- renew refused token
+- root layout in CSS
+- use shipped dialog hook
+- agent workflow audit
+- clippy 1.100 lints
+- keep edits made mid-sync
+- keep languages draft
+- agent table fits narrow
+- main exit language
+- dial default proxy port
+- reclaim taken dialogs
+- remote dialogs and rest
+- mcp dialogs and typing
+- ipv6-only exit lookup
+- code scanning alerts
+- sync extension file
+- previews, eye, engine
+- show API proxy checks
+- no launch while pulling
+- pull profile at launch
+- cookie key diagnostics
+- drop unfinished chat
+- codeql alerts
+- name failed rewrite step
+- sync site data repair
+- second at-rest review
+- count retry credits
+- agent panel layout
+- keep migrated mtimes
+
+### Refactoring
+
+- drop dead builders
+- drop built-in flags
+- drop no-op flags
+- drop app proxy
+
+### Performance
+
+- drop regex from proxy
+- trim crate features
+- split rare pages off
+- drop square flag set
+- resumable backstop
+
+### Documentation
+
+- plain API comments
+- plain backend comments
+- plain launcher comments
+- plain public text
+- trim touched comments
+- reword QUIC comments
+- rewrite README
+- add page_dialog module
+- agent and at-rest map
+- update CHANGELOG.md and README.md for v0.36.0 [skip ci] (#695)
+
+### Maintenance
+
+- chore: version bump
+- test: terms stand-in for e2e
+- test: e2e terms stub
+- ci: time out hung apt mirrors
+- test: drop stderr flag check
+- test: extension worker lookup
+- chore: update dependencies
+- chore: update dependencies
+- chore: update paste note
+- chore: quiet Vite build
+- chore: regenerate licenses
+- build: fat LTO for sync
+- build: fat LTO, strip, rlib
+- chore: drop unused crates
+- ci: audit fixes
+- chore: drop unused JS deps
+- build: move to Vite
+- test: alert on load in .82
+- test: picker and downloads
+- test: allow 1px dialog edge
+- chore: update dependencies
+- test: accept if-match stores
+- test: chat E2E evidence
+- test: retry storage 5xx
+- test: agent run e2e
+- chore: update flake.nix for v0.36.0 [skip ci] (#696)
+- test: agent e2e coverage
+
+### Other
+
+- style: format browser test
+- style: plain profile names
+
+
 ## v0.36.0 (2026-11-01)
 
 ### Features
