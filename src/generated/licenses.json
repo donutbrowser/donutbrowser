@@ -3212,6 +3212,10 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
+    "name": "windows-reference",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
     "name": "windows-registry",
     "license": "Apache-2.0 OR MIT"
   },
@@ -3233,6 +3237,10 @@
   },
   {
     "name": "windows-threading",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
+    "name": "windows-time",
     "license": "Apache-2.0 OR MIT"
   },
   {

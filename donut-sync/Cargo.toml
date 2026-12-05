@@ -18,6 +18,7 @@ strip = true
 
 [dependencies]
 async-trait = "0.1.92"
+aws-lc-rs = "1.19.0"
 base64 = "0.23.1"
 bytes = "1.12.2"
 dotenvy = "0.15.7"
@@ -32,9 +33,8 @@ md-5 = "0.11.0"
 rand = "0.10.4"
 regex-lite = "0.1.9"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls-no-provider", "stream"] }
-ring = "0.17.14"
 roxmltree = "0.21.2"
-rustls = { version = "0.23.47", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls = "0.23.48"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 sha2 = "0.11.3"

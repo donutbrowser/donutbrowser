@@ -128,10 +128,10 @@ quick-xml = { version = "0.42", features = ["serialize"] }
 # VPN support
 boringtun = "0.7"
 # AmneziaWG: WireGuard's MACs and cookie over rewritten messages, and the
-# AmneziaWG 3 header cipher. The versions boringtun already uses.
-blake2 = "0.10"
-chacha20 = "0.9"
-chacha20poly1305 = "0.10"
+# AmneziaWG 3 header cipher.
+blake2 = "0.11"
+chacha20 = "0.10"
+chacha20poly1305 = "0.11"
 smoltcp = { version = "0.14", default-features = false, features = ["std", "medium-ip", "proto-ipv4", "proto-ipv6", "socket-tcp", "socket-udp", "socket-dns"] }
 
 # PNG for the tray icon, JPEG for live previews.
@@ -168,7 +168,7 @@ objc2-foundation = { version = "0.3.2", features = ["NSGeometry"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.56"
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_System_ProcessStatus",
   "Win32_System_Threading",

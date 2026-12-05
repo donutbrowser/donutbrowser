@@ -4,8 +4,8 @@
 //! leeway, `exp` and `nbf` are checked only when present, and the audience is
 //! not checked.
 
+use aws_lc_rs::signature::{RSA_PKCS1_2048_8192_SHA256, UnparsedPublicKey};
 use base64::Engine;
-use ring::signature::{RSA_PKCS1_2048_8192_SHA256, UnparsedPublicKey};
 use serde_json::{Map, Value};
 
 /// An RSA public key as PKCS#1 `RSAPublicKey` DER.
@@ -148,8 +148,8 @@ pub fn verify_rs256(token: &str, key: &PublicKey) -> Result<Map<String, Value>, 
 #[cfg(test)]
 mod tests {
   use super::*;
-  use ring::rand::SystemRandom;
-  use ring::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
+  use aws_lc_rs::rand::SystemRandom;
+  use aws_lc_rs::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
   use serde_json::json;
 
   const PRIVATE: &str = include_str!("../tests/fixtures/test-jwt-private.pem");
@@ -161,7 +161,7 @@ mod tests {
     let b64 = |v: &Value| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(v.to_string());
     let input = format!("{}.{}", b64(&header), b64(&claims));
     let pair = RsaKeyPair::from_pkcs8(&pem_decode(PRIVATE).unwrap().1).unwrap();
-    let mut signature = vec![0; pair.public().modulus_len()];
+    let mut signature = vec![0; pair.public_modulus_len()];
     pair
       .sign(
         &RSA_PKCS1_SHA256,

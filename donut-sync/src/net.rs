@@ -7,7 +7,7 @@ use std::time::Duration;
 const EXTRA_CA_CERTS: &str = "NODE_EXTRA_CA_CERTS";
 
 pub fn client(read_timeout: Duration) -> reqwest::Client {
-  let _ = rustls::crypto::ring::default_provider().install_default();
+  let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
   let mut builder = reqwest::Client::builder()
     .no_proxy()
     .connect_timeout(Duration::from_secs(10))

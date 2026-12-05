@@ -445,13 +445,13 @@ impl Obfuscator {
     if matches!(kind, Kind::Init | Kind::Response) {
       self.seal_macs(message);
     }
-    if let Some(key) = &self.params.header_key {
+    if let (Some(key), Some(nonce)) = (&self.params.header_key, head.first_chunk()) {
       let covered = if kind == Kind::Transport {
         TRANSPORT_HEADER_SIZE
       } else {
         message.len()
       };
-      header_cipher(key, &head[..HEADER_NONCE_SIZE], &mut message[..covered]);
+      header_cipher(key, nonce, &mut message[..covered]);
     }
     datagrams.push(datagram);
     datagrams
@@ -478,13 +478,13 @@ impl Obfuscator {
         expected
       };
       let mut message = datagram[pad..end].to_vec();
-      if let Some(key) = &self.params.header_key {
+      if let (Some(key), Some(nonce)) = (&self.params.header_key, datagram.first_chunk()) {
         let covered = if kind == Kind::Transport {
           TRANSPORT_HEADER_SIZE
         } else {
           message.len()
         };
-        header_cipher(key, &datagram[..HEADER_NONCE_SIZE], &mut message[..covered]);
+        header_cipher(key, nonce, &mut message[..covered]);
       }
       let wire_type = u32::from_le_bytes([message[0], message[1], message[2], message[3]]);
       if !self.params.headers[kind.index()].contains(wire_type) {
@@ -540,7 +540,9 @@ impl Obfuscator {
     let Some(mac1) = self.last_mac1 else {
       return;
     };
-    let nonce = XNonce::from_slice(&message[8..32]);
+    let Ok(nonce) = <&XNonce>::try_from(&message[8..32]) else {
+      return;
+    };
     let Ok(cipher) =
       <XChaCha20Poly1305 as chacha20poly1305::KeyInit>::new_from_slice(&self.cookie_key)
     else {
@@ -561,7 +563,7 @@ impl Obfuscator {
 
 /// AmneziaWG 3 header protection: ChaCha20 keyed with HeaderProtectionKey,
 /// its nonce the datagram's first random bytes, from the start of the message.
-fn header_cipher(key: &[u8; 32], nonce: &[u8], data: &mut [u8]) {
+fn header_cipher(key: &[u8; 32], nonce: &[u8; HEADER_NONCE_SIZE], data: &mut [u8]) {
   use chacha20::cipher::{KeyIvInit, StreamCipher};
   let mut cipher = chacha20::ChaCha20::new(key.into(), nonce.into());
   cipher.apply_keystream(data);
@@ -924,7 +926,7 @@ mod tests {
     let sealed = XChaCha20Poly1305::new_from_slice(&hash(LABEL_COOKIE, server_public.as_bytes()))
       .unwrap()
       .encrypt(
-        XNonce::from_slice(&nonce),
+        &XNonce::from(nonce),
         Payload {
           msg: &cookie,
           aad: &mac1,

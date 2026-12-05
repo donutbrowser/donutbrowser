@@ -19,11 +19,11 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+use aws_lc_rs::aead::{AES_256_GCM, Aad, LessSafeKey, Nonce, UnboundKey};
+use aws_lc_rs::hkdf;
 use base64::Engine;
 use bytes::Bytes;
 use futures_util::StreamExt;
-use ring::aead::{AES_256_GCM, Aad, LessSafeKey, Nonce, UnboundKey};
-use ring::hkdf;
 
 use crate::store::{ByteStream, StoreError};
 

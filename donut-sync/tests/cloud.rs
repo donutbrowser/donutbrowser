@@ -3,10 +3,10 @@
 
 mod common;
 
+use aws_lc_rs::rand::SystemRandom;
+use aws_lc_rs::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
 use base64::Engine;
 use common::{Mock, Server, StorageRequest, bucket, http, post};
-use ring::rand::SystemRandom;
-use ring::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
 use serde_json::{Value, json};
 
 const PRIVATE_KEY: &str = include_str!("fixtures/test-jwt-private.pem");
@@ -26,7 +26,7 @@ fn sign(claims: Value) -> String {
   );
   let der = donut_sync::jwt::pem_decode(PRIVATE_KEY).unwrap().1;
   let pair = RsaKeyPair::from_pkcs8(&der).unwrap();
-  let mut signature = vec![0; pair.public().modulus_len()];
+  let mut signature = vec![0; pair.public_modulus_len()];
   pair
     .sign(
       &RSA_PKCS1_SHA256,
