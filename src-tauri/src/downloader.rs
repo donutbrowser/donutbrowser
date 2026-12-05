@@ -1183,6 +1183,16 @@ pub fn is_downloading(browser: &str, version: &str) -> bool {
   downloading.contains(&download_key)
 }
 
+/// Wait until no download of a browser-version pair runs, and answer whether
+/// that version is installed then.
+pub async fn wait_for_download(browser: &str, version: &str) -> bool {
+  while is_downloading(browser, version) {
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+  }
+  crate::downloaded_browsers_registry::DownloadedBrowsersRegistry::instance()
+    .is_browser_downloaded(browser, version)
+}
+
 /// Test-only: mark a browser-version pair as in flight so guards that consult
 /// `is_downloading` can be exercised without running a real download. Clear it
 /// again with `clear_download_state_for_browser`.
@@ -1642,5 +1652,20 @@ mod tests {
     // Cleanup so we don't leak global state into other tests.
     clear_download_state_for_browser("wayfern");
     clear_download_state_for_browser("chromium");
+  }
+
+  #[tokio::test]
+  async fn a_waiter_returns_when_the_running_download_ends() {
+    let root = tempfile::tempdir().unwrap();
+    let _guard = crate::app_dirs::set_test_data_dir(root.path().to_path_buf());
+    let key = "waited-browser-1.0".to_string();
+    DOWNLOADING_BROWSERS.lock().unwrap().insert(key.clone());
+    let download = tokio::spawn(async move {
+      tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+      drop(InFlightDownload(key));
+    });
+    assert!(!wait_for_download("waited-browser", "1.0").await);
+    assert!(!is_downloading("waited-browser", "1.0"));
+    download.await.unwrap();
   }
 }

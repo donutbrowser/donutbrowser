@@ -3179,6 +3179,40 @@ test("a profile an older app version stored still launches", async () => {
   }
 });
 
+test("a profile asked for on a build too old to run is created on the newest one", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const localWayfernVersion = cachedFixtureVersion(
+    process.env.DONUT_E2E_PROJECT_ROOT,
+  );
+  const app = appFromEnvironment("browser-older-build", {
+    seedVersionCache: localWayfernVersion ?? false,
+    wayfernTermsAccepted: false,
+  });
+  try {
+    const prepared = await prepareWayfern(
+      app,
+      process.env.DONUT_E2E_PROJECT_ROOT,
+    );
+    if (!app.session) await app.start();
+    await app.invoke("accept_wayfern_terms");
+
+    // The create dialog sends an older build when that is the one it lists.
+    const profile = await createRealProfile(
+      app,
+      "156.0.8078.80",
+      "Asked For 156",
+    );
+    assert.equal(profile.version, prepared.version);
+    assert.equal(typeof profile.wayfern_config.identity_id, "string");
+    await app.invoke("delete_profile", { profileId: profile.id });
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    await app.close();
+  }
+});
+
 test("start pages open on a launch from the app, and a given URL replaces them", async () => {
   assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
   const app = appFromEnvironment("browser-start-pages", {

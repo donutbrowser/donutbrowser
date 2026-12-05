@@ -407,18 +407,27 @@ pub fn is_supported_version(version: &str) -> bool {
   crate::api_client::compare_versions(version, MIN_WAYFERN_VERSION) != std::cmp::Ordering::Less
 }
 
-fn update_required() -> String {
+pub(crate) fn update_required() -> String {
   crate::backend_error("BROWSER_UPDATE_REQUIRED")
 }
 
-/// The newest installed Wayfern this app starts.
-fn newest_supported_install() -> Option<String> {
-  crate::auto_updater::AutoUpdater::instance()
-    .get_latest_installed_version("wayfern")
-    .filter(|version| is_supported_version(version))
+fn newest_install() -> Option<String> {
+  crate::auto_updater::AutoUpdater::instance().get_latest_installed_version("wayfern")
 }
 
-/// Download the published Wayfern and answer its version.
+/// The build that runs in place of `requested` without a download:
+/// `requested` when this app starts it, else `newest_installed` when this app
+/// starts that.
+fn installed_choice(requested: &str, newest_installed: Option<String>) -> Option<String> {
+  if is_supported_version(requested) {
+    Some(requested.to_string())
+  } else {
+    newest_installed.filter(|version| is_supported_version(version))
+  }
+}
+
+/// Download the published Wayfern and answer its version. A download of it
+/// that is already running is awaited.
 async fn download_supported(app_handle: &AppHandle) -> Result<String, String> {
   let published = crate::api_client::ApiClient::instance()
     .fetch_wayfern_version_with_caching(true)
@@ -428,33 +437,55 @@ async fn download_supported(app_handle: &AppHandle) -> Result<String, String> {
   if !is_supported_version(&published) {
     return Err(format!("published version {published} is too old"));
   }
-  crate::downloader::Downloader::instance()
-    .download_browser_full(app_handle, "wayfern".to_string(), published)
+  match crate::downloader::Downloader::instance()
+    .download_browser_full(app_handle, "wayfern".to_string(), published.clone())
     .await
-    .map_err(|e| e.to_string())
+  {
+    // Refused because another download of it (the updater's, or another
+    // launch's or creation's) holds the slot: that one is awaited.
+    Err(_) if crate::downloader::is_downloading("wayfern", &published) => {
+      if crate::downloader::wait_for_download("wayfern", &published).await {
+        Ok(published)
+      } else {
+        Err(format!(
+          "the running download of {published} did not install it"
+        ))
+      }
+    }
+    result => result.map_err(|e| e.to_string()),
+  }
+}
+
+/// The Wayfern build that runs in place of `version`: `version` when this app
+/// starts it, else the newest installed build it starts, downloaded first when
+/// none is installed. Launch and profile creation both choose through this.
+pub async fn supported_version(app_handle: &AppHandle, version: &str) -> Result<String, String> {
+  match installed_choice(version, newest_install()) {
+    Some(version) => Ok(version),
+    None => download_supported(app_handle).await,
+  }
 }
 
 /// `profile` on a Wayfern this app starts. A profile on an older build moves
-/// to the newest installed one, downloaded first when none is installed, as
-/// the updater moves it. `BROWSER_UPDATE_REQUIRED` when that fails.
+/// to `supported_version`, as the updater moves it. `BROWSER_UPDATE_REQUIRED`
+/// when that fails.
 pub async fn on_supported_version(
   app_handle: &AppHandle,
   profile: &BrowserProfile,
 ) -> Result<BrowserProfile, String> {
-  if is_supported_version(&profile.version) {
-    return Ok(profile.clone());
-  }
   let from = crate::log_redaction::Plain(&profile.version).to_string();
-  let version = match newest_supported_install() {
-    Some(version) => version,
-    None => download_supported(app_handle).await.map_err(|e| {
+  let version = supported_version(app_handle, &profile.version)
+    .await
+    .map_err(|e| {
       log::warn!(
         "Browser update before launch failed profile={} from={from} err=\"{e}\"",
         profile.id
       );
       update_required()
-    })?,
-  };
+    })?;
+  if version == profile.version {
+    return Ok(profile.clone());
+  }
   let moved = crate::profile::ProfileManager::instance()
     .update_profile_version(app_handle, &profile.id.to_string(), &version)
     .map_err(|e| {
@@ -1172,11 +1203,12 @@ impl HeadlessWayfern {
     let started = std::time::Instant::now();
     // An older build runs as the newest installed one, which is the build the
     // profile moves to at its next launch.
+    let version =
+      installed_choice(&profile.version, newest_install()).ok_or_else(update_required)?;
     let supported;
-    let profile = if is_supported_version(&profile.version) {
+    let profile = if version == profile.version {
       profile
     } else {
-      let version = newest_supported_install().ok_or_else(update_required)?;
       supported = BrowserProfile {
         version,
         ..profile.clone()
@@ -5817,6 +5849,29 @@ mod tests {
     assert!(is_supported_version("159.0.1.0"));
     assert!(!is_supported_version(""));
     assert!(!is_supported_version("not a version"));
+  }
+
+  #[test]
+  fn an_older_build_runs_as_the_newest_supported_install() {
+    let choice = |requested: &str, newest: Option<&str>| {
+      installed_choice(requested, newest.map(str::to_string))
+    };
+    assert_eq!(
+      choice("158.0.8127.37", None).as_deref(),
+      Some("158.0.8127.37")
+    );
+    assert_eq!(
+      choice("158.0.8127.37", Some("159.0.1.0")).as_deref(),
+      Some("158.0.8127.37")
+    );
+    assert_eq!(
+      choice("156.0.8078.80", Some("158.0.8127.37")).as_deref(),
+      Some("158.0.8127.37")
+    );
+    assert_eq!(choice("", Some("158")).as_deref(), Some("158"));
+    // No supported build is installed: the caller downloads one.
+    assert_eq!(choice("156.0.8078.80", Some("156.0.8078.86")), None);
+    assert_eq!(choice("156.0.8078.80", None), None);
   }
 
   #[test]

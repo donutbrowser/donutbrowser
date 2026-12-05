@@ -1780,8 +1780,9 @@ async fn get_profile_fingerprint_api(
 /// - `browser` must be `"wayfern"`; any other value is rejected
 ///   with 400.
 /// - `version` is optional: omit it or pass `"latest"` to use the newest
-///   already-downloaded version of that browser. The version must be present
-///   locally (this endpoint does not download new versions); 400 if none is.
+///   already-downloaded version of that browser; 400 if none is. A version
+///   too old for this app becomes the newest downloaded version it runs; when
+///   none is downloaded, the published version downloads first.
 /// - Omitting the matching `wayfern_config`, or passing an
 ///   empty object `{}`, generates a fresh fingerprint automatically.
 /// - `wayfern_config.os` picks the fingerprint OS (`"windows"`, `"macos"`,
@@ -1834,9 +1835,7 @@ async fn create_profile(
   }
 
   // Resolve the version. Omitted, empty, or "latest" means "newest version
-  // already downloaded for this browser". The create path generates the
-  // fingerprint by launching that binary, so the version must be present
-  // locally — we don't fetch new versions here. 400 if none is downloaded.
+  // already downloaded for this browser". 400 if none is downloaded.
   let version = match request.version.as_deref() {
     Some(v) if !v.is_empty() && v != "latest" => v.to_string(),
     _ => {

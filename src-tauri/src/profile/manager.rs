@@ -394,6 +394,23 @@ impl ProfileManager {
     } else {
       "none"
     };
+    // The build a launch would move the profile to, downloaded first when
+    // none is installed.
+    let chosen = if browser == "wayfern" {
+      crate::wayfern_manager::supported_version(app_handle, version)
+        .await
+        .map_err(|e| {
+          log::error!(
+            "Profile creation failed step=browser profile={profile_id} from={} elapsed_ms={} err=\"{e}\"",
+            crate::log_redaction::Plain(version),
+            started.elapsed().as_millis()
+          );
+          crate::wayfern_manager::update_required()
+        })?
+    } else {
+      version.to_string()
+    };
+    let version = chosen.as_str();
     let profiles_dir = self.get_profiles_dir();
     let profile_uuid_dir = profiles_dir.join(profile_id.to_string());
     let profile_data_dir = profile_uuid_dir.join("profile");
