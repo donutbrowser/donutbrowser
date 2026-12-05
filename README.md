@@ -130,7 +130,7 @@ Each profile shows websites a different device. A profile can report macOS, Wind
 <br>
 <b>A proxy or VPN for each profile</b>
 <br>
-HTTP, HTTPS, SOCKS4 and SOCKS5 proxies. WireGuard files and VLESS, VMess, Trojan and Hysteria2 links. Only that profile uses the route.
+HTTP, HTTPS, HTTP over TLS, SOCKS4, SOCKS5 and Shadowsocks proxies. WireGuard files and VLESS, VMess, Trojan and Hysteria2 links. Only that profile uses the route. [All types and options](https://donutbrowser.com/docs/proxies).
 </td>
 </tr>
 <tr>

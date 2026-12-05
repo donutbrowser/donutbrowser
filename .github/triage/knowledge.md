@@ -8,7 +8,7 @@ Public facts only. The triage model reads this file and nothing else from the re
 - The browser engine is Wayfern, a Chromium fork from the same maintainer. A Wayfern problem is in scope here.
 - Other forks of Chromium or of Wayfern are not supported.
 - Each profile has its own fingerprint, cookies, extensions, and proxy or VPN.
-- Proxies: HTTP, HTTPS, SOCKS4, SOCKS5, and Xray share links (VLESS, VMess, Trojan, Hysteria2). VPN: WireGuard.
+- Proxies: HTTP, HTTPS, HTTP over TLS, SOCKS4, SOCKS5, Shadowsocks, and Xray share links (VLESS, VMess, Trojan, Hysteria2). VLESS links with REALITY and the `xtls-rprx-vision` flow work. TUIC and AnyTLS are not supported. VPN: WireGuard. The full list is https://donutbrowser.com/docs/proxies.
 - Sync is optional. It uses Donut cloud or a `donut-sync` server that the user hosts. Self-hosted sync is free.
 - Automation: a local REST API, and MCP for AI agents. Some automation needs a paid plan. Plans are on https://donutbrowser.com/pricing. Never state prices or the contents of a plan.
 - Install kinds: macOS DMG or Homebrew; Windows installer or portable ZIP; Linux deb, rpm, AppImage, Flatpak, Snap, Nix.
