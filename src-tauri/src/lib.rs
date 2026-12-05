@@ -776,7 +776,7 @@ fn check_wayfern_terms_accepted() -> bool {
 
 #[tauri::command]
 fn check_wayfern_downloaded() -> bool {
-  wayfern_terms::WayfernTermsManager::instance().is_wayfern_downloaded()
+  wayfern_terms::WayfernTermsManager::instance().is_supported_wayfern_downloaded()
 }
 
 #[tauri::command]

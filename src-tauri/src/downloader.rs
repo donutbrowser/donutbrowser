@@ -721,9 +721,8 @@ impl Downloader {
     browser_str: String,
     version: String,
   ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
-    // Only check Wayfern terms if Wayfern is already downloaded
     let terms_manager = crate::wayfern_terms::WayfernTermsManager::instance();
-    if terms_manager.is_wayfern_downloaded() && !terms_manager.is_terms_accepted() {
+    if terms_manager.is_supported_wayfern_downloaded() && !terms_manager.is_terms_accepted() {
       return Err("Please accept Wayfern Terms and Conditions before downloading browsers".into());
     }
 

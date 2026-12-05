@@ -18,7 +18,8 @@ export function useWayfernTerms(): UseWayfernTermsReturn {
         invoke<boolean>("check_wayfern_terms_accepted"),
         invoke<boolean>("check_wayfern_downloaded"),
       ]);
-      // Only require terms when Wayfern is downloaded and terms not accepted
+      // Only a downloaded Wayfern this app starts asks for the terms; a new
+      // one is checked when its download completes.
       if (!downloaded) {
         setTermsAccepted(true);
       } else {

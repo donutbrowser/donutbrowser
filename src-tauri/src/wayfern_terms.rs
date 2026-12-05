@@ -126,6 +126,16 @@ fn run_status_query(
   status_from_result(&serde_json::from_str(&content).ok()?)
 }
 
+/// The downloaded version that answers for the terms: the newest one this app
+/// starts, which is the build every profile moves to. An older build is never
+/// asked, so it never holds back the download of a newer one.
+fn terms_version(downloaded: Vec<String>) -> Option<String> {
+  downloaded
+    .into_iter()
+    .filter(|version| crate::wayfern_manager::is_supported_version(version))
+    .max_by(|a, b| crate::api_client::compare_versions(a, b))
+}
+
 impl WayfernTermsManager {
   fn new() -> Self {
     Self {
@@ -137,9 +147,10 @@ impl WayfernTermsManager {
     &WAYFERN_TERMS_MANAGER
   }
 
-  /// Whether the newest downloaded browser says the terms are accepted. Each
-  /// executable is asked once; a launch that stops for the terms clears the
-  /// answers through `forget_answers`.
+  /// Whether the newest downloaded Wayfern this app starts says the terms are
+  /// accepted; `false` when there is none. Each executable is asked once; a
+  /// launch that stops for the terms clears the answers through
+  /// `forget_answers`.
   pub fn is_terms_accepted(&self) -> bool {
     let Some(executable) = self.terms_executable() else {
       return false;
@@ -155,8 +166,8 @@ impl WayfernTermsManager {
     accepted
   }
 
-  /// The status of the newest downloaded browser for `token`'s plan, asked
-  /// now. Blocks for up to the query's timeout.
+  /// The status of the newest downloaded Wayfern this app starts for
+  /// `token`'s plan, asked now. Blocks for up to the query's timeout.
   pub fn status(&self, token: Option<&str>) -> Option<WayfernStatus> {
     let executable = self.terms_executable()?;
     let status = status_query(&executable, token)?;
@@ -173,19 +184,18 @@ impl WayfernTermsManager {
     self.answers.lock().unwrap_or_else(|e| e.into_inner())
   }
 
-  pub fn is_wayfern_downloaded(&self) -> bool {
-    let registry = DownloadedBrowsersRegistry::instance();
-    let versions = registry.get_downloaded_versions("wayfern");
-    !versions.is_empty()
+  fn downloaded_terms_version(&self) -> Option<String> {
+    terms_version(DownloadedBrowsersRegistry::instance().get_downloaded_versions("wayfern"))
+  }
+
+  /// Whether a Wayfern this app starts is downloaded. Only such a build asks
+  /// for the terms, so only then do the terms hold back downloads.
+  pub fn is_supported_wayfern_downloaded(&self) -> bool {
+    self.downloaded_terms_version().is_some()
   }
 
   fn get_any_wayfern_executable(&self) -> Option<PathBuf> {
-    let registry = DownloadedBrowsersRegistry::instance();
-    let versions = registry.get_downloaded_versions("wayfern");
-    // The newest version is the build every profile moves to.
-    let version = versions
-      .iter()
-      .max_by(|a, b| crate::api_client::compare_versions(a, b))?;
+    let version = self.downloaded_terms_version()?;
 
     let mut browser_dir = ProfileManager::instance().get_binaries_dir();
     browser_dir.push("wayfern");
@@ -287,6 +297,23 @@ mod tests {
     );
     assert_eq!(status(serde_json::json!({"allowance": null})), None);
     assert_eq!(status(serde_json::json!({"terms": "maybe"})), None);
+  }
+
+  #[test]
+  fn only_a_build_this_app_starts_answers_for_the_terms() {
+    let version =
+      |downloaded: &[&str]| terms_version(downloaded.iter().map(|v| v.to_string()).collect());
+    assert_eq!(version(&[]), None);
+    // Only an older build: the terms hold back no download.
+    assert_eq!(version(&["156.0.8078.86"]), None);
+    assert_eq!(
+      version(&["156.0.8078.86", "158.0.8127.38"]).as_deref(),
+      Some("158.0.8127.38")
+    );
+    assert_eq!(
+      version(&["159.0.1.0", "158.0.8127.38", "156.0.8078.86"]).as_deref(),
+      Some("159.0.1.0")
+    );
   }
 
   #[test]
