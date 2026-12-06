@@ -34,23 +34,23 @@ Websites link accounts that come from the same device, and then one ban can take
 
 <!-- install-links-start -->
 <p align="center">
-  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_aarch64.dmg"><img alt="Download Donut Browser 0.37.0 for macOS (Apple Silicon, DMG)" src="https://img.shields.io/badge/macOS-Apple_Silicon_.dmg-1f6feb?style=for-the-badge" height="40"></a>
-  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_x64-setup.exe"><img alt="Download Donut Browser 0.37.0 for Windows (x64 installer)" src="https://img.shields.io/badge/Windows-x64_installer-1f6feb?style=for-the-badge" height="40"></a>
-  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_amd64.deb"><img alt="Download Donut Browser 0.37.0 for Linux (x64, deb)" src="https://img.shields.io/badge/Linux-x64_.deb-1f6feb?style=for-the-badge" height="40"></a>
+  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_aarch64.dmg"><img alt="Download Donut Browser 0.37.1 for macOS (Apple Silicon, DMG)" src="https://img.shields.io/badge/macOS-Apple_Silicon_.dmg-1f6feb?style=for-the-badge" height="40"></a>
+  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_x64-setup.exe"><img alt="Download Donut Browser 0.37.1 for Windows (x64 installer)" src="https://img.shields.io/badge/Windows-x64_installer-1f6feb?style=for-the-badge" height="40"></a>
+  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_amd64.deb"><img alt="Download Donut Browser 0.37.1 for Linux (x64, deb)" src="https://img.shields.io/badge/Linux-x64_.deb-1f6feb?style=for-the-badge" height="40"></a>
 </p>
 
 | OS | Package | x64 | ARM64 |
 |---|---|---|---|
-| macOS | DMG | | [Apple Silicon](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_aarch64.dmg) |
-| Windows | Installer | [setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_x64-setup.exe) | |
-| Windows | Portable | [zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_x64-portable.zip) | |
-| Linux | deb | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_amd64.deb) | [arm64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_arm64.deb) |
-| Linux | rpm | [x86_64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut-0.37.0-1.x86_64.rpm) | [aarch64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut-0.37.0-1.aarch64.rpm) |
-| Linux | AppImage | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_amd64.AppImage) | [aarch64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_aarch64.AppImage) |
-| Linux | Flatpak | [x86_64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_x86_64.flatpak) | |
-| Linux | Snap | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/Donut_0.37.0_amd64.snap) | |
+| macOS | DMG | | [Apple Silicon](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_aarch64.dmg) |
+| Windows | Installer | [setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_x64-setup.exe) | |
+| Windows | Portable | [zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_x64-portable.zip) | |
+| Linux | deb | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_amd64.deb) | [arm64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_arm64.deb) |
+| Linux | rpm | [x86_64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut-0.37.1-1.x86_64.rpm) | [aarch64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut-0.37.1-1.aarch64.rpm) |
+| Linux | AppImage | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_amd64.AppImage) | [aarch64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_aarch64.AppImage) |
+| Linux | Flatpak | [x86_64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_x86_64.flatpak) | |
+| Linux | Snap | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/Donut_0.37.1_amd64.snap) | |
 
-Version 0.37.0. Verify a download with [SHA256SUMS.txt](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.0/SHA256SUMS.txt).
+Version 0.37.1. Verify a download with [SHA256SUMS.txt](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.1/SHA256SUMS.txt).
 <!-- install-links-end -->
 
 Or use a package manager:

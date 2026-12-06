@@ -1,6 +1,31 @@
 # Changelog
 
 
+## v0.37.1 (2026-12-06)
+
+### Features
+
+- New menu, bulk, reorder
+
+### Bug Fixes
+
+- vpn speed and keys
+- reset bad table file
+- clip demo commands
+- terms skip old builds
+- create on newer build
+
+### Documentation
+
+- list all proxy types
+
+### Maintenance
+
+- chore: version bump
+- chore: update dependencies
+- chore: update flake.nix for v0.37.0 [skip ci] (#715)
+
+
 ## v0.37.0 (2026-12-04)
 
 ### Features
