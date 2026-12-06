@@ -503,6 +503,31 @@
     get_sync_sessions: [],
     check_wayfern_terms_accepted: true,
     check_wayfern_downloaded: true,
+    get_wayfern_screen_options: (args) =>
+      ({
+        macos: [
+          [1512, 982],
+          [1728, 1117],
+          [1470, 956],
+          [1440, 900],
+          [2560, 1440],
+        ],
+        windows: [
+          [1920, 1080],
+          [1536, 864],
+          [1366, 768],
+          [2560, 1440],
+          [1440, 900],
+        ],
+        linux: [
+          [1920, 1080],
+          [2560, 1440],
+          [1366, 768],
+          [1600, 900],
+        ],
+      })[args.os]?.map(([width, height]) => ({ width, height })) ?? null,
+    release_wayfern_screen_helper: null,
+    get_ephemeral_storage_status: { in_memory: true, reason: null },
     check_browser_exists: true,
     ensure_active_browsers_downloaded: [],
     get_commercial_trial_status: { type: "Expired" },
@@ -735,6 +760,7 @@
     },
     get_cookie_bot_user_templates: [],
     list_profile_totp: [],
+    get_profile_totp_codes: [],
     detect_existing_profiles: [
       ["chrome", "Work", "Google Chrome · Profile 1"],
       ["edge", "Personal", "Microsoft Edge · Default"],
