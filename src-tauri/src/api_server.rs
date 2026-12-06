@@ -3155,7 +3155,7 @@ async fn update_vpn(
     let storage = crate::vpn::VPN_STORAGE
       .lock()
       .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    storage.update_config_name(&id, &request.name)
+    storage.update_config(&id, &request.name, None)
   };
   match result {
     Ok(config) => {

@@ -81,6 +81,140 @@ pub struct WireGuardConfig {
   pub amnezia: Option<AmneziaParams>,
 }
 
+/// The values the VPN form edits, as the config file writes them. Saving them
+/// keeps every other line of a stored config: AmneziaWG settings, comments.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WireGuardFields {
+  pub private_key: String,
+  pub address: String,
+  pub dns: String,
+  pub mtu: String,
+  pub peer_public_key: String,
+  pub peer_endpoint: String,
+  pub allowed_ips: String,
+  pub persistent_keepalive: String,
+  pub preshared_key: String,
+}
+
+/// The section a config line starts, if it is a section header.
+fn section_header(line: &str) -> Option<&'static str> {
+  match line.trim() {
+    "[Interface]" => Some("Interface"),
+    "[Peer]" => Some("Peer"),
+    _ => None,
+  }
+}
+
+impl WireGuardFields {
+  fn slot(&mut self, section: &str, key: &str) -> Option<&mut String> {
+    Some(match (section, key) {
+      ("Interface", "PrivateKey") => &mut self.private_key,
+      ("Interface", "Address") => &mut self.address,
+      ("Interface", "DNS") => &mut self.dns,
+      ("Interface", "MTU") => &mut self.mtu,
+      ("Peer", "PublicKey") => &mut self.peer_public_key,
+      ("Peer", "Endpoint") => &mut self.peer_endpoint,
+      ("Peer", "AllowedIPs") => &mut self.allowed_ips,
+      ("Peer", "PersistentKeepalive") => &mut self.persistent_keepalive,
+      ("Peer", "PresharedKey") => &mut self.preshared_key,
+      _ => return None,
+    })
+  }
+
+  /// In file order: section, key, value.
+  fn entries(&self) -> [(&'static str, &'static str, &str); 9] {
+    [
+      ("Interface", "PrivateKey", &self.private_key),
+      ("Interface", "Address", &self.address),
+      ("Interface", "DNS", &self.dns),
+      ("Interface", "MTU", &self.mtu),
+      ("Peer", "PublicKey", &self.peer_public_key),
+      ("Peer", "Endpoint", &self.peer_endpoint),
+      ("Peer", "AllowedIPs", &self.allowed_ips),
+      ("Peer", "PersistentKeepalive", &self.persistent_keepalive),
+      ("Peer", "PresharedKey", &self.preshared_key),
+    ]
+  }
+
+  /// The form's values in `content`. A key set twice reads as its last value,
+  /// as `parse_wireguard_config` reads it.
+  pub fn read(content: &str) -> Self {
+    let mut fields = Self::default();
+    let mut section = None;
+    for line in content.strip_prefix('\u{feff}').unwrap_or(content).lines() {
+      if let Some(header) = section_header(line) {
+        section = Some(header);
+      } else if let (Some(section), Some((key, value))) = (section, line.split_once('=')) {
+        if let Some(slot) = fields.slot(section, key.trim()) {
+          *slot = value.trim().to_string();
+        }
+      }
+    }
+    fields
+  }
+
+  /// `content` with these values: each key's first line takes the new value,
+  /// a key with no line yet goes at the end of its section, and an empty
+  /// value removes the key. Other lines stay as they are.
+  pub fn write_into(&self, content: &str) -> String {
+    let content = content.strip_prefix('\u{feff}').unwrap_or(content);
+    let entries = self.entries();
+    let mut written = [false; 9];
+    let mut lines: Vec<(Option<&str>, String)> = Vec::new();
+    let mut section = None;
+    for line in content.lines() {
+      if let Some(header) = section_header(line) {
+        section = Some(header);
+      } else if let (Some(current), Some((key, _))) = (section, line.split_once('=')) {
+        let key = key.trim();
+        if let Some(i) = entries
+          .iter()
+          .position(|(s, k, _)| *s == current && *k == key)
+        {
+          let value = entries[i].2.trim();
+          if !written[i] && !value.is_empty() {
+            lines.push((section, format!("{key} = {value}")));
+          }
+          written[i] = true;
+          continue;
+        }
+      }
+      lines.push((section, line.to_string()));
+    }
+    for (i, (entry_section, key, value)) in entries.iter().enumerate() {
+      let value = value.trim();
+      if written[i] || value.is_empty() {
+        continue;
+      }
+      let line = (Some(*entry_section), format!("{key} = {value}"));
+      match lines
+        .iter()
+        .rposition(|(s, text)| *s == Some(*entry_section) && !text.trim().is_empty())
+      {
+        Some(last) => lines.insert(last + 1, line),
+        None => {
+          if lines
+            .last()
+            .is_some_and(|(_, text)| !text.trim().is_empty())
+          {
+            lines.push((None, String::new()));
+          }
+          lines.push((Some(*entry_section), format!("[{entry_section}]")));
+          lines.push(line);
+        }
+      }
+    }
+    let mut text = lines
+      .into_iter()
+      .map(|(_, text)| text)
+      .collect::<Vec<_>>()
+      .join("\n");
+    text.push('\n');
+    text
+  }
+}
+
 /// Result of importing a VPN configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VpnImportResult {
@@ -241,12 +375,13 @@ fn validate_wireguard_key(key: &str, field: &str) -> Result<(), VpnError> {
   decode_key(key, field).map(|_| ())
 }
 
-/// A base64-encoded 32-byte key. The error names the field and shows the
-/// start of the bad value, so a redacted or masked key is easy to spot.
+/// A base64-encoded 32-byte key, with or without its closing `=`. The error
+/// names the field and shows the start of the bad value, so a redacted or
+/// masked key is easy to spot.
 pub(super) fn decode_key(key: &str, field: &str) -> Result<[u8; 32], VpnError> {
   use base64::Engine;
 
-  let decoded = base64::engine::general_purpose::STANDARD
+  let decoded = base64::engine::general_purpose::STANDARD_PAD_INDIFFERENT
     .decode(key.trim())
     .map_err(|e| {
       let preview: String = key.chars().take(8).collect();
@@ -403,6 +538,64 @@ Endpoint = b.example.com:51820
     assert_eq!(wireguard_peer_count("[Interface]\nPrivateKey = k\n"), 0);
     // A commented-out header is not a section.
     assert_eq!(wireguard_peer_count("# [Peer]\n"), 0);
+  }
+
+  const AMNEZIA_CONF: &str = "[Interface]\n\
+PrivateKey = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n\
+Address = 10.0.0.2/32\n\
+Jc = 4\n\
+# kept comment\n\
+\n\
+[Peer]\n\
+PublicKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=\n\
+Endpoint = 203.0.113.1:51820\n\
+AllowedIPs = 0.0.0.0/0\n\
+PersistentKeepalive = 25\n";
+
+  #[test]
+  fn form_values_save_without_touching_other_lines() {
+    let mut fields = WireGuardFields::read(AMNEZIA_CONF);
+    assert_eq!(fields.address, "10.0.0.2/32");
+    assert_eq!(fields.peer_endpoint, "203.0.113.1:51820");
+    assert_eq!(fields.persistent_keepalive, "25");
+    assert_eq!(fields.dns, "");
+
+    fields.peer_endpoint = "198.51.100.7:443".into();
+    fields.dns = "1.1.1.1".into();
+    fields.persistent_keepalive = String::new();
+    let saved = fields.write_into(AMNEZIA_CONF);
+
+    assert_eq!(WireGuardFields::read(&saved), fields);
+    assert!(saved.contains("Jc = 4\n"));
+    assert!(saved.contains("# kept comment\n"));
+    assert!(!saved.contains("PersistentKeepalive"));
+    let parsed = parse_wireguard_config(&saved).unwrap();
+    assert_eq!(parsed.peer_endpoint, "198.51.100.7:443");
+    assert_eq!(parsed.dns.as_deref(), Some("1.1.1.1"));
+    assert!(parsed.amnezia.is_some());
+    // DNS lands in [Interface], before the peer.
+    assert!(saved.find("DNS").unwrap() < saved.find("[Peer]").unwrap());
+  }
+
+  #[test]
+  fn form_values_make_a_whole_config_from_nothing() {
+    let fields = WireGuardFields::read(AMNEZIA_CONF);
+    let made = fields.write_into("");
+    assert_eq!(WireGuardFields::read(&made), fields);
+    assert!(parse_wireguard_config(&made).is_ok());
+  }
+
+  #[test]
+  fn a_key_reads_with_or_without_its_padding() {
+    let padded = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    assert_eq!(decode_key(padded, "PrivateKey").unwrap(), [0u8; 32]);
+    assert_eq!(
+      decode_key(padded.trim_end_matches('='), "PrivateKey").unwrap(),
+      [0u8; 32]
+    );
+    assert!(decode_key("not-valid-base64!!!", "PrivateKey").is_err());
+    // "abcd": valid base64, but not 32 bytes.
+    assert!(decode_key("YWJjZA==", "PrivateKey").is_err());
   }
 
   #[test]

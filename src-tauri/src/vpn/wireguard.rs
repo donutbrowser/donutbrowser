@@ -1,6 +1,6 @@
 //! WireGuard tunnel implementation using boringtun.
 
-use super::config::{VpnError, VpnStatus, WireGuardConfig};
+use super::config::{decode_key, VpnError, VpnStatus, WireGuardConfig};
 use super::tunnel::VpnTunnel;
 use async_trait::async_trait;
 use boringtun::noise::{Tunn, TunnResult};
@@ -42,39 +42,20 @@ impl WireGuardTunnel {
     }
   }
 
-  /// Parse base64 key to bytes
-  fn parse_key(key: &str) -> Result<[u8; 32], VpnError> {
-    let decoded = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, key)
-      .map_err(|e| VpnError::InvalidWireGuard(format!("Invalid key encoding: {e}")))?;
-
-    if decoded.len() != 32 {
-      return Err(VpnError::InvalidWireGuard(format!(
-        "Invalid key length: {} (expected 32)",
-        decoded.len()
-      )));
-    }
-
-    let mut key_bytes = [0u8; 32];
-    key_bytes.copy_from_slice(&decoded);
-    Ok(key_bytes)
-  }
-
   /// Initialize the WireGuard tunnel
   fn init_tunnel(&mut self) -> Result<(), VpnError> {
-    // Parse private key
-    let private_key_bytes = Self::parse_key(&self.config.private_key)?;
+    let private_key_bytes = decode_key(&self.config.private_key, "PrivateKey")?;
     let static_private = StaticSecret::from(private_key_bytes);
 
-    // Parse peer public key
-    let peer_public_bytes = Self::parse_key(&self.config.peer_public_key)?;
+    let peer_public_bytes = decode_key(&self.config.peer_public_key, "PublicKey")?;
     let peer_public = PublicKey::from(peer_public_bytes);
 
-    // Parse optional preshared key
-    let preshared_key = if let Some(ref psk) = self.config.preshared_key {
-      Some(Self::parse_key(psk)?)
-    } else {
-      None
-    };
+    let preshared_key = self
+      .config
+      .preshared_key
+      .as_deref()
+      .map(|psk| decode_key(psk, "PresharedKey"))
+      .transpose()?;
 
     // Create the boringtun tunnel
     let tunn = Tunn::new(
@@ -371,29 +352,6 @@ mod tests {
     assert!(!tunnel.is_connected());
     assert_eq!(tunnel.bytes_sent(), 0);
     assert_eq!(tunnel.bytes_received(), 0);
-  }
-
-  #[test]
-  fn test_parse_key_valid() {
-    let key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-    let result = WireGuardTunnel::parse_key(key);
-    assert!(result.is_ok());
-    assert_eq!(result.unwrap().len(), 32);
-  }
-
-  #[test]
-  fn test_parse_key_invalid_base64() {
-    let key = "not-valid-base64!!!";
-    let result = WireGuardTunnel::parse_key(key);
-    assert!(result.is_err());
-  }
-
-  #[test]
-  fn test_parse_key_wrong_length() {
-    // Valid base64 but wrong length
-    let key = "YWJjZA=="; // "abcd" in base64
-    let result = WireGuardTunnel::parse_key(key);
-    assert!(result.is_err());
   }
 
   #[test]

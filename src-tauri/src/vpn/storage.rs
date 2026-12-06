@@ -464,10 +464,23 @@ impl VpnStorage {
     Ok(config)
   }
 
-  /// Update the name of an existing VPN config
-  pub fn update_config_name(&self, id: &str, new_name: &str) -> Result<VpnConfig, VpnError> {
+  /// Rename a VPN config and, with `fields`, change its settings. The new
+  /// config is checked as a create checks it. A running tunnel keeps the old
+  /// settings until it starts again.
+  pub fn update_config(
+    &self,
+    id: &str,
+    new_name: &str,
+    fields: Option<&super::WireGuardFields>,
+  ) -> Result<VpnConfig, VpnError> {
     let mut config = self.load_config(id)?;
     config.name = new_name.to_string();
+    if let Some(fields) = fields {
+      let content = fields.write_into(&config.config_data);
+      super::parse_wireguard_config(&content)?;
+      Self::ensure_single_peer(config.vpn_type, &content)?;
+      config.config_data = content;
+    }
     config.updated_at = Some(crate::proxy_manager::now_secs());
     self.save_config(&config)?;
     Ok(config)
