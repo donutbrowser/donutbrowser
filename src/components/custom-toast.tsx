@@ -24,6 +24,8 @@ interface BaseToastProps {
 
 interface LoadingToastProps extends BaseToastProps {
   type: "loading";
+  /** Steps done of the whole, drawn as a bar. */
+  progress?: { done: number; total: number };
 }
 
 interface SuccessToastProps extends BaseToastProps {
@@ -350,6 +352,16 @@ export function UnifiedToast(props: ToastProps) {
                 </p>
               )}
             </div>
+          )}
+
+        {type === "loading" &&
+          progress &&
+          "done" in progress &&
+          progress.total > 0 && (
+            <ProgressBar
+              percentage={(progress.done / progress.total) * 100}
+              className="mt-2 w-full"
+            />
           )}
 
         {/* Description */}

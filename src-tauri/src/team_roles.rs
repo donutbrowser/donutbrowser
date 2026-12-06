@@ -26,6 +26,7 @@ const TEAM_DATA_COMMANDS: &[&str] = &[
   "empty_trash",
   // Proxies, VPNs, groups, extensions and templates in the trash
   "trash_entity",
+  "trash_entities",
   "restore_trashed_entity",
   "purge_trashed_entity",
   "update_profile_proxy",

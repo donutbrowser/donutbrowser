@@ -239,11 +239,15 @@ export function configureEntityColumns<T extends Entity>(
   });
 }
 
+const NO_FILTERS: never[] = [];
+
 export function useEntityTableTools<T extends Entity>(
   id: EntityTableId,
   data: T[],
   setSelection: Dispatch<SetStateAction<RowSelectionState>>,
   columns: ColumnDef<T>[],
+  /** Filters of this table's own, offered before the shared ones. */
+  ownFilters: TableFilter<T>[] = NO_FILTERS,
 ) {
   const { t } = useTranslation();
   const view = useTablePreferences(id);
@@ -259,6 +263,7 @@ export function useEntityTableTools<T extends Entity>(
   );
   const definitions = useMemo<TableFilter<T>[]>(() => {
     const result: TableFilter<T>[] = [
+      ...ownFilters,
       {
         id: "sync",
         label: t("proxies.management.syncCol"),
@@ -303,7 +308,7 @@ export function useEntityTableTools<T extends Entity>(
       });
     }
     return result;
-  }, [id, data, t]);
+  }, [id, data, t, ownFilters]);
   const filters = useTableFilters(data, entitySearch, definitions, id);
   // Rows a filter hides stay selected; rows that no longer exist do not.
   useLayoutEffect(() => {

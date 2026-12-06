@@ -303,7 +303,6 @@
     "searchPlaceholder": "搜索配置文件...",
     "clearSearch": "清除搜索",
     "moreActions": "更多操作",
-    "createProfile": "创建新配置文件",
     "menu": {
       "settings": "设置",
       "proxies": "代理和VPN",
@@ -551,7 +550,6 @@
     "lockedToast": "“{{name}}”已锁定"
   },
   "createProfile": {
-    "title": "创建新配置文件",
     "configureTitle": "创建新的 {{browser}} 配置文件",
     "antiDetect": {
       "title": "防检测浏览器",
@@ -585,7 +583,6 @@
       "fetchError": "获取浏览器版本失败。检查您的网络连接并重试。",
       "needsDownload": "{{browser}} 版本 ({{version}}) 需要下载",
       "available": "{{browser}} 版本 ({{version}}) 可用",
-      "downloading": "正在下载 {{browser}} 版本 ({{version}})...",
       "latestNeedsDownload": "最新版本 ({{version}}) 需要下载",
       "latestAvailable": "最新版本 ({{version}}) 可用",
       "latestDownloading": "正在下载版本 ({{version}})...",
@@ -792,9 +789,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "删除所选代理",
-      "proxiesDescription": "此操作无法撤销。将永久删除 {{count}} 个代理：{{names}}。",
+      "proxiesDescription": "此操作无法撤销。将永久删除 {{count}} 个代理。",
       "vpnsTitle": "删除所选 VPN",
-      "vpnsDescription": "此操作无法撤销。将永久删除 {{count}} 个 VPN：{{names}}。",
+      "vpnsDescription": "此操作无法撤销。将永久删除 {{count}} 个 VPN。",
       "confirmButton": "删除 {{count}}",
       "skippedProxies_one": "已跳过 {{count}} 个仍被配置文件使用的代理",
       "skippedProxies_other": "已跳过 {{count}} 个仍被配置文件使用的代理",
@@ -2048,7 +2045,7 @@
     "form": {
       "titleEdit": "编辑 VPN",
       "titleCreate": "创建 WireGuard VPN",
-      "descEdit": "更新 VPN 配置名称。",
+      "descEdit": "更改 VPN 配置的名称和 WireGuard 设置。",
       "descCreate": "输入 WireGuard 接口和对等节点的详细信息。",
       "name": "名称",
       "namePlaceholder": "例如：家庭 WireGuard",
@@ -3150,7 +3147,9 @@
       "run": "执行所选命令",
       "back": "搜索为空时返回",
       "close": "关闭面板"
-    }
+    },
+    "reorderTab": "移动当前聚焦的分组标签",
+    "reorderRow": "移动当前聚焦的行"
   },
   "commandPalette": {
     "placeholder": "输入命令或搜索...",
@@ -3770,9 +3769,9 @@
   "profileMotion": {
     "inspectorSections": "配置文件分区",
     "dragHandle": "将 {{name}} 移至分组",
-    "dragHint": "拖到分组上，或点击选择。按 Escape 取消。",
+    "dragHint": "拖到分组上或行之间，或点击选择分组。按 Escape 取消。",
     "dragSelection": "已选配置文件：{{count}}",
-    "dragPickedUp": "正在移动所选项（{{count}}）。放到分组上，或按 Escape 取消。",
+    "dragPickedUp": "正在移动所选项（{{count}}）。放到分组上或行之间，或按 Escape 取消。",
     "dragTarget": "移至 {{group}}",
     "dragUnavailable": "目前无法移动这些配置文件。",
     "dragCancelled": "已取消移动。",
@@ -5057,7 +5056,9 @@
     "moveColumnLeft": "将 {{column}} 左移",
     "moveColumnRight": "将 {{column}} 右移",
     "selectRowNamed": "选择 {{name}}",
-    "rowAction": "{{action}}：{{name}}"
+    "rowAction": "{{action}}：{{name}}",
+    "invertSelection": "反选",
+    "dragToReorder": "拖动以更改顺序"
   },
   "feedback": {
     "title": "发送反馈",
@@ -5276,6 +5277,18 @@
       "notChecked": "未检查",
       "valid": "有效",
       "invalid": "无效"
+    },
+    "filters": {
+      "country": "国家",
+      "city": "城市",
+      "inUse": "使用中",
+      "unused": "未使用"
+    },
+    "bulkCheck": {
+      "proxies": "正在检查代理：{{done}} / {{total}}",
+      "vpns": "正在检查 VPN：{{done}} / {{total}}",
+      "tally": "通过：{{passed}}。失败：{{failed}}。",
+      "stopped": "检查已停止。通过：{{passed}}。失败：{{failed}}。未检查：{{left}}。"
     }
   },
   "leavePrompt": {
@@ -5436,6 +5449,29 @@
       "title": "例程已保存",
       "body": "在表格中选择配置文件，从智能体菜单运行，或在智能体页面设置计划。",
       "open": "打开例程"
+    }
+  },
+  "create": {
+    "tooltip": "创建配置文件、分组、代理或 VPN",
+    "kinds": {
+      "profile": "配置文件",
+      "group": "分组",
+      "proxy": "代理",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "正在创建 {{name}}",
+      "titleMany": "正在创建配置文件",
+      "waitTerms": "接受 {{browser}} 条款后将创建配置文件。",
+      "working": "正在创建配置文件及其指纹。",
+      "queued": "正在等待前面的配置文件。",
+      "stopping": "正在停止…",
+      "created": "已创建 {{name}}",
+      "stopped": "{{name}} 未创建",
+      "stoppedLate": "{{name}} 已创建，因此已移至回收站",
+      "stoppedLateDeleted": "{{name}} 已创建，因此已删除",
+      "stoppedLateKept": "{{name}} 已创建，且无法删除",
+      "downloadFailed": "Wayfern 下载已停止，因此 {{name}} 未创建"
     }
   }
 }

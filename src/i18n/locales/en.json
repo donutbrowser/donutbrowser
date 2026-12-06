@@ -303,7 +303,6 @@
     "searchPlaceholder": "Search profiles...",
     "clearSearch": "Clear search",
     "moreActions": "More actions",
-    "createProfile": "Create a new profile",
     "menu": {
       "settings": "Settings",
       "proxies": "Proxies & VPNs",
@@ -551,7 +550,6 @@
     "lockedToast": "\"{{name}}\" is locked"
   },
   "createProfile": {
-    "title": "Create new profile",
     "configureTitle": "Create New {{browser}} Profile",
     "antiDetect": {
       "title": "Anti-Detect Browser",
@@ -585,7 +583,6 @@
       "fetchError": "Could not fetch browser versions. Check your internet connection and try again.",
       "needsDownload": "{{browser}} version ({{version}}) needs to be downloaded",
       "available": "{{browser}} version ({{version}}) is available",
-      "downloading": "Downloading {{browser}} version ({{version}})...",
       "latestNeedsDownload": "Latest version ({{version}}) needs to be downloaded",
       "latestAvailable": "Latest version ({{version}}) is available",
       "latestDownloading": "Downloading version ({{version}})...",
@@ -792,9 +789,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "Delete selected proxies",
-      "proxiesDescription": "This action cannot be undone. This will permanently delete {{count}} proxy(s): {{names}}.",
+      "proxiesDescription": "This action cannot be undone. This will permanently delete {{count}} proxy(s).",
       "vpnsTitle": "Delete selected VPNs",
-      "vpnsDescription": "This action cannot be undone. This will permanently delete {{count}} VPN(s): {{names}}.",
+      "vpnsDescription": "This action cannot be undone. This will permanently delete {{count}} VPN(s).",
       "confirmButton": "Delete {{count}}",
       "skippedProxies_one": "Skipped {{count}} proxy that is still in use by a profile",
       "skippedProxies_other": "Skipped {{count}} proxies that are still in use by profiles",
@@ -2048,7 +2045,7 @@
     "form": {
       "titleEdit": "Edit VPN",
       "titleCreate": "Create WireGuard VPN",
-      "descEdit": "Update the name of your VPN configuration.",
+      "descEdit": "Change the name and the WireGuard settings of your VPN configuration.",
       "descCreate": "Enter your WireGuard interface and peer details.",
       "name": "Name",
       "namePlaceholder": "e.g. Home WireGuard",
@@ -3150,7 +3147,9 @@
       "run": "Run the selected command",
       "back": "Go back when the search is empty",
       "close": "Close the palette"
-    }
+    },
+    "reorderTab": "Move the focused group tab",
+    "reorderRow": "Move the focused row"
   },
   "commandPalette": {
     "placeholder": "Type a command or search...",
@@ -3770,9 +3769,9 @@
   "profileMotion": {
     "inspectorSections": "Profile sections",
     "dragHandle": "Move {{name}} to a group",
-    "dragHint": "Drag to a group, or click to choose. Escape cancels.",
+    "dragHint": "Drag to a group or between rows, or click to choose a group. Escape cancels.",
     "dragSelection": "Selected profiles: {{count}}",
-    "dragPickedUp": "Moving selection ({{count}}). Drop on a group or press Escape to cancel.",
+    "dragPickedUp": "Moving selection ({{count}}). Drop on a group or between rows, or press Escape to cancel.",
     "dragTarget": "Move to {{group}}",
     "dragUnavailable": "These profiles cannot be moved right now.",
     "dragCancelled": "Move cancelled.",
@@ -5057,7 +5056,9 @@
     "moveColumnLeft": "Move {{column}} left",
     "moveColumnRight": "Move {{column}} right",
     "selectRowNamed": "Select {{name}}",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Invert selection",
+    "dragToReorder": "Drag to change the order"
   },
   "feedback": {
     "title": "Send feedback",
@@ -5276,6 +5277,18 @@
       "notChecked": "Not checked",
       "valid": "Valid",
       "invalid": "Invalid"
+    },
+    "filters": {
+      "country": "Country",
+      "city": "City",
+      "inUse": "In use",
+      "unused": "Not in use"
+    },
+    "bulkCheck": {
+      "proxies": "Checking proxies: {{done}} of {{total}}",
+      "vpns": "Checking VPNs: {{done}} of {{total}}",
+      "tally": "Passed: {{passed}}. Failed: {{failed}}.",
+      "stopped": "Checks stopped. Passed: {{passed}}. Failed: {{failed}}. Not checked: {{left}}."
     }
   },
   "leavePrompt": {
@@ -5436,6 +5449,29 @@
       "title": "Routine saved",
       "body": "Select profiles in the table and run it from the Agent menu, or give it a schedule on the Agent page.",
       "open": "Open routine"
+    }
+  },
+  "create": {
+    "tooltip": "Create a profile, group, proxy or VPN",
+    "kinds": {
+      "profile": "Profile",
+      "group": "Group",
+      "proxy": "Proxy",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "Creating {{name}}",
+      "titleMany": "Creating profiles",
+      "waitTerms": "The profile is created when you accept the {{browser}} terms.",
+      "working": "Making the profile and its fingerprint.",
+      "queued": "Waits for the profiles before it.",
+      "stopping": "Stopping…",
+      "created": "Created {{name}}",
+      "stopped": "{{name}} was not created",
+      "stoppedLate": "{{name}} was already made, so it went to the Trash",
+      "stoppedLateDeleted": "{{name}} was already made, so it was deleted",
+      "stoppedLateKept": "{{name}} was already made and could not be deleted",
+      "downloadFailed": "The Wayfern download stopped, so {{name}} was not created"
     }
   }
 }

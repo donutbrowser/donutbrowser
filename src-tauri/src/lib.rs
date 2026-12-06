@@ -1767,6 +1767,18 @@ async fn get_vpn_config(vpn_id: String) -> Result<vpn::VpnConfig, String> {
     .map_err(|e| format!("Failed to load VPN config: {e}"))
 }
 
+/// The values the VPN form edits, read from the stored config.
+#[tauri::command]
+async fn get_vpn_config_fields(vpn_id: String) -> Result<vpn::WireGuardFields, String> {
+  let storage = vpn::VPN_STORAGE
+    .lock()
+    .map_err(|e| format!("Failed to lock VPN storage: {e}"))?;
+  let config = storage
+    .load_config(&vpn_id)
+    .map_err(|e| format!("Failed to load VPN config: {e}"))?;
+  Ok(vpn::WireGuardFields::read(&config.config_data))
+}
+
 #[tauri::command]
 async fn delete_vpn_config(app_handle: tauri::AppHandle, vpn_id: String) -> Result<(), String> {
   // First disconnect if connected (stop VPN worker)
@@ -1850,14 +1862,18 @@ async fn create_vpn_config_manual(
 }
 
 #[tauri::command]
-async fn update_vpn_config(vpn_id: String, name: String) -> Result<vpn::VpnConfig, String> {
+async fn update_vpn_config(
+  vpn_id: String,
+  name: String,
+  fields: Option<vpn::WireGuardFields>,
+) -> Result<vpn::VpnConfig, String> {
   let config = {
     let storage = vpn::VPN_STORAGE
       .lock()
       .map_err(|e| format!("Failed to lock VPN storage: {e}"))?;
 
     storage
-      .update_config_name(&vpn_id, &name)
+      .update_config(&vpn_id, &name, fields.as_ref())
       .map_err(|e| format!("Failed to update VPN config: {e}"))?
   };
 
@@ -3585,6 +3601,7 @@ pub fn run_with_builder(
       purge_trashed_profile,
       empty_trash,
       entity_trash::trash_entity,
+      entity_trash::trash_entities,
       entity_trash::list_trashed_entities,
       entity_trash::restore_trashed_entity,
       entity_trash::purge_trashed_entity,
@@ -3875,6 +3892,7 @@ pub fn run_with_builder(
       delete_vpn_config,
       create_vpn_config_manual,
       update_vpn_config,
+      get_vpn_config_fields,
       check_vpn_validity,
       connect_vpn,
       disconnect_vpn,

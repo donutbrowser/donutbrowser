@@ -1133,6 +1133,32 @@ test("extensions, extension groups, VPN storage, DNS rules, and event-backed ass
       name: "Updated WireGuard",
     });
     assert.equal(updatedVpn.name, "Updated WireGuard");
+    const vpnFields = await app.invoke("get_vpn_config_fields", {
+      vpnId: vpn.id,
+    });
+    assert.ok(vpnFields.privateKey && vpnFields.peerEndpoint);
+    const editedFields = {
+      ...vpnFields,
+      peerEndpoint: "198.51.100.7:443",
+      dns: "1.1.1.1",
+    };
+    await app.invoke("update_vpn_config", {
+      vpnId: vpn.id,
+      name: "Updated WireGuard",
+      fields: editedFields,
+    });
+    assert.deepEqual(
+      await app.invoke("get_vpn_config_fields", { vpnId: vpn.id }),
+      editedFields,
+    );
+    assert.match(
+      await app.invokeError("update_vpn_config", {
+        vpnId: vpn.id,
+        name: "Updated WireGuard",
+        fields: { ...editedFields, privateKey: "short" },
+      }),
+      /PrivateKey is not valid base64/,
+    );
     assert.equal(
       (await app.invoke("get_vpn_status", { vpnId: vpn.id })).connected,
       false,
@@ -2386,6 +2412,42 @@ test("proxies, VPNs, groups and templates go to the trash and come back as they 
     await app.invoke("trash_entity", { kind: "group", id: group.id });
     assert.equal(await app.invoke("empty_trash"), 1);
     assert.deepEqual(await app.invoke("list_trashed_entities"), []);
+
+    // A selection goes in one call. A used or missing id stays and says why;
+    // the rest still go, once each.
+    const batch = [];
+    for (const port of [11, 12])
+      batch.push(
+        await app.invoke("create_stored_proxy", {
+          name: `Batch Proxy ${port}`,
+          proxySettings: proxySettings(port),
+        }),
+      );
+    await app.invoke("update_profile_proxy", {
+      profileId: profile.id,
+      proxyId: batch[1].id,
+    });
+    const outcome = await app.invoke("trash_entities", {
+      kind: "proxy",
+      ids: [batch[0].id, batch[1].id, "missing", batch[0].id],
+    });
+    assert.equal(outcome.trashed, true);
+    assert.deepEqual(outcome.removed, [batch[0].id]);
+    assert.deepEqual(
+      outcome.failed.map((item) => item.id),
+      [batch[1].id, "missing"],
+    );
+    assert.match(outcome.failed[0].error, /ENTITY_IN_USE/);
+    assert.match(outcome.failed[1].error, /PROXY_NOT_FOUND/);
+    const left = (await app.invoke("get_stored_proxies")).map(
+      (item) => item.id,
+    );
+    assert.equal(left.includes(batch[0].id), false);
+    assert.equal(left.includes(batch[1].id), true);
+    assert.deepEqual(
+      (await app.invoke("list_trashed_entities")).map((item) => item.id),
+      [batch[0].id],
+    );
   });
 });
 

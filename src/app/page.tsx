@@ -27,7 +27,7 @@ import { CommercialTrialModal } from "@/components/commercial-trial-modal";
 import type { CookieBotTab } from "@/components/cookie-bot-page";
 import { CookieCopyDialog } from "@/components/cookie-copy-dialog";
 import { CookieManagementDialog } from "@/components/cookie-management-dialog";
-import { CreateProfileDialog } from "@/components/create-profile-dialog";
+import { CreateSurface, NewButton } from "@/components/create-surface";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation-dialog";
 import { DeviceCodeVerifyDialog } from "@/components/device-code-verify-dialog";
 import { ExtensionGroupAssignmentDialog } from "@/components/extension-group-assignment-dialog";
@@ -88,6 +88,7 @@ import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { useCommercialTrial } from "@/hooks/use-commercial-trial";
 import { cookieBotScopeFor, useCookieBot } from "@/hooks/use-cookie-bot";
 import { useGroupEvents } from "@/hooks/use-group-events";
+import { useGroupOrder } from "@/hooks/use-group-order";
 import { useInterfaceZoom } from "@/hooks/use-interface-zoom";
 import { useKonamiCode } from "@/hooks/use-konami-code";
 import { useDocumentLanguage } from "@/hooks/use-language";
@@ -115,6 +116,7 @@ import {
 } from "@/lib/backend-errors";
 import { isCrossOsProfile } from "@/lib/browser-utils";
 import { fireSprinkleConfetti } from "@/lib/confetti";
+import type { CreateKind } from "@/lib/create-drafts";
 import {
   canUseCookieBot,
   canUseRemoteControl,
@@ -147,6 +149,7 @@ import type {
   BrowserProfile,
   ConsistencyResult,
   ExtensionGroup,
+  GroupWithCount,
   PreLaunchChecks,
   SyncSettings,
   WayfernConfig,
@@ -197,12 +200,12 @@ function consistencyFromErrorParams(
   };
 }
 
-type BrowserTypeString = "wayfern";
-
 interface PendingUrl {
   id: string;
   url: string;
 }
+
+const NO_GROUPS: GroupWithCount[] = [];
 
 /** The title of each page above its content; the profiles page has none. */
 const PAGE_TITLE_KEYS = {
@@ -221,6 +224,14 @@ const PAGE_TITLE_KEYS = {
   trash: "pageTitle.trash",
 } as const satisfies Record<Exclude<AppPage, "profiles">, string>;
 
+/** The pages with the New button, and the tab it opens on. */
+const PAGE_CREATE_KIND: Partial<Record<AppPage, CreateKind>> = {
+  profiles: "profile",
+  groups: "group",
+  proxies: "proxy",
+  vpns: "vpn",
+};
+
 export default function Home() {
   const { t } = useTranslation();
   const { zoom: interfaceZoom, setZoom: setInterfaceZoom } = useInterfaceZoom();
@@ -238,6 +249,10 @@ export default function Home() {
     error: profilesError,
     loadProfiles,
   } = useProfileEvents();
+  const profileNames = useMemo(
+    () => profiles.map((profile) => profile.name),
+    [profiles],
+  );
   useLaunchNotices(profiles);
   useSiteStorageNotices(profiles);
 
@@ -490,19 +505,36 @@ export default function Home() {
     return best?.id ?? null;
   }, [profiles]);
   const [chatSeed, setChatSeed] = useState<ChatSeed | null>(null);
-  const [createProfileDialogOpen, setCreateProfileDialogOpen] = useState(false);
+  // The New surface's tab while it is open.
+  const [createKind, setCreateKind] = useState<CreateKind | null>(null);
+  // The tab picked on the Proxies & VPNs page, until the page changes.
+  const [proxyPageTab, setProxyPageTab] = useState<"proxies" | "vpns" | null>(
+    null,
+  );
+  const [proxyTabPage, setProxyTabPage] = useState(currentPage);
+  if (proxyTabPage !== currentPage) {
+    setProxyTabPage(currentPage);
+    setProxyPageTab(null);
+  }
   const teamReadOnly = isTeamLauncher(cloudUser);
   const teamReadOnlyRef = useRef(teamReadOnly);
   teamReadOnlyRef.current = teamReadOnly;
-  // A launcher's new profile would be refused; say so before the form is
-  // filled in, not after.
-  const openCreateProfile = useCallback(() => {
-    if (teamReadOnlyRef.current) {
-      showErrorToast(t("backendErrors.teamRoleReadOnly"));
-      return;
-    }
-    setCreateProfileDialogOpen(true);
-  }, [t]);
+  // A launcher's new profile, group, proxy or VPN would be refused; say so
+  // before the form is filled in, not after.
+  const openCreate = useCallback(
+    (kind: CreateKind) => {
+      if (teamReadOnlyRef.current) {
+        showErrorToast(t("backendErrors.teamRoleReadOnly"));
+        return;
+      }
+      setCreateKind(kind);
+    },
+    [t],
+  );
+  const openCreateProfile = useCallback(
+    () => openCreate("profile"),
+    [openCreate],
+  );
 
   // The welcome is done, finished or skipped. With no profile yet, the
   // create dialog opens while the browser downloads, and the tour waits for
@@ -1071,14 +1103,19 @@ export default function Home() {
     ],
   );
 
+  // The tabs wait for the saved order, so they never jump into it.
+  const groupOrder = useGroupOrder(groupsData);
+  const orderedGroups = groupOrder.ready ? groupOrder.groups : NO_GROUPS;
+
   // Ordered list the digit shortcuts and palette consume. "__all__" is index 1
-  // so Mod+1 always lands on the unfiltered view; the user's groups follow.
+  // so Mod+1 always lands on the unfiltered view; the user's groups follow in
+  // the order of the tabs.
   const orderedGroupTargets = useMemo(
     () => [
       { id: "__all__", name: t("rail.profiles") },
-      ...groupsData.map((g) => ({ id: g.id, name: g.name })),
+      ...orderedGroups.map((g) => ({ id: g.id, name: g.name })),
     ],
-    [groupsData, t],
+    [orderedGroups, t],
   );
 
   const selectGroupByDigit = useCallback(
@@ -1245,7 +1282,7 @@ export default function Home() {
 
   const offerProfileForUrl = useEffectEvent(() => {
     showErrorToast(t("errors.noProfilesForUrl"));
-    if (!teamReadOnlyRef.current) setCreateProfileDialogOpen(true);
+    if (!teamReadOnlyRef.current) setCreateKind("profile");
   });
 
   // Auto-update functionality - use the existing hook for compatibility
@@ -1442,92 +1479,6 @@ export default function Home() {
       }
     },
     [],
-  );
-
-  const handleCreateProfile = useCallback(
-    async (profileData: {
-      name: string;
-      browserStr: BrowserTypeString;
-      version: string;
-      releaseType: string;
-      proxyId?: string;
-      vpnId?: string;
-      wayfernConfig?: WayfernConfig;
-      /** `null`: the person picked "No group" in the create dialog. */
-      groupId?: string | null;
-      extensionGroupId?: string;
-      ephemeral?: boolean;
-      dnsBlocklist?: string;
-      dnsServer?: string;
-      startUrls?: string[];
-      launchHook?: string;
-      password?: string;
-    }) => {
-      try {
-        const profile = await invoke<BrowserProfile>(
-          "create_browser_profile_new",
-          {
-            name: profileData.name,
-            browserStr: profileData.browserStr,
-            version: profileData.version,
-            releaseType: profileData.releaseType,
-            proxyId: profileData.proxyId,
-            vpnId: profileData.vpnId,
-            wayfernConfig: profileData.wayfernConfig,
-            groupId:
-              profileData.groupId === null
-                ? undefined
-                : (profileData.groupId ??
-                  (selectedGroupId && selectedGroupId !== "__all__"
-                    ? selectedGroupId
-                    : undefined)),
-            ephemeral: profileData.ephemeral,
-            dnsBlocklist: profileData.dnsBlocklist,
-            dnsServer: profileData.dnsServer,
-            launchHook: profileData.launchHook,
-            startUrls: profileData.startUrls,
-          },
-        );
-
-        if (profileData.extensionGroupId) {
-          try {
-            await invoke("assign_extension_group_to_profile", {
-              profileId: profile.id,
-              extensionGroupId: profileData.extensionGroupId,
-            });
-          } catch (err) {
-            console.error("Failed to assign extension group:", err);
-          }
-        }
-
-        if (profileData.password && !profileData.ephemeral) {
-          try {
-            await invoke("set_profile_password", {
-              profileId: profile.id,
-              password: profileData.password,
-            });
-          } catch (err) {
-            showErrorToast(
-              t("errors.setProfilePasswordFailed", {
-                error: translateBackendError(t, err),
-              }),
-            );
-          }
-        }
-
-        // No need to manually reload - useProfileEvents will handle the update
-      } catch (error) {
-        showErrorToast(
-          t("errors.createProfileFailed", {
-            error: translateBackendError(t, error),
-          }),
-        );
-        // Rethrow so the create dialog keeps itself open (its own handler
-        // skips closing on error), letting the user fix the proxy/VPN and retry.
-        throw error;
-      }
-    },
-    [selectedGroupId, t],
   );
 
   // Unattended launches — REST and MCP automation — are the only ones the
@@ -3139,6 +3090,12 @@ export default function Home() {
 
   const subPageTitle =
     currentPage === "profiles" ? undefined : t(PAGE_TITLE_KEYS[currentPage]);
+  const pageCreateKind =
+    proxyPageTab && (currentPage === "proxies" || currentPage === "vpns")
+      ? proxyPageTab === "vpns"
+        ? "vpn"
+        : "proxy"
+      : PAGE_CREATE_KIND[currentPage];
   // Proxies and VPNs are one page with two tabs: switching tabs is no move.
   const transitionKey = currentPage === "vpns" ? "proxies" : currentPage;
 
@@ -3150,15 +3107,17 @@ export default function Home() {
       <div className="flex h-dvh flex-col bg-background">
         <CloseConfirmDialog />
         <HomeHeader
-          onCreateProfileDialogOpen={(open) =>
-            open ? openCreateProfile() : setCreateProfileDialogOpen(false)
+          newAction={
+            pageCreateKind && !teamReadOnly ? (
+              <NewButton kind={pageCreateKind} onOpen={openCreate} />
+            ) : null
           }
-          canCreateProfiles={!teamReadOnly}
           searchQuery={searchQuery}
           onSearchQueryChange={changeProfileSearch}
           searchProfiles={profilesInGroup}
           searchContext={searchContext}
-          groups={groupsData}
+          groups={orderedGroups}
+          onGroupOrderChange={groupOrder.setOrder}
           totalProfiles={profiles.length}
           selectedGroupId={selectedGroupId}
           onGroupSelect={handleSelectGroup}
@@ -3362,6 +3321,8 @@ export default function Home() {
                   }}
                   subPage={currentPage === "proxies" || currentPage === "vpns"}
                   initialTab={proxyManagementInitialTab}
+                  onCreate={openCreate}
+                  onTabChange={setProxyPageTab}
                 />
               )}
 
@@ -3372,6 +3333,7 @@ export default function Home() {
                     closeSubPage(() => setGroupManagementDialogOpen(false));
                   }}
                   onGroupManagementComplete={handleGroupManagementComplete}
+                  onCreateGroup={() => openCreate("group")}
                   subPage={currentPage === "groups"}
                 />
               )}
@@ -3486,15 +3448,13 @@ export default function Home() {
           </main>
         </div>
 
-        <CreateProfileDialog
-          isOpen={createProfileDialogOpen}
-          onClose={() => {
-            setCreateProfileDialogOpen(false);
-          }}
-          onCreateProfile={handleCreateProfile}
+        <CreateSurface
+          kind={createKind}
+          onOpen={openCreate}
+          onClose={() => setCreateKind(null)}
           selectedGroupId={selectedGroupId}
           crossOsUnlocked={crossOsUnlocked}
-          profileNames={profiles.map((profile) => profile.name)}
+          profileNames={profileNames}
         />
 
         <WhatsNewDialog whatsNew={whatsNew} onClose={() => setWhatsNew(null)} />

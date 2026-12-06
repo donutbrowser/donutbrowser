@@ -191,6 +191,22 @@ pub struct TrashOutcome {
   pub trashed: bool,
 }
 
+/// An id `trash_entities` left in place, with its error code.
+#[derive(Debug, Clone, Serialize)]
+pub struct TrashFailure {
+  pub id: String,
+  pub error: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TrashBatchOutcome {
+  /// `false` when the trash is off and the entities were erased at once.
+  pub trashed: bool,
+  /// The ids that left the list, in the order given.
+  pub removed: Vec<String>,
+  pub failed: Vec<TrashFailure>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct RestoredEntity {
   pub kind: EntityKind,
@@ -366,20 +382,29 @@ fn profiles() -> Result<Vec<crate::profile::BrowserProfile>, String> {
     .map_err(|e| crate::wrap_backend_error(e, "Failed to list profiles"))
 }
 
+/// The profiles a delete of `kind` has to look at: a proxy's or a VPN's.
+fn users_of(kind: EntityKind) -> Result<Vec<crate::profile::BrowserProfile>, String> {
+  match kind {
+    EntityKind::Proxy | EntityKind::Vpn => profiles(),
+    _ => Ok(Vec::new()),
+  }
+}
+
 /// A proxy or VPN that a profile uses stays: a launch through a proxy that is
 /// not there goes out direct.
-fn refuse_in_use(kind: EntityKind, id: &str) -> Result<(), String> {
-  let count = match kind {
-    EntityKind::Proxy => profiles()?
-      .iter()
-      .filter(|p| p.proxy_id.as_deref() == Some(id))
-      .count(),
-    EntityKind::Vpn => profiles()?
-      .iter()
-      .filter(|p| p.vpn_id.as_deref() == Some(id))
-      .count(),
-    _ => 0,
-  };
+fn refuse_in_use(
+  kind: EntityKind,
+  id: &str,
+  users: &[crate::profile::BrowserProfile],
+) -> Result<(), String> {
+  let count = users
+    .iter()
+    .filter(|p| match kind {
+      EntityKind::Proxy => p.proxy_id.as_deref() == Some(id),
+      EntityKind::Vpn => p.vpn_id.as_deref() == Some(id),
+      _ => false,
+    })
+    .count();
   if count > 0 {
     return Err(
       serde_json::json!({ "code": "ENTITY_IN_USE", "params": { "count": count.to_string() } })
@@ -414,7 +439,6 @@ fn from_value<T: for<'de> Deserialize<'de>>(value: &serde_json::Value) -> Result
 /// Move the live entity into the entry folder `dir`, writing `entry.json`
 /// last, and return the entry. Nothing changes when it fails.
 fn trash_into(dir: &Path, kind: EntityKind, id: &str, now: u64) -> Result<TrashEntry, String> {
-  refuse_in_use(kind, id)?;
   let files = dir.join(FILES_DIR);
   let entry = |name: String, sync_enabled: bool, detail: Option<String>, entity| TrashEntry {
     kind,
@@ -555,6 +579,8 @@ fn trash_into(dir: &Path, kind: EntityKind, id: &str, now: u64) -> Result<TrashE
 
 /// Move an entity to the trash under `root`, or erase it at once when the
 /// retention is 0 days. Returns the entry it made.
+/// Trash one entity. The caller has checked that no profile uses it
+/// (`refuse_in_use`).
 fn trash_now(
   root: &Path,
   kind: EntityKind,
@@ -934,6 +960,89 @@ async fn blocking<T: Send + 'static>(
     .map_err(err_internal)?
 }
 
+/// Trash `ids` of one kind under one lock, each on its own: one that is in
+/// use or gone fails alone. Returns each id with its entry or its error.
+fn trash_each(
+  root: &Path,
+  kind: EntityKind,
+  ids: Vec<String>,
+  now: u64,
+  retention_days: u32,
+  users: &[crate::profile::BrowserProfile],
+) -> Vec<(String, Result<TrashEntry, String>)> {
+  let _guard = lock(&MUTATION);
+  ids
+    .into_iter()
+    .map(|id| {
+      let result = refuse_in_use(kind, &id, users)
+        .and_then(|()| trash_now(root, kind, &id, now, retention_days));
+      (id, result)
+    })
+    .collect()
+}
+
+/// Trash `ids` of one kind, then queue their cloud deletes and send each
+/// change event once. Returns whether the trash kept them, and each id with
+/// whether its cloud delete was queued, or its error.
+async fn trash_batch(
+  app_handle: &tauri::AppHandle,
+  kind: EntityKind,
+  ids: Vec<String>,
+) -> Result<(bool, Vec<(String, Result<bool, String>)>), String> {
+  if kind == EntityKind::Vpn {
+    let users = blocking(move || users_of(kind)).await?;
+    for id in ids
+      .iter()
+      .filter(|id| refuse_in_use(kind, id, &users).is_ok())
+    {
+      // A connection test may hold the tunnel open.
+      if let Err(e) = crate::vpn_worker_runner::stop_vpn_worker_by_vpn_id(id).await {
+        log::warn!("VPN worker not stopped before trash vpn={id} err=\"{e}\"");
+      }
+    }
+  }
+  let retention_days = crate::profile::trash::retention_days();
+  let now = crate::proxy_manager::now_secs();
+  let results = blocking(move || {
+    let users = users_of(kind)?;
+    Ok(trash_each(&root(), kind, ids, now, retention_days, &users))
+  })
+  .await?;
+
+  let mut outcomes = Vec::with_capacity(results.len());
+  for (id, result) in results {
+    let outcome = match result {
+      Ok(entry) => {
+        if entry.sync_enabled {
+          crate::team_activity::record(kind.delete_action(), &id, Some(&entry.name), None);
+          if let Some(scheduler) = crate::sync::get_global_scheduler() {
+            scheduler.drop_pending_config_sync(kind.key(), &id).await;
+          }
+          spawn_cloud_delete(app_handle, kind, &id);
+        }
+        Ok(entry.sync_enabled)
+      }
+      Err(e) => Err(e),
+    };
+    outcomes.push((id, outcome));
+  }
+  if outcomes.iter().any(|(_, outcome)| outcome.is_ok()) {
+    emit(kind.changed_event());
+    if retention_days > 0 {
+      emit("trash-changed");
+    }
+  }
+  Ok((retention_days > 0, outcomes))
+}
+
+fn delete_mode(trashed: bool) -> &'static str {
+  if trashed {
+    "trashed"
+  } else {
+    "erased"
+  }
+}
+
 /// Move a proxy, VPN, group, extension, extension group or template to the
 /// trash. With the trash off ("Delete at once") it is erased instead.
 #[tauri::command]
@@ -943,52 +1052,76 @@ pub async fn trash_entity(
   id: String,
 ) -> Result<TrashOutcome, String> {
   let started = std::time::Instant::now();
-  if kind == EntityKind::Vpn {
-    refuse_in_use(kind, &id)?;
-    // A connection test may hold the tunnel open.
-    if let Err(e) = crate::vpn_worker_runner::stop_vpn_worker_by_vpn_id(&id).await {
-      log::warn!("VPN worker not stopped before trash vpn={id} err=\"{e}\"");
-    }
-  }
-  let retention_days = crate::profile::trash::retention_days();
-  let now = crate::proxy_manager::now_secs();
-  let entry_id = id.clone();
-  let entry = blocking(move || {
-    let _guard = lock(&MUTATION);
-    trash_now(&root(), kind, &entry_id, now, retention_days)
-  })
-  .await
-  .inspect_err(|e| {
-    log::warn!(
-      "Entity trash refused kind={} id={id} err=\"{e}\"",
-      kind.key()
-    );
-  })?;
-
-  if entry.sync_enabled {
-    crate::team_activity::record(kind.delete_action(), &id, Some(&entry.name), None);
-    if let Some(scheduler) = crate::sync::get_global_scheduler() {
-      scheduler.drop_pending_config_sync(kind.key(), &id).await;
-    }
-    spawn_cloud_delete(&app_handle, kind, &id);
-  }
-  emit(kind.changed_event());
-  if retention_days > 0 {
-    emit("trash-changed");
-  }
+  let (trashed, mut outcomes) = trash_batch(&app_handle, kind, vec![id.clone()]).await?;
+  let sync_delete = outcomes
+    .pop()
+    .map(|(_, outcome)| outcome)
+    .unwrap_or_else(|| Err(kind.not_found()))
+    .inspect_err(|e| {
+      log::warn!(
+        "Entity trash refused kind={} id={id} err=\"{e}\"",
+        kind.key()
+      );
+    })?;
   log::info!(
     "Entity deleted kind={} id={id} mode={} sync_delete={} elapsed_ms={}",
     kind.key(),
-    if retention_days > 0 {
-      "trashed"
-    } else {
-      "erased"
-    },
-    if entry.sync_enabled { "queued" } else { "none" },
+    delete_mode(trashed),
+    if sync_delete { "queued" } else { "none" },
     started.elapsed().as_millis()
   );
-  Ok(TrashOutcome {
-    trashed: retention_days > 0,
+  Ok(TrashOutcome { trashed })
+}
+
+/// Trash many entities of one kind in one call, with one change event, so a
+/// selection of hundreds does not reload the list hundreds of times. An id
+/// that is in use or gone is reported in `failed`; the others still go.
+#[tauri::command]
+pub async fn trash_entities(
+  app_handle: tauri::AppHandle,
+  kind: EntityKind,
+  ids: Vec<String>,
+) -> Result<TrashBatchOutcome, String> {
+  let started = std::time::Instant::now();
+  let mut seen = HashSet::new();
+  let ids: Vec<String> = ids
+    .into_iter()
+    .filter(|id| seen.insert(id.clone()))
+    .collect();
+  let (trashed, outcomes) = trash_batch(&app_handle, kind, ids).await?;
+  let mut removed = Vec::new();
+  let mut failed = Vec::new();
+  let mut sync_deletes = 0;
+  for (id, outcome) in outcomes {
+    match outcome {
+      Ok(sync_delete) => {
+        sync_deletes += usize::from(sync_delete);
+        removed.push(id);
+      }
+      Err(error) => failed.push(TrashFailure { id, error }),
+    }
+  }
+  if let Some(first) = failed.first() {
+    log::warn!(
+      "Entity trash refused kind={} count={} first={} err=\"{}\"",
+      kind.key(),
+      failed.len(),
+      first.id,
+      first.error
+    );
+  }
+  log::info!(
+    "Entities deleted kind={} count={} failed={} mode={} sync_deletes={sync_deletes} elapsed_ms={}",
+    kind.key(),
+    removed.len(),
+    failed.len(),
+    delete_mode(trashed),
+    started.elapsed().as_millis()
+  );
+  Ok(TrashBatchOutcome {
+    trashed,
+    removed,
+    failed,
   })
 }
 
@@ -1317,6 +1450,41 @@ mod tests {
     trash_now(&trash, EntityKind::Group, &third.id, NOW, DAYS).unwrap();
     assert_eq!(purge_all_in(&trash).unwrap(), 1);
     assert!(summaries(&trash, DAYS).is_empty());
+  }
+
+  #[test]
+  fn a_batch_trashes_each_free_entity_and_reports_the_rest() {
+    let (_dir, _guard, trash) = data_root();
+    let free = new_proxy("Free");
+    let used = new_proxy("Used");
+    let also_free = new_proxy("Also free");
+    let users = vec![crate::profile::BrowserProfile {
+      proxy_id: Some(used.id.clone()),
+      ..Default::default()
+    }];
+    let ids = vec![
+      free.id.clone(),
+      used.id.clone(),
+      "missing".to_string(),
+      also_free.id.clone(),
+    ];
+
+    let results = trash_each(&trash, EntityKind::Proxy, ids.clone(), NOW, DAYS, &users);
+    let order: Vec<&str> = results.iter().map(|(id, _)| id.as_str()).collect();
+    assert_eq!(order, ids.iter().map(String::as_str).collect::<Vec<_>>());
+    assert!(results[0].1.is_ok());
+    let in_use = results[1].1.as_ref().unwrap_err();
+    assert!(in_use.contains("ENTITY_IN_USE"), "{in_use}");
+    let missing = results[2].1.as_ref().unwrap_err();
+    assert!(missing.contains("PROXY_NOT_FOUND"), "{missing}");
+    assert!(results[3].1.is_ok());
+
+    assert!(stored_proxy(&free.id).is_none());
+    assert!(stored_proxy(&also_free.id).is_none());
+    assert!(stored_proxy(&used.id).is_some(), "a used proxy stays");
+    assert!(holds(&trash, EntityKind::Proxy, &free.id));
+    assert!(!holds(&trash, EntityKind::Proxy, &used.id));
+    PROXY_MANAGER.remove_from_memory(&used.id);
   }
 
   #[test]

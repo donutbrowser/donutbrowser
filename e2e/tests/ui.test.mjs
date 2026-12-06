@@ -100,8 +100,7 @@ async function tableShiftClick(app, selector) {
 }
 
 async function openProfileCreation(app) {
-  await app.clickText("New", { roles: ["button"] });
-  await app.waitForText(en.createProfile.title);
+  await app.clickSelector('[data-slot="new-button"]');
   await app.waitFor(
     () =>
       app.execute(`return Boolean(document.querySelector('#profile-name'));`),
@@ -109,16 +108,22 @@ async function openProfileCreation(app) {
   );
 }
 
-async function submitProfileCreation(app, name) {
+/** `done`: what the profile has once every step after its creation ran. */
+async function submitProfileCreation(app, name, done = () => true) {
   await app.clickTextIn('[role="dialog"]', en.common.buttons.create, {
     roles: ["button"],
   });
+  // The dialog closes at once; the profile is made behind it.
   await app.waitFor(
     () => app.execute(`return !document.querySelector('#profile-name');`),
-    { description: `created profile ${name}` },
+    { description: "the create dialog to close" },
   );
-  return (await app.invoke("list_browser_profiles")).find(
-    (profile) => profile.name === name,
+  return app.waitFor(
+    async () =>
+      (await app.invoke("list_browser_profiles")).find(
+        (profile) => profile.name === name && done(profile),
+      ),
+    { description: `created profile ${name}` },
   );
 }
 
@@ -177,7 +182,8 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
         basic.width <= 512 && basic.height < 450,
         JSON.stringify(basic),
       );
-      assert.equal(basic.tabs, 0);
+      // One tab for each kind New creates, on Profile.
+      assert.equal(basic.tabs, 4);
       assert.deepEqual(basic.fields, ["profile-name", "profile-count"]);
       assert.deepEqual(basic.checkboxes, ["enable-password", "ephemeral"]);
       assert.equal(basic.advancedVisible, false);
@@ -200,12 +206,12 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
         edges: [
           '[data-slot="profile-name-field"]',
           '#profile-more-options',
-          '[data-slot="profile-create-close"]',
+          '[data-slot="create-close"]',
         ].map((selector) => Math.round(dialog.querySelector(selector).getBoundingClientRect().right)),
         headerMiddles: [
-          '#' + dialog.getAttribute('aria-labelledby'),
+          '[data-slot="create-tab"][data-state="active"]',
           '[data-slot="template-picker"]',
-          '[data-slot="profile-create-close"]',
+          '[data-slot="create-close"]',
         ].map((selector) => {
           const rect = document.querySelector(selector).getBoundingClientRect();
           return Math.round(rect.top + rect.height / 2);
@@ -224,7 +230,7 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
       assert.equal(chrome.rowTops.length, 4, JSON.stringify(chrome));
       assert.equal(new Set(chrome.rowTops).size, 1, JSON.stringify(chrome));
       // The options fill the row, and the close button ends the header row at
-      // the same edge, centred on the title and the template picker. The
+      // the same edge, centred on the kind tabs and the template picker. The
       // entry scale can still be running here, so edges round within 1px.
       assert.ok(
         Math.max(...chrome.edges) - Math.min(...chrome.edges) <= 1,
@@ -445,11 +451,12 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
         `${extensions.name} (0)`,
       );
       await app.clickSelector("#restore-session");
+      // The advanced options add no tabs to New's four.
       assert.equal(
         await app.execute(
           `return document.querySelector('#profile-name').closest('[role="dialog"]').querySelectorAll('[role="tab"]').length;`,
         ),
-        0,
+        4,
       );
       await app.execute(
         `document.querySelector('[data-slot="profile-create-fields"]').scrollTop = 0;`,
@@ -510,6 +517,7 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
       const protectedProfile = await submitProfileCreation(
         app,
         "Protected profile",
+        (profile) => profile.password_protected && profile.extension_group_id,
       );
       assert.ok(protectedProfile);
       assert.equal(protectedProfile.password_protected, true);
@@ -754,6 +762,150 @@ test("the create dialog offers the browser's screen sizes and sends the chosen o
     },
     { seedDownloadedBrowser: true },
   );
+});
+
+test("New opens on the page's kind, keeps each tab's input, and a create that waits goes on in a toast with Stop", async () => {
+  await withApp("ui-new-surface", async (app) => {
+    const activeKind = () =>
+      app.execute(
+        `return document.querySelector('[data-slot="create-tab"][data-state="active"]')?.dataset.kind ?? null;`,
+      );
+    const value = (selector) =>
+      app.execute(
+        `return document.querySelector(arguments[0])?.value ?? null;`,
+        [selector],
+      );
+    const present = (selector) =>
+      app.execute(`return Boolean(document.querySelector(arguments[0]));`, [
+        selector,
+      ]);
+    const openNew = async (kind) => {
+      await app.clickSelector(`[data-slot="new-button"][data-kind="${kind}"]`);
+      await app.waitFor(async () => (await activeKind()) === kind, {
+        description: `New on its ${kind} tab`,
+      });
+    };
+    const showTab = async (kind, field) => {
+      await app.clickSelector(`[data-slot="create-tab"][data-kind="${kind}"]`);
+      await app.waitFor(() => present(field), {
+        description: `the ${kind} form`,
+      });
+    };
+    const closeNew = async () => {
+      await app.pressShortcut({ key: "Escape" });
+      await app.waitFor(
+        async () => !(await present('[data-slot="create-surface"]')),
+        { description: "the New dialog to close" },
+      );
+    };
+    const download = (stage) =>
+      app.invoke("plugin:event|emit", {
+        event: "download-progress",
+        payload: {
+          browser: "wayfern",
+          version: "999.0.0.0",
+          downloaded_bytes: 1,
+          total_bytes: 100,
+          percentage: 1,
+          speed_bytes_per_sec: 1,
+          eta_seconds: 99,
+          stage,
+        },
+      });
+
+    // The Profiles page opens New on Profile. What is typed in one tab
+    // stays while another shows.
+    await openNew("profile");
+    await app.fillSelector("#profile-name", "Draft profile");
+    await showTab("group", "#group-name");
+    await app.fillSelector("#group-name", "Draft group");
+    await showTab("proxy", "#proxy-name");
+    await app.fillSelector("#proxy-name", "Draft proxy");
+    await showTab("profile", "#profile-name");
+    assert.equal(await value("#profile-name"), "Draft profile");
+    assert.equal(await value("#group-name"), "Draft group");
+    await app.capture("new-surface-tabs");
+    // Escape keeps every tab's input.
+    await closeNew();
+
+    // Groups opens on Group; Proxies & VPNs on the kind of the page's tab.
+    await app.clickSelector(`[aria-label="${en.rail.groups}"]`);
+    await openNew("group");
+    assert.equal(await value("#group-name"), "Draft group");
+    await closeNew();
+    await app.clickSelector(`[aria-label="${en.rail.network}"]`);
+    await openNew("proxy");
+    assert.equal(await value("#proxy-name"), "Draft proxy");
+    await closeNew();
+    await app.clickText(en.proxies.management.tabVpns, {
+      roles: ["tab"],
+      exact: false,
+    });
+    await openNew("vpn");
+    assert.equal(await value("#wg-name"), "");
+    await closeNew();
+    // One New at the top right; the page has no New of its own.
+    assert.equal(
+      await app.execute(
+        `return document.querySelectorAll('[data-slot="new-button"]').length;`,
+      ),
+      1,
+    );
+    assert.equal(
+      await present(`[aria-label="${en.proxies.management.newVpn}"]`),
+      false,
+    );
+
+    // No browser on disk yet: Create closes the dialog at once, and the wait
+    // goes on in a toast that can stop it.
+    await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
+    await openNew("profile");
+    assert.equal(await value("#profile-name"), "Draft profile");
+    await download("downloading");
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return document.querySelector('[data-slot="profile-create-submit"]')?.disabled === false;`,
+        ),
+      { description: "Create while the browser downloads" },
+    );
+    await app.clickSelector('[data-slot="profile-create-submit"]');
+    await app.waitFor(async () => !(await present("#profile-name")), {
+      description: "the dialog to close at once",
+    });
+    await app.waitForText(
+      en.create.job.title.replace("{{name}}", "Draft profile"),
+    );
+    await app.waitForText(
+      en.createProfile.version.createWhenReady.replace(
+        "{{browser}}",
+        "Wayfern",
+      ),
+    );
+    await app.capture("new-surface-waiting-toast");
+    await app.clickTextIn("[data-sonner-toast]", en.common.buttons.stop, {
+      roles: ["button"],
+    });
+    await app.waitForText(
+      en.create.job.stopped.replace("{{name}}", "Draft profile"),
+    );
+    assert.equal(
+      (await app.invoke("list_browser_profiles")).some(
+        (profile) => profile.name === "Draft profile",
+      ),
+      false,
+    );
+    // Edit opens the form again with what was typed.
+    await app.clickTextIn("[data-sonner-toast]", en.common.buttons.edit, {
+      roles: ["button"],
+    });
+    await app.waitFor(
+      async () => (await value("#profile-name")) === "Draft profile",
+      { description: "the form again, with its input" },
+    );
+    await closeNew();
+    await download("cancelled");
+  });
 });
 
 test("a found update waits while automatic updates are off; on, it downloads by itself and offers a restart", async () => {
@@ -1387,6 +1539,235 @@ test("profile table filters, range selection, view settings, and keyboard edits 
   );
 });
 
+test("group tabs, the Groups page, and profile rows keep a dragged order across a restart", async () => {
+  await withApp("ui-custom-order", async (app) => {
+    await app.session.command("POST", "/window/rect", {
+      width: 1480,
+      height: 900,
+    });
+    const groups = [];
+    for (const name of ["Order A", "Order B", "Order C"])
+      groups.push(await app.invoke("create_profile_group", { name }));
+    const [a, b, c] = groups.map((group) => group.id);
+    const profiles = [];
+    for (const name of ["Row 1", "Row 2", "Row 3"])
+      profiles.push(await createUiProfile(app, name));
+    const [p1, p2, p3] = profiles.map((profile) => profile.id);
+    const left = "\uE012";
+    const up = "\uE013";
+    const down = "\uE015";
+    const tab = (id) => `[data-profile-group-drop="${id}"]`;
+    const tabs = () =>
+      app.execute(
+        `return [...document.querySelectorAll('[data-slot="profile-group-strip"] [data-profile-group-drop]')].map((tab) => tab.dataset.profileGroupDrop);`,
+      );
+    const waitForOrder = (read, expected, description) =>
+      app.waitFor(
+        async () => JSON.stringify(await read()) === JSON.stringify(expected),
+        { description },
+      );
+    const pointer = (actions) =>
+      app.session.command("POST", "/actions", {
+        actions: [
+          {
+            type: "pointer",
+            id: "custom-order-pointer",
+            parameters: { pointerType: "mouse" },
+            actions,
+          },
+        ],
+      });
+    const center = (selector) =>
+      app.execute(
+        `const rect = document.querySelector(arguments[0]).getBoundingClientRect();
+         return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2), height: rect.height, width: rect.width };`,
+        [selector],
+      );
+
+    await waitForOrder(tabs, [a, b, c], "group tabs in the order made");
+    // Alt+Shift+Left moves the focused tab; "All" stays first.
+    await app.execute(`document.querySelector(arguments[0]).focus();`, [
+      tab(c),
+    ]);
+    await app.pressShortcut({ key: left, alt: true, shift: true });
+    await app.pressShortcut({ key: left, alt: true, shift: true });
+    await waitForOrder(tabs, [c, a, b], "the focused tab moved to the front");
+    assert.equal(
+      await app.execute(
+        `return document.activeElement?.dataset.profileGroupDrop ?? null;`,
+      ),
+      c,
+      "the moved tab keeps the focus",
+    );
+    assert.equal(
+      await app.execute(
+        `return document.querySelector('[data-slot="profile-group-strip"] button')?.textContent.startsWith(arguments[0]);`,
+        [en.groups.all],
+      ),
+      true,
+      "All stays the first tab",
+    );
+    // A tab dragged onto its neighbour takes its place, like a browser tab.
+    const from = await center(tab(b));
+    const to = await center(tab(a));
+    try {
+      await pointer([
+        { type: "pointerMove", x: from.x, y: from.y, origin: "viewport" },
+        { type: "pointerDown", button: 0 },
+        { type: "pause", duration: 50 },
+        {
+          type: "pointerMove",
+          x: to.x - Math.round(to.width / 2),
+          y: to.y,
+          duration: 300,
+          origin: "viewport",
+        },
+        { type: "pause", duration: 100 },
+        { type: "pointerUp", button: 0 },
+      ]);
+    } finally {
+      await app.session.command("DELETE", "/actions");
+    }
+    await waitForOrder(tabs, [c, b, a], "the dragged tab took its place");
+    await app.waitFor(
+      async () =>
+        JSON.stringify(
+          (await app.invoke("get_table_preferences", { tableId: "groups" }))
+            .row_order,
+        ) === JSON.stringify([c, b, a]),
+      { description: "the tab order saved" },
+    );
+    // Mod+1..9 follow the tabs: Mod+2 is now the first group tab.
+    await app.pressShortcut({
+      key: "2",
+      ...(process.platform === "darwin" ? { meta: true } : { ctrl: true }),
+    });
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return document.querySelector(arguments[0])?.getAttribute("aria-current") === "true";`,
+          [tab(c)],
+        ),
+      { description: "Mod+2 selects the first group tab" },
+    );
+    await app.clickSelector('[data-slot="profile-group-strip"] button');
+
+    // The Groups page shows the same order, and its rows move the tabs.
+    await app.clickSelector(`[aria-label="${en.rail.groups}"]`);
+    await waitForOrder(
+      () => tableRows(app, "groups"),
+      [c, b, a],
+      "the Groups page follows the tabs",
+    );
+    await app.execute(`document.querySelector(arguments[0]).focus();`, [
+      `[data-table-id="groups"] tr[data-table-row="${c}"] [data-table-column="name"]`,
+    ]);
+    await app.pressShortcut({ key: down, alt: true, shift: true });
+    await waitForOrder(
+      () => tableRows(app, "groups"),
+      [b, c, a],
+      "Alt+Shift+Down moves the focused group row",
+    );
+    await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
+    await waitForOrder(tabs, [b, c, a], "the tabs follow the Groups page");
+
+    // Profile rows: a custom order replaces the column sort.
+    const profileRows = () => tableRows(app, "profiles");
+    await waitForOrder(profileRows, [p1, p2, p3], "profiles sorted by name");
+    await app.execute(`document.querySelector(arguments[0]).focus();`, [
+      `tr[data-table-row="${p3}"] [data-table-column="name"]`,
+    ]);
+    await app.pressShortcut({ key: up, alt: true, shift: true });
+    await waitForOrder(
+      profileRows,
+      [p1, p3, p2],
+      "Alt+Shift+Up moves the focused profile row",
+    );
+    // The grip drags a row into the gap below another one, once the rows
+    // stand where the move put them.
+    await app.waitFor(
+      () =>
+        app.execute(
+          `const top = (id) => document.querySelector('tr[data-table-row="' + id + '"]').getBoundingClientRect().top;
+           return top(arguments[1]) - top(arguments[0]) >= document.querySelector('tr[data-table-row="' + arguments[0] + '"]').getBoundingClientRect().height - 1;`,
+          [p3, p2],
+        ),
+      { description: "the moved rows to settle" },
+    );
+    const handle = await center(
+      `[data-slot="profile-drag-handle"][data-profile-id="${p1}"]`,
+    );
+    const target = await center(`tr[data-table-row="${p2}"]`);
+    try {
+      await pointer([
+        { type: "pointerMove", x: handle.x, y: handle.y, origin: "viewport" },
+        { type: "pointerDown", button: 0 },
+        { type: "pause", duration: 50 },
+        {
+          type: "pointerMove",
+          x: handle.x + 24,
+          y: target.y + Math.round(target.height / 4),
+          duration: 250,
+          origin: "viewport",
+        },
+      ]);
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return document.querySelector(arguments[0])?.dataset.dropEdge === "after";`,
+            [`tr[data-table-row="${p2}"]`],
+          ),
+        { description: "a line marks the gap under the target row" },
+      );
+      await app.capture("profile-row-reorder");
+      await pointer([{ type: "pointerUp", button: 0 }]);
+    } finally {
+      await app.session.command("DELETE", "/actions");
+    }
+    await waitForOrder(profileRows, [p3, p2, p1], "the dragged row dropped");
+    assert.equal(
+      await app.execute(
+        `return document.querySelectorAll("[data-drop-edge]").length;`,
+      ),
+      0,
+      "the gap line leaves with the drop",
+    );
+    let saved;
+    await app.waitFor(
+      async () => {
+        saved = await app.invoke("get_table_preferences", {
+          tableId: "profiles",
+        });
+        return JSON.stringify(saved.row_order) === JSON.stringify([p3, p2, p1]);
+      },
+      { description: "the dragged order saved" },
+    );
+    assert.deepEqual(saved.sorting, [], "a dragged order clears the sort");
+    assert.deepEqual(
+      (await app.invoke("list_browser_profiles")).map(
+        (profile) => profile.group_id ?? null,
+      ),
+      [null, null, null],
+      "a drop between rows never moves a profile to a group",
+    );
+
+    await app.restart();
+    await waitForOrder(tabs, [b, c, a], "the tab order after a restart");
+    await waitForOrder(
+      profileRows,
+      [p3, p2, p1],
+      "the profile order after a restart",
+    );
+    // A profile made later goes last.
+    const p4 = (await createUiProfile(app, "Row 0")).id;
+    await waitForOrder(
+      profileRows,
+      [p3, p2, p1, p4],
+      "a new profile goes last",
+    );
+  });
+});
+
 test("a proxy with a change-IP link offers Change IP on its row", async () => {
   await withApp("ui-proxy-rotation", async (app) => {
     const linked = await app.invoke("create_stored_proxy", {
@@ -1651,6 +2032,138 @@ test("management tables share search, filters, selection, and saved views", asyn
     await app.waitFor(
       async () => (await tableRows(app, "extensionGroups")).length === 1,
       { description: "extension group search" },
+    );
+  });
+});
+
+test("network bulk actions act on every row the filters match", async () => {
+  await withApp("ui-network-bulk", async (app) => {
+    const proxies = [];
+    for (const name of ["Bulk proxy A", "Bulk proxy B", "Bulk proxy C"])
+      proxies.push(
+        await app.invoke("create_stored_proxy", {
+          name,
+          proxySettings: {
+            proxy_type: "http",
+            host: "127.0.0.1",
+            port: 9,
+            username: null,
+            password: null,
+          },
+        }),
+      );
+    const [a, b, c] = proxies;
+    const profile = await createUiProfile(app, "Bulk proxy user");
+    await app.invoke("update_profile_proxy", {
+      profileId: profile.id,
+      proxyId: c.id,
+    });
+    await app.pressShortcut({
+      key: "n",
+      shift: true,
+      ...(process.platform === "darwin" ? { meta: true } : { ctrl: true }),
+    });
+    await app.waitFor(
+      async () => (await tableRows(app, "proxies")).length === 3,
+      { description: "proxy table" },
+    );
+    const chooseFilter = async (facet, option) => {
+      await app.clickTextIn(
+        '[data-table-id="proxies"] [data-slot="table-filters"]',
+        en.tables.filters,
+        { roles: ["button"] },
+      );
+      await app.clickSelector(`[cmdk-item][data-value="${facet} ${option}"]`);
+      await app.pressShortcut({ key: "Escape" });
+    };
+    const selectionLabel = () =>
+      app.execute(
+        `return document.querySelector('[data-slot="table-action-bar"] [data-slot="table-selection-count"] .sr-only')?.textContent ?? "";`,
+      );
+    const barAction = (label) =>
+      `[data-slot="table-action-bar"] [aria-label="${label}"]`;
+
+    // Everything not in use: filter, then select all that match.
+    await chooseFilter(en.proxies.management.usage, en.entities.filters.unused);
+    await app.waitFor(
+      async () =>
+        (await tableRows(app, "proxies")).sort().join() ===
+        [a.id, b.id].sort().join(),
+      { description: "usage filter" },
+    );
+    await app.clickSelector(
+      '[data-table-id="proxies"] thead [role="checkbox"]',
+    );
+    await app.waitFor(
+      async () =>
+        (await selectionLabel()) ===
+        en.dataTableActionBar.selected.replace("{{count}}", "2"),
+      { description: "every matching row selected" },
+    );
+
+    // Invert picks the rest of the list, which the filter hides.
+    await app.clickSelector(
+      '[data-slot="table-action-bar"] [data-slot="table-invert-selection"]',
+    );
+    await app.waitFor(
+      async () =>
+        (await selectionLabel()) ===
+        en.dataTableActionBar.selectedHidden
+          .replace("{{selected}}", "1")
+          .replace("{{hidden}}", "1"),
+      { description: "inverted selection" },
+    );
+    await app.clickSelector(
+      '[data-slot="table-action-bar"] [data-slot="table-invert-selection"]',
+    );
+    await app.waitFor(
+      async () =>
+        (await selectionLabel()) ===
+        en.dataTableActionBar.selected.replace("{{count}}", "2"),
+      { description: "selection inverted back" },
+    );
+
+    // A bulk check runs behind one toast and reports the tally once.
+    await app.clickSelector(barAction(en.proxies.management.checkSelected));
+    await app.waitForText(
+      en.proxies.management.checkSummary
+        .replace("{{passed}}", "0")
+        .replace("{{failed}}", "2"),
+      90_000,
+    );
+
+    // The check result is a filter: only the checked rows are Invalid.
+    await app.clickSelector(
+      `[data-table-id="proxies"] [data-slot="table-filters"] [aria-label="${en.tables.removeFilter.replace("{{filter}}", `${en.proxies.management.usage}: ${en.entities.filters.unused}`)}"]`,
+    );
+    await app.waitFor(
+      async () => (await tableRows(app, "proxies")).length === 3,
+      { description: "usage filter removed" },
+    );
+    await chooseFilter(en.common.labels.status, en.entities.check.invalid);
+    await app.waitFor(
+      async () =>
+        (await tableRows(app, "proxies")).sort().join() ===
+        [a.id, b.id].sort().join(),
+      { description: "status filter" },
+    );
+    await app.capture("network-bulk-filters");
+
+    // One delete for the whole selection, with Undo.
+    await app.clickSelector(barAction(en.common.buttons.delete));
+    await app.waitForText(en.trash.movedMany_other.replace("{{count}}", "2"));
+    await app.waitFor(
+      async () =>
+        (await app.invoke("get_stored_proxies"))
+          .map((proxy) => proxy.id)
+          .join() === c.id,
+      { description: "selection deleted" },
+    );
+    assert.deepEqual(
+      (await app.invoke("list_trashed_entities"))
+        .map((entry) => entry.id)
+        .sort(),
+      [a.id, b.id].sort(),
     );
   });
 });
@@ -2796,8 +3309,7 @@ test("Xray proxy form keeps the share link as one clear, validated input", async
       "vless://6d6e21a1-4829-4d2b-bc7f-1b25707b61e4@vpn.example.com:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.example.com&fp=chrome&pbk=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc&sid=0123456789abcdef&type=tcp#E2E";
 
     await app.clickSelector('[aria-label="Network"]');
-    await app.waitForText("New proxy");
-    await app.clickSelector('[aria-label="New proxy"]');
+    await app.clickSelector('[data-slot="new-button"][data-kind="proxy"]');
     await app.waitForText("Add Proxy");
     await app.fillSelector("#proxy-name", "E2E VLESS");
     // chooseSelectOption matches the label exactly.
@@ -2932,8 +3444,7 @@ test("pasting a proxy string into the form fills every field", async () => {
       );
 
     await app.clickSelector('[aria-label="Network"]');
-    await app.waitForText("New proxy");
-    await app.clickSelector('[aria-label="New proxy"]');
+    await app.clickSelector('[data-slot="new-button"][data-kind="proxy"]');
     await app.waitForText("Add Proxy");
 
     await paste("#proxy-host", "socks5://carol:s3cret@1.2.3.4:1080");
@@ -3328,7 +3839,9 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
               await app.clickText(en.welcome.skip, { roles: ["button"] });
               return true;
             }
-            return body.includes(en.createProfile.title);
+            return app.execute(
+              `return Boolean(document.querySelector('#profile-name'));`,
+            );
           },
           { description: "permissions or profile creation" },
         );
@@ -5467,7 +5980,11 @@ test("entity pages teach when empty, label protocols neutrally, and reach row ac
     await app.clickTextIn(emptyState("groups"), en.groupManagement.newGroup, {
       roles: ["button"],
     });
-    await app.waitForText(en.groups.createTitle);
+    await app.waitFor(
+      () =>
+        app.execute(`return Boolean(document.querySelector("#group-name"));`),
+      { description: "the group form from the empty state" },
+    );
     await app.fillSelector("#group-name", "Empty state group");
     await app.clickTextIn('[role="dialog"]', en.common.buttons.create, {
       roles: ["button"],
@@ -10692,4 +11209,53 @@ test("a running row's eye brings its window forward, and live previews fill thei
     },
     { settings: { paid_welcome_seen_for: ["ui-previews"] } },
   );
+});
+
+test("a VPN's edit dialog shows its WireGuard settings and saves them", async () => {
+  await withApp("ui-vpn-edit", async (app) => {
+    const vpn = await app.invoke("create_vpn_config_manual", {
+      name: "Editable VPN",
+      vpnType: "WireGuard",
+      configData: wireGuardFixture(),
+    });
+    await app.clickSelector(`[aria-label="${en.rail.network}"]`);
+    await app.clickText(en.proxies.management.tabVpns, {
+      roles: ["tab"],
+      exact: false,
+    });
+    await app.waitFor(async () => (await tableRows(app, "vpns")).length === 1, {
+      description: "VPN table",
+    });
+    await app.clickTextIn('[data-table-id="vpns"]', "Editable VPN", {
+      roles: ["button"],
+    });
+    const value = (selector) =>
+      app.execute(
+        `return document.querySelector(arguments[0])?.value ?? null;`,
+        [selector],
+      );
+    await app.waitFor(
+      async () => (await value("#wg-peer-endpoint")) === "127.0.0.1:51820",
+      { description: "the stored endpoint in the form" },
+    );
+    assert.equal(await value("#wg-address"), "10.88.0.2/32");
+    assert.equal(await value("#wg-dns"), "1.1.1.1");
+    assert.equal(await value("#wg-keepalive"), "25");
+    await app.capture("vpn-edit-dialog");
+
+    await app.fillSelector("#wg-peer-endpoint", "198.51.100.7:443");
+    await app.clickTextIn('[role="dialog"]', en.vpns.form.updateButton, {
+      roles: ["button"],
+    });
+    await app.waitFor(
+      async () =>
+        !(await app.execute(
+          `return Boolean(document.querySelector("#wg-peer-endpoint"));`,
+        )),
+      { description: "the edit dialog to close" },
+    );
+    const fields = await app.invoke("get_vpn_config_fields", { vpnId: vpn.id });
+    assert.equal(fields.peerEndpoint, "198.51.100.7:443");
+    assert.equal(fields.address, "10.88.0.2/32");
+  });
 });

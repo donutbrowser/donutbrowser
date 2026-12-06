@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { translateBackendError } from "@/lib/backend-errors";
+import { clearCreateDraft, useCreateDraft } from "@/lib/create-drafts";
 import { looksLikeRotationUrl } from "@/lib/proxy-rotation";
 import {
   isFirstHopEncrypted,
@@ -130,14 +131,73 @@ interface ShareLinkValidation {
   error: string | null;
 }
 
+function formFromProxy(proxy: StoredProxy): ProxyFormData {
+  return {
+    name: proxy.name,
+    proxy_type: proxy.proxy_settings.proxy_type,
+    host: proxy.proxy_settings.host,
+    port: proxy.proxy_settings.port,
+    username: proxy.proxy_settings.username ?? "",
+    password: proxy.proxy_settings.password ?? "",
+    vless_uri: proxy.proxy_settings.vless_uri ?? "",
+    rotation_url: proxy.rotation_url ?? "",
+  };
+}
+
 export function ProxyFormDialog({
   isOpen,
   onClose,
   editingProxy,
 }: ProxyFormDialogProps) {
   const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const handleClose = useCallback(() => {
+    if (!busy) onClose();
+  }, [busy, onClose]);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {editingProxy ? t("proxies.edit") : t("proxies.add")}
+          </DialogTitle>
+        </DialogHeader>
+        <ProxyForm
+          editingProxy={editingProxy}
+          onDone={onClose}
+          onCancel={handleClose}
+          onBusyChange={setBusy}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * The proxy fields and their footer, without a dialog: the proxy dialog and
+ * the New surface both show it. A new proxy's input is the session's draft.
+ */
+export function ProxyForm({
+  editingProxy,
+  onDone,
+  onCancel,
+  onBusyChange,
+}: {
+  editingProxy?: StoredProxy | null;
+  onDone: () => void;
+  onCancel: () => void;
+  onBusyChange?: (busy: boolean) => void;
+}) {
+  const { t } = useTranslation();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [form, setForm] = useState<ProxyFormData>(DEFAULT_FORM);
+  const [form, setForm] = useCreateDraft<ProxyFormData>(
+    editingProxy ? null : "proxy",
+    editingProxy ? formFromProxy(editingProxy) : DEFAULT_FORM,
+  );
+  useEffect(() => {
+    onBusyChange?.(isSubmitting);
+  }, [isSubmitting, onBusyChange]);
   // A share link is read by the Rust parser alone: VMess hides its server in
   // base64, and whether Donut can use a transport or a security layer is the
   // parser's call. Ask it (below) and show the specific reason while the user
@@ -153,32 +213,6 @@ export function ProxyFormDialog({
     isXrayProxyType(form.proxy_type) && validation?.link === trimmedLink;
   const linkSummary = isCurrentValidation ? validation.summary : null;
   const linkError = isCurrentValidation ? validation.error : null;
-
-  const resetForm = useCallback(() => {
-    setForm(DEFAULT_FORM);
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    if (!editingProxy) {
-      resetForm();
-      return;
-    }
-
-    setForm({
-      name: editingProxy.name,
-      proxy_type: editingProxy.proxy_settings.proxy_type,
-      host: editingProxy.proxy_settings.host,
-      port: editingProxy.proxy_settings.port,
-      username: editingProxy.proxy_settings.username ?? "",
-      password: editingProxy.proxy_settings.password ?? "",
-      vless_uri: editingProxy.proxy_settings.vless_uri ?? "",
-      rotation_url: editingProxy.rotation_url ?? "",
-    });
-  }, [editingProxy, isOpen, resetForm]);
 
   const handleSubmit = useCallback(async () => {
     if (!form.name.trim()) {
@@ -261,9 +295,10 @@ export function ProxyFormDialog({
           });
         }
         toast.success(t("toasts.success.proxyCreated"));
+        clearCreateDraft("proxy");
       }
 
-      onClose();
+      onDone();
     } catch (error) {
       console.error("Failed to save proxy:", error);
       toast.error(
@@ -274,13 +309,9 @@ export function ProxyFormDialog({
     } finally {
       setIsSubmitting(false);
     }
-  }, [editingProxy, form, onClose, t, linkError, linkSummary]);
+  }, [editingProxy, form, onDone, t, linkError, linkSummary]);
 
-  const handleClose = useCallback(() => {
-    if (!isSubmitting) {
-      onClose();
-    }
-  }, [isSubmitting, onClose]);
+  const handleClose = onCancel;
 
   // Proxies are copied around as one string — `socks5://user:pass@host:1080`,
   // `host:1080:user:pass`, and a dozen variants of both — so a paste into any
@@ -321,7 +352,7 @@ export function ProxyFormDialog({
           console.error("Failed to parse pasted proxy:", error);
         });
     },
-    [form.name],
+    [form.name, setForm],
   );
 
   // The stored spelling is not the UI's to assume: a Shadowsocks proxy created
@@ -403,7 +434,7 @@ export function ProxyFormDialog({
     if (linkProxyType && linkProxyType !== canonicalType) {
       setForm((previous) => ({ ...previous, proxy_type: linkProxyType }));
     }
-  }, [linkProxyType, canonicalType]);
+  }, [linkProxyType, canonicalType, setForm]);
 
   const hasInvalidLink = isXray && linkError !== null;
   const isFormValid =
@@ -416,253 +447,245 @@ export function ProxyFormDialog({
         (!isShadowsocks || (form.username.trim() && form.password.trim())));
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {editingProxy ? t("proxies.edit") : t("proxies.add")}
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="@container grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label htmlFor="proxy-name">{t("proxies.form.name")}</Label>
-            <Input
-              id="proxy-name"
-              value={form.name}
-              onChange={(e) => {
-                setForm({ ...form, name: e.target.value });
-              }}
-              onPaste={handleProxyPaste}
-              placeholder={t("proxies.form.namePlaceholder")}
-              disabled={isSubmitting}
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="proxy-type">{t("proxies.form.type")}</Label>
-            <Select
-              value={form.proxy_type}
-              onValueChange={(value) => {
-                setForm({ ...form, proxy_type: value });
-              }}
-              disabled={isSubmitting}
-            >
-              <SelectTrigger
-                id="proxy-type"
-                aria-describedby={
-                  canonicalType === "httpstls"
-                    ? "proxy-type-first-hop proxy-type-tls-hint"
-                    : "proxy-type-first-hop"
-                }
-              >
-                <SelectValue placeholder={t("proxies.form.selectType")} />
-              </SelectTrigger>
-              <SelectContent>
-                {TYPE_GROUPS.map((group) => (
-                  <SelectGroup key={group.labelKey}>
-                    <SelectLabel>{t(group.labelKey)}</SelectLabel>
-                    {group.types.map((type) => (
-                      <SelectItem key={type} value={typeItemValue(type)}>
-                        {t(`proxies.types.${type}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
-            <p
-              id="proxy-type-first-hop"
-              className="text-xs text-muted-foreground"
-            >
-              {firstHopEncrypted
-                ? t("proxies.form.firstHopEncryptedNote")
-                : cipherUndecided
-                  ? t("proxies.form.firstHopCipherNote")
-                  : linkUndecided
-                    ? t("proxies.form.firstHopLinkNote")
-                    : t("proxies.form.firstHopPlaintextNote")}
-            </p>
-            {canonicalType === "httpstls" && (
-              <p
-                id="proxy-type-tls-hint"
-                className="text-xs text-muted-foreground"
-              >
-                {t("proxies.form.httpsTlsHint")}
-              </p>
-            )}
-          </div>
-
-          {isXray ? (
-            <div className="grid gap-2">
-              <Label htmlFor="proxy-vless-uri">
-                {t("proxies.form.vlessUri")}
-              </Label>
-              <Textarea
-                id="proxy-vless-uri"
-                value={form.vless_uri}
-                onChange={(e) => {
-                  setForm({ ...form, vless_uri: e.target.value });
-                }}
-                onPaste={handleProxyPaste}
-                placeholder={t("proxies.form.vlessUriPlaceholder", {
-                  scheme: canonicalType,
-                })}
-                disabled={isSubmitting}
-                aria-invalid={hasInvalidLink}
-                aria-describedby="proxy-vless-uri-help"
-                autoCapitalize="none"
-                autoComplete="off"
-                spellCheck={false}
-                className="min-h-24 resize-y font-mono text-xs leading-relaxed"
-              />
-              <p
-                id="proxy-vless-uri-help"
-                className={
-                  hasInvalidLink
-                    ? "text-xs text-destructive-text"
-                    : "text-xs text-muted-foreground"
-                }
-                role={hasInvalidLink ? "alert" : undefined}
-              >
-                {linkError ?? t("proxies.form.vlessUriHint")}
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="proxy-host">{t("proxies.form.host")}</Label>
-                  <Input
-                    id="proxy-host"
-                    value={form.host}
-                    onChange={(e) => {
-                      setForm({ ...form, host: e.target.value });
-                    }}
-                    onPaste={handleProxyPaste}
-                    placeholder={t("proxies.form.hostPlaceholder")}
-                    disabled={isSubmitting}
-                  />
-                </div>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="proxy-port">{t("proxies.form.port")}</Label>
-                  <Input
-                    id="proxy-port"
-                    type="number"
-                    value={form.port}
-                    onChange={(e) => {
-                      setForm({
-                        ...form,
-                        port: Number.parseInt(e.target.value, 10) || 0,
-                      });
-                    }}
-                    onPaste={handleProxyPaste}
-                    placeholder={t("proxies.form.portPlaceholder")}
-                    min="1"
-                    max="65535"
-                    disabled={isSubmitting}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
-                <div className="grid gap-2">
-                  <Label htmlFor="proxy-username">
-                    {isShadowsocks
-                      ? t("proxies.form.cipher")
-                      : t("proxies.form.username")}
-                  </Label>
-                  <Input
-                    id="proxy-username"
-                    value={form.username}
-                    onChange={(e) => {
-                      setForm({ ...form, username: e.target.value });
-                    }}
-                    placeholder={
-                      isShadowsocks
-                        ? t("proxies.form.cipherPlaceholder")
-                        : t("proxies.form.usernamePlaceholder")
-                    }
-                    disabled={isSubmitting}
-                  />
-                </div>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="proxy-password">
-                    {t("proxies.form.password")}
-                  </Label>
-                  <Input
-                    id="proxy-password"
-                    type="password"
-                    value={form.password}
-                    onChange={(e) => {
-                      setForm({ ...form, password: e.target.value });
-                    }}
-                    placeholder={t("proxies.form.passwordPlaceholder")}
-                    disabled={isSubmitting}
-                  />
-                </div>
-              </div>
-
-              {showPlaintextExposure && (
-                <div
-                  role="note"
-                  className="space-y-1 rounded-lg bg-warning/10 p-3"
-                >
-                  <p className="text-sm font-medium text-warning-text">
-                    {isShadowsocks
-                      ? t("proxies.form.nullCipherHeading")
-                      : t("proxies.form.credentialsInClearHeading")}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {isShadowsocks
-                      ? t("proxies.form.nullCipherBody")
-                      : t("proxies.form.credentialsInClearBody")}
-                  </p>
-                </div>
-              )}
-            </>
-          )}
-
-          <div className="grid gap-2">
-            <Label htmlFor="proxy-rotation-url">
-              {t("proxies.rotation.label")}
-            </Label>
-            <Input
-              id="proxy-rotation-url"
-              value={form.rotation_url}
-              onChange={(e) => {
-                setForm({ ...form, rotation_url: e.target.value });
-              }}
-              placeholder={t("proxies.rotation.placeholder")}
-              spellCheck={false}
-              autoComplete="off"
-              disabled={isSubmitting}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("proxies.rotation.hint")}
-            </p>
-          </div>
+    <>
+      <div className="@container grid gap-4 py-4">
+        <div className="grid gap-2">
+          <Label htmlFor="proxy-name">{t("proxies.form.name")}</Label>
+          <Input
+            id="proxy-name"
+            value={form.name}
+            onChange={(e) => {
+              setForm({ ...form, name: e.target.value });
+            }}
+            onPaste={handleProxyPaste}
+            placeholder={t("proxies.form.namePlaceholder")}
+            disabled={isSubmitting}
+          />
         </div>
 
-        <DialogFooter>
-          <RippleButton
-            variant="outline"
-            onClick={handleClose}
+        <div className="grid gap-2">
+          <Label htmlFor="proxy-type">{t("proxies.form.type")}</Label>
+          <Select
+            value={form.proxy_type}
+            onValueChange={(value) => {
+              setForm({ ...form, proxy_type: value });
+            }}
             disabled={isSubmitting}
           >
-            {t("common.buttons.cancel")}
-          </RippleButton>
-          <LoadingButton
-            isLoading={isSubmitting}
-            onClick={handleSubmit}
-            disabled={!isFormValid}
+            <SelectTrigger
+              id="proxy-type"
+              aria-describedby={
+                canonicalType === "httpstls"
+                  ? "proxy-type-first-hop proxy-type-tls-hint"
+                  : "proxy-type-first-hop"
+              }
+            >
+              <SelectValue placeholder={t("proxies.form.selectType")} />
+            </SelectTrigger>
+            <SelectContent>
+              {TYPE_GROUPS.map((group) => (
+                <SelectGroup key={group.labelKey}>
+                  <SelectLabel>{t(group.labelKey)}</SelectLabel>
+                  {group.types.map((type) => (
+                    <SelectItem key={type} value={typeItemValue(type)}>
+                      {t(`proxies.types.${type}`)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+          <p
+            id="proxy-type-first-hop"
+            className="text-xs text-muted-foreground"
           >
-            {editingProxy ? t("proxies.edit") : t("proxies.add")}
-          </LoadingButton>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            {firstHopEncrypted
+              ? t("proxies.form.firstHopEncryptedNote")
+              : cipherUndecided
+                ? t("proxies.form.firstHopCipherNote")
+                : linkUndecided
+                  ? t("proxies.form.firstHopLinkNote")
+                  : t("proxies.form.firstHopPlaintextNote")}
+          </p>
+          {canonicalType === "httpstls" && (
+            <p
+              id="proxy-type-tls-hint"
+              className="text-xs text-muted-foreground"
+            >
+              {t("proxies.form.httpsTlsHint")}
+            </p>
+          )}
+        </div>
+
+        {isXray ? (
+          <div className="grid gap-2">
+            <Label htmlFor="proxy-vless-uri">
+              {t("proxies.form.vlessUri")}
+            </Label>
+            <Textarea
+              id="proxy-vless-uri"
+              value={form.vless_uri}
+              onChange={(e) => {
+                setForm({ ...form, vless_uri: e.target.value });
+              }}
+              onPaste={handleProxyPaste}
+              placeholder={t("proxies.form.vlessUriPlaceholder", {
+                scheme: canonicalType,
+              })}
+              disabled={isSubmitting}
+              aria-invalid={hasInvalidLink}
+              aria-describedby="proxy-vless-uri-help"
+              autoCapitalize="none"
+              autoComplete="off"
+              spellCheck={false}
+              className="min-h-24 resize-y font-mono text-xs leading-relaxed"
+            />
+            <p
+              id="proxy-vless-uri-help"
+              className={
+                hasInvalidLink
+                  ? "text-xs text-destructive-text"
+                  : "text-xs text-muted-foreground"
+              }
+              role={hasInvalidLink ? "alert" : undefined}
+            >
+              {linkError ?? t("proxies.form.vlessUriHint")}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="proxy-host">{t("proxies.form.host")}</Label>
+                <Input
+                  id="proxy-host"
+                  value={form.host}
+                  onChange={(e) => {
+                    setForm({ ...form, host: e.target.value });
+                  }}
+                  onPaste={handleProxyPaste}
+                  placeholder={t("proxies.form.hostPlaceholder")}
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="proxy-port">{t("proxies.form.port")}</Label>
+                <Input
+                  id="proxy-port"
+                  type="number"
+                  value={form.port}
+                  onChange={(e) => {
+                    setForm({
+                      ...form,
+                      port: Number.parseInt(e.target.value, 10) || 0,
+                    });
+                  }}
+                  onPaste={handleProxyPaste}
+                  placeholder={t("proxies.form.portPlaceholder")}
+                  min="1"
+                  max="65535"
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="proxy-username">
+                  {isShadowsocks
+                    ? t("proxies.form.cipher")
+                    : t("proxies.form.username")}
+                </Label>
+                <Input
+                  id="proxy-username"
+                  value={form.username}
+                  onChange={(e) => {
+                    setForm({ ...form, username: e.target.value });
+                  }}
+                  placeholder={
+                    isShadowsocks
+                      ? t("proxies.form.cipherPlaceholder")
+                      : t("proxies.form.usernamePlaceholder")
+                  }
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="proxy-password">
+                  {t("proxies.form.password")}
+                </Label>
+                <Input
+                  id="proxy-password"
+                  type="password"
+                  value={form.password}
+                  onChange={(e) => {
+                    setForm({ ...form, password: e.target.value });
+                  }}
+                  placeholder={t("proxies.form.passwordPlaceholder")}
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+
+            {showPlaintextExposure && (
+              <div
+                role="note"
+                className="space-y-1 rounded-lg bg-warning/10 p-3"
+              >
+                <p className="text-sm font-medium text-warning-text">
+                  {isShadowsocks
+                    ? t("proxies.form.nullCipherHeading")
+                    : t("proxies.form.credentialsInClearHeading")}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {isShadowsocks
+                    ? t("proxies.form.nullCipherBody")
+                    : t("proxies.form.credentialsInClearBody")}
+                </p>
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="grid gap-2">
+          <Label htmlFor="proxy-rotation-url">
+            {t("proxies.rotation.label")}
+          </Label>
+          <Input
+            id="proxy-rotation-url"
+            value={form.rotation_url}
+            onChange={(e) => {
+              setForm({ ...form, rotation_url: e.target.value });
+            }}
+            placeholder={t("proxies.rotation.placeholder")}
+            spellCheck={false}
+            autoComplete="off"
+            disabled={isSubmitting}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t("proxies.rotation.hint")}
+          </p>
+        </div>
+      </div>
+
+      <DialogFooter>
+        <RippleButton
+          variant="outline"
+          onClick={handleClose}
+          disabled={isSubmitting}
+        >
+          {t("common.buttons.cancel")}
+        </RippleButton>
+        <LoadingButton
+          isLoading={isSubmitting}
+          onClick={handleSubmit}
+          disabled={!isFormValid}
+        >
+          {editingProxy ? t("proxies.edit") : t("proxies.add")}
+        </LoadingButton>
+      </DialogFooter>
+    </>
   );
 }

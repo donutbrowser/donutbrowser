@@ -305,7 +305,6 @@
     "searchPlaceholder": "Поиск профилей...",
     "clearSearch": "Очистить поиск",
     "moreActions": "Дополнительные действия",
-    "createProfile": "Создать новый профиль",
     "menu": {
       "settings": "Настройки",
       "proxies": "Прокси и VPN",
@@ -553,7 +552,6 @@
     "lockedToast": "«{{name}}» заблокирован"
   },
   "createProfile": {
-    "title": "Создать новый профиль",
     "configureTitle": "Создать новый профиль {{browser}}",
     "antiDetect": {
       "title": "Антидетект браузер",
@@ -587,7 +585,6 @@
       "fetchError": "Не удалось получить версии браузера. Проверьте интернет-соединение и попробуйте снова.",
       "needsDownload": "Версию {{browser}} ({{version}}) необходимо скачать",
       "available": "Версия {{browser}} ({{version}}) доступна",
-      "downloading": "Загрузка версии {{browser}} ({{version}})...",
       "latestNeedsDownload": "Последнюю версию ({{version}}) необходимо скачать",
       "latestAvailable": "Последняя версия ({{version}}) доступна",
       "latestDownloading": "Загрузка версии ({{version}})...",
@@ -796,9 +793,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "Удалить выбранные прокси",
-      "proxiesDescription": "Это действие нельзя отменить. Будут безвозвратно удалены прокси ({{count}}): {{names}}.",
+      "proxiesDescription": "Это действие нельзя отменить. Будут безвозвратно удалены прокси ({{count}}).",
       "vpnsTitle": "Удалить выбранные VPN",
-      "vpnsDescription": "Это действие нельзя отменить. Будут безвозвратно удалены VPN ({{count}}): {{names}}.",
+      "vpnsDescription": "Это действие нельзя отменить. Будут безвозвратно удалены VPN ({{count}}).",
       "confirmButton": "Удалить {{count}}",
       "skippedProxies_one": "Пропущен {{count}} прокси, который ещё используется профилем",
       "skippedProxies_few": "Пропущено {{count}} прокси, которые ещё используются профилями",
@@ -2078,7 +2075,7 @@
     "form": {
       "titleEdit": "Изменить VPN",
       "titleCreate": "Создать VPN WireGuard",
-      "descEdit": "Обновите имя конфигурации VPN.",
+      "descEdit": "Измените имя и параметры WireGuard конфигурации VPN.",
       "descCreate": "Укажите параметры интерфейса WireGuard и пира.",
       "name": "Имя",
       "namePlaceholder": "напр. Домашний WireGuard",
@@ -3190,7 +3187,9 @@
       "run": "Выполнить выбранную команду",
       "back": "Назад, когда поиск пуст",
       "close": "Закрыть палитру"
-    }
+    },
+    "reorderTab": "Переместить выбранную вкладку группы",
+    "reorderRow": "Переместить выбранную строку"
   },
   "commandPalette": {
     "placeholder": "Введите команду или поиск...",
@@ -3854,9 +3853,9 @@
   "profileMotion": {
     "inspectorSections": "Разделы профиля",
     "dragHandle": "Переместить {{name}} в группу",
-    "dragHint": "Перетащите в группу или нажмите для выбора. Escape отменяет действие.",
+    "dragHint": "Перетащите в группу или между строками либо нажмите, чтобы выбрать группу. Escape отменяет действие.",
     "dragSelection": "Выбрано профилей: {{count}}",
-    "dragPickedUp": "Перемещение выбранного ({{count}}). Отпустите над группой или нажмите Escape для отмены.",
+    "dragPickedUp": "Перемещение выбранного ({{count}}). Отпустите над группой или между строками либо нажмите Escape для отмены.",
     "dragTarget": "Переместить в {{group}}",
     "dragUnavailable": "Сейчас эти профили нельзя переместить.",
     "dragCancelled": "Перемещение отменено.",
@@ -5175,7 +5174,9 @@
     "moveColumnLeft": "Сдвинуть {{column}} влево",
     "moveColumnRight": "Сдвинуть {{column}} вправо",
     "selectRowNamed": "Выбрать {{name}}",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Инвертировать выбор",
+    "dragToReorder": "Перетащите, чтобы изменить порядок"
   },
   "feedback": {
     "title": "Отправить отзыв",
@@ -5398,6 +5399,18 @@
       "notChecked": "Не проверено",
       "valid": "Действителен",
       "invalid": "Недействителен"
+    },
+    "filters": {
+      "country": "Страна",
+      "city": "Город",
+      "inUse": "Используется",
+      "unused": "Не используется"
+    },
+    "bulkCheck": {
+      "proxies": "Проверка прокси: {{done}} из {{total}}",
+      "vpns": "Проверка VPN: {{done}} из {{total}}",
+      "tally": "Успешно: {{passed}}. С ошибкой: {{failed}}.",
+      "stopped": "Проверка остановлена. Успешно: {{passed}}. С ошибкой: {{failed}}. Не проверено: {{left}}."
     }
   },
   "leavePrompt": {
@@ -5558,6 +5571,29 @@
       "title": "Сценарий сохранён",
       "body": "Выберите профили в таблице и запустите сценарий из меню «Агент» или задайте расписание на странице «Агент».",
       "open": "Открыть сценарий"
+    }
+  },
+  "create": {
+    "tooltip": "Создать профиль, группу, прокси или VPN",
+    "kinds": {
+      "profile": "Профиль",
+      "group": "Группа",
+      "proxy": "Прокси",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "Создание: {{name}}",
+      "titleMany": "Создание профилей",
+      "waitTerms": "Профиль будет создан, когда вы примете условия {{browser}}.",
+      "working": "Создаются профиль и его отпечаток.",
+      "queued": "Ожидает предыдущие профили.",
+      "stopping": "Остановка…",
+      "created": "{{name}} создан",
+      "stopped": "{{name}} не создан",
+      "stoppedLate": "{{name}} уже был создан, поэтому он перемещён в корзину",
+      "stoppedLateDeleted": "{{name}} уже был создан, поэтому он удалён",
+      "stoppedLateKept": "{{name}} уже был создан, и удалить его не удалось",
+      "downloadFailed": "Загрузка Wayfern остановилась, поэтому {{name}} не создан"
     }
   }
 }

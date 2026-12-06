@@ -303,7 +303,6 @@
     "searchPlaceholder": "프로필 검색...",
     "clearSearch": "검색 지우기",
     "moreActions": "더 많은 작업",
-    "createProfile": "새 프로필 생성",
     "menu": {
       "settings": "설정",
       "proxies": "프록시 및 VPN",
@@ -551,7 +550,6 @@
     "lockedToast": "\"{{name}}\"이(가) 잠겼습니다"
   },
   "createProfile": {
-    "title": "새 프로필 생성",
     "configureTitle": "새 {{browser}} 프로필 생성",
     "antiDetect": {
       "title": "안티-디텍트 브라우저",
@@ -585,7 +583,6 @@
       "fetchError": "브라우저 버전을 가져오지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
       "needsDownload": "{{browser}} 버전 ({{version}})을 다운로드해야 합니다",
       "available": "{{browser}} 버전 ({{version}})을 사용할 수 있습니다",
-      "downloading": "{{browser}} 버전 ({{version}})을 다운로드하는 중...",
       "latestNeedsDownload": "최신 버전 ({{version}})을 다운로드해야 합니다",
       "latestAvailable": "최신 버전 ({{version}})을 사용할 수 있습니다",
       "latestDownloading": "버전 ({{version}})을 다운로드하는 중...",
@@ -792,9 +789,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "선택한 프록시 삭제",
-      "proxiesDescription": "이 작업은 취소할 수 없습니다. {{count}}개의 프록시가 영구적으로 삭제됩니다: {{names}}.",
+      "proxiesDescription": "이 작업은 취소할 수 없습니다. {{count}}개의 프록시가 영구적으로 삭제됩니다.",
       "vpnsTitle": "선택한 VPN 삭제",
-      "vpnsDescription": "이 작업은 취소할 수 없습니다. {{count}}개의 VPN이 영구적으로 삭제됩니다: {{names}}.",
+      "vpnsDescription": "이 작업은 취소할 수 없습니다. {{count}}개의 VPN이 영구적으로 삭제됩니다.",
       "confirmButton": "{{count}}개 삭제",
       "skippedProxies_one": "프로필에서 사용 중이어서 프록시 {{count}}개를 건너뛰었습니다",
       "skippedProxies_other": "프로필에서 사용 중이어서 프록시 {{count}}개를 건너뛰었습니다",
@@ -2048,7 +2045,7 @@
     "form": {
       "titleEdit": "VPN 편집",
       "titleCreate": "WireGuard VPN 생성",
-      "descEdit": "VPN 구성의 이름을 업데이트합니다.",
+      "descEdit": "VPN 구성의 이름과 WireGuard 설정을 변경합니다.",
       "descCreate": "WireGuard 인터페이스 및 피어 세부 정보를 입력하세요.",
       "name": "이름",
       "namePlaceholder": "예: Home WireGuard",
@@ -3150,7 +3147,9 @@
       "run": "선택한 명령 실행",
       "back": "검색어가 비어 있을 때 뒤로",
       "close": "팔레트 닫기"
-    }
+    },
+    "reorderTab": "포커스된 그룹 탭 이동",
+    "reorderRow": "포커스된 행 이동"
   },
   "commandPalette": {
     "placeholder": "명령을 입력하거나 검색...",
@@ -3770,9 +3769,9 @@
   "profileMotion": {
     "inspectorSections": "프로필 섹션",
     "dragHandle": "{{name}}을(를) 그룹으로 이동",
-    "dragHint": "그룹으로 드래그하거나 클릭해서 선택하세요. Escape로 취소합니다.",
+    "dragHint": "그룹이나 행 사이로 드래그하거나 클릭해서 그룹을 선택하세요. Escape로 취소합니다.",
     "dragSelection": "선택한 프로필: {{count}}",
-    "dragPickedUp": "선택 항목({{count}}) 이동 중. 그룹에 놓거나 Escape를 눌러 취소하세요.",
+    "dragPickedUp": "선택 항목({{count}}) 이동 중. 그룹이나 행 사이에 놓거나 Escape를 눌러 취소하세요.",
     "dragTarget": "{{group}}(으)로 이동",
     "dragUnavailable": "지금은 이 프로필들을 이동할 수 없습니다.",
     "dragCancelled": "이동을 취소했습니다.",
@@ -5057,7 +5056,9 @@
     "moveColumnLeft": "{{column}} 왼쪽으로 이동",
     "moveColumnRight": "{{column}} 오른쪽으로 이동",
     "selectRowNamed": "{{name}} 선택",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "선택 반전",
+    "dragToReorder": "드래그해서 순서 변경"
   },
   "feedback": {
     "title": "피드백 보내기",
@@ -5276,6 +5277,18 @@
       "notChecked": "확인 안 함",
       "valid": "유효",
       "invalid": "유효하지 않음"
+    },
+    "filters": {
+      "country": "국가",
+      "city": "도시",
+      "inUse": "사용 중",
+      "unused": "사용 안 함"
+    },
+    "bulkCheck": {
+      "proxies": "프록시 확인 중: {{done}}/{{total}}",
+      "vpns": "VPN 확인 중: {{done}}/{{total}}",
+      "tally": "통과: {{passed}}. 실패: {{failed}}.",
+      "stopped": "확인을 중지했습니다. 통과: {{passed}}. 실패: {{failed}}. 확인 안 함: {{left}}."
     }
   },
   "leavePrompt": {
@@ -5436,6 +5449,29 @@
       "title": "루틴이 저장되었습니다",
       "body": "표에서 프로필을 선택하고 에이전트 메뉴에서 실행하거나, 에이전트 페이지에서 일정을 지정하세요.",
       "open": "루틴 열기"
+    }
+  },
+  "create": {
+    "tooltip": "프로필, 그룹, 프록시 또는 VPN 만들기",
+    "kinds": {
+      "profile": "프로필",
+      "group": "그룹",
+      "proxy": "프록시",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "{{name}} 만드는 중",
+      "titleMany": "프로필 만드는 중",
+      "waitTerms": "{{browser}} 약관에 동의하면 프로필이 만들어집니다.",
+      "working": "프로필과 핑거프린트를 만드는 중입니다.",
+      "queued": "앞의 프로필을 기다리는 중입니다.",
+      "stopping": "중지하는 중…",
+      "created": "{{name}} 만들기 완료",
+      "stopped": "{{name}}이(가) 만들어지지 않았습니다",
+      "stoppedLate": "{{name}}이(가) 이미 만들어져 휴지통으로 이동했습니다",
+      "stoppedLateDeleted": "{{name}}이(가) 이미 만들어져 삭제했습니다",
+      "stoppedLateKept": "{{name}}이(가) 이미 만들어졌고 삭제할 수 없었습니다",
+      "downloadFailed": "Wayfern 다운로드가 중지되어 {{name}}이(가) 만들어지지 않았습니다"
     }
   }
 }

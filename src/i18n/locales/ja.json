@@ -303,7 +303,6 @@
     "searchPlaceholder": "プロファイルを検索...",
     "clearSearch": "検索をクリア",
     "moreActions": "その他のアクション",
-    "createProfile": "新しいプロファイルを作成",
     "menu": {
       "settings": "設定",
       "proxies": "プロキシ & VPN",
@@ -551,7 +550,6 @@
     "lockedToast": "「{{name}}」をロックしました"
   },
   "createProfile": {
-    "title": "新しいプロファイルを作成",
     "configureTitle": "新しい{{browser}}プロファイルを作成",
     "antiDetect": {
       "title": "アンチ検出ブラウザ",
@@ -585,7 +583,6 @@
       "fetchError": "ブラウザバージョンの取得に失敗しました。インターネット接続を確認して再試行してください。",
       "needsDownload": "{{browser}} バージョン ({{version}}) をダウンロードする必要があります",
       "available": "{{browser}} バージョン ({{version}}) は利用可能です",
-      "downloading": "{{browser}} バージョン ({{version}}) をダウンロード中...",
       "latestNeedsDownload": "最新バージョン ({{version}}) をダウンロードする必要があります",
       "latestAvailable": "最新バージョン ({{version}}) は利用可能です",
       "latestDownloading": "バージョン ({{version}}) をダウンロード中...",
@@ -792,9 +789,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "選択したプロキシを削除",
-      "proxiesDescription": "この操作は取り消せません。{{count}} 件のプロキシを完全に削除します: {{names}}",
+      "proxiesDescription": "この操作は取り消せません。{{count}} 件のプロキシを完全に削除します。",
       "vpnsTitle": "選択したVPNを削除",
-      "vpnsDescription": "この操作は取り消せません。{{count}} 件のVPNを完全に削除します: {{names}}",
+      "vpnsDescription": "この操作は取り消せません。{{count}} 件のVPNを完全に削除します。",
       "confirmButton": "{{count}} 件を削除",
       "skippedProxies_one": "プロファイルで使用中のため、{{count}} 件のプロキシをスキップしました",
       "skippedProxies_other": "プロファイルで使用中のため、{{count}} 件のプロキシをスキップしました",
@@ -2048,7 +2045,7 @@
     "form": {
       "titleEdit": "VPN を編集",
       "titleCreate": "WireGuard VPN を作成",
-      "descEdit": "VPN 設定の名前を更新します。",
+      "descEdit": "VPN 設定の名前と WireGuard の設定を変更します。",
       "descCreate": "WireGuard インターフェースとピアの詳細を入力してください。",
       "name": "名前",
       "namePlaceholder": "例: 自宅 WireGuard",
@@ -3150,7 +3147,9 @@
       "run": "選択したコマンドを実行",
       "back": "検索が空のときに戻る",
       "close": "パレットを閉じる"
-    }
+    },
+    "reorderTab": "フォーカス中のグループタブを移動",
+    "reorderRow": "フォーカス中の行を移動"
   },
   "commandPalette": {
     "placeholder": "コマンドを入力するか検索...",
@@ -3770,9 +3769,9 @@
   "profileMotion": {
     "inspectorSections": "プロファイルのセクション",
     "dragHandle": "{{name}}をグループに移動",
-    "dragHint": "グループにドラッグするか、クリックして選択します。Escapeでキャンセルします。",
+    "dragHint": "グループや行の間にドラッグするか、クリックしてグループを選択します。Escapeでキャンセルします。",
     "dragSelection": "選択したプロファイル: {{count}}",
-    "dragPickedUp": "選択項目（{{count}}）を移動中。グループにドロップするか、Escapeでキャンセルします。",
+    "dragPickedUp": "選択項目（{{count}}）を移動中。グループや行の間にドロップするか、Escapeでキャンセルします。",
     "dragTarget": "{{group}}に移動",
     "dragUnavailable": "現在、これらのプロファイルは移動できません。",
     "dragCancelled": "移動をキャンセルしました。",
@@ -5057,7 +5056,9 @@
     "moveColumnLeft": "{{column}} を左へ移動",
     "moveColumnRight": "{{column}} を右へ移動",
     "selectRowNamed": "{{name}} を選択",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "選択を反転",
+    "dragToReorder": "ドラッグして並び順を変更"
   },
   "feedback": {
     "title": "フィードバックを送信",
@@ -5276,6 +5277,18 @@
       "notChecked": "未チェック",
       "valid": "有効",
       "invalid": "無効"
+    },
+    "filters": {
+      "country": "国",
+      "city": "都市",
+      "inUse": "使用中",
+      "unused": "未使用"
+    },
+    "bulkCheck": {
+      "proxies": "プロキシをチェック中: {{done}} / {{total}}",
+      "vpns": "VPNをチェック中: {{done}} / {{total}}",
+      "tally": "成功: {{passed}}。失敗: {{failed}}。",
+      "stopped": "チェックを停止しました。成功: {{passed}}。失敗: {{failed}}。未チェック: {{left}}。"
     }
   },
   "leavePrompt": {
@@ -5436,6 +5449,29 @@
       "title": "ルーティンを保存しました",
       "body": "表でプロファイルを選び、エージェントメニューから実行するか、エージェントページでスケジュールを設定します。",
       "open": "ルーティンを開く"
+    }
+  },
+  "create": {
+    "tooltip": "プロファイル、グループ、プロキシ、VPN を作成",
+    "kinds": {
+      "profile": "プロファイル",
+      "group": "グループ",
+      "proxy": "プロキシ",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "{{name}} を作成中",
+      "titleMany": "プロファイルを作成中",
+      "waitTerms": "{{browser}} の利用規約に同意するとプロファイルが作成されます。",
+      "working": "プロファイルとフィンガープリントを作成しています。",
+      "queued": "前のプロファイルの完了を待っています。",
+      "stopping": "停止中…",
+      "created": "{{name}} を作成しました",
+      "stopped": "{{name}} は作成されませんでした",
+      "stoppedLate": "{{name}} はすでに作成されていたため、ゴミ箱に移動しました",
+      "stoppedLateDeleted": "{{name}} はすでに作成されていたため、削除しました",
+      "stoppedLateKept": "{{name}} はすでに作成されており、削除できませんでした",
+      "downloadFailed": "Wayfern のダウンロードが停止したため、{{name}} は作成されませんでした"
     }
   }
 }

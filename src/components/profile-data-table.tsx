@@ -102,6 +102,7 @@ import {
 } from "@/components/profile-table/traffic-cell";
 import { TrafficSnapshotStore } from "@/components/profile-table/traffic-snapshots";
 import { WindowEye } from "@/components/profile-table/window-eye";
+import { reorderStep } from "@/components/row-reorder";
 import { SaveTemplateDialog } from "@/components/save-template-dialog";
 import {
   DATA_TABLE_CLASSES,
@@ -203,6 +204,7 @@ import {
   resolveTableVisibility,
   togglePins,
 } from "@/lib/table-tools";
+import { moveRows, orderRows, stepRows } from "@/lib/table-views";
 import { contentColumnWidth, textWidth } from "@/lib/text-width";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
@@ -270,6 +272,12 @@ interface TableMeta {
   selectedProfiles: string[];
   selectedDragProfiles: BrowserProfile[];
   canDragProfiles: (profiles: BrowserProfile[]) => boolean;
+  /** Puts profiles next to a row: the order they keep with no column sort. */
+  reorderProfiles: (
+    profileIds: string[],
+    targetId: string,
+    after: boolean,
+  ) => void;
   isClient: boolean;
   runningProfiles: Set<string>;
   launchingProfiles: Set<string>;
@@ -2350,6 +2358,33 @@ export function ProfilesDataTable({
     [view.pinned, view.setPinned],
   );
   const sorting = view.preferences.sorting;
+  const rowOrder = view.rowOrder;
+  const orderedProfiles = React.useMemo(
+    () => orderRows(profiles, rowOrder),
+    [profiles, rowOrder],
+  );
+  // The rows in the table's own order (a column sort, else the dragged
+  // order) before pins lift theirs: the order a move rewrites.
+  const shownIdsRef = React.useRef<string[]>([]);
+  const reorderRef = React.useRef({ rowOrder, allProfiles });
+  reorderRef.current = { rowOrder, allProfiles };
+  const setRowOrder = view.setRowOrder;
+  const reorderProfiles = React.useCallback(
+    (profileIds: string[], targetId: string, after: boolean) => {
+      const { rowOrder: order, allProfiles: all } = reorderRef.current;
+      setRowOrder(
+        moveRows({
+          order,
+          all: all.map((profile) => profile.id),
+          shown: shownIdsRef.current,
+          moving: profileIds,
+          target: targetId,
+          after,
+        }),
+      );
+    },
+    [setRowOrder],
+  );
 
   const rowSelection = React.useMemo<RowSelectionState>(
     () => Object.fromEntries(selectedProfiles.map((id) => [id, true])),
@@ -3122,6 +3157,7 @@ export function ProfilesDataTable({
       selectedProfiles,
       selectedDragProfiles,
       canDragProfiles,
+      reorderProfiles,
       isClient: browserState.isClient,
       runningProfiles,
       launchingProfiles,
@@ -3249,6 +3285,7 @@ export function ProfilesDataTable({
       selectedProfiles,
       selectedDragProfiles,
       canDragProfiles,
+      reorderProfiles,
       browserState.isClient,
       runningProfiles,
       launchingProfiles,
@@ -3591,7 +3628,6 @@ export function ProfilesDataTable({
           const dragProfiles = meta.selectedProfiles.includes(profile.id)
             ? meta.selectedDragProfiles
             : [profile];
-          const canDrag = () => meta.canDragProfiles(dragProfiles);
           const launchError = meta.launchErrors[profile.id];
           const launchErrorText = launchError
             ? readableError(
@@ -3606,8 +3642,9 @@ export function ProfilesDataTable({
               <ProfileGroupDragHandle
                 profile={profile}
                 profiles={dragProfiles}
-                disabled={!canDrag()}
+                disabled={!meta.isClient}
                 canMove={meta.canDragProfiles}
+                onReorder={meta.reorderProfiles}
                 onChooseGroup={() =>
                   meta.onAssignProfilesToGroup?.(
                     dragProfiles.map((target) => target.id),
@@ -4279,7 +4316,7 @@ export function ProfilesDataTable({
   );
 
   const table = useReactTable({
-    data: profiles,
+    data: orderedProfiles,
     columns: configuredColumns,
     state: {
       sorting,
@@ -4351,6 +4388,7 @@ export function ProfilesDataTable({
     [columnFit, view.preferences.sizing],
   );
   const modelRows = table.getRowModel().rows;
+  shownIdsRef.current = modelRows.map((row) => row.id);
   const sortedRows = React.useMemo(
     () => pinnedFirst(modelRows, pinned),
     [modelRows, pinned],
@@ -4461,6 +4499,22 @@ export function ProfilesDataTable({
     const editable = target.matches(
       'input, textarea, select, [contenteditable="true"]',
     );
+    const step = editable ? null : reorderStep(event, "y");
+    if (step) {
+      const rowId =
+        target.closest<HTMLElement>("[data-table-row]")?.dataset.tableRow;
+      if (!rowId) return;
+      event.preventDefault();
+      const shown = sortedRows.map((row) => row.id);
+      const moving = selectedProfiles.includes(rowId)
+        ? shown.filter((id) => selectedProfiles.includes(id))
+        : [rowId];
+      const place = stepRows(shown, moving, step);
+      if (!place) return;
+      reorderProfiles(moving, place.target, place.after);
+      requestAnimationFrame(() => target.scrollIntoView({ block: "nearest" }));
+      return;
+    }
     if (editable || event.altKey) {
       keyboard.onKeyDown(event);
       return;

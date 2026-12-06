@@ -244,6 +244,13 @@
   .data-table > tbody > tr[data-table-row] > td {
     transition: background-color 120ms var(--ease-out);
   }
+  /* The gap a dragged row would fill. */
+  .data-table > tbody > tr[data-table-row][data-drop-edge="before"] > td {
+    box-shadow: inset 0 2px 0 var(--primary);
+  }
+  .data-table > tbody > tr[data-table-row][data-drop-edge="after"] > td {
+    box-shadow: inset 0 -2px 0 var(--primary);
+  }
   .data-table > tbody > tr[data-table-row]:hover > td,
   .data-table > tbody > tr[data-table-row][data-inspected="true"] > td {
     background-color: color-mix(in oklab, var(--foreground) 5%, transparent);

@@ -303,7 +303,6 @@
     "searchPlaceholder": "Profile durchsuchen...",
     "clearSearch": "Suche leeren",
     "moreActions": "Weitere Aktionen",
-    "createProfile": "Neues Profil erstellen",
     "menu": {
       "settings": "Einstellungen",
       "proxies": "Proxys & VPNs",
@@ -551,7 +550,6 @@
     "lockedToast": "„{{name}}“ ist gesperrt"
   },
   "createProfile": {
-    "title": "Neues Profil erstellen",
     "configureTitle": "Neues {{browser}}-Profil erstellen",
     "antiDetect": {
       "title": "Anti-Detect-Browser",
@@ -585,7 +583,6 @@
       "fetchError": "Die Browserversionen konnten nicht abgerufen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
       "needsDownload": "{{browser}}-Version ({{version}}) muss heruntergeladen werden",
       "available": "{{browser}}-Version ({{version}}) ist verfügbar",
-      "downloading": "{{browser}}-Version ({{version}}) wird heruntergeladen...",
       "latestNeedsDownload": "Die neueste Version ({{version}}) muss heruntergeladen werden",
       "latestAvailable": "Die neueste Version ({{version}}) ist verfügbar",
       "latestDownloading": "Version ({{version}}) wird heruntergeladen...",
@@ -792,9 +789,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "Ausgewählte Proxys löschen",
-      "proxiesDescription": "Diese Aktion kann nicht rückgängig gemacht werden. {{count}} Proxy(s) werden dauerhaft gelöscht: {{names}}.",
+      "proxiesDescription": "Diese Aktion kann nicht rückgängig gemacht werden. {{count}} Proxy(s) werden dauerhaft gelöscht.",
       "vpnsTitle": "Ausgewählte VPNs löschen",
-      "vpnsDescription": "Diese Aktion kann nicht rückgängig gemacht werden. {{count}} VPN(s) werden dauerhaft gelöscht: {{names}}.",
+      "vpnsDescription": "Diese Aktion kann nicht rückgängig gemacht werden. {{count}} VPN(s) werden dauerhaft gelöscht.",
       "confirmButton": "{{count}} löschen",
       "skippedProxies_one": "{{count}} Proxy übersprungen, der noch von einem Profil verwendet wird",
       "skippedProxies_other": "{{count}} Proxys übersprungen, die noch von Profilen verwendet werden",
@@ -2048,7 +2045,7 @@
     "form": {
       "titleEdit": "VPN bearbeiten",
       "titleCreate": "WireGuard-VPN erstellen",
-      "descEdit": "Ändern Sie den Namen Ihrer VPN-Konfiguration.",
+      "descEdit": "Ändern Sie den Namen und die WireGuard-Einstellungen Ihrer VPN-Konfiguration.",
       "descCreate": "Geben Sie die Daten Ihrer WireGuard-Schnittstelle und Ihres Peers ein.",
       "name": "Name",
       "namePlaceholder": "z. B. WireGuard Zuhause",
@@ -3150,7 +3147,9 @@
       "run": "Ausgewählten Befehl ausführen",
       "back": "Zurück, wenn die Suche leer ist",
       "close": "Palette schließen"
-    }
+    },
+    "reorderTab": "Fokussierten Gruppen-Tab verschieben",
+    "reorderRow": "Fokussierte Zeile verschieben"
   },
   "commandPalette": {
     "placeholder": "Befehl eingeben oder suchen...",
@@ -3770,9 +3769,9 @@
   "profileMotion": {
     "inspectorSections": "Profilbereiche",
     "dragHandle": "{{name}} in eine Gruppe verschieben",
-    "dragHint": "Ziehen Sie auf eine Gruppe oder klicken Sie, um eine auszuwählen. Escape bricht ab.",
+    "dragHint": "Ziehen Sie auf eine Gruppe oder zwischen Zeilen, oder klicken Sie, um eine Gruppe auszuwählen. Escape bricht ab.",
     "dragSelection": "Ausgewählte Profile: {{count}}",
-    "dragPickedUp": "Auswahl wird verschoben ({{count}}). Legen Sie sie auf einer Gruppe ab oder drücken Sie Escape zum Abbrechen.",
+    "dragPickedUp": "Auswahl wird verschoben ({{count}}). Legen Sie sie auf einer Gruppe oder zwischen Zeilen ab oder drücken Sie Escape zum Abbrechen.",
     "dragTarget": "Nach {{group}} verschieben",
     "dragUnavailable": "Diese Profile können gerade nicht verschoben werden.",
     "dragCancelled": "Verschieben abgebrochen.",
@@ -5057,7 +5056,9 @@
     "moveColumnLeft": "{{column}} nach links verschieben",
     "moveColumnRight": "{{column}} nach rechts verschieben",
     "selectRowNamed": "{{name}} auswählen",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Auswahl umkehren",
+    "dragToReorder": "Ziehen, um die Reihenfolge zu ändern"
   },
   "feedback": {
     "title": "Feedback senden",
@@ -5276,6 +5277,18 @@
       "notChecked": "Nicht geprüft",
       "valid": "Gültig",
       "invalid": "Ungültig"
+    },
+    "filters": {
+      "country": "Land",
+      "city": "Stadt",
+      "inUse": "In Verwendung",
+      "unused": "Nicht verwendet"
+    },
+    "bulkCheck": {
+      "proxies": "Proxys werden geprüft: {{done}} von {{total}}",
+      "vpns": "VPNs werden geprüft: {{done}} von {{total}}",
+      "tally": "Bestanden: {{passed}}. Fehlgeschlagen: {{failed}}.",
+      "stopped": "Prüfung gestoppt. Bestanden: {{passed}}. Fehlgeschlagen: {{failed}}. Nicht geprüft: {{left}}."
     }
   },
   "leavePrompt": {
@@ -5436,6 +5449,29 @@
       "title": "Routine gespeichert",
       "body": "Wählen Sie Profile in der Tabelle aus und führen Sie sie über das Menü Agent aus, oder planen Sie sie auf der Seite Agent.",
       "open": "Routine öffnen"
+    }
+  },
+  "create": {
+    "tooltip": "Profil, Gruppe, Proxy oder VPN erstellen",
+    "kinds": {
+      "profile": "Profil",
+      "group": "Gruppe",
+      "proxy": "Proxy",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "{{name}} wird erstellt",
+      "titleMany": "Profile werden erstellt",
+      "waitTerms": "Das Profil wird erstellt, wenn du die Bedingungen von {{browser}} akzeptierst.",
+      "working": "Profil und Fingerabdruck werden erstellt.",
+      "queued": "Wartet auf die Profile davor.",
+      "stopping": "Wird gestoppt…",
+      "created": "{{name}} erstellt",
+      "stopped": "{{name}} wurde nicht erstellt",
+      "stoppedLate": "{{name}} war schon erstellt und liegt jetzt im Papierkorb",
+      "stoppedLateDeleted": "{{name}} war schon erstellt und wurde gelöscht",
+      "stoppedLateKept": "{{name}} war schon erstellt und konnte nicht gelöscht werden",
+      "downloadFailed": "Der Wayfern-Download wurde beendet, daher wurde {{name}} nicht erstellt"
     }
   }
 }

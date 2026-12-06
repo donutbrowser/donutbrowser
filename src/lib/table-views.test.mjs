@@ -4,9 +4,13 @@ import {
   captureTableView,
   findTableViewByName,
   movableColumnOrder,
+  moveRows,
   moveTableColumn,
+  orderRows,
   orderTableColumns,
   pruneTableViewFilters,
+  ROW_ORDER_LIMIT,
+  stepRows,
   TABLE_VIEW_LIMIT,
   tableViewMatches,
   upsertTableView,
@@ -136,4 +140,93 @@ test("a column moves past the next listed column and stops at the ends", () => {
   assert.equal(moveTableColumn(order, "name", -1, listed), order);
   assert.equal(moveTableColumn(order, "dns", 1, listed), order);
   assert.equal(moveTableColumn(order, "missing", 1, listed), order);
+});
+
+const ids = (rows) => rows.map((row) => row.id);
+const rowsOf = (...list) => list.map((id) => ({ id }));
+
+test("rows follow the dragged order; new rows go last in the order they came", () => {
+  assert.deepEqual(
+    ids(
+      orderRows(rowsOf("a", "b", "new1", "c", "new2"), ["c", "gone", "a", "b"]),
+    ),
+    ["c", "a", "b", "new1", "new2"],
+  );
+  assert.deepEqual(ids(orderRows(rowsOf("b", "a"), [])), ["b", "a"]);
+});
+
+test("a move puts the block in the gap and drops deleted rows", () => {
+  const all = ["a", "b", "c", "d", "e"];
+  const move = (moving, target, after, shown = all, order = all) =>
+    moveRows({ order, all, shown, moving, target, after });
+  assert.deepEqual(move(["d"], "b", false), ["a", "d", "b", "c", "e"]);
+  assert.deepEqual(move(["a"], "c", true), ["b", "c", "a", "d", "e"]);
+  // A selection travels as one block in its own order.
+  assert.deepEqual(move(["e", "b"], "a", false), ["b", "e", "a", "c", "d"]);
+  // A deleted row leaves the order; a new one is placed last.
+  assert.deepEqual(
+    moveRows({
+      order: ["x", "a", "b"],
+      all: ["b", "a", "c"],
+      shown: ["a", "b", "c"],
+      moving: ["c"],
+      target: "a",
+      after: false,
+    }),
+    ["c", "a", "b"],
+  );
+  // A target that is itself moving changes nothing.
+  assert.deepEqual(move(["b"], "b", true), all);
+});
+
+test("rows a filter hides keep their places, and a column sort becomes the order", () => {
+  const all = ["a", "b", "c", "d", "e"];
+  // Only b, d and e are on screen: d goes before b, a and c stay put.
+  assert.deepEqual(
+    moveRows({
+      order: all,
+      all,
+      shown: ["b", "d", "e"],
+      moving: ["d"],
+      target: "b",
+      after: false,
+    }),
+    ["a", "d", "c", "b", "e"],
+  );
+  // Sorted by a column (e, d, c, b, a on screen), a drop keeps what is seen.
+  assert.deepEqual(
+    moveRows({
+      order: all,
+      all,
+      shown: ["e", "d", "c", "b", "a"],
+      moving: ["a"],
+      target: "e",
+      after: true,
+    }),
+    ["e", "a", "d", "c", "b"],
+  );
+  assert.equal(
+    moveRows({
+      order: [],
+      all: Array.from({ length: ROW_ORDER_LIMIT + 5 }, (_, i) => `r${i}`),
+      shown: [],
+      moving: [],
+      target: "r0",
+      after: false,
+    }).length,
+    ROW_ORDER_LIMIT,
+  );
+});
+
+test("a keyboard step goes past the nearest row outside the moving block", () => {
+  const shown = ["a", "b", "c", "d"];
+  assert.deepEqual(stepRows(shown, ["c"], -1), { target: "b", after: false });
+  assert.deepEqual(stepRows(shown, ["b"], 1), { target: "c", after: true });
+  assert.deepEqual(stepRows(shown, ["b", "c"], 1), {
+    target: "d",
+    after: true,
+  });
+  assert.equal(stepRows(shown, ["a"], -1), null);
+  assert.equal(stepRows(shown, ["d"], 1), null);
+  assert.equal(stepRows(shown, ["z"], 1), null);
 });

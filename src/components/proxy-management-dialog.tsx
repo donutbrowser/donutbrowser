@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuActivity,
+  LuArrowLeftRight,
   LuDownload,
   LuLock,
   LuPencil,
@@ -69,23 +70,44 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { startBulkCheck, useBulkCheckRunning } from "@/hooks/use-bulk-check";
 import { useProfileReferences } from "@/hooks/use-profile-references";
 import { useProxyEvents } from "@/hooks/use-proxy-events";
 import { useEntityTrash } from "@/hooks/use-trash-events";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { parseBackendError, translateBackendError } from "@/lib/backend-errors";
-import { runProxyCheck } from "@/lib/proxy-check-store";
+import { type CheckFilterLabels, checkFilters } from "@/lib/entity-checks";
+import { runProxyCheck, useProxyCheckFacts } from "@/lib/proxy-check-store";
 import { rotateProxyIps } from "@/lib/proxy-rotation";
 import { isFirstHopEncrypted, proxyProtocolToken } from "@/lib/proxy-string";
 import { canonicalProxyType, proxyTypeLabelKey } from "@/lib/proxy-type";
+import { invertTableSelection } from "@/lib/table-tools";
 import { contentColumnWidth } from "@/lib/text-width";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
-import type { StoredProxy, VpnConfig } from "@/types";
+import { runVpnCheck, useVpnCheckFacts } from "@/lib/vpn-check-store";
+import type { BrowserProfile, StoredProxy, VpnConfig } from "@/types";
 import { ProxyCheckButton, ProxyUdpBadge } from "./proxy-check-button";
 import { RippleButton } from "./ui/ripple";
 import { VpnCheckButton } from "./vpn-check-button";
 import { VpnFormDialog } from "./vpn-form-dialog";
 import { VpnImportDialog } from "./vpn-import-dialog";
+
+const NO_PROFILES: BrowserProfile[] = [];
+
+function groupProfiles(
+  profiles: BrowserProfile[] | null,
+  key: (profile: BrowserProfile) => string | null | undefined,
+): Map<string, BrowserProfile[]> {
+  const groups = new Map<string, BrowserProfile[]>();
+  for (const profile of profiles ?? []) {
+    const id = key(profile);
+    if (!id) continue;
+    const group = groups.get(id);
+    if (group) group.push(profile);
+    else groups.set(id, [profile]);
+  }
+  return groups;
+}
 
 interface ProxyManagementDialogProps {
   isOpen: boolean;
@@ -93,6 +115,10 @@ interface ProxyManagementDialogProps {
   subPage?: boolean;
   /** Which tab to display first when the dialog mounts; defaults to "proxies". */
   initialTab?: "proxies" | "vpns";
+  /** Opens the New surface on its Proxy or VPN tab. */
+  onCreate: (kind: "proxy" | "vpn") => void;
+  /** The tab the person picked, so the header's New opens on its kind. */
+  onTabChange?: (tab: "proxies" | "vpns") => void;
 }
 
 export function ProxyManagementDialog({
@@ -100,10 +126,21 @@ export function ProxyManagementDialog({
   onClose,
   subPage,
   initialTab = "proxies",
+  onCreate,
+  onTabChange,
 }: ProxyManagementDialogProps) {
   const { t } = useTranslation();
   const { profiles: referencedProfiles, failed: referencesFailed } =
     useProfileReferences(isOpen);
+  // Each row reads its profiles from one pass, not a scan of every profile.
+  const profilesByProxy = useMemo(
+    () => groupProfiles(referencedProfiles, (profile) => profile.proxy_id),
+    [referencedProfiles],
+  );
+  const profilesByVpn = useMemo(
+    () => groupProfiles(referencedProfiles, (profile) => profile.vpn_id),
+    [referencedProfiles],
+  );
   // Proxy state
   const [showProxyForm, setShowProxyForm] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -324,10 +361,7 @@ export function ProxyManagementDialog({
     }
   }, [proxyToDelete, removeProxies, dropProxySelection]);
 
-  const handleCreateProxy = useCallback(() => {
-    setEditingProxy(null);
-    setShowProxyForm(true);
-  }, []);
+  const handleCreateProxy = useCallback(() => onCreate("proxy"), [onCreate]);
 
   const handleEditProxy = useCallback((proxy: StoredProxy) => {
     setEditingProxy(proxy);
@@ -386,10 +420,7 @@ export function ProxyManagementDialog({
     }
   }, [vpnToDelete, removeVpns, dropVpnSelection]);
 
-  const handleCreateVpn = useCallback(() => {
-    setEditingVpn(null);
-    setShowVpnForm(true);
-  }, []);
+  const handleCreateVpn = useCallback(() => onCreate("vpn"), [onCreate]);
 
   const handleEditVpn = useCallback((vpn: VpnConfig) => {
     setEditingVpn(vpn);
@@ -594,9 +625,9 @@ export function ProxyManagementDialog({
             })}
             failed={referencesFailed}
             profiles={
-              referencedProfiles?.filter(
-                (profile) => profile.proxy_id === row.original.id,
-              ) ?? null
+              referencedProfiles
+                ? (profilesByProxy.get(row.original.id) ?? NO_PROFILES)
+                : null
             }
           />
         ),
@@ -681,6 +712,7 @@ export function ProxyManagementDialog({
       hostPortWidth,
       checkWidth,
       referencedProfiles,
+      profilesByProxy,
       referencesFailed,
       proxySyncStatus,
       proxySyncErrors,
@@ -693,11 +725,49 @@ export function ProxyManagementDialog({
     ],
   );
 
+  const proxyFacts = useProxyCheckFacts(storedProxies);
+  const vpnFacts = useVpnCheckFacts(vpnConfigs);
+  const filterLabels = useMemo<CheckFilterLabels>(
+    () => ({
+      status: t("common.labels.status"),
+      ok: t("entities.check.valid"),
+      failed: t("entities.check.invalid"),
+      none: t("entities.check.notChecked"),
+      country: t("entities.filters.country"),
+      city: t("entities.filters.city"),
+      usage: t("proxies.management.usage"),
+      inUse: t("entities.filters.inUse"),
+      unused: t("entities.filters.unused"),
+    }),
+    [t],
+  );
+  const proxyFilters = useMemo(
+    () =>
+      checkFilters(
+        storedProxies,
+        proxyFacts,
+        (proxy) => (proxyUsage[proxy.id] ?? 0) > 0,
+        filterLabels,
+      ),
+    [storedProxies, proxyFacts, proxyUsage, filterLabels],
+  );
+  const vpnFilters = useMemo(
+    () =>
+      checkFilters(
+        vpnConfigs,
+        vpnFacts,
+        (vpn) => (vpnUsage[vpn.id] ?? 0) > 0,
+        filterLabels,
+      ),
+    [vpnConfigs, vpnFacts, vpnUsage, filterLabels],
+  );
+
   const proxiesTableTools = useEntityTableTools(
     "proxies",
     storedProxies,
     setProxiesRowSelection,
     proxyColumns,
+    proxyFilters,
   );
   const proxiesTable = useReactTable({
     data: proxiesTableTools.filters.rows,
@@ -715,7 +785,6 @@ export function ProxyManagementDialog({
     onColumnSizingChange: proxiesTableTools.view.setSizing,
     columnResizeMode: "onChange",
     onRowSelectionChange: setProxiesRowSelection,
-    enableRowSelection: (row) => !proxyInUse[row.original.id],
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getRowId: (row) => row.id,
@@ -776,9 +845,9 @@ export function ProxyManagementDialog({
             })}
             failed={referencesFailed}
             profiles={
-              referencedProfiles?.filter(
-                (profile) => profile.vpn_id === row.original.id,
-              ) ?? null
+              referencedProfiles
+                ? (profilesByVpn.get(row.original.id) ?? NO_PROFILES)
+                : null
             }
           />
         ),
@@ -848,6 +917,7 @@ export function ProxyManagementDialog({
       t,
       checkWidth,
       referencedProfiles,
+      profilesByVpn,
       referencesFailed,
       vpnSyncStatus,
       vpnSyncErrors,
@@ -865,6 +935,7 @@ export function ProxyManagementDialog({
     vpnConfigs,
     setVpnsRowSelection,
     vpnColumns,
+    vpnFilters,
   );
   const vpnsTable = useReactTable({
     data: vpnsTableTools.filters.rows,
@@ -879,7 +950,6 @@ export function ProxyManagementDialog({
     onColumnSizingChange: vpnsTableTools.view.setSizing,
     columnResizeMode: "onChange",
     onRowSelectionChange: setVpnsRowSelection,
-    enableRowSelection: (row) => !vpnInUse[row.original.id],
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getRowId: (row) => row.id,
@@ -1018,31 +1088,40 @@ export function ProxyManagementDialog({
     await emit("stored-proxies-changed");
   }, [selectedProxies, proxyInUse, t]);
 
-  /** Checks the selection a few at a time, then reports the tally once. */
-  const handleBulkCheckProxies = useCallback(async () => {
-    const queue = [...selectedProxies];
-    if (queue.length === 0) return;
-    let passed = 0;
-    let failed = 0;
-    const worker = async () => {
-      for (let proxy = queue.shift(); proxy; proxy = queue.shift()) {
-        try {
-          const result = await runProxyCheck(proxy, (error) =>
-            translateBackendError(t, error),
-          );
-          if (result?.is_valid) passed += 1;
-          else if (result) failed += 1;
-        } catch {
-          failed += 1;
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: 4 }, worker));
-    const summary = t("proxies.management.checkSummary", { passed, failed });
-    if (failed === 0) showSuccessToast(summary);
-    else if (passed === 0) showErrorToast(summary);
-    else toast.warning(summary);
+  const proxyCheckRunning = useBulkCheckRunning("proxy");
+  const vpnCheckRunning = useBulkCheckRunning("vpn");
+  const handleBulkCheckProxies = useCallback(() => {
+    void startBulkCheck("proxy", selectedProxies, async (proxy) => {
+      const result = await runProxyCheck(proxy, (error) =>
+        translateBackendError(t, error),
+      );
+      return result ? result.is_valid : null;
+    });
   }, [selectedProxies, t]);
+  const handleBulkCheckVpns = useCallback(() => {
+    void startBulkCheck("vpn", selectedVpns, async (vpn) => {
+      const result = await runVpnCheck(vpn);
+      return result ? result.is_valid : null;
+    });
+  }, [selectedVpns]);
+
+  // "Delete all but X": filter on X, select it all, invert, delete.
+  const invertProxySelection = useCallback(() => {
+    setProxiesRowSelection((prev) =>
+      invertTableSelection(
+        storedProxies.map((proxy) => proxy.id),
+        prev,
+      ),
+    );
+  }, [storedProxies]);
+  const invertVpnSelection = useCallback(() => {
+    setVpnsRowSelection((prev) =>
+      invertTableSelection(
+        vpnConfigs.map((vpn) => vpn.id),
+        prev,
+      ),
+    );
+  }, [vpnConfigs]);
 
   const handleBulkToggleVpnsSync = useCallback(async () => {
     if (selectedVpns.length === 0) return;
@@ -1096,7 +1175,10 @@ export function ProxyManagementDialog({
             <AnimatedTabs
               key={initialTab}
               defaultValue={initialTab}
-              onValueChange={(v) => setActiveTab(v as "proxies" | "vpns")}
+              onValueChange={(v) => {
+                setActiveTab(v as "proxies" | "vpns");
+                onTabChange?.(v as "proxies" | "vpns");
+              }}
               className="flex min-h-0 flex-1 flex-col"
             >
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
@@ -1134,29 +1216,15 @@ export function ProxyManagementDialog({
                           setShowExportDialog(true);
                         }}
                       />
-                      <PageAction
-                        primary
-                        icon={<LuPlus className="size-4" />}
-                        label={t("proxies.management.newProxy")}
-                        onClick={handleCreateProxy}
-                      />
                     </>
                   ) : (
-                    <>
-                      <PageAction
-                        icon={<LuUpload className="size-4" />}
-                        label={t("common.buttons.import")}
-                        onClick={() => {
-                          setShowVpnImportDialog(true);
-                        }}
-                      />
-                      <PageAction
-                        primary
-                        icon={<LuPlus className="size-4" />}
-                        label={t("proxies.management.newVpn")}
-                        onClick={handleCreateVpn}
-                      />
-                    </>
+                    <PageAction
+                      icon={<LuUpload className="size-4" />}
+                      label={t("common.buttons.import")}
+                      onClick={() => {
+                        setShowVpnImportDialog(true);
+                      }}
+                    />
                   )}
                 </div>
               </div>
@@ -1309,16 +1377,25 @@ export function ProxyManagementDialog({
         <DataTableActionBar table={proxiesTable}>
           <DataTableActionBarSelection table={proxiesTable} />
           <DataTableActionBarAction
+            size="icon"
+            data-slot="table-invert-selection"
+            tooltip={t("tables.invertSelection")}
+            onClick={invertProxySelection}
+          >
+            <LuArrowLeftRight />
+          </DataTableActionBarAction>
+          <DataTableActionBarAction
+            tooltip={t("proxies.management.checkSelected")}
+            isPending={proxyCheckRunning}
+            onClick={handleBulkCheckProxies}
+          >
+            <LuActivity />
+          </DataTableActionBarAction>
+          <DataTableActionBarAction
             tooltip={t("syncTooltips.bulkToggle")}
             onClick={() => void handleBulkToggleProxiesSync()}
           >
             <LuRefreshCw />
-          </DataTableActionBarAction>
-          <DataTableActionBarAction
-            tooltip={t("proxies.management.checkSelected")}
-            onClick={() => void handleBulkCheckProxies()}
-          >
-            <LuActivity />
           </DataTableActionBarAction>
           <DataTableActionBarAction
             tooltip={t("proxies.rotation.action")}
@@ -1341,6 +1418,21 @@ export function ProxyManagementDialog({
       {isOpen && activeTab === "vpns" && (
         <DataTableActionBar table={vpnsTable}>
           <DataTableActionBarSelection table={vpnsTable} />
+          <DataTableActionBarAction
+            size="icon"
+            data-slot="table-invert-selection"
+            tooltip={t("tables.invertSelection")}
+            onClick={invertVpnSelection}
+          >
+            <LuArrowLeftRight />
+          </DataTableActionBarAction>
+          <DataTableActionBarAction
+            tooltip={t("proxies.management.checkSelected")}
+            isPending={vpnCheckRunning}
+            onClick={handleBulkCheckVpns}
+          >
+            <LuActivity />
+          </DataTableActionBarAction>
           <DataTableActionBarAction
             tooltip={t("syncTooltips.bulkToggle")}
             onClick={() => void handleBulkToggleVpnsSync()}
@@ -1368,7 +1460,6 @@ export function ProxyManagementDialog({
         title={t("proxies.bulkDelete.proxiesTitle")}
         description={t("proxies.bulkDelete.proxiesDescription", {
           count: deletableProxies.length,
-          names: deletableProxies.map((p) => p.name).join(", "),
         })}
         confirmButtonText={t("proxies.bulkDelete.confirmButton", {
           count: deletableProxies.length,
@@ -1384,7 +1475,6 @@ export function ProxyManagementDialog({
         title={t("proxies.bulkDelete.vpnsTitle")}
         description={t("proxies.bulkDelete.vpnsDescription", {
           count: deletableVpns.length,
-          names: deletableVpns.map((v) => v.name).join(", "),
         })}
         confirmButtonText={t("proxies.bulkDelete.confirmButton", {
           count: deletableVpns.length,

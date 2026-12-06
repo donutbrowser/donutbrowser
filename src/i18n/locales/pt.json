@@ -304,7 +304,6 @@
     "searchPlaceholder": "Pesquisar perfis...",
     "clearSearch": "Limpar pesquisa",
     "moreActions": "Mais ações",
-    "createProfile": "Criar um novo perfil",
     "menu": {
       "settings": "Configurações",
       "proxies": "Proxies e VPNs",
@@ -552,7 +551,6 @@
     "lockedToast": "\"{{name}}\" está bloqueado"
   },
   "createProfile": {
-    "title": "Criar novo perfil",
     "configureTitle": "Criar Novo Perfil de {{browser}}",
     "antiDetect": {
       "title": "Navegador Anti-Detecção",
@@ -586,7 +584,6 @@
       "fetchError": "Falha ao buscar versões do navegador. Verifique sua conexão com a internet e tente novamente.",
       "needsDownload": "A versão do {{browser}} ({{version}}) precisa ser baixada",
       "available": "A versão do {{browser}} ({{version}}) está disponível",
-      "downloading": "Baixando versão do {{browser}} ({{version}})...",
       "latestNeedsDownload": "A versão mais recente ({{version}}) precisa ser baixada",
       "latestAvailable": "A versão mais recente ({{version}}) está disponível",
       "latestDownloading": "Baixando versão ({{version}})...",
@@ -794,9 +791,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "Excluir proxies selecionados",
-      "proxiesDescription": "Esta ação não pode ser desfeita. Isso excluirá permanentemente {{count}} proxy(s): {{names}}.",
+      "proxiesDescription": "Esta ação não pode ser desfeita. Isso excluirá permanentemente {{count}} proxy(s).",
       "vpnsTitle": "Excluir VPNs selecionadas",
-      "vpnsDescription": "Esta ação não pode ser desfeita. Isso excluirá permanentemente {{count}} VPN(s): {{names}}.",
+      "vpnsDescription": "Esta ação não pode ser desfeita. Isso excluirá permanentemente {{count}} VPN(s).",
       "confirmButton": "Excluir {{count}}",
       "skippedProxies_one": "{{count}} proxy ignorado por ainda estar em uso por um perfil",
       "skippedProxies_many": "{{count}} proxies ignorados por ainda estarem em uso por perfis",
@@ -2063,7 +2060,7 @@
     "form": {
       "titleEdit": "Editar VPN",
       "titleCreate": "Criar VPN WireGuard",
-      "descEdit": "Atualize o nome da sua configuração VPN.",
+      "descEdit": "Altere o nome e as configurações WireGuard da sua configuração VPN.",
       "descCreate": "Insira os detalhes da interface e do par WireGuard.",
       "name": "Nome",
       "namePlaceholder": "p. ex. WireGuard Casa",
@@ -3170,7 +3167,9 @@
       "run": "Executar o comando selecionado",
       "back": "Voltar quando a busca está vazia",
       "close": "Fechar a paleta"
-    }
+    },
+    "reorderTab": "Mover a aba de grupo em foco",
+    "reorderRow": "Mover a linha em foco"
   },
   "commandPalette": {
     "placeholder": "Digite um comando ou pesquise...",
@@ -3811,9 +3810,9 @@
   "profileMotion": {
     "inspectorSections": "Seções do perfil",
     "dragHandle": "Mover {{name}} para um grupo",
-    "dragHint": "Arraste para um grupo ou clique para escolher. Escape cancela.",
+    "dragHint": "Arraste para um grupo ou entre linhas, ou clique para escolher um grupo. Escape cancela.",
     "dragSelection": "Perfis selecionados: {{count}}",
-    "dragPickedUp": "Movendo a seleção ({{count}}). Solte sobre um grupo ou pressione Escape para cancelar.",
+    "dragPickedUp": "Movendo a seleção ({{count}}). Solte sobre um grupo ou entre linhas, ou pressione Escape para cancelar.",
     "dragTarget": "Mover para {{group}}",
     "dragUnavailable": "Estes perfis não podem ser movidos agora.",
     "dragCancelled": "Movimentação cancelada.",
@@ -5111,7 +5110,9 @@
     "moveColumnLeft": "Mover {{column}} para a esquerda",
     "moveColumnRight": "Mover {{column}} para a direita",
     "selectRowNamed": "Selecionar {{name}}",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Inverter seleção",
+    "dragToReorder": "Arraste para mudar a ordem"
   },
   "feedback": {
     "title": "Enviar feedback",
@@ -5332,6 +5333,18 @@
       "notChecked": "Não verificado",
       "valid": "Válida",
       "invalid": "Inválida"
+    },
+    "filters": {
+      "country": "País",
+      "city": "Cidade",
+      "inUse": "Em uso",
+      "unused": "Sem uso"
+    },
+    "bulkCheck": {
+      "proxies": "Verificando proxies: {{done}} de {{total}}",
+      "vpns": "Verificando VPNs: {{done}} de {{total}}",
+      "tally": "Aprovados: {{passed}}. Com falha: {{failed}}.",
+      "stopped": "Verificação interrompida. Aprovados: {{passed}}. Com falha: {{failed}}. Não verificados: {{left}}."
     }
   },
   "leavePrompt": {
@@ -5492,6 +5505,29 @@
       "title": "Rotina salva",
       "body": "Selecione perfis na tabela e execute pelo menu Agente, ou defina um horário na página Agente.",
       "open": "Abrir rotina"
+    }
+  },
+  "create": {
+    "tooltip": "Criar um perfil, grupo, proxy ou VPN",
+    "kinds": {
+      "profile": "Perfil",
+      "group": "Grupo",
+      "proxy": "Proxy",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "Criando {{name}}",
+      "titleMany": "Criando perfis",
+      "waitTerms": "O perfil é criado quando você aceitar os termos do {{browser}}.",
+      "working": "Criando o perfil e sua impressão digital.",
+      "queued": "Aguarda os perfis anteriores.",
+      "stopping": "Parando…",
+      "created": "{{name}} criado",
+      "stopped": "{{name}} não foi criado",
+      "stoppedLate": "{{name}} já estava criado, então foi para a Lixeira",
+      "stoppedLateDeleted": "{{name}} já estava criado, então foi excluído",
+      "stoppedLateKept": "{{name}} já estava criado e não pôde ser excluído",
+      "downloadFailed": "O download do Wayfern parou, então {{name}} não foi criado"
     }
   }
 }

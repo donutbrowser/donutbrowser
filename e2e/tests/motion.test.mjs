@@ -198,9 +198,7 @@ test("paused CSS animations cannot retain dismissed selects or dropdowns", async
       await createProfile(app, "Motion popup Alpha");
       await createProfile(app, "Motion popup Beta");
       await app.clickSelector(`[aria-label="${en.rail.network}"]`);
-      await app.clickSelector(
-        `[aria-label="${en.proxies.management.newProxy}"]`,
-      );
+      await app.clickSelector('[data-slot="new-button"][data-kind="proxy"]');
       await app.waitFor(
         () =>
           app.execute(`
@@ -393,10 +391,23 @@ async function beginDrag(app, id) {
     app,
     `${slot("profile-drag-preview")}[data-phase="dragging"]`,
   );
-  const preview = await app.execute(`
+  // The preview takes the last pointer move on its next frame; a busy
+  // machine can be a frame or two behind.
+  const readPreview = () =>
+    app.execute(`
     const rect = document.querySelector('[data-slot="profile-drag-preview"]').getBoundingClientRect();
     return { left: rect.left, top: rect.top };
   `);
+  let preview = await readPreview();
+  const deadline = Date.now() + 2_000;
+  while (
+    Date.now() < deadline &&
+    (Math.abs(preview.left - start.left - 16) > 3 ||
+      Math.abs(preview.top - start.top - 10) > 3)
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    preview = await readPreview();
+  }
   assert.ok(
     Math.abs(preview.left - start.left - 16) <= 3,
     "drag preserves the horizontal grab offset",

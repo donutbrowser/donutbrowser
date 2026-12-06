@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   filterTableRows,
+  invertTableSelection,
   pinnedFirst,
   resolveTableVisibility,
   selectTableRange,
@@ -115,4 +116,12 @@ test("a pin toggle pins the rest, or unpins when all are pinned", () => {
   assert.deepEqual(togglePins(["a"], ["b"]), ["a", "b"]);
   assert.deepEqual(togglePins(["a"], ["a", "b"]), ["a", "b"]);
   assert.deepEqual(togglePins(["a", "b", "c"], ["a", "c"]), ["b"]);
+});
+
+test("inverting a selection picks every other row", () => {
+  assert.deepEqual(
+    invertTableSelection(["a", "b", "c", "d"], { a: true, c: true, x: true }),
+    { b: true, d: true },
+  );
+  assert.deepEqual(invertTableSelection(["a"], { a: false }), { a: true });
 });

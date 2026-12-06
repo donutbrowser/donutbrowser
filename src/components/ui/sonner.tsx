@@ -9,6 +9,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="group toaster"
+      // Toasts of different heights (a download under a waiting create) show
+      // whole, one above the other, rather than peeking from behind.
+      expand
       style={
         {
           "--normal-bg": "var(--card)",

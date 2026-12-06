@@ -303,7 +303,6 @@
     "searchPlaceholder": "Tìm kiếm hồ sơ...",
     "clearSearch": "Xóa tìm kiếm",
     "moreActions": "Thêm thao tác",
-    "createProfile": "Tạo hồ sơ mới",
     "menu": {
       "settings": "Cài đặt",
       "proxies": "Proxy & VPN",
@@ -551,7 +550,6 @@
     "lockedToast": "\"{{name}}\" đã khóa"
   },
   "createProfile": {
-    "title": "Tạo hồ sơ mới",
     "configureTitle": "Tạo hồ sơ {{browser}} mới",
     "antiDetect": {
       "title": "Trình duyệt chống phát hiện",
@@ -585,7 +583,6 @@
       "fetchError": "Không thể lấy danh sách phiên bản trình duyệt. Kiểm tra kết nối mạng và thử lại.",
       "needsDownload": "Phiên bản {{browser}} ({{version}}) cần được tải xuống",
       "available": "Phiên bản {{browser}} ({{version}}) đã sẵn sàng",
-      "downloading": "Đang tải xuống {{browser}} phiên bản ({{version}})...",
       "latestNeedsDownload": "Phiên bản mới nhất ({{version}}) cần được tải xuống",
       "latestAvailable": "Phiên bản mới nhất ({{version}}) đã sẵn sàng",
       "latestDownloading": "Đang tải xuống phiên bản ({{version}})...",
@@ -792,9 +789,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "Xóa các proxy đã chọn",
-      "proxiesDescription": "Hành động này không thể hoàn tác. Thao tác này sẽ xóa vĩnh viễn {{count}} proxy: {{names}}.",
+      "proxiesDescription": "Hành động này không thể hoàn tác. Thao tác này sẽ xóa vĩnh viễn {{count}} proxy.",
       "vpnsTitle": "Xóa các VPN đã chọn",
-      "vpnsDescription": "Hành động này không thể hoàn tác. Thao tác này sẽ xóa vĩnh viễn {{count}} VPN: {{names}}.",
+      "vpnsDescription": "Hành động này không thể hoàn tác. Thao tác này sẽ xóa vĩnh viễn {{count}} VPN.",
       "confirmButton": "Xóa {{count}}",
       "skippedProxies_one": "Đã bỏ qua {{count}} proxy vẫn đang được hồ sơ sử dụng",
       "skippedProxies_other": "Đã bỏ qua {{count}} proxy vẫn đang được hồ sơ sử dụng",
@@ -2048,7 +2045,7 @@
     "form": {
       "titleEdit": "Chỉnh sửa VPN",
       "titleCreate": "Tạo VPN WireGuard",
-      "descEdit": "Cập nhật tên cấu hình VPN của bạn.",
+      "descEdit": "Thay đổi tên và các thiết lập WireGuard của cấu hình VPN.",
       "descCreate": "Nhập thông tin giao diện và peer WireGuard của bạn.",
       "name": "Tên",
       "namePlaceholder": "ví dụ: WireGuard nhà",
@@ -3150,7 +3147,9 @@
       "run": "Chạy lệnh đã chọn",
       "back": "Quay lại khi ô tìm kiếm trống",
       "close": "Đóng bảng lệnh"
-    }
+    },
+    "reorderTab": "Di chuyển thẻ nhóm đang chọn",
+    "reorderRow": "Di chuyển hàng đang chọn"
   },
   "commandPalette": {
     "placeholder": "Nhập lệnh hoặc tìm kiếm...",
@@ -3770,9 +3769,9 @@
   "profileMotion": {
     "inspectorSections": "Các mục hồ sơ",
     "dragHandle": "Chuyển {{name}} vào nhóm",
-    "dragHint": "Kéo vào nhóm hoặc nhấp để chọn. Nhấn Escape để hủy.",
+    "dragHint": "Kéo vào nhóm hoặc giữa các hàng, hoặc nhấp để chọn nhóm. Nhấn Escape để hủy.",
     "dragSelection": "Hồ sơ đã chọn: {{count}}",
-    "dragPickedUp": "Đang chuyển lựa chọn ({{count}}). Thả vào nhóm hoặc nhấn Escape để hủy.",
+    "dragPickedUp": "Đang chuyển lựa chọn ({{count}}). Thả vào nhóm hoặc giữa các hàng, hoặc nhấn Escape để hủy.",
     "dragTarget": "Chuyển vào {{group}}",
     "dragUnavailable": "Hiện không thể chuyển các hồ sơ này.",
     "dragCancelled": "Đã hủy di chuyển.",
@@ -5057,7 +5056,9 @@
     "moveColumnLeft": "Chuyển {{column}} sang trái",
     "moveColumnRight": "Chuyển {{column}} sang phải",
     "selectRowNamed": "Chọn {{name}}",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Đảo lựa chọn",
+    "dragToReorder": "Kéo để thay đổi thứ tự"
   },
   "feedback": {
     "title": "Gửi phản hồi",
@@ -5276,6 +5277,18 @@
       "notChecked": "Chưa kiểm tra",
       "valid": "Hợp lệ",
       "invalid": "Không hợp lệ"
+    },
+    "filters": {
+      "country": "Quốc gia",
+      "city": "Thành phố",
+      "inUse": "Đang dùng",
+      "unused": "Không dùng"
+    },
+    "bulkCheck": {
+      "proxies": "Đang kiểm tra proxy: {{done}}/{{total}}",
+      "vpns": "Đang kiểm tra VPN: {{done}}/{{total}}",
+      "tally": "Đạt: {{passed}}. Lỗi: {{failed}}.",
+      "stopped": "Đã dừng kiểm tra. Đạt: {{passed}}. Lỗi: {{failed}}. Chưa kiểm tra: {{left}}."
     }
   },
   "leavePrompt": {
@@ -5436,6 +5449,29 @@
       "title": "Đã lưu quy trình",
       "body": "Chọn hồ sơ trong bảng và chạy từ menu Tác tử, hoặc đặt lịch trên trang Tác tử.",
       "open": "Mở quy trình"
+    }
+  },
+  "create": {
+    "tooltip": "Tạo hồ sơ, nhóm, proxy hoặc VPN",
+    "kinds": {
+      "profile": "Hồ sơ",
+      "group": "Nhóm",
+      "proxy": "Proxy",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "Đang tạo {{name}}",
+      "titleMany": "Đang tạo hồ sơ",
+      "waitTerms": "Hồ sơ sẽ được tạo khi bạn chấp nhận điều khoản của {{browser}}.",
+      "working": "Đang tạo hồ sơ và dấu vân tay của nó.",
+      "queued": "Đang chờ các hồ sơ trước.",
+      "stopping": "Đang dừng…",
+      "created": "Đã tạo {{name}}",
+      "stopped": "{{name}} chưa được tạo",
+      "stoppedLate": "{{name}} đã được tạo, nên đã chuyển vào Thùng rác",
+      "stoppedLateDeleted": "{{name}} đã được tạo, nên đã bị xóa",
+      "stoppedLateKept": "{{name}} đã được tạo và không thể xóa",
+      "downloadFailed": "Quá trình tải Wayfern đã dừng, nên {{name}} chưa được tạo"
     }
   }
 }

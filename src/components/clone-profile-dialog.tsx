@@ -2,6 +2,10 @@ import { invoke } from "@tauri-apps/api/core";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import {
+  createJobId,
+  makeProfileInToast,
+} from "@/components/profile-create-jobs";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -10,9 +14,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { translateBackendError } from "@/lib/backend-errors";
 import { showErrorToast } from "@/lib/toast-utils";
 import type { BrowserProfile } from "@/types";
-import { LoadingButton } from "./loading-button";
 import { RippleButton } from "./ui/ripple";
 
 interface CloneProfileDialogProps {
@@ -30,14 +34,10 @@ export function CloneProfileDialog({
 }: CloneProfileDialogProps) {
   const { t } = useTranslation();
   const [name, setName] = React.useState("");
-  const [isLoading, setIsLoading] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
-    if (!(isOpen && profile)) {
-      setIsLoading(false);
-      return;
-    }
+    if (!(isOpen && profile)) return;
     setName(`${profile.name} (Copy)`);
     const handle = window.setTimeout(() => {
       inputRef.current?.focus();
@@ -50,22 +50,32 @@ export function CloneProfileDialog({
 
   if (!profile) return null;
 
-  const handleClone = async () => {
-    if (!name.trim() || isLoading) return;
-    setIsLoading(true);
-    try {
-      await invoke<BrowserProfile>("clone_profile", {
+  // The copy is made after the dialog closes; a slow one shows a toast
+  // with Stop.
+  const handleClone = () => {
+    const copyName = name.trim();
+    if (!copyName) return;
+    onClose();
+    const job = {
+      id: createJobId(),
+      title: t("create.job.title", { name: copyName }),
+      stopped: false,
+    };
+    makeProfileInToast(job, () =>
+      invoke<BrowserProfile>("clone_profile", {
         profileId: profile.id,
-        name: name.trim(),
+        name: copyName,
+      }),
+    )
+      .then(() => onCloneComplete?.())
+      .catch((err: unknown) => {
+        showErrorToast(
+          t("errors.cloneProfileFailed", {
+            error: translateBackendError(t, err),
+          }),
+          { id: job.id },
+        );
       });
-      onClose();
-      onCloneComplete?.();
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      showErrorToast(t("errors.cloneProfileFailed", { error: errorMessage }));
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   return (
@@ -89,26 +99,17 @@ export function CloneProfileDialog({
             setName(e.target.value);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") void handleClone();
+            if (e.key === "Enter") handleClone();
           }}
           placeholder={t("profileInfo.clone.namePlaceholder")}
-          disabled={isLoading}
         />
         <DialogFooter>
-          <RippleButton
-            variant="outline"
-            onClick={onClose}
-            disabled={isLoading}
-          >
+          <RippleButton variant="outline" onClick={onClose}>
             {t("common.buttons.cancel")}
           </RippleButton>
-          <LoadingButton
-            onClick={() => void handleClone()}
-            isLoading={isLoading}
-            disabled={!name.trim()}
-          >
+          <RippleButton onClick={handleClone} disabled={!name.trim()}>
             {t("profileInfo.clone.button")}
-          </LoadingButton>
+          </RippleButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1098,6 +1098,14 @@ export type TrashEntityKind =
   | "extension_group"
   | "template";
 
+/** What `trash_entities` did: the ids that left, and each one that stayed. */
+export interface TrashBatchOutcome {
+  /** `false` when the trash is off and the entities were erased at once. */
+  trashed: boolean;
+  removed: string[];
+  failed: { id: string; error: string }[];
+}
+
 export interface TrashedEntitySummary {
   kind: TrashEntityKind;
   id: string;

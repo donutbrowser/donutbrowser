@@ -22,6 +22,8 @@ interface BaseToastProps {
 
 interface LoadingToastProps extends BaseToastProps {
   type: "loading";
+  /** Steps done of the whole, drawn as a bar. */
+  progress?: { done: number; total: number };
 }
 
 interface SuccessToastProps extends BaseToastProps {

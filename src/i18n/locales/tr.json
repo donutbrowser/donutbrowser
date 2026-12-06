@@ -303,7 +303,6 @@
     "searchPlaceholder": "Profillerde ara...",
     "clearSearch": "Aramayı temizle",
     "moreActions": "Diğer işlemler",
-    "createProfile": "Yeni profil oluştur",
     "menu": {
       "settings": "Ayarlar",
       "proxies": "Proxy'ler ve VPN'ler",
@@ -551,7 +550,6 @@
     "lockedToast": "\"{{name}}\" kilitlendi"
   },
   "createProfile": {
-    "title": "Yeni profil oluştur",
     "configureTitle": "Yeni {{browser}} Profili Oluştur",
     "antiDetect": {
       "title": "Anti-Detect Tarayıcı",
@@ -585,7 +583,6 @@
       "fetchError": "Tarayıcı sürümleri getirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.",
       "needsDownload": "{{browser}} sürümünün ({{version}}) indirilmesi gerekiyor",
       "available": "{{browser}} sürümü ({{version}}) kullanılabilir",
-      "downloading": "{{browser}} sürümü ({{version}}) indiriliyor...",
       "latestNeedsDownload": "En son sürümün ({{version}}) indirilmesi gerekiyor",
       "latestAvailable": "En son sürüm ({{version}}) kullanılabilir",
       "latestDownloading": "Sürüm ({{version}}) indiriliyor...",
@@ -792,9 +789,9 @@
     },
     "bulkDelete": {
       "proxiesTitle": "Seçili Proxy'leri Sil",
-      "proxiesDescription": "Bu işlem geri alınamaz. {{count}} proxy kalıcı olarak silinecek: {{names}}.",
+      "proxiesDescription": "Bu işlem geri alınamaz. {{count}} proxy kalıcı olarak silinecek.",
       "vpnsTitle": "Seçili VPN'leri Sil",
-      "vpnsDescription": "Bu işlem geri alınamaz. {{count}} VPN kalıcı olarak silinecek: {{names}}.",
+      "vpnsDescription": "Bu işlem geri alınamaz. {{count}} VPN kalıcı olarak silinecek.",
       "confirmButton": "{{count}} Öğeyi Sil",
       "skippedProxies_one": "Bir profil tarafından hâlâ kullanıldığı için {{count}} proxy atlandı",
       "skippedProxies_other": "Bir profil tarafından hâlâ kullanıldığı için {{count}} proxy atlandı",
@@ -2048,7 +2045,7 @@
     "form": {
       "titleEdit": "VPN'i Düzenle",
       "titleCreate": "WireGuard VPN Oluştur",
-      "descEdit": "VPN yapılandırmanızın adını güncelleyin.",
+      "descEdit": "VPN yapılandırmanızın adını ve WireGuard ayarlarını değiştirin.",
       "descCreate": "WireGuard arayüz ve eş (peer) bilgilerinizi girin.",
       "name": "Ad",
       "namePlaceholder": "örn. Ev WireGuard",
@@ -3150,7 +3147,9 @@
       "run": "Seçili komutu çalıştır",
       "back": "Arama boşken geri dön",
       "close": "Paleti kapat"
-    }
+    },
+    "reorderTab": "Odaklanan grup sekmesini taşı",
+    "reorderRow": "Odaklanan satırı taşı"
   },
   "commandPalette": {
     "placeholder": "Bir komut yazın veya arayın...",
@@ -3770,9 +3769,9 @@
   "profileMotion": {
     "inspectorSections": "Profil bölümleri",
     "dragHandle": "{{name}} profilini bir gruba taşı",
-    "dragHint": "Bir gruba sürükleyin veya seçmek için tıklayın. Escape iptal eder.",
+    "dragHint": "Bir gruba veya satırların arasına sürükleyin ya da grup seçmek için tıklayın. Escape iptal eder.",
     "dragSelection": "Seçilen profiller: {{count}}",
-    "dragPickedUp": "Seçim taşınıyor ({{count}}). Bir gruba bırakın veya iptal etmek için Escape tuşuna basın.",
+    "dragPickedUp": "Seçim taşınıyor ({{count}}). Bir gruba veya satırların arasına bırakın ya da iptal etmek için Escape tuşuna basın.",
     "dragTarget": "{{group}} grubuna taşı",
     "dragUnavailable": "Bu profiller şu anda taşınamaz.",
     "dragCancelled": "Taşıma iptal edildi.",
@@ -5057,7 +5056,9 @@
     "moveColumnLeft": "{{column}} sütununu sola taşı",
     "moveColumnRight": "{{column}} sütununu sağa taşı",
     "selectRowNamed": "{{name}} öğesini seç",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Seçimi tersine çevir",
+    "dragToReorder": "Sırayı değiştirmek için sürükleyin"
   },
   "feedback": {
     "title": "Geri bildirim gönder",
@@ -5276,6 +5277,18 @@
       "notChecked": "Kontrol edilmedi",
       "valid": "Geçerli",
       "invalid": "Geçersiz"
+    },
+    "filters": {
+      "country": "Ülke",
+      "city": "Şehir",
+      "inUse": "Kullanımda",
+      "unused": "Kullanılmıyor"
+    },
+    "bulkCheck": {
+      "proxies": "Proxy'ler kontrol ediliyor: {{done}}/{{total}}",
+      "vpns": "VPN'ler kontrol ediliyor: {{done}}/{{total}}",
+      "tally": "Başarılı: {{passed}}. Başarısız: {{failed}}.",
+      "stopped": "Kontrol durduruldu. Başarılı: {{passed}}. Başarısız: {{failed}}. Kontrol edilmedi: {{left}}."
     }
   },
   "leavePrompt": {
@@ -5436,6 +5449,29 @@
       "title": "Rutin kaydedildi",
       "body": "Tabloda profilleri seçip Ajan menüsünden çalıştırın ya da Ajan sayfasında bir zamanlama verin.",
       "open": "Rutini aç"
+    }
+  },
+  "create": {
+    "tooltip": "Profil, grup, proxy veya VPN oluştur",
+    "kinds": {
+      "profile": "Profil",
+      "group": "Grup",
+      "proxy": "Proxy",
+      "vpn": "VPN"
+    },
+    "job": {
+      "title": "{{name}} oluşturuluyor",
+      "titleMany": "Profiller oluşturuluyor",
+      "waitTerms": "{{browser}} koşullarını kabul ettiğinizde profil oluşturulur.",
+      "working": "Profil ve parmak izi oluşturuluyor.",
+      "queued": "Önceki profiller bekleniyor.",
+      "stopping": "Durduruluyor…",
+      "created": "{{name}} oluşturuldu",
+      "stopped": "{{name}} oluşturulmadı",
+      "stoppedLate": "{{name}} zaten oluşturulmuştu, bu yüzden Çöp Kutusu'na taşındı",
+      "stoppedLateDeleted": "{{name}} zaten oluşturulmuştu, bu yüzden silindi",
+      "stoppedLateKept": "{{name}} zaten oluşturulmuştu ve silinemedi",
+      "downloadFailed": "Wayfern indirmesi durdu, bu yüzden {{name}} oluşturulmadı"
     }
   }
 }

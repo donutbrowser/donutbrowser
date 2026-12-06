@@ -95,8 +95,11 @@ async function request(url, { method = "GET", token, body } = {}) {
 async function createGroupThroughUi(app) {
   await app.clickSelector('[aria-label="Groups"]');
   await app.waitForText("Profile groups");
-  await app.clickSelector('[aria-label="New group"]');
-  await app.waitForText("Create New Group");
+  await app.clickSelector('[data-slot="new-button"][data-kind="group"]');
+  await app.waitFor(
+    () => app.execute(`return Boolean(document.querySelector("#group-name"));`),
+    { description: "the New dialog on its Group tab" },
+  );
   await app.fillSelector("#group-name", "Visible UI Group");
   await app.clickTextIn('[role="dialog"]', "Create", { roles: ["button"] });
   await app.waitForText("Visible UI Group");
@@ -106,8 +109,7 @@ async function createGroupThroughUi(app) {
 
 async function createProxyThroughUi(app, settings) {
   await app.clickSelector('[aria-label="Network"]');
-  await app.waitForText("New proxy");
-  await app.clickSelector('[aria-label="New proxy"]');
+  await app.clickSelector('[data-slot="new-button"][data-kind="proxy"]');
   await app.waitForText("Add Proxy");
   await app.fillSelector("#proxy-name", "Visible Residential HTTP");
   await app.fillSelector("#proxy-host", settings.host);
@@ -134,8 +136,12 @@ async function createVpnThroughUi(app, config) {
     "WireGuard fixture is missing required fields",
   );
   await app.clickText("VPNs", { exact: false, roles: ["tab"] });
-  await app.clickSelector('[aria-label="New VPN"]');
-  await app.waitForText("Create WireGuard VPN");
+  // The page's VPN tab turns the header's New to VPN.
+  await app.clickSelector('[data-slot="new-button"][data-kind="vpn"]');
+  await app.waitFor(
+    () => app.execute(`return Boolean(document.querySelector("#wg-name"));`),
+    { description: "the New dialog on its VPN tab" },
+  );
   await app.fillSelector("#wg-name", "Visible Local WireGuard");
   await app.fillSelector("#wg-private-key", fields.privateKey);
   await app.fillSelector("#wg-address", fields.address);
@@ -252,25 +258,36 @@ async function createExtensionsThroughUi(app) {
 async function createProfileThroughUi(app, groupName, proxy) {
   await app.clickSelector('[aria-label="Profiles"]');
   await app.clickText(groupName, { exact: false, roles: ["button"] });
-  await app.clickText("New", { roles: ["button"] });
-  await app.waitForText("Create new profile");
+  await app.clickSelector('[data-slot="new-button"][data-kind="profile"]');
+  await app.waitFor(
+    () =>
+      app.execute(`return Boolean(document.querySelector("#profile-name"));`),
+    { description: "the New dialog on its Profile tab" },
+  );
   await app.fillSelector("#profile-name", "Visible Network Profile");
   await app.clickSelector("#profile-proxy");
   await app.clickText(proxy.name, { roles: ["option"] });
   await app.clickTextIn('[role="dialog"]', "Create", { roles: ["button"] });
-  await app.waitForText("Visible Network Profile", 60_000);
   await app.waitFor(
     async () =>
-      !(await app.execute(`
-        return [...document.querySelectorAll('[role="dialog"]')].some(
-          (dialog) =>
-            (dialog.innerText || "").includes("Create new profile")
-        );
-      `)),
-    { description: "profile creation dialog to unmount" },
+      !(await app.execute(
+        `return Boolean(document.querySelector('[data-slot="create-surface"]'));`,
+      )),
+    { description: "the New dialog to unmount" },
   );
-  const profiles = await app.invoke("list_browser_profiles");
-  return profiles.find((profile) => profile.name === "Visible Network Profile");
+  // The create goes on in a toast while Wayfern downloads; its title holds
+  // the name too, so wait for the profile itself.
+  let profile;
+  await app.waitFor(
+    async () => {
+      profile = (await app.invoke("list_browser_profiles")).find(
+        (item) => item.name === "Visible Network Profile",
+      );
+      return Boolean(profile);
+    },
+    { timeoutMs: 300_000, description: "the profile the create made" },
+  );
+  return profile;
 }
 
 /**
@@ -1025,7 +1042,7 @@ test("visible UI creates and assigns profiles, groups, proxies, VPNs, extensions
 
     // The exit's ISP and timezone are read from the MaxMind databases on this
     // machine, never from an outside lookup service, so they have to actually
-    // be in place before a check can report them. The create-profile dialog
+    // be in place before a check can report them. The create-profile form
     // starts that download in the background; this waits for it rather than
     // racing it.
     await app.invoke("download_geoip_database");

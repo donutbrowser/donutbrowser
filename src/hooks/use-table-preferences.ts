@@ -9,7 +9,11 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { translateBackendError } from "@/lib/backend-errors";
 import type { TableId } from "@/lib/table-tools";
-import type { SavedTableView, StoredTablePreferences } from "@/lib/table-views";
+import {
+  ROW_ORDER_LIMIT,
+  type SavedTableView,
+  type StoredTablePreferences,
+} from "@/lib/table-views";
 
 const DEFAULT_PREFERENCES: StoredTablePreferences = {
   visibility: {},
@@ -19,6 +23,7 @@ const DEFAULT_PREFERENCES: StoredTablePreferences = {
 };
 const SAVE_DELAY_MS = 180;
 const NO_PINS: string[] = [];
+const NO_ROW_ORDER: string[] = [];
 
 interface Snapshot {
   preferences: StoredTablePreferences;
@@ -163,13 +168,21 @@ export function useTablePreferences(id: TableId) {
       ) => void,
       setDensity: (value: StoredTablePreferences["density"]) =>
         change(id, (previous) => ({ ...previous, density: value })),
-      /** Restores the columns, sort and row height; saved views and pins stay. */
+      /** Restores the columns, sort and row height; views, pins and the dragged order stay. */
       reset: () =>
         change(id, (previous) => ({
           ...DEFAULT_PREFERENCES,
           views: previous.views,
           default_view: previous.default_view,
           pinned: previous.pinned,
+          row_order: previous.row_order,
+        })),
+      /** Saves a dragged order. Rows follow it once no column sorts them. */
+      setRowOrder: (rowOrder: string[]) =>
+        change(id, (previous) => ({
+          ...previous,
+          sorting: [],
+          row_order: rowOrder.slice(0, ROW_ORDER_LIMIT),
         })),
       setPinned: (pinned: string[]) =>
         change(id, (previous) => ({ ...previous, pinned })),
@@ -211,6 +224,7 @@ export function useTablePreferences(id: TableId) {
     defaultView: preferences.default_view ?? null,
     columnOrder: preferences.column_order ?? [],
     pinned: preferences.pinned ?? NO_PINS,
+    rowOrder: preferences.row_order ?? NO_ROW_ORDER,
     ...setters,
   };
 }

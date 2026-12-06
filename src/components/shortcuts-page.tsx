@@ -177,6 +177,15 @@ export function ShortcutsPage({
     keys: shortcutKeys(s),
     mods: { mod: !!s.mod, shift: !!s.shift, alt: !!s.alt },
   });
+  // Alt+Shift+Arrow on a focused group tab or table row moves it one place.
+  const arrow = (glyph: string): KeyToken => ({ glyph, name: null });
+  const reorderRow = (id: string, keys: KeyToken[]): Row => ({
+    id,
+    label: t(`shortcutsPage.${id}`),
+    keywords: [],
+    keys: [keyToken("alt"), keyToken("shift"), ...keys],
+    mods: { mod: false, shift: true, alt: true },
+  });
   const paletteRow = (id: string, keys: KeyToken[]): Row => ({
     id: `palette-${id}`,
     label: t(`shortcutsPage.paletteKeys.${id}`),
@@ -194,7 +203,10 @@ export function ShortcutsPage({
     {
       id: "profiles",
       title: t("commandPalette.groups.profiles"),
-      rows: SHORTCUTS.filter((s) => s.group === "profiles").map(shortcutRow),
+      rows: [
+        ...SHORTCUTS.filter((s) => s.group === "profiles").map(shortcutRow),
+        reorderRow("reorderRow", [keyToken("up"), keyToken("down")]),
+      ],
     },
     {
       id: "actions",
@@ -204,13 +216,16 @@ export function ShortcutsPage({
     {
       id: "groups",
       title: t("commandPalette.groups.profileGroups"),
-      rows: groupTargets.slice(0, 9).map((target, index) => ({
-        id: `group-${index + 1}`,
-        label: target.name,
-        keywords: [],
-        keys: groupShortcutKeys(index + 1),
-        mods: { mod: true, shift: false, alt: false },
-      })),
+      rows: [
+        ...groupTargets.slice(0, 9).map((target, index) => ({
+          id: `group-${index + 1}`,
+          label: target.name,
+          keywords: [],
+          keys: groupShortcutKeys(index + 1),
+          mods: { mod: true, shift: false, alt: false },
+        })),
+        reorderRow("reorderTab", [arrow("←"), arrow("→")]),
+      ],
     },
     {
       id: "palette",

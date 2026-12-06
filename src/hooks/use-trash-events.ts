@@ -11,6 +11,7 @@ import {
 } from "@/lib/toast-utils";
 import type {
   RestoredEntity,
+  TrashBatchOutcome,
   TrashEntityKind,
   TrashedEntitySummary,
   TrashedProfileSummary,
@@ -86,7 +87,7 @@ export interface TrashTarget {
 }
 
 /** "Delete at once" is on: a delete is for good, so it asks first. */
-async function trashIsOff(): Promise<boolean> {
+export async function trashIsOff(): Promise<boolean> {
   try {
     const settings = await invoke<{ trash_retention_days?: number }>(
       "get_app_settings",
@@ -140,6 +141,32 @@ export async function restoreEntities(
 }
 
 /**
+ * Trash one entity, or many in one call: one lock and one change event for
+ * the whole selection, however many rows were picked.
+ */
+async function trashOutcome(
+  kind: TrashEntityKind,
+  ids: string[],
+): Promise<TrashBatchOutcome> {
+  const failedAll = (error: unknown): TrashBatchOutcome => ({
+    trashed: true,
+    removed: [],
+    failed: [{ id: ids[0], error: String(error) }],
+  });
+  if (ids.length === 1)
+    return invoke<{ trashed: boolean }>("trash_entity", {
+      kind,
+      id: ids[0],
+    }).then(
+      ({ trashed }) => ({ trashed, removed: ids, failed: [] }),
+      failedAll,
+    );
+  return invoke<TrashBatchOutcome>("trash_entities", { kind, ids }).catch(
+    failedAll,
+  );
+}
+
+/**
  * Delete proxies, VPNs, groups, extensions, extension groups or templates the
  * way the app deletes: to the trash, with no question, and an Undo in the
  * toast.
@@ -154,27 +181,23 @@ export function useEntityTrash(kind: TrashEntityKind) {
   const remove = useCallback(
     async (items: TrashTarget[]): Promise<string[]> => {
       if (items.length === 0) return [];
-      const results = await Promise.allSettled(
-        items.map((item) =>
-          invoke<{ trashed: boolean }>("trash_entity", { kind, id: item.id }),
-        ),
+      const outcome = await trashOutcome(
+        kind,
+        items.map((item) => item.id),
       );
-      const trashed: TrashTarget[] = [];
-      const erased: TrashTarget[] = [];
-      results.forEach((result, index) => {
-        if (result.status === "fulfilled") {
-          (result.value.trashed ? trashed : erased).push(items[index]);
-        }
+      const byId = new Map(items.map((item) => [item.id, item]));
+      const removed = outcome.removed.flatMap((id) => {
+        const item = byId.get(id);
+        return item ? [item] : [];
       });
-      const failedIndex = results.findIndex(
-        (result) => result.status === "rejected",
-      );
-      if (failedIndex >= 0) {
-        const failure = results[failedIndex] as PromiseRejectedResult;
+      const trashed = outcome.trashed ? removed : [];
+      const erased = outcome.trashed ? [] : removed;
+      const failure = outcome.failed[0];
+      if (failure) {
         showErrorToast(
           t("trash.deleteFailed", {
-            name: items[failedIndex].name,
-            error: translateBackendError(t, failure.reason),
+            name: byId.get(failure.id)?.name ?? failure.id,
+            error: translateBackendError(t, failure.error),
           }),
         );
       }
@@ -195,7 +218,7 @@ export function useEntityTrash(kind: TrashEntityKind) {
           { sound: "trash" },
         );
       }
-      return [...trashed, ...erased].map((item) => item.id);
+      return removed.map((item) => item.id);
     },
     [kind, t],
   );

@@ -7,6 +7,8 @@ import type { TableFilterValues, TablePreferences } from "@/lib/table-tools";
 /** Matches the Rust limit in `settings_manager.rs`. */
 export const TABLE_VIEW_LIMIT = 32;
 export const TABLE_VIEW_NAME_LIMIT = 80;
+/** Matches `TABLE_ROW_ORDER_LIMIT` in `settings_manager.rs`. */
+export const ROW_ORDER_LIMIT = 10_000;
 
 export interface SavedTableView {
   id: string;
@@ -25,6 +27,8 @@ export interface StoredTablePreferences extends TablePreferences {
   default_view?: string | null;
   /** Row ids kept above the rest, on this device only. */
   pinned?: string[];
+  /** Row ids in the dragged order, on this device only. */
+  row_order?: string[];
 }
 
 export interface TableViewState {
@@ -191,4 +195,87 @@ export function moveTableColumn(
   const rest = order.filter((item) => item !== id);
   const at = rest.indexOf(target) + (delta > 0 ? 1 : 0);
   return [...rest.slice(0, at), id, ...rest.slice(at)];
+}
+
+/**
+ * Rows in the dragged order: the listed ones first, then the rest (rows made
+ * since) in the order they came.
+ */
+export function orderRows<T extends { id: string }>(
+  rows: readonly T[],
+  order: readonly string[],
+): T[] {
+  if (order.length === 0) return [...rows];
+  const rank = new Map(order.map((id, index) => [id, index]));
+  return rows
+    .map((row, index) => ({
+      row,
+      rank: rank.get(row.id) ?? order.length + index,
+    }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ row }) => row);
+}
+
+/**
+ * The order after `moving` is put next to `target`: before it, or after it
+ * with `after`. `shown` is the rows on screen, top to bottom; they fill the
+ * places they held in the full order, so rows a filter hides keep theirs.
+ * `all` is every row: deleted rows drop out and new ones go last.
+ */
+export function moveRows({
+  order,
+  all,
+  shown,
+  moving,
+  target,
+  after,
+}: {
+  order: readonly string[];
+  all: readonly string[];
+  shown: readonly string[];
+  moving: readonly string[];
+  target: string;
+  after: boolean;
+}): string[] {
+  const full = orderRows(
+    all.map((id) => ({ id })),
+    order,
+  ).map(({ id }) => id);
+  const known = new Set(full);
+  const onScreen = shown.filter((id) => known.has(id));
+  const lifted = new Set(moving);
+  const block = onScreen.filter((id) => lifted.has(id));
+  const rest = onScreen.filter((id) => !lifted.has(id));
+  const at = rest.indexOf(target);
+  if (block.length > 0 && at >= 0) {
+    const index = at + (after ? 1 : 0);
+    const next = [...rest.slice(0, index), ...block, ...rest.slice(index)];
+    const slots = new Set(onScreen);
+    let slot = 0;
+    for (let i = 0; i < full.length; i++)
+      if (slots.has(full[i])) full[i] = next[slot++];
+  }
+  return full.slice(0, ROW_ORDER_LIMIT);
+}
+
+/**
+ * The row `moving` goes next to on one step up (-1) or down (1) through
+ * `shown`: the nearest row past them. Null at either end.
+ */
+export function stepRows(
+  shown: readonly string[],
+  moving: readonly string[],
+  step: -1 | 1,
+): { target: string; after: boolean } | null {
+  const lifted = new Set(moving);
+  const first = shown.findIndex((id) => lifted.has(id));
+  if (first < 0) return null;
+  const last = shown.findLastIndex((id) => lifted.has(id));
+  for (
+    let i = step < 0 ? first - 1 : last + 1;
+    i >= 0 && i < shown.length;
+    i += step
+  )
+    if (!lifted.has(shown[i])) return { target: shown[i], after: step > 0 };
+  return null;
 }

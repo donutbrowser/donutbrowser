@@ -75,6 +75,20 @@ export function selectTableRange(
   return next;
 }
 
+/**
+ * Selects every row of `ids` that is not selected, and clears the rest:
+ * filter on what to keep, select it all, invert, and the selection is
+ * everything else.
+ */
+export function invertTableSelection(
+  ids: readonly string[],
+  selection: RowSelectionState,
+): RowSelectionState {
+  const next: RowSelectionState = {};
+  for (const id of ids) if (!selection[id]) next[id] = true;
+  return next;
+}
+
 export function resolveTableVisibility(
   automatic: ColumnVisibilityState,
   choices: ColumnVisibilityState,

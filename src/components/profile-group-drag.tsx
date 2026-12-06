@@ -16,6 +16,14 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import {
+  markRowDrop,
+  type RowDrop,
+  RowGrip,
+  rowDropAt,
+  scrollNearEdge,
+  scrollParent,
+} from "@/components/row-reorder";
 import { MOTION_SPRING_POSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { BrowserProfile } from "@/types";
@@ -27,6 +35,8 @@ interface DragSource {
   element: HTMLElement;
   rect: DOMRect;
   canMove: (profiles: BrowserProfile[]) => boolean;
+  /** Puts the profiles in the gap of a drop between rows of their table. */
+  reorder?: (profileIds: string[], targetId: string, after: boolean) => void;
 }
 
 interface DragSession extends DragSource {
@@ -77,6 +87,16 @@ export function ProfileGroupDragProvider({
   const animationEpochRef = useRef(0);
   const animationTimeoutRef = useRef<number | null>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const rowDropRef = useRef<RowDrop | null>(null);
+  const rowScopeRef = useRef<HTMLElement | null>(null);
+  const rowScrollerRef = useRef<HTMLElement | null>(null);
+  /** Where the pan began, in page pixels, for a drag the provider follows. */
+  const panOriginRef = useRef({ x: 0, y: 0 });
+  const unfollowRef = useRef<(() => void) | null>(null);
+
+  const markRow = useCallback((next: RowDrop | null) => {
+    rowDropRef.current = markRowDrop(rowDropRef.current, next);
+  }, []);
 
   const stopScrolling = useCallback(() => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -97,11 +117,13 @@ export function ProfileGroupDragProvider({
     (token: number) => {
       if (!mountedRef.current || activeRef.current?.token !== token) return;
       stopTravel();
+      markRow(null);
+      unfollowRef.current?.();
       activeRef.current = null;
       setSession(null);
       setTargetId(null);
     },
-    [stopTravel],
+    [markRow, stopTravel],
   );
 
   const travel = useCallback(
@@ -165,13 +187,14 @@ export function ProfileGroupDragProvider({
     if (current?.phase !== "dragging") return;
     stopScrolling();
     setTargetId(null);
+    markRow(null);
     setAnnouncement(t("profileMotion.dragCancelled"));
     settle(
       current,
       { x: current.rect.left, y: current.rect.top },
       { x: x.getVelocity(), y: y.getVelocity() },
     );
-  }, [settle, stopScrolling, t, x, y]);
+  }, [markRow, settle, stopScrolling, t, x, y]);
   const cancelRef = useRef(cancel);
   cancelRef.current = cancel;
 
@@ -193,14 +216,38 @@ export function ProfileGroupDragProvider({
     return element && id && canDrop(id) ? { element, id } : null;
   }, [canDrop]);
 
+  const rowAtPointer = useCallback(() => {
+    const current = activeRef.current;
+    const scope = rowScopeRef.current;
+    if (current?.phase !== "dragging" || !current.reorder || !scope)
+      return null;
+    return rowDropAt(
+      pointerRef.current.x,
+      pointerRef.current.y,
+      scope,
+      new Set(current.profiles.map((profile) => profile.id)),
+    );
+  }, []);
+
   const trackTarget = useCallback(() => {
     const target = targetAtPointer();
     setTargetId(target?.id ?? null);
-  }, [targetAtPointer]);
+    markRow(target ? null : rowAtPointer());
+  }, [markRow, rowAtPointer, targetAtPointer]);
 
   const scrollGroups = useCallback(() => {
     frameRef.current = null;
     if (activeRef.current?.phase !== "dragging") return;
+    const rows = rowScrollerRef.current;
+    if (
+      rows &&
+      activeRef.current.reorder &&
+      scrollNearEdge(rows, pointerRef.current.x, pointerRef.current.y)
+    ) {
+      trackTarget();
+      frameRef.current = requestAnimationFrame(scrollGroups);
+      return;
+    }
     const strip = document.querySelector<HTMLElement>(
       "[data-slot='profile-group-strip']",
     );
@@ -227,7 +274,7 @@ export function ProfileGroupDragProvider({
     (info: PanInfo) => {
       const current = activeRef.current;
       if (current?.phase !== "dragging") return;
-      if (!current.canMove(current.profiles)) {
+      if (!current.reorder && !current.canMove(current.profiles)) {
         cancel();
         return;
       }
@@ -249,7 +296,7 @@ export function ProfileGroupDragProvider({
       if (
         !enabled ||
         activeRef.current?.phase === "saving" ||
-        !source.canMove(source.profiles)
+        (!source.reorder && !source.canMove(source.profiles))
       )
         return;
       stopScrolling();
@@ -260,6 +307,16 @@ export function ProfileGroupDragProvider({
         phase: "dragging",
       };
       activeRef.current = next;
+      panOriginRef.current = {
+        x: info.point.x - info.offset.x,
+        y: info.point.y - info.offset.y,
+      };
+      rowScopeRef.current = source.reorder
+        ? source.element.closest("tbody")
+        : null;
+      rowScrollerRef.current = rowScopeRef.current
+        ? scrollParent(rowScopeRef.current)
+        : null;
       setSession(next);
       setTargetId(null);
       setAnnouncement(
@@ -280,6 +337,19 @@ export function ProfileGroupDragProvider({
       };
       stopScrolling();
       const target = targetAtPointer();
+      const rowDrop = target ? null : rowAtPointer();
+      markRow(null);
+      if (rowDrop && current.reorder) {
+        current.reorder(
+          current.profiles.map((profile) => profile.id),
+          rowDrop.id,
+          rowDrop.after,
+        );
+        setTargetId(null);
+        setAnnouncement("");
+        finish(current.token);
+        return;
+      }
       if (!target) {
         setTargetId(null);
         setAnnouncement(t("profileMotion.dragCancelled"));
@@ -345,11 +415,58 @@ export function ProfileGroupDragProvider({
         .then(resolveAssignment)
         .catch(() => resolveAssignment(false));
     },
-    [finish, onAssign, settle, stopScrolling, t, targetAtPointer, travel, x, y],
+    [
+      finish,
+      markRow,
+      onAssign,
+      rowAtPointer,
+      settle,
+      stopScrolling,
+      t,
+      targetAtPointer,
+      travel,
+      x,
+      y,
+    ],
   );
 
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  const endRef = useRef(end);
+  endRef.current = end;
+
+  // A row scrolled out of the table unmounts its grip, which ends the pan.
+  // A drag between rows goes on: the provider follows the pointer itself.
   const cancelSource = useCallback((element: HTMLElement | null) => {
-    if (activeRef.current?.element === element) cancelRef.current();
+    const current = activeRef.current;
+    if (current?.element !== element) return;
+    if (
+      current.phase !== "dragging" ||
+      !current.reorder ||
+      unfollowRef.current
+    ) {
+      cancelRef.current();
+      return;
+    }
+    const origin = panOriginRef.current;
+    const info = (event: PointerEvent): PanInfo => ({
+      point: { x: event.pageX, y: event.pageY },
+      offset: { x: event.pageX - origin.x, y: event.pageY - origin.y },
+      delta: { x: 0, y: 0 },
+      velocity: { x: 0, y: 0 },
+    });
+    const onMove = (event: PointerEvent) => moveRef.current(info(event));
+    const onUp = (event: PointerEvent) => {
+      unfollowRef.current?.();
+      endRef.current(info(event));
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    unfollowRef.current = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      unfollowRef.current = null;
+    };
   }, []);
 
   const dismissDecoration = useCallback(() => {
@@ -358,6 +475,7 @@ export function ProfileGroupDragProvider({
     stopScrolling();
     stopTravel();
     setTargetId(null);
+    markRow(null);
     if (current.phase === "saving") {
       const hidden = {
         ...current,
@@ -371,9 +489,11 @@ export function ProfileGroupDragProvider({
         setAnnouncement(t("profileMotion.dragCancelled"));
       finish(current.token);
     }
-  }, [finish, stopScrolling, stopTravel, t]);
+  }, [finish, markRow, stopScrolling, stopTravel, t]);
   const dismissDecorationRef = useRef(dismissDecoration);
   dismissDecorationRef.current = dismissDecoration;
+  const trackTargetRef = useRef(trackTarget);
+  trackTargetRef.current = trackTarget;
 
   useEffect(() => {
     if (!enabled) dismissDecorationRef.current();
@@ -389,6 +509,10 @@ export function ProfileGroupDragProvider({
       cancelRef.current();
     };
     const onCancel = () => cancelRef.current();
+    // A wheel turned during the drag moves rows under a still pointer.
+    const onScroll = () => {
+      if (activeRef.current?.phase === "dragging") trackTargetRef.current();
+    };
     const onBlur = () => dismissDecorationRef.current();
     const onVisibility = () => {
       if (document.hidden) dismissDecorationRef.current();
@@ -396,15 +520,18 @@ export function ProfileGroupDragProvider({
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("blur", onBlur);
     window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("scroll", onScroll, true);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       mountedRef.current = false;
       activeRef.current = null;
+      unfollowRef.current?.();
       stopScrolling();
       stopTravel();
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("scroll", onScroll, true);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [stopScrolling, stopTravel]);
@@ -442,7 +569,7 @@ export function ProfileGroupDragProvider({
             className="pointer-events-none fixed top-0 left-0 z-[100] flex min-h-9 max-w-64 items-center gap-2 rounded-md bg-accent px-3 py-2 text-xs font-medium text-accent-foreground shadow-sm"
             style={{ x, y }}
           >
-            <ProfileGrip />
+            <RowGrip />
             <span className="min-w-0 break-words">
               {session.phase === "saving"
                 ? t("profileMotion.dragSaving")
@@ -459,29 +586,20 @@ export function ProfileGroupDragProvider({
   );
 }
 
-function ProfileGrip() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      className="size-3.5 shrink-0 fill-current"
-    >
-      <path d="M4 3h2v4H4zm0 6h2v4H4zm6-6h2v4h-2zm0 6h2v4h-2z" />
-    </svg>
-  );
-}
-
 export function ProfileGroupDragHandle({
   profile,
   profiles,
   disabled,
   canMove,
+  onReorder,
   onChooseGroup,
 }: {
   profile: BrowserProfile;
   profiles: BrowserProfile[];
   disabled: boolean;
   canMove: (profiles: BrowserProfile[]) => boolean;
+  /** Present where rows can be dragged into a custom order. */
+  onReorder?: (profileIds: string[], targetId: string, after: boolean) => void;
   onChooseGroup: () => void;
 }) {
   const { t } = useTranslation();
@@ -494,12 +612,16 @@ export function ProfileGroupDragHandle({
   const didPanRef = useRef(false);
   const canMoveRef = useRef(canMove);
   canMoveRef.current = canMove;
+  const onReorderRef = useRef(onReorder);
+  onReorderRef.current = onReorder;
   const cancelSource = drag?.cancelSource;
   useEffect(() => {
     const element = elementRef.current;
     return () => cancelSource?.(element);
   }, [cancelSource]);
   if (!drag) return null;
+  const movable = canMove(profiles);
+  const usable = !disabled && (movable || onReorder !== undefined);
   return (
     <motion.button
       ref={elementRef}
@@ -510,15 +632,17 @@ export function ProfileGroupDragHandle({
       title={
         drag.saving
           ? t("profileMotion.dragSaving")
-          : disabled
+          : !usable
             ? t("profileMotion.dragUnavailable")
-            : t("profileMotion.dragHint")
+            : movable
+              ? t("profileMotion.dragHint")
+              : t("tables.dragToReorder")
       }
-      disabled={disabled || drag.saving}
+      disabled={!usable || drag.saving}
       aria-busy={drag.saving && drag.movingIds.has(profile.id)}
       className={cn(
         "row-reveal grid h-6 w-4 shrink-0 touch-none place-items-center rounded-md text-muted-foreground hover:bg-foreground/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed",
-        !disabled && "cursor-grab active:cursor-grabbing",
+        usable && "cursor-grab active:cursor-grabbing",
       )}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -535,6 +659,9 @@ export function ProfileGroupDragHandle({
           element: event.currentTarget,
           rect: event.currentTarget.getBoundingClientRect(),
           canMove: (captured) => canMoveRef.current(captured),
+          reorder: onReorderRef.current
+            ? (...args) => onReorderRef.current?.(...args)
+            : undefined,
         };
       }}
       onPointerMove={(event) => {
@@ -552,11 +679,12 @@ export function ProfileGroupDragHandle({
       onPanEnd={(_, info) => drag.end(info)}
       onClick={(event) => {
         event.stopPropagation();
-        if (!didPanRef.current || event.detail === 0) onChooseGroup();
+        if ((!didPanRef.current || event.detail === 0) && movable)
+          onChooseGroup();
         didPanRef.current = false;
       }}
     >
-      <ProfileGrip />
+      <RowGrip />
     </motion.button>
   );
 }

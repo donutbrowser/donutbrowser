@@ -1,6 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+import {
+  type CheckFacts,
+  checkFacts,
+  keepSameFacts,
+  throttledSubscribe,
+} from "@/lib/entity-checks";
 import type { ProxyCheckResult, StoredProxy } from "@/types";
 
 /**
@@ -132,6 +144,45 @@ export function useProxyCountries(
       void loadCached(proxy.id, proxyRouteKey(proxy));
   }, [proxies]);
   return useMemo(() => exitCountries(proxies, seen), [proxies, seen]);
+}
+
+function proxyFacts(
+  proxies: readonly StoredProxy[],
+  _version: number,
+): Map<string, CheckFacts> {
+  const facts = new Map<string, CheckFacts>();
+  for (const proxy of proxies) {
+    const entry = entries.get(proxy.id);
+    facts.set(
+      proxy.id,
+      checkFacts(
+        entry?.routeKey === proxyRouteKey(proxy) ? entry.result : null,
+      ),
+    );
+  }
+  return facts;
+}
+
+/** A bulk check publishes hundreds of results; the filters hear a few. */
+const subscribeFacts = throttledSubscribe(subscribeAny, 1000);
+
+/**
+ * What the last check of each proxy found, for the table's filters. Reads
+ * the saved receipt of every proxy, shown or not.
+ */
+export function useProxyCheckFacts(
+  proxies: readonly StoredProxy[],
+): ReadonlyMap<string, CheckFacts> {
+  const seen = useSyncExternalStore(subscribeFacts, readVersion, readVersion);
+  useEffect(() => {
+    for (const proxy of proxies)
+      void loadCached(proxy.id, proxyRouteKey(proxy));
+  }, [proxies]);
+  const last = useRef<ReadonlyMap<string, CheckFacts>>(new Map());
+  return useMemo(() => {
+    last.current = keepSameFacts(last.current, proxyFacts(proxies, seen));
+    return last.current;
+  }, [proxies, seen]);
 }
 
 function entryFor(proxyId: string, routeKey: string): ProxyCheckEntry {
