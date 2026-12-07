@@ -2731,6 +2731,7 @@
     "wayfernCrossOsPrimaryDevice": "Dieses Profil läuft als {{detail}}. Profile für ein anderes Betriebssystem laufen nur auf Ihrem Hauptgerät. Melden Sie sich auf Ihren anderen Computern von Donut Browser ab und versuchen Sie es dann erneut.",
     "wayfernIdentityRefused": "Der Browser konnte dieses Profil nicht öffnen und wurde geschlossen. {{detail}}",
     "wayfernInstanceLimitReached": "Für Ihren Tarif sind zu viele Browser geöffnet. Schließen Sie einen Browser und versuchen Sie es erneut.",
+    "wayfernReinstalling": "Wayfern wird neu installiert. Starten Sie das Profil erneut, wenn der Download abgeschlossen ist.",
     "tooManyBrowsersRunning": "Schließen Sie ein Browserfenster, um fortzufahren.",
     "wayfernPlanCheckUnavailable": "Ihr Tarif kann gerade nicht geprüft werden. Versuchen Sie es gleich noch einmal.",
     "wayfernCustomFingerprintRequiresPlan": "Ihr Tarif umfasst keine benutzerdefinierten Fingerprints.",

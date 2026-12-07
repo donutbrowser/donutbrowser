@@ -2731,6 +2731,7 @@
     "wayfernCrossOsPrimaryDevice": "此配置文件以 {{detail}} 身份运行。其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 Donut Browser 登录，然后重试。",
     "wayfernIdentityRefused": "浏览器无法打开此配置文件，因此已被关闭。{{detail}}",
     "wayfernInstanceLimitReached": "当前套餐下打开的浏览器过多。关闭一个浏览器后重试。",
+    "wayfernReinstalling": "正在重新安装 Wayfern。下载完成后，请重新启动该配置文件。",
     "tooManyBrowsersRunning": "关闭一个浏览器窗口以继续。",
     "wayfernPlanCheckUnavailable": "目前无法检查你的套餐。稍后再试。",
     "wayfernCustomFingerprintRequiresPlan": "你的套餐不包含自定义指纹。",

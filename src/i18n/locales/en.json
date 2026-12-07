@@ -2731,6 +2731,7 @@
     "wayfernCrossOsPrimaryDevice": "This profile runs as {{detail}}. Profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again.",
     "wayfernIdentityRefused": "The browser could not open this profile and was closed. {{detail}}",
     "wayfernInstanceLimitReached": "Too many browsers are open for your plan. Close a browser and try again.",
+    "wayfernReinstalling": "Wayfern is being reinstalled. Launch the profile again when the download finishes.",
     "tooManyBrowsersRunning": "Close one browser window to continue.",
     "wayfernPlanCheckUnavailable": "Could not check your plan right now. Try again in a moment.",
     "wayfernCustomFingerprintRequiresPlan": "Your plan does not include custom fingerprints.",

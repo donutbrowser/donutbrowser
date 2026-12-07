@@ -2731,6 +2731,7 @@
     "wayfernCrossOsPrimaryDevice": "Bu profil {{detail}} olarak çalışıyor. Başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Donut Browser oturumunu kapatın, ardından yeniden deneyin.",
     "wayfernIdentityRefused": "Tarayıcı bu profili açamadı ve kapatıldı. {{detail}}",
     "wayfernInstanceLimitReached": "Planınız için çok fazla tarayıcı açık. Bir tarayıcıyı kapatıp tekrar deneyin.",
+    "wayfernReinstalling": "Wayfern yeniden yükleniyor. İndirme bittiğinde profili yeniden başlatın.",
     "tooManyBrowsersRunning": "Devam etmek için bir tarayıcı penceresini kapatın.",
     "wayfernPlanCheckUnavailable": "Planınız şu anda kontrol edilemedi. Kısa süre sonra yeniden deneyin.",
     "wayfernCustomFingerprintRequiresPlan": "Planınız özel parmak izlerini içermiyor.",

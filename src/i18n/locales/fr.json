@@ -2750,6 +2750,7 @@
     "wayfernCrossOsPrimaryDevice": "Ce profil s'exécute en tant que {{detail}}. Les profils d'un autre système d'exploitation ne fonctionnent que sur votre appareil principal. Déconnectez-vous de Donut Browser sur vos autres ordinateurs, puis réessayez.",
     "wayfernIdentityRefused": "Le navigateur n'a pas pu ouvrir ce profil et a été fermé. {{detail}}",
     "wayfernInstanceLimitReached": "Trop de navigateurs sont ouverts pour votre forfait. Fermez un navigateur et réessayez.",
+    "wayfernReinstalling": "Wayfern est en cours de réinstallation. Relancez le profil une fois le téléchargement terminé.",
     "tooManyBrowsersRunning": "Fermez une fenêtre de navigateur pour continuer.",
     "wayfernPlanCheckUnavailable": "Impossible de vérifier votre forfait pour le moment. Réessayez dans un instant.",
     "wayfernCustomFingerprintRequiresPlan": "Votre forfait n'inclut pas les empreintes personnalisées.",

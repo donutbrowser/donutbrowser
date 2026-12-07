@@ -66,6 +66,34 @@ pub(crate) async fn unless_stalled<T>(
   }
 }
 
+/// Stop counting `browser` `version` as installed, after the browser itself
+/// found files of it missing. The marker keeps the folder from counting; the
+/// next download of that version clears it.
+pub fn discard_install(browser: &str, version: &str) {
+  let dir = crate::app_dirs::binaries_dir().join(browser).join(version);
+  if let Err(e) = std::fs::write(dir.join(crate::browser::INSTALLING_MARKER), b"") {
+    log::warn!(
+      "Incomplete install not marked browser={} version={} err=\"{e}\"",
+      Plain(browser),
+      Plain(version)
+    );
+  }
+  let registry = crate::downloaded_browsers_registry::DownloadedBrowsersRegistry::instance();
+  registry.remove_browser(browser, version);
+  if let Err(e) = registry.save() {
+    log::warn!(
+      "Registry update failed browser={} version={} err=\"{e}\"",
+      Plain(browser),
+      Plain(version)
+    );
+  }
+  log::warn!(
+    "Install incomplete, discarded browser={} version={}",
+    Plain(browser),
+    Plain(version)
+  );
+}
+
 /// Remove everything in `dir` but `keep`.
 fn remove_all_but(dir: &Path, keep: &Path) -> std::io::Result<()> {
   for entry in std::fs::read_dir(dir)? {

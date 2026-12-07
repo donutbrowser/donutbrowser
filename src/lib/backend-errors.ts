@@ -366,6 +366,7 @@ export type BackendErrorCode =
   | "WAYFERN_CROSS_OS_PRIMARY_DEVICE"
   | "WAYFERN_IDENTITY_REFUSED"
   | "WAYFERN_INSTANCE_LIMIT_REACHED"
+  | "WAYFERN_REINSTALLING"
   | "TOO_MANY_BROWSERS_RUNNING"
   | "WAYFERN_PLAN_CHECK_UNAVAILABLE"
   | "WAYFERN_CUSTOM_FINGERPRINT_REQUIRES_PLAN"
@@ -1314,6 +1315,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       });
     case "WAYFERN_INSTANCE_LIMIT_REACHED":
       return t("backendErrors.wayfernInstanceLimitReached");
+    case "WAYFERN_REINSTALLING":
+      return t("backendErrors.wayfernReinstalling");
     case "TOO_MANY_BROWSERS_RUNNING":
       return t("backendErrors.tooManyBrowsersRunning");
     case "WAYFERN_PLAN_CHECK_UNAVAILABLE":

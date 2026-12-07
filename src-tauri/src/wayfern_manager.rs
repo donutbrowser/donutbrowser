@@ -937,6 +937,7 @@ fn early_exit_error(
       crate::backend_error("WAYFERN_TERMS_REQUIRED")
     }
     Some("instanceLimit") => crate::backend_error("WAYFERN_INSTANCE_LIMIT_REACHED"),
+    Some("installIncomplete") => crate::backend_error("WAYFERN_REINSTALLING"),
     Some("planRequired") => crate::backend_error_with_detail(
       "WAYFERN_CROSS_OS_REQUIRES_PLAN",
       exited
@@ -945,6 +946,26 @@ fn early_exit_error(
     ),
     _ => crate::backend_error_with_detail("WAYFERN_BROWSER_EXITED", status.to_string()),
   }
+}
+
+/// Whether the browser quit because files of its install are missing.
+fn install_incomplete(result: Option<&crate::wayfern_identity_storage::LaunchResult>) -> bool {
+  result.is_some_and(|result| {
+    result.launch.as_deref() == Some("exited")
+      && result.reason.as_deref() == Some("installIncomplete")
+  })
+}
+
+/// Stop counting the Wayfern `version` the browser found incomplete, and
+/// download the published build again.
+fn reinstall(app_handle: &AppHandle, version: &str) {
+  crate::downloader::discard_install("wayfern", version);
+  let app_handle = app_handle.clone();
+  tauri::async_runtime::spawn(async move {
+    if let Err(e) = download_supported(&app_handle).await {
+      log::warn!("Wayfern reinstall failed err=\"{e}\"");
+    }
+  });
 }
 
 /// The error for a launch the browser refused, from the result's reason code.
@@ -1320,6 +1341,9 @@ impl HeadlessWayfern {
       Ok(targets) => targets,
       Err(e) => {
         session.stop().await;
+        if install_incomplete(read_exit_result(result_file.as_deref(), &profile.id).as_ref()) {
+          crate::downloader::discard_install("wayfern", &profile.version);
+        }
         return Err(e);
       }
     };
@@ -3141,7 +3165,7 @@ impl WayfernManager {
   #[allow(clippy::too_many_arguments)]
   pub async fn launch_wayfern(
     &self,
-    _app_handle: &AppHandle,
+    app_handle: &AppHandle,
     profile: &BrowserProfile,
     profile_path: &str,
     config: &WayfernConfig,
@@ -3197,7 +3221,7 @@ impl WayfernManager {
       .as_deref()
       .and_then(Self::window_size_from_fingerprint)
     {
-      let work_area = host_work_area(_app_handle);
+      let work_area = host_work_area(app_handle);
       let (fit_w, fit_h) = fit_window_to_work_area((w, h), work_area.map(|area| area.size));
       let (x, y) = work_area.map_or((0, 0), |area| area.origin);
 
@@ -3469,6 +3493,9 @@ impl WayfernManager {
           kill_browser_process(pid);
         }
         let (launch_result, _) = Self::store_launch_result(profile, config, result_file.as_deref());
+        if install_incomplete(launch_result.as_ref()) {
+          reinstall(app_handle, &profile.version);
+        }
         return Err(Self::with_refused_claim(e, launch_result.as_ref()));
       }
     };
@@ -3561,7 +3588,7 @@ impl WayfernManager {
             .and_then(|value| value.get("identity"))
             .map(ToString::to_string)
           {
-            Self::warn_on_screen_over_host(&device, profile, _app_handle);
+            Self::warn_on_screen_over_host(&device, profile, app_handle);
           }
         }
         Err(reason) => {
@@ -3652,7 +3679,7 @@ impl WayfernManager {
         );
       }
     } else if let Some(fingerprint_json) = &config.fingerprint {
-      Self::warn_on_screen_over_host(fingerprint_json, profile, _app_handle);
+      Self::warn_on_screen_over_host(fingerprint_json, profile, app_handle);
 
       // Both stored shapes, the bare object and the legacy
       // `{"fingerprint": {...}}` wrapper, are resolved by the same accessor the
@@ -6156,6 +6183,18 @@ mod tests {
     );
     assert_eq!(code_of(&plan), "WAYFERN_CROSS_OS_REQUIRES_PLAN");
     assert!(plan.contains("windows"), "{plan}");
+
+    let incomplete = launch_result("exited", Some("installIncomplete"));
+    assert_eq!(
+      code_of(&early_exit_error(Some(&incomplete), &status)),
+      "WAYFERN_REINSTALLING"
+    );
+    assert!(install_incomplete(Some(&incomplete)));
+    assert!(!install_incomplete(Some(&launch_result(
+      "applied",
+      Some("installIncomplete")
+    ))));
+    assert!(!install_incomplete(None));
 
     // A reason only counts when the browser says it exited.
     let running = early_exit_error(

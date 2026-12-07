@@ -26,6 +26,9 @@ pub struct WayfernStatus {
   /// until the next one is admitted; `None` when the browser cannot say
   /// before it starts.
   pub allowance: Option<(i64, u64)>,
+  /// `Some(false)` when files of the install are missing; `None` from a
+  /// browser that does not check.
+  pub install_complete: Option<bool>,
 }
 
 /// The status a query's result file states.
@@ -44,9 +47,15 @@ fn status_from_result(result: &serde_json::Value) -> Option<WayfernStatus> {
         .unwrap_or(0),
     ))
   });
+  let install_complete = match result.get("install").and_then(serde_json::Value::as_str) {
+    Some("complete") => Some(true),
+    Some("incomplete") => Some(false),
+    _ => None,
+  };
   Some(WayfernStatus {
     terms_accepted,
     allowance,
+    install_complete,
   })
 }
 
@@ -158,20 +167,39 @@ impl WayfernTermsManager {
     if let Some(known) = self.answers().get(&executable) {
       return *known;
     }
-    // A browser that gives no answer reads as not accepted, and that is kept
-    // too, so it is not asked again on every check; accepting the terms or a
-    // launch that stops for them changes the answer.
-    let accepted = status_query(&executable, None).is_some_and(|status| status.terms_accepted);
-    self.answers().insert(executable, accepted);
-    accepted
+    match self.ask(&executable, None) {
+      Some(status) => status.terms_accepted,
+      None => {
+        // A browser that gives no answer reads as not accepted, and that is
+        // kept too, so it is not asked again on every check; accepting the
+        // terms or a launch that stops for them changes the answer.
+        self.answers().insert(executable, false);
+        false
+      }
+    }
   }
 
   /// The status of the newest downloaded Wayfern this app starts for
   /// `token`'s plan, asked now. Blocks for up to the query's timeout.
   pub fn status(&self, token: Option<&str>) -> Option<WayfernStatus> {
     let executable = self.terms_executable()?;
-    let status = status_query(&executable, token)?;
-    self.answers().insert(executable, status.terms_accepted);
+    self.ask(&executable, token)
+  }
+
+  /// Ask `executable`, the newest install this app starts, for its status. An
+  /// install the browser finds incomplete stops counting, and the next check
+  /// for missing browsers downloads it again.
+  fn ask(&self, executable: &Path, token: Option<&str>) -> Option<WayfernStatus> {
+    let status = status_query(executable, token)?;
+    if status.install_complete == Some(false) {
+      if let Some(version) = self.downloaded_terms_version() {
+        crate::downloader::discard_install("wayfern", &version);
+      }
+    } else {
+      self
+        .answers()
+        .insert(executable.to_path_buf(), status.terms_accepted);
+    }
     Some(status)
   }
 
@@ -285,15 +313,22 @@ mod tests {
       })),
       Some(WayfernStatus {
         terms_accepted: true,
-        allowance: Some((3, 0))
+        allowance: Some((3, 0)),
+        install_complete: None,
       })
     );
     assert_eq!(
-      status(serde_json::json!({"terms": "required", "allowance": null})),
+      status(serde_json::json!({"terms": "required", "allowance": null, "install": "incomplete"})),
       Some(WayfernStatus {
         terms_accepted: false,
-        allowance: None
+        allowance: None,
+        install_complete: Some(false),
       })
+    );
+    assert_eq!(
+      status(serde_json::json!({"terms": "accepted", "install": "complete"}))
+        .and_then(|status| status.install_complete),
+      Some(true)
     );
     assert_eq!(status(serde_json::json!({"allowance": null})), None);
     assert_eq!(status(serde_json::json!({"terms": "maybe"})), None);
