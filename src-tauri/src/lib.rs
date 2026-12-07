@@ -1908,6 +1908,7 @@ pub async fn check_vpn_validity_core(
           // A tunnel is not a SOCKS5 endpoint the UDP probe can question, and
           // claiming either answer without asking would be a guess.
           udp: crate::proxy_udp::UdpSupport::Unknown,
+          udp_ip: None,
           latency_ms: None,
         });
         break;
@@ -1940,6 +1941,7 @@ pub async fn check_vpn_validity_core(
     isp: None,
     timezone: None,
     udp: crate::proxy_udp::UdpSupport::Unknown,
+    udp_ip: None,
     latency_ms: None,
   });
 

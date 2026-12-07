@@ -142,6 +142,11 @@ pub struct ProxyCheckResult {
   /// deserialize as `Unknown`, which is the truth about them.
   #[serde(default)]
   pub udp: crate::proxy_udp::UdpSupport,
+  /// The address UDP leaves the proxy from, as a STUN server saw it. When it
+  /// differs from `ip`, a site sees one address over HTTP and another over
+  /// WebRTC.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub udp_ip: Option<String>,
   /// How long the whole check took, end to end.
   #[serde(default)]
   pub latency_ms: Option<u64>,
@@ -1717,9 +1722,7 @@ impl ProxyManager {
     let ip = match ip_result {
       Ok(ip) => ip,
       Err(e) => {
-        let udp = udp_probe
-          .await
-          .unwrap_or(crate::proxy_udp::UdpSupport::Unknown);
+        let udp = udp_probe.await.unwrap_or_default();
         let failed_result = ProxyCheckResult {
           ip: String::new(),
           city: None,
@@ -1729,7 +1732,8 @@ impl ProxyManager {
           is_valid: false,
           isp: None,
           timezone: None,
-          udp,
+          udp: udp.support,
+          udp_ip: udp.exit_ip.map(|ip| ip.to_string()),
           latency_ms: Some(started.elapsed().as_millis() as u64),
         };
         let _ = self.save_proxy_check_cache(proxy_id, proxy_settings, &failed_result);
@@ -1748,9 +1752,7 @@ impl ProxyManager {
     // an exit address to an outside lookup service to learn them would tell
     // that service which addresses this machine is testing.
     let insight = crate::geolocation::lookup_exit_insight(&ip);
-    let udp = udp_probe
-      .await
-      .unwrap_or(crate::proxy_udp::UdpSupport::Unknown);
+    let udp = udp_probe.await.unwrap_or_default();
 
     // Create successful result
     let result = ProxyCheckResult {
@@ -1762,7 +1764,8 @@ impl ProxyManager {
       is_valid: true,
       isp: insight.organization,
       timezone: insight.timezone,
-      udp,
+      udp: udp.support,
+      udp_ip: udp.exit_ip.map(|ip| ip.to_string()),
       latency_ms: Some(started.elapsed().as_millis() as u64),
     };
 
@@ -3484,6 +3487,7 @@ mod route_check_tests {
       isp: None,
       timezone: None,
       udp: crate::proxy_udp::UdpSupport::Unknown,
+      udp_ip: None,
       latency_ms: None,
     }
   }
@@ -3805,6 +3809,7 @@ mod tests {
       isp: None,
       timezone: None,
       udp: crate::proxy_udp::UdpSupport::Unknown,
+      udp_ip: None,
       latency_ms: None,
     };
     let encoded = serde_json::to_string(&CachedProxyCheck {
@@ -5184,6 +5189,7 @@ mod tests {
       isp: None,
       timezone: None,
       udp: crate::proxy_udp::UdpSupport::No,
+      udp_ip: None,
       latency_ms: Some(42),
     };
     let entry = ProxyManager::history_entry(&failure);

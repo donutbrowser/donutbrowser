@@ -501,30 +501,13 @@ impl BrowserRunner {
       }
       impl Drop for VpnLaunchGuard {
         fn drop(&mut self) {
-          // Released before anything reads the claims, or this launch would
-          // count itself as a reason to keep the worker it just failed to use.
-          drop(self.claim.take());
-          let Some(worker_id) = self.worker_id.take() else {
+          let claim = self.claim.take();
+          let (Some(worker_id), Some(claim)) = (self.worker_id.take(), claim) else {
             return;
           };
-          if !self.created {
-            return;
-          }
-          let vpn_id = self.vpn_id.clone();
+          let (vpn_id, created) = (self.vpn_id.clone(), self.created);
           tauri::async_runtime::spawn(async move {
-            // Serialize against worker startup for the whole check-then-stop.
-            // Without it another launch can adopt this worker between the
-            // in-use check and the kill, and lose its tunnel a moment later.
-            let _adopt_guard = crate::vpn_worker_runner::lock_vpn_starts().await;
-            if crate::vpn_worker_runner::vpn_id_in_use_by_running_browser(&vpn_id) {
-              log::debug!("VPN worker kept, another browser uses it vpn={vpn_id} id={worker_id}");
-              return;
-            }
-            if let Err(error) = crate::vpn_worker_runner::stop_vpn_worker(&worker_id).await {
-              log::warn!(
-                "VPN worker stop after failed launch failed id={worker_id} err=\"{error}\""
-              );
-            }
+            crate::vpn_worker_runner::give_back(&worker_id, &vpn_id, created, claim).await;
           });
         }
       }
@@ -560,6 +543,24 @@ impl BrowserRunner {
           }
         }
       }
+
+      // Before the gate, so it checks the location the launch uses.
+      let resolved_profile = crate::fingerprint_consistency::resolve_location_for_launch(
+        profile,
+        upstream_proxy.as_ref(),
+      )
+      .await;
+      let profile = match resolved_profile.as_ref() {
+        Some(resolved) => {
+          if let Some(resolved_config) = resolved.wayfern_config.as_ref() {
+            wayfern_config.location = resolved_config.location.clone();
+            wayfern_config.fingerprint = resolved_config.fingerprint.clone();
+            wayfern_config.geo_proxy_signature = resolved_config.geo_proxy_signature.clone();
+          }
+          resolved
+        }
+        None => profile,
+      };
 
       // The gate sits exactly here on purpose. By this line the upstream is
       // fully normalized across all three transports — VLESS and VPN are

@@ -1490,6 +1490,10 @@ async fn wait_for_exit(pid: u32, limit: Duration) -> bool {
 /// channel instead of being duplicated into `overrides`.
 const GEO_PARAM_KEYS: [&str; 4] = ["timezone", "language", "latitude", "longitude"];
 
+/// The `geo_proxy_signature` of a location a person or an API caller named.
+/// Nothing resolves such a location again by itself.
+pub const NAMED_LOCATION_SIGNATURE: &str = "v2:named";
+
 /// Location fields donutbrowser owns end to end (`apply_geolocation` writes all
 /// of them). Any of these the browser does not echo back after an identity is
 /// applied is refilled from the stored fingerprint, so what donut persists
@@ -1540,6 +1544,8 @@ struct ProbeTransport {
   proxy: Option<String>,
   donut_worker_id: Option<String>,
   xray_worker_id: Option<String>,
+  /// The VPN worker the probe went through, given back after it.
+  vpn: Option<crate::vpn_worker_runner::VpnWorkerStart>,
 }
 
 impl ProbeTransport {
@@ -1552,6 +1558,15 @@ impl ProbeTransport {
     }
     if let Some(id) = self.xray_worker_id {
       let _ = crate::xray_worker_runner::stop_xray_worker(&id).await;
+    }
+    if let Some(vpn) = self.vpn {
+      crate::vpn_worker_runner::give_back(
+        &vpn.config.id,
+        &vpn.config.vpn_id,
+        vpn.created,
+        vpn.claim,
+      )
+      .await;
     }
   }
 }
@@ -1762,6 +1777,53 @@ impl WayfernManager {
   /// empty map when absent or unparsable.
   pub fn stored_object(json: Option<&str>) -> serde_json::Map<String, serde_json::Value> {
     json.and_then(Self::fingerprint_object).unwrap_or_default()
+  }
+
+  /// `base` with the fields of `named` written over it. A named timezone
+  /// brings its own offset, which follows from it, and a named language its
+  /// own ladder unless `named` gives one: a value left from the old place
+  /// would contradict the new one.
+  pub fn merged_location(base: Option<&str>, named: &str) -> Option<String> {
+    let named = Self::stored_object(Some(named));
+    let mut location = Self::stored_object(base);
+    location.extend(named.clone());
+    if let Some(offset) = named
+      .get("timezone")
+      .and_then(serde_json::Value::as_str)
+      .and_then(Self::timezone_offset_minutes)
+    {
+      location.insert("timezoneOffset".to_string(), json!(offset));
+    }
+    if let (Some(language), false) = (
+      named.get("language").and_then(serde_json::Value::as_str),
+      named.contains_key("languages"),
+    ) {
+      location.insert(
+        "languages".to_string(),
+        json!([language, Self::base_language(language)]),
+      );
+    }
+    (!location.is_empty())
+      .then(|| serde_json::to_string(&location).ok())
+      .flatten()
+  }
+
+  /// Whether a routed profile's location was never resolved through its
+  /// route: no signature, and the exit decides the location (no pinned IP,
+  /// not off). Such a location is the one the identity was made with, for a
+  /// profile made before this computer could reach its exit the location of
+  /// this computer's network.
+  pub fn location_never_resolved(profile: &BrowserProfile) -> bool {
+    let Some(config) = profile.wayfern_config.as_ref() else {
+      return false;
+    };
+    (config.identity_id.is_some() || config.fingerprint.is_some())
+      && config.geo_proxy_signature.is_none()
+      && (profile.proxy_id.is_some() || profile.vpn_id.is_some())
+      && !matches!(
+        config.geoip,
+        Some(serde_json::Value::Bool(false)) | Some(serde_json::Value::String(_))
+      )
   }
 
   /// The exit-derived location fields a device object carries, in the shape
@@ -2701,6 +2763,34 @@ impl WayfernManager {
     }
   }
 
+  /// The probe through the profile's own VPN: the worker a running profile on
+  /// the same VPN already uses, or a new one that stops after the probe. A
+  /// profile is made before its first launch starts the tunnel, and without
+  /// this the identity took the location of this computer's network.
+  async fn vpn_probe_transport(vpn_id: &str) -> ProbeTransport {
+    // Flattened to a String at once: the boxed error is not `Send`.
+    let started = crate::vpn_worker_runner::start_vpn_worker_tracked(vpn_id)
+      .await
+      .map_err(|error| error.to_string());
+    match started {
+      Ok(started) => ProbeTransport {
+        proxy: started
+          .config
+          .local_port
+          .map(|port| format!("socks5h://127.0.0.1:{port}")),
+        vpn: Some(started),
+        ..Default::default()
+      },
+      Err(e) => {
+        log::warn!(
+          "Geolocation probe skipped, VPN worker start failed vpn={vpn_id} err=\"{}\"",
+          crate::log_redaction::text(&e)
+        );
+        ProbeTransport::default()
+      }
+    }
+  }
+
   /// Put a temporary local `donut-proxy` worker in front of `upstream`, the
   /// same path the browser itself uses. `xray_worker_id` is threaded through so
   /// a sidecar started for a VLESS upstream is still stopped when the worker in
@@ -2717,6 +2807,7 @@ impl WayfernManager {
         )),
         donut_worker_id: Some(worker.id),
         xray_worker_id,
+        vpn: None,
       },
       Err(e) => {
         // NOT the raw upstream. reqwest silently ignores a proxy URL it cannot
@@ -2728,9 +2819,8 @@ impl WayfernManager {
           crate::log_redaction::text(&e.to_string())
         );
         ProbeTransport {
-          proxy: None,
-          donut_worker_id: None,
           xray_worker_id,
+          ..Default::default()
         }
       }
     }
@@ -2830,8 +2920,9 @@ impl WayfernManager {
       config.geoip.as_ref(),
       Some(serde_json::Value::Bool(false)) | Some(serde_json::Value::String(_))
     );
-    let transport = match config.proxy.as_deref() {
-      Some(url) if probe_leaves_this_machine => Self::build_probe_transport(url).await,
+    let transport = match (config.proxy.as_deref(), profile.vpn_id.as_deref()) {
+      (Some(url), _) if probe_leaves_this_machine => Self::build_probe_transport(url).await,
+      (None, Some(vpn_id)) if probe_leaves_this_machine => Self::vpn_probe_transport(vpn_id).await,
       _ => ProbeTransport::default(),
     };
 
@@ -4534,6 +4625,78 @@ mod screen_tests {
 
 #[cfg(test)]
 mod tests {
+  const TIRANA: &str = r#"{"timezone":"Europe/Tirane","timezoneOffset":-60,"language":"sq-AL","languages":["sq-AL","sq"],"latitude":41.3253,"longitude":19.8184}"#;
+
+  #[test]
+  fn a_named_location_wins_and_brings_its_offset_and_ladder() {
+    let merged = super::WayfernManager::merged_location(
+      Some(TIRANA),
+      r#"{"language":"en-US","timezone":"America/Chicago","timezoneOffset":-360}"#,
+    )
+    .unwrap();
+    let merged = super::WayfernManager::stored_object(Some(&merged));
+    assert_eq!(merged["language"], "en-US");
+    assert_eq!(merged["languages"], serde_json::json!(["en-US", "en"]));
+    assert_eq!(merged["timezone"], "America/Chicago");
+    assert_eq!(
+      merged["timezoneOffset"],
+      serde_json::json!(super::WayfernManager::timezone_offset_minutes("America/Chicago").unwrap()),
+      "the offset follows from the timezone"
+    );
+    assert_eq!(
+      merged["latitude"],
+      serde_json::json!(41.3253),
+      "unnamed fields stay"
+    );
+
+    let ladder = super::WayfernManager::merged_location(
+      Some(TIRANA),
+      r#"{"language":"en-US","languages":["en-US","de"]}"#,
+    )
+    .unwrap();
+    assert_eq!(
+      super::WayfernManager::stored_object(Some(&ladder))["languages"],
+      serde_json::json!(["en-US", "de"])
+    );
+  }
+
+  #[test]
+  fn only_a_routed_profile_with_a_location_from_nowhere_is_resolved_at_launch() {
+    let routed = crate::profile::BrowserProfile {
+      vpn_id: Some("vpn-1".to_string()),
+      wayfern_config: Some(super::WayfernConfig {
+        identity_id: Some("id-1".to_string()),
+        location: Some(TIRANA.to_string()),
+        ..Default::default()
+      }),
+      ..Default::default()
+    };
+    assert!(super::WayfernManager::location_never_resolved(&routed));
+
+    let with = |edit: fn(&mut crate::profile::BrowserProfile)| {
+      let mut profile = routed.clone();
+      edit(&mut profile);
+      super::WayfernManager::location_never_resolved(&profile)
+    };
+    assert!(
+      !with(|p| p.vpn_id = None),
+      "a direct profile has this computer's location"
+    );
+    assert!(!with(|p| {
+      p.wayfern_config.as_mut().unwrap().geo_proxy_signature = Some("v2:vpn:vpn-1".to_string())
+    }));
+    assert!(!with(|p| {
+      p.wayfern_config.as_mut().unwrap().geo_proxy_signature =
+        Some(super::NAMED_LOCATION_SIGNATURE.to_string())
+    }));
+    assert!(!with(|p| {
+      p.wayfern_config.as_mut().unwrap().geoip = Some(serde_json::Value::Bool(false))
+    }));
+    assert!(!with(
+      |p| p.wayfern_config.as_mut().unwrap().identity_id = None
+    ));
+  }
+
   #[test]
   fn json_text_fields_read_an_object_as_its_text() {
     let config: super::WayfernConfig = serde_json::from_value(serde_json::json!({

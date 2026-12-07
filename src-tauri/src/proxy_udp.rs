@@ -1,19 +1,43 @@
 //! Whether a proxy can carry UDP, asked the way the browser would ask.
 //!
-//! This decides more than it looks like it does: WebRTC is UDP, so a profile
-//! on a proxy without `UDP ASSOCIATE` either leaks WebRTC around the proxy or
-//! loses it entirely. The answer therefore has to be a fact, not a guess —
-//! hence three verdicts, with "unknown" reserved for everything the probe
-//! could not establish.
+//! This decides more than it looks like it does: WebRTC and HTTP/3 are UDP,
+//! so a profile on a proxy without a working UDP relay either leaks them
+//! around the proxy or loses them. The answer therefore has to be a fact, not
+//! a guess. An accepted `UDP ASSOCIATE` is not one: many proxies accept it and
+//! then drop every datagram. So the probe sends a STUN request through the
+//! relay, to an IPv4 and an IPv6 STUN server, and only an answer counts. The
+//! STUN server sees the proxy's exit, never this computer's address, and its
+//! answer is the address UDP leaves the proxy from.
+
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::sync::OnceLock;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::time::Instant;
 
 use crate::browser::ProxySettings;
 
-/// How long the whole handshake gets. A proxy that cannot answer a three-byte
-/// greeting and one request inside this is not going to carry a media stream.
-const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+/// How long the whole probe gets: the handshake, then the STUN round trips.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long the relay gets to bring a STUN answer back.
+const STUN_WAIT: Duration = Duration::from_secs(3);
+/// UDP loses packets: the requests go out again this often until an answer.
+const STUN_RESEND: Duration = Duration::from_millis(700);
+const STUN_HOST: &str = "stun.l.google.com:19302";
+/// Used when the resolver gives no address of that family, as one does for
+/// AAAA on a computer without IPv6.
+const STUN_V4_FALLBACK: SocketAddr =
+  SocketAddr::new(IpAddr::V4(Ipv4Addr::new(74, 125, 250, 129)), 19302);
+const STUN_V6_FALLBACK: SocketAddr = SocketAddr::new(
+  IpAddr::V6(Ipv6Addr::new(0x2001, 0x4860, 0x4864, 5, 0x8000, 0, 0, 1)),
+  19302,
+);
+const STUN_MAGIC: [u8; 4] = [0x21, 0x12, 0xA4, 0x42];
+const STUN_BINDING_SUCCESS: [u8; 2] = [0x01, 0x01];
+const STUN_MAPPED_ADDRESS: u16 = 0x0001;
+const STUN_XOR_MAPPED_ADDRESS: u16 = 0x0020;
 
 const SOCKS5: u8 = 0x05;
 const AUTH_NONE: u8 = 0x00;
@@ -28,15 +52,36 @@ const REP_SUCCEEDED: u8 = 0x00;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum UdpSupport {
-  /// The proxy accepted `UDP ASSOCIATE`.
+  /// A STUN server answered through the relay over IPv4.
   Yes,
-  /// The proxy cannot carry UDP: it refused the command, or its protocol has
-  /// no way to carry a datagram at all.
+  /// The relay carries UDP to IPv6 addresses only: HTTP/3 works on sites
+  /// with IPv6, WebRTC mostly does not.
+  Ipv6,
+  /// The proxy cannot carry UDP: it refused the command, its protocol has no
+  /// way to carry a datagram, or it accepted the association and no datagram
+  /// came back.
   No,
   /// Not established. Never reported as `Yes`, and never as `No` either: an
   /// unreachable proxy has not proved anything.
   #[default]
   Unknown,
+}
+
+/// What the probe found: the verdict, and the address UDP leaves the proxy
+/// from when a STUN server answered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UdpProbe {
+  pub support: UdpSupport,
+  pub exit_ip: Option<IpAddr>,
+}
+
+impl UdpProbe {
+  const fn without_exit(support: UdpSupport) -> Self {
+    Self {
+      support,
+      exit_ip: None,
+    }
+  }
 }
 
 /// The verdict that follows from the protocol alone, before anything is
@@ -78,24 +123,23 @@ pub fn udp_verdict_from_socks_reply(reply: u8) -> UdpSupport {
 
 /// Ask a proxy whether it carries UDP.
 ///
-/// The probe dials the proxy exactly as a launch would — the same host, the
-/// same port, the same credentials — and asks for an association it never
-/// uses. No datagram is sent and no third-party host is named, so nothing
-/// about this check reaches anywhere the browser would not already go.
-pub async fn probe_udp_support(settings: &ProxySettings) -> UdpSupport {
+/// The probe dials the proxy exactly as a launch would: the same host, the
+/// same port, the same credentials. It asks for an association, then sends
+/// STUN requests through it while the control connection stays open.
+pub async fn probe_udp_support(settings: &ProxySettings) -> UdpProbe {
   if let Some(verdict) = udp_verdict_for_type(&settings.proxy_type) {
-    return verdict;
+    return UdpProbe::without_exit(verdict);
   }
 
   match tokio::time::timeout(PROBE_TIMEOUT, socks5_udp_associate(settings)).await {
-    Ok(Ok(verdict)) => verdict,
+    Ok(Ok(probe)) => probe,
     Ok(Err(e)) => {
       log::debug!(
         "UDP probe inconclusive host={} port={} err=\"{e}\"",
         settings.host,
         settings.port
       );
-      UdpSupport::Unknown
+      UdpProbe::without_exit(UdpSupport::Unknown)
     }
     Err(_) => {
       log::debug!(
@@ -103,14 +147,15 @@ pub async fn probe_udp_support(settings: &ProxySettings) -> UdpSupport {
         settings.host,
         settings.port
       );
-      UdpSupport::Unknown
+      UdpProbe::without_exit(UdpSupport::Unknown)
     }
   }
 }
 
-async fn socks5_udp_associate(settings: &ProxySettings) -> std::io::Result<UdpSupport> {
+async fn socks5_udp_associate(settings: &ProxySettings) -> std::io::Result<UdpProbe> {
   let host = crate::proxy_storage::bare_host(&settings.host);
   let mut stream = tokio::net::TcpStream::connect((host, settings.port)).await?;
+  let unknown = Ok(UdpProbe::without_exit(UdpSupport::Unknown));
 
   let credentials = settings
     .username
@@ -127,25 +172,24 @@ async fn socks5_udp_associate(settings: &ProxySettings) -> std::io::Result<UdpSu
   let mut selection = [0u8; 2];
   stream.read_exact(&mut selection).await?;
   if selection[0] != SOCKS5 {
-    return Ok(UdpSupport::Unknown);
+    return unknown;
   }
   match selection[1] {
     AUTH_NONE => {}
     AUTH_USERPASS => {
       let Some((user, password)) = credentials else {
-        return Ok(UdpSupport::Unknown);
+        return unknown;
       };
       if !authenticate(&mut stream, user, password).await? {
-        return Ok(UdpSupport::Unknown);
+        return unknown;
       }
     }
-    AUTH_UNACCEPTABLE => return Ok(UdpSupport::Unknown),
-    _ => return Ok(UdpSupport::Unknown),
+    AUTH_UNACCEPTABLE => return unknown,
+    _ => return unknown,
   }
 
   // An all-zero address is what a client sends when it does not yet know the
-  // address it will send datagrams from, which is exactly this case: the
-  // association is requested and then dropped.
+  // address it will send datagrams from.
   stream
     .write_all(&[SOCKS5, CMD_UDP_ASSOCIATE, 0x00, ATYP_IPV4, 0, 0, 0, 0, 0, 0])
     .await?;
@@ -158,20 +202,224 @@ async fn socks5_udp_associate(settings: &ProxySettings) -> std::io::Result<UdpSu
   let mut head = [0u8; 2];
   stream.read_exact(&mut head).await?;
   if head[0] != SOCKS5 {
-    return Ok(UdpSupport::Unknown);
+    return unknown;
   }
-  let verdict = udp_verdict_from_socks_reply(head[1]);
+  if udp_verdict_from_socks_reply(head[1]) == UdpSupport::No {
+    return Ok(UdpProbe::without_exit(UdpSupport::No));
+  }
 
-  if verdict == UdpSupport::Yes {
-    // An accepted association does carry the address to send datagrams to.
-    // Nothing here uses it, but reading it leaves the socket drained rather
-    // than closing under a server that is still writing.
-    let mut tail = [0u8; 2];
-    if stream.read_exact(&mut tail).await.is_ok() {
-      let _ = drain_bound_address(&mut stream, tail[1]).await;
+  let mut tail = [0u8; 2];
+  stream.read_exact(&mut tail).await?;
+  let Some(mut relay) = read_bound_address(&mut stream, tail[1]).await? else {
+    return unknown;
+  };
+  // An unspecified address means "the address you reached me at".
+  if relay.ip().is_unspecified() {
+    relay.set_ip(stream.peer_addr()?.ip());
+  }
+  // The association lives as long as this connection: `stream` stays open
+  // until the STUN answers are in.
+  let probe = relay_stun(relay).await;
+  drop(stream);
+  Ok(probe)
+}
+
+/// Sends a STUN binding request through the relay to an IPv4 and an IPv6
+/// STUN server, again every `STUN_RESEND`, and waits up to `STUN_WAIT` for
+/// the IPv4 answer.
+async fn relay_stun(relay: SocketAddr) -> UdpProbe {
+  let [v4_target, v6_target] = stun_targets().await;
+  let local: SocketAddr = if relay.is_ipv4() {
+    (Ipv4Addr::UNSPECIFIED, 0).into()
+  } else {
+    (Ipv6Addr::UNSPECIFIED, 0).into()
+  };
+  let socket = match tokio::net::UdpSocket::bind(local).await {
+    Ok(socket) => socket,
+    Err(e) => {
+      log::debug!("UDP probe has no local socket err=\"{e}\"");
+      return UdpProbe::without_exit(UdpSupport::Unknown);
+    }
+  };
+  // Connected, so datagrams from anywhere but the relay never arrive here.
+  if let Err(e) = socket.connect(relay).await {
+    log::debug!("UDP probe cannot reach relay={relay} err=\"{e}\"");
+    return UdpProbe::without_exit(UdpSupport::Unknown);
+  }
+
+  let v4_id = transaction_id();
+  let v6_id = transaction_id();
+  let requests = [
+    socks_udp_datagram(v4_target, &stun_binding_request(&v4_id)),
+    socks_udp_datagram(v6_target, &stun_binding_request(&v6_id)),
+  ];
+  let deadline = Instant::now() + STUN_WAIT;
+  let mut next_send = Instant::now();
+  let mut v6_exit = None;
+  let mut buffer = [0u8; 1500];
+  while Instant::now() < deadline {
+    if Instant::now() >= next_send {
+      for request in &requests {
+        let _ = socket.send(request).await;
+      }
+      next_send += STUN_RESEND;
+    }
+    let wake = next_send.min(deadline);
+    match tokio::time::timeout_at(wake, socket.recv(&mut buffer)).await {
+      Ok(Ok(len)) => {
+        let answer = relayed_payload(&buffer[..len]).and_then(stun_mapped_address);
+        match answer {
+          Some((id, ip)) if id == v4_id => {
+            return UdpProbe {
+              support: UdpSupport::Yes,
+              exit_ip: Some(ip),
+            };
+          }
+          Some((id, ip)) if id == v6_id => v6_exit = Some(ip),
+          _ => {}
+        }
+      }
+      // A connected socket reports an ICMP "unreachable" from the relay as
+      // an error at once: wait rather than spin.
+      Ok(Err(_)) => tokio::time::sleep_until(wake).await,
+      Err(_) => {}
     }
   }
-  Ok(verdict)
+  match v6_exit {
+    Some(ip) => UdpProbe {
+      support: UdpSupport::Ipv6,
+      exit_ip: Some(ip),
+    },
+    None => UdpProbe::without_exit(UdpSupport::No),
+  }
+}
+
+/// One IPv4 and one IPv6 STUN server. Resolved once: a check of a hundred
+/// proxies asks the resolver once.
+async fn stun_targets() -> [SocketAddr; 2] {
+  static RESOLVED: OnceLock<[SocketAddr; 2]> = OnceLock::new();
+  if let Some(targets) = RESOLVED.get() {
+    return *targets;
+  }
+  let found: Vec<SocketAddr> =
+    tokio::time::timeout(Duration::from_secs(2), tokio::net::lookup_host(STUN_HOST))
+      .await
+      .ok()
+      .and_then(Result::ok)
+      .map(Iterator::collect)
+      .unwrap_or_default();
+  let v4 = found.iter().find(|a| a.is_ipv4()).copied();
+  let v6 = found
+    .iter()
+    .find(|a| matches!(a.ip(), IpAddr::V6(ip) if ip.to_ipv4_mapped().is_none()))
+    .copied();
+  let targets = [
+    v4.unwrap_or(STUN_V4_FALLBACK),
+    v6.unwrap_or(STUN_V6_FALLBACK),
+  ];
+  if v4.is_some() {
+    let _ = RESOLVED.set(targets);
+  }
+  targets
+}
+
+fn transaction_id() -> [u8; 12] {
+  let mut id = [0u8; 12];
+  id.copy_from_slice(&uuid::Uuid::new_v4().as_bytes()[..12]);
+  id
+}
+
+fn stun_binding_request(id: &[u8; 12]) -> [u8; 20] {
+  let mut request = [0u8; 20];
+  request[1] = 0x01;
+  request[4..8].copy_from_slice(&STUN_MAGIC);
+  request[8..].copy_from_slice(id);
+  request
+}
+
+/// A datagram for the relay: the RFC 1928 UDP header, then the payload.
+fn socks_udp_datagram(target: SocketAddr, payload: &[u8]) -> Vec<u8> {
+  let mut datagram = vec![0, 0, 0];
+  match target.ip() {
+    IpAddr::V4(ip) => {
+      datagram.push(ATYP_IPV4);
+      datagram.extend_from_slice(&ip.octets());
+    }
+    IpAddr::V6(ip) => {
+      datagram.push(ATYP_IPV6);
+      datagram.extend_from_slice(&ip.octets());
+    }
+  }
+  datagram.extend_from_slice(&target.port().to_be_bytes());
+  datagram.extend_from_slice(payload);
+  datagram
+}
+
+/// The payload of a datagram the relay sent back. Fragments are dropped, as
+/// RFC 1928 allows.
+fn relayed_payload(datagram: &[u8]) -> Option<&[u8]> {
+  if datagram.len() < 4 || datagram[2] != 0 {
+    return None;
+  }
+  let address_len = match datagram[3] {
+    ATYP_IPV4 => 4,
+    ATYP_IPV6 => 16,
+    ATYP_DOMAIN => 1 + *datagram.get(4)? as usize,
+    _ => return None,
+  };
+  datagram.get(4 + address_len + 2..)
+}
+
+/// The transaction id and mapped address of a STUN binding success.
+fn stun_mapped_address(message: &[u8]) -> Option<([u8; 12], IpAddr)> {
+  if message.len() < 20 || message[..2] != STUN_BINDING_SUCCESS || message[4..8] != STUN_MAGIC {
+    return None;
+  }
+  let id: [u8; 12] = message[8..20].try_into().ok()?;
+  let length = u16::from_be_bytes([message[2], message[3]]) as usize;
+  let attributes = message.get(20..20 + length)?;
+  let mut plain = None;
+  let mut at = 0;
+  while at + 4 <= attributes.len() {
+    let kind = u16::from_be_bytes([attributes[at], attributes[at + 1]]);
+    let len = u16::from_be_bytes([attributes[at + 2], attributes[at + 3]]) as usize;
+    let value = attributes.get(at + 4..at + 4 + len)?;
+    match kind {
+      STUN_XOR_MAPPED_ADDRESS => return stun_address(value, Some(&id)).map(|ip| (id, ip)),
+      STUN_MAPPED_ADDRESS => plain = stun_address(value, None),
+      _ => {}
+    }
+    at += 4 + len.div_ceil(4) * 4;
+  }
+  plain.map(|ip| (id, ip))
+}
+
+/// A (XOR-)MAPPED-ADDRESS value: reserved byte, family, port, address. The
+/// XOR form masks the address with the magic cookie and the transaction id.
+fn stun_address(value: &[u8], xor_id: Option<&[u8; 12]>) -> Option<IpAddr> {
+  let mut mask = [0u8; 16];
+  if let Some(id) = xor_id {
+    mask[..4].copy_from_slice(&STUN_MAGIC);
+    mask[4..].copy_from_slice(id);
+  }
+  let unmask = |bytes: &[u8]| -> Vec<u8> {
+    bytes
+      .iter()
+      .zip(mask.iter())
+      .map(|(byte, key)| byte ^ key)
+      .collect()
+  };
+  match *value.get(1)? {
+    0x01 => {
+      let octets: [u8; 4] = unmask(value.get(4..8)?).try_into().ok()?;
+      Some(IpAddr::V4(Ipv4Addr::from(octets)))
+    }
+    0x02 => {
+      let octets: [u8; 16] = unmask(value.get(4..20)?).try_into().ok()?;
+      Some(IpAddr::V6(Ipv6Addr::from(octets)))
+    }
+    _ => None,
+  }
 }
 
 async fn authenticate(
@@ -195,23 +443,41 @@ async fn authenticate(
   Ok(reply[1] == 0x00)
 }
 
-async fn drain_bound_address(
+/// The relay address an accepted association names.
+async fn read_bound_address(
   stream: &mut tokio::net::TcpStream,
   address_type: u8,
-) -> std::io::Result<()> {
-  let length = match address_type {
-    ATYP_IPV4 => 4,
-    ATYP_IPV6 => 16,
+) -> std::io::Result<Option<SocketAddr>> {
+  let ip = match address_type {
+    ATYP_IPV4 => {
+      let mut octets = [0u8; 4];
+      stream.read_exact(&mut octets).await?;
+      IpAddr::V4(Ipv4Addr::from(octets))
+    }
+    ATYP_IPV6 => {
+      let mut octets = [0u8; 16];
+      stream.read_exact(&mut octets).await?;
+      IpAddr::V6(Ipv6Addr::from(octets))
+    }
     ATYP_DOMAIN => {
       let mut len = [0u8; 1];
       stream.read_exact(&mut len).await?;
-      len[0] as usize
+      let mut name = vec![0u8; len[0] as usize];
+      stream.read_exact(&mut name).await?;
+      let mut port = [0u8; 2];
+      stream.read_exact(&mut port).await?;
+      let name = String::from_utf8_lossy(&name).to_string();
+      return Ok(
+        tokio::net::lookup_host((name.as_str(), u16::from_be_bytes(port)))
+          .await?
+          .next(),
+      );
     }
-    _ => return Ok(()),
+    _ => return Ok(None),
   };
-  let mut scratch = vec![0u8; length + 2];
-  stream.read_exact(&mut scratch).await?;
-  Ok(())
+  let mut port = [0u8; 2];
+  stream.read_exact(&mut port).await?;
+  Ok(Some(SocketAddr::new(ip, u16::from_be_bytes(port))))
 }
 
 #[cfg(test)]
@@ -271,6 +537,10 @@ mod tests {
     assert_eq!(UdpSupport::default(), UdpSupport::Unknown);
     assert_eq!(serde_json::to_string(&UdpSupport::Yes).unwrap(), "\"yes\"");
     assert_eq!(
+      serde_json::to_string(&UdpSupport::Ipv6).unwrap(),
+      "\"ipv6\""
+    );
+    assert_eq!(
       serde_json::from_str::<UdpSupport>("\"unknown\"").unwrap(),
       UdpSupport::Unknown
     );
@@ -287,13 +557,52 @@ mod tests {
       password: None,
       vless_uri: None,
     };
-    assert_eq!(probe_udp_support(&settings).await, UdpSupport::Unknown);
+    assert_eq!(
+      probe_udp_support(&settings).await.support,
+      UdpSupport::Unknown
+    );
   }
 
-  #[tokio::test]
-  async fn a_socks5_server_that_accepts_the_association_reports_yes() {
+  /// How a mock relay treats the STUN requests it gets.
+  #[derive(Clone, Copy, PartialEq)]
+  enum Relay {
+    Both,
+    Ipv6Only,
+    Silent,
+  }
+
+  const EXIT_V4: Ipv4Addr = Ipv4Addr::new(203, 0, 113, 7);
+  const EXIT_V6: Ipv6Addr = Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 7);
+
+  /// A STUN binding success that maps to `exit`, port 5000.
+  fn stun_success(id: &[u8; 12], exit: IpAddr) -> Vec<u8> {
+    let mut mask = STUN_MAGIC.to_vec();
+    mask.extend_from_slice(id);
+    let (family, octets) = match exit {
+      IpAddr::V4(ip) => (0x01, ip.octets().to_vec()),
+      IpAddr::V6(ip) => (0x02, ip.octets().to_vec()),
+    };
+    let mut value = vec![0, family];
+    value.extend_from_slice(&(5000u16 ^ 0x2112).to_be_bytes());
+    value.extend(octets.iter().zip(&mask).map(|(byte, key)| byte ^ key));
+    let mut message = STUN_BINDING_SUCCESS.to_vec();
+    message.extend_from_slice(&((4 + value.len()) as u16).to_be_bytes());
+    message.extend_from_slice(&STUN_MAGIC);
+    message.extend_from_slice(id);
+    message.extend_from_slice(&STUN_XOR_MAPPED_ADDRESS.to_be_bytes());
+    message.extend_from_slice(&(value.len() as u16).to_be_bytes());
+    message.extend(value);
+    message
+  }
+
+  /// A SOCKS5 server on loopback that accepts the association and names an
+  /// unspecified relay address, as many do. Its relay answers STUN as
+  /// `relay` says, from the exits above.
+  async fn socks5_with_relay(relay: Relay) -> u16 {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
+    let udp = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let [high, low] = udp.local_addr().unwrap().port().to_be_bytes();
     tokio::spawn(async move {
       let (mut stream, _) = listener.accept().await.unwrap();
       let mut greeting = [0u8; 3];
@@ -303,31 +612,92 @@ mod tests {
       stream.read_exact(&mut request).await.unwrap();
       assert_eq!(request[1], CMD_UDP_ASSOCIATE);
       stream
-        .write_all(&[
-          SOCKS5,
-          REP_SUCCEEDED,
-          0x00,
-          ATYP_IPV4,
-          127,
-          0,
-          0,
-          1,
-          0x11,
-          0x11,
-        ])
+        .write_all(&[SOCKS5, REP_SUCCEEDED, 0, ATYP_IPV4, 0, 0, 0, 0, high, low])
         .await
         .unwrap();
+      let (mut control, mut datagram) = ([0u8; 64], [0u8; 1500]);
+      loop {
+        tokio::select! {
+          read = stream.read(&mut control) => {
+            if matches!(read, Ok(0) | Err(_)) {
+              return;
+            }
+          }
+          got = udp.recv_from(&mut datagram) => {
+            let (len, from) = got.unwrap();
+            let v6 = datagram[3] == ATYP_IPV6;
+            let answers = match relay {
+              Relay::Both => true,
+              Relay::Ipv6Only => v6,
+              Relay::Silent => false,
+            };
+            if !answers {
+              continue;
+            }
+            let header = 4 + if v6 { 16 } else { 4 } + 2;
+            assert!(len >= header + 20, "a STUN request follows the header");
+            let id: [u8; 12] = datagram[header + 8..header + 20].try_into().unwrap();
+            let exit = if v6 { IpAddr::V6(EXIT_V6) } else { IpAddr::V4(EXIT_V4) };
+            let mut reply = datagram[..header].to_vec();
+            reply.extend(stun_success(&id, exit));
+            udp.send_to(&reply, from).await.unwrap();
+          }
+        }
+      }
     });
+    port
+  }
 
-    let settings = ProxySettings {
+  fn loopback_socks5(port: u16) -> ProxySettings {
+    ProxySettings {
       proxy_type: "socks5".to_string(),
       host: "127.0.0.1".to_string(),
       port,
       username: None,
       password: None,
       vless_uri: None,
-    };
-    assert_eq!(probe_udp_support(&settings).await, UdpSupport::Yes);
+    }
+  }
+
+  #[tokio::test]
+  async fn a_relay_that_brings_a_stun_answer_back_reports_yes_and_the_udp_exit() {
+    let port = socks5_with_relay(Relay::Both).await;
+    let probe = probe_udp_support(&loopback_socks5(port)).await;
+    assert_eq!(probe.support, UdpSupport::Yes);
+    assert_eq!(probe.exit_ip, Some(IpAddr::V4(EXIT_V4)));
+  }
+
+  #[tokio::test]
+  async fn a_relay_that_reaches_only_ipv6_reports_ipv6() {
+    let port = socks5_with_relay(Relay::Ipv6Only).await;
+    let probe = probe_udp_support(&loopback_socks5(port)).await;
+    assert_eq!(probe.support, UdpSupport::Ipv6);
+    assert_eq!(probe.exit_ip, Some(IpAddr::V6(EXIT_V6)));
+  }
+
+  /// The case an accepted association alone called "yes": the proxy says it
+  /// relays UDP and drops every datagram.
+  #[tokio::test]
+  async fn an_association_whose_relay_drops_every_datagram_reports_no() {
+    let port = socks5_with_relay(Relay::Silent).await;
+    let probe = probe_udp_support(&loopback_socks5(port)).await;
+    assert_eq!(probe.support, UdpSupport::No);
+    assert_eq!(probe.exit_ip, None);
+  }
+
+  #[test]
+  fn a_stun_answer_gives_its_mapped_address_and_nothing_else_does() {
+    let id = [7u8; 12];
+    let answer = stun_success(&id, IpAddr::V6(EXIT_V6));
+    assert_eq!(
+      stun_mapped_address(&answer),
+      Some((id, IpAddr::V6(EXIT_V6)))
+    );
+    let mut request = answer.clone();
+    request[..2].copy_from_slice(&[0x00, 0x01]);
+    assert_eq!(stun_mapped_address(&request), None);
+    let datagram = socks_udp_datagram(STUN_V4_FALLBACK, &answer);
+    assert_eq!(relayed_payload(&datagram), Some(answer.as_slice()));
   }
 
   /// A refusal that arrives as two bytes and a closed socket, which is what a
@@ -355,7 +725,7 @@ mod tests {
       password: None,
       vless_uri: None,
     };
-    assert_eq!(probe_udp_support(&settings).await, UdpSupport::No);
+    assert_eq!(probe_udp_support(&settings).await.support, UdpSupport::No);
   }
 
   /// A server that will not accept the offered authentication never got asked
@@ -382,7 +752,10 @@ mod tests {
       password: None,
       vless_uri: None,
     };
-    assert_eq!(probe_udp_support(&settings).await, UdpSupport::Unknown);
+    assert_eq!(
+      probe_udp_support(&settings).await.support,
+      UdpSupport::Unknown
+    );
   }
 
   #[tokio::test]
@@ -431,6 +804,6 @@ mod tests {
       password: Some("probe-pass".to_string()),
       vless_uri: None,
     };
-    assert_eq!(probe_udp_support(&settings).await, UdpSupport::No);
+    assert_eq!(probe_udp_support(&settings).await.support, UdpSupport::No);
   }
 }

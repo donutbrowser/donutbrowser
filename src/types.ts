@@ -297,10 +297,11 @@ export interface ProfileSyncStatusEvent {
 
 /**
  * Whether a proxy carries UDP, which decides whether WebRTC can be routed
- * through it at all. `unknown` means the probe could not establish it, and is
- * never reported in place of a real "no".
+ * through it at all: a STUN answer came back through its relay. `ipv6` means
+ * only IPv6 destinations answered. `unknown` means the probe could not
+ * establish it, and is never reported in place of a real "no".
  */
-export type UdpSupport = "yes" | "no" | "unknown";
+export type UdpSupport = "yes" | "ipv6" | "no" | "unknown";
 
 export interface ProxyCheckResult {
   ip: string;
@@ -314,6 +315,8 @@ export interface ProxyCheckResult {
   /** The exit's own timezone, the value a fingerprint is matched against. */
   timezone?: string;
   udp?: UdpSupport;
+  /** The address UDP leaves the proxy from, as a STUN server saw it. */
+  udp_ip?: string;
   /** How long the whole check took, end to end. */
   latency_ms?: number;
 }

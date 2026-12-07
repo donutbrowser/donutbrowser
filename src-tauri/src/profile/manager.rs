@@ -251,8 +251,15 @@ fn merge_submitted_wayfern_config(
           } else {
             serde_json::to_string(&overrides).ok()
           };
-          if config.location.is_none() {
-            config.location = crate::wayfern_manager::WayfernManager::location_of(&object);
+          // A location the caller names wins, field by field, over the one
+          // the profile has: callers send the stored config with their edits.
+          if let Some(named) = crate::wayfern_manager::WayfernManager::location_of(&object) {
+            config.location = crate::wayfern_manager::WayfernManager::merged_location(
+              config.location.as_deref(),
+              &named,
+            );
+            config.geo_proxy_signature =
+              Some(crate::wayfern_manager::NAMED_LOCATION_SIGNATURE.to_string());
           }
         }
       }
@@ -553,7 +560,7 @@ impl ProfileManager {
             .as_ref()
             .and_then(|id| PROXY_MANAGER.get_proxy_settings_by_id(id))
             .as_ref(),
-          None,
+          vpn_id.as_deref(),
           config.geoip.as_ref(),
         ))
       } else {
@@ -2455,9 +2462,41 @@ mod tests {
     );
     assert!(overrides.get("timezone").is_none());
     assert_eq!(
-      merged.location.as_deref(),
-      Some(r#"{"timezone":"Europe/Berlin"}"#)
+      crate::wayfern_manager::WayfernManager::stored_object(merged.location.as_deref())["timezone"],
+      "Europe/Berlin"
     );
+  }
+
+  /// What `update_profile_fingerprint` sends: the stored config, with a
+  /// fingerprint that names a new language and timezone.
+  #[test]
+  fn a_location_named_in_an_update_replaces_the_stored_one() {
+    let stored = WayfernConfig {
+      identity_id: Some("id-1".to_string()),
+      location: Some(
+        r#"{"timezone":"Europe/Tirane","language":"sq-AL","languages":["sq-AL","sq"]}"#.to_string(),
+      ),
+      ..Default::default()
+    };
+    let submitted = WayfernConfig {
+      fingerprint: Some(
+        r#"{"language":"en-US","languages":["en-US","en"],"timezone":"America/Chicago"}"#
+          .to_string(),
+      ),
+      ..stored.clone()
+    };
+    let merged = merge_submitted_wayfern_config(Some(&stored), submitted);
+    let location =
+      crate::wayfern_manager::WayfernManager::stored_object(merged.location.as_deref());
+    assert_eq!(location["language"], "en-US");
+    assert_eq!(location["timezone"], "America/Chicago");
+    assert_eq!(location["languages"], serde_json::json!(["en-US", "en"]));
+    assert_eq!(
+      merged.geo_proxy_signature.as_deref(),
+      Some(crate::wayfern_manager::NAMED_LOCATION_SIGNATURE),
+      "a launch never replaces a location someone named"
+    );
+    assert!(merged.identity_overrides.is_none());
   }
 
   #[test]

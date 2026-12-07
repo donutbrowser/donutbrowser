@@ -34,12 +34,14 @@ const COPIED_MARK_MS = 1600;
 
 const UDP_LABEL_KEYS: Record<UdpSupport, string> = {
   yes: "proxyCheck.udpYes",
+  ipv6: "proxyCheck.udpIpv6",
   no: "proxyCheck.udpNo",
   unknown: "proxyCheck.udpUnknown",
 };
 
 const UDP_TOOLTIP_KEYS: Record<UdpSupport, string> = {
   yes: "proxyCheck.udpTooltipYes",
+  ipv6: "proxyCheck.udpTooltipIpv6",
   no: "proxyCheck.udpTooltipNo",
   unknown: "proxyCheck.udpTooltipUnknown",
 };
@@ -48,6 +50,7 @@ const UDP_TOOLTIP_KEYS: Record<UdpSupport, string> = {
  * out. The tooltip says what a missing UDP path costs. */
 const UDP_TONE: Record<UdpSupport, string> = {
   yes: "text-foreground",
+  ipv6: "text-foreground",
   no: "text-muted-foreground",
   unknown: "text-muted-foreground/70",
 };
@@ -60,6 +63,11 @@ export function ProxyUdpBadge({ proxy }: { proxy: StoredProxy }) {
   const { t } = useTranslation();
   const { result } = useProxyCheck(proxy);
   const verdict: UdpSupport = result?.udp ?? "unknown";
+  // A site then sees one address over HTTP and another over WebRTC.
+  const splitExit =
+    result?.udp_ip && result.ip && result.udp_ip !== result.ip
+      ? { udpIp: result.udp_ip, ip: result.ip }
+      : null;
 
   return (
     <Tooltip>
@@ -67,9 +75,10 @@ export function ProxyUdpBadge({ proxy }: { proxy: StoredProxy }) {
         <span
           data-slot="proxy-udp-verdict"
           data-udp={verdict}
+          data-udp-split={splitExit ? "true" : undefined}
           className={cn(
             "inline-flex max-w-full items-center text-xs",
-            UDP_TONE[verdict],
+            splitExit ? "text-warning" : UDP_TONE[verdict],
           )}
         >
           {verdict === "unknown" ? (
@@ -84,6 +93,7 @@ export function ProxyUdpBadge({ proxy }: { proxy: StoredProxy }) {
       </TooltipTrigger>
       <TooltipContent>
         <p>{t(UDP_TOOLTIP_KEYS[verdict])}</p>
+        {splitExit && <p>{t("proxyCheck.udpExitDiffers", splitExit)}</p>}
       </TooltipContent>
     </Tooltip>
   );
