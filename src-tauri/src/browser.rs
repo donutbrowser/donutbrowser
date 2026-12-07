@@ -279,18 +279,26 @@ impl Browser for WayfernBrowser {
 
   fn is_version_downloaded(&self, version: &str, binaries_dir: &Path) -> bool {
     let install_dir = binaries_dir.join("wayfern").join(version);
+    if install_dir.join(INSTALLING_MARKER).exists() {
+      return false;
+    }
 
     #[cfg(target_os = "macos")]
-    return macos::is_wayfern_version_downloaded(&install_dir);
-
+    let has_browser = macos::is_wayfern_version_downloaded(&install_dir);
     #[cfg(target_os = "linux")]
-    return linux::is_wayfern_version_downloaded(&install_dir);
-
+    let has_browser = linux::is_wayfern_version_downloaded(&install_dir);
     #[cfg(target_os = "windows")]
-    return windows::is_wayfern_version_downloaded(&install_dir);
-
+    let has_browser = windows::is_wayfern_version_downloaded(&install_dir);
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
-    false
+    let has_browser = false;
+
+    // Every build this app starts ships its font packs. An install without
+    // them lost them partway and shows no text in the scripts they cover.
+    has_browser
+      && (!crate::wayfern_manager::is_supported_version(version)
+        || self
+          .get_executable_path(&install_dir)
+          .is_ok_and(|executable| has_font_packs(&executable)))
   }
 
   fn prepare_executable(&self, executable_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
@@ -323,6 +331,40 @@ impl BrowserFactory {
     match browser_type {
       BrowserType::Wayfern => Box::new(WayfernBrowser::new()),
     }
+  }
+}
+
+/// Donut writes this file into a version folder before it unpacks a download
+/// there, and removes it when every file is in place. A folder that has it
+/// never counts as installed: its unpacking failed or stopped.
+pub const INSTALLING_MARKER: &str = ".donut-installing";
+
+/// Whether Wayfern's font packs are beside `executable`, or in the framework
+/// Resources of its macOS app bundle, and the folder is not empty.
+fn has_font_packs(executable: &Path) -> bool {
+  let not_empty =
+    |dir: &Path| std::fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_some());
+  let Some(dir) = executable.parent() else {
+    return false;
+  };
+  if cfg!(target_os = "macos") {
+    // Wayfern.app/Contents/MacOS/Wayfern ->
+    // Wayfern.app/Contents/Frameworks/*.framework/Versions/*/Resources/wayfern_fonts
+    let Some(contents) = dir.parent() else {
+      return false;
+    };
+    let Ok(frameworks) = std::fs::read_dir(contents.join("Frameworks")) else {
+      return false;
+    };
+    frameworks.flatten().any(|framework| {
+      std::fs::read_dir(framework.path().join("Versions")).is_ok_and(|versions| {
+        versions
+          .flatten()
+          .any(|version| not_empty(&version.path().join("Resources").join("wayfern_fonts")))
+      })
+    })
+  } else {
+    not_empty(&dir.join("wayfern_fonts"))
   }
 }
 
@@ -550,6 +592,56 @@ mod tests {
       .get_executable_path(install_dir)
       .expect("Wayfern executable in subdir should be found");
     assert!(exe.ends_with(std::path::Path::new("wayfern-win").join("wayfern.exe")));
+  }
+
+  /// A Wayfern install of `version` under `binaries`, and the folder its font
+  /// packs go in, which is left out.
+  fn fake_install(binaries: &Path, version: &str) -> (PathBuf, PathBuf) {
+    let install = binaries.join("wayfern").join(version);
+    let (executable_dir, executable, fonts) = if cfg!(target_os = "macos") {
+      let contents = install.join("Wayfern.app").join("Contents");
+      let fonts = contents
+        .join("Frameworks")
+        .join("Wayfern Framework.framework")
+        .join("Versions")
+        .join("1")
+        .join("Resources")
+        .join("wayfern_fonts");
+      (contents.join("MacOS"), "Wayfern", fonts)
+    } else if cfg!(windows) {
+      (
+        install.clone(),
+        "wayfern.exe",
+        install.join("wayfern_fonts"),
+      )
+    } else {
+      (install.clone(), "wayfern", install.join("wayfern_fonts"))
+    };
+    std::fs::create_dir_all(&executable_dir).unwrap();
+    std::fs::File::create(executable_dir.join(executable)).unwrap();
+    std::fs::File::create(executable_dir.join("chrome.dll")).unwrap();
+    (install, fonts)
+  }
+
+  #[test]
+  fn a_build_this_app_starts_counts_only_when_whole() {
+    let temp = tempfile::TempDir::new().unwrap();
+    let binaries = temp.path();
+    let browser = WayfernBrowser::new();
+
+    let (install, fonts) = fake_install(binaries, "158.0.8127.39");
+    assert!(!browser.is_version_downloaded("158.0.8127.39", binaries));
+    std::fs::create_dir_all(&fonts).unwrap();
+    assert!(!browser.is_version_downloaded("158.0.8127.39", binaries));
+    std::fs::File::create(fonts.join("latin")).unwrap();
+    assert!(browser.is_version_downloaded("158.0.8127.39", binaries));
+
+    std::fs::File::create(install.join(INSTALLING_MARKER)).unwrap();
+    assert!(!browser.is_version_downloaded("158.0.8127.39", binaries));
+
+    // Builds older than the font packs count as before, so cleanup still finds them.
+    fake_install(binaries, "147.0.7727.138");
+    assert!(browser.is_version_downloaded("147.0.7727.138", binaries));
   }
 
   /// A gutted Windows install (the `.exe` survived a cleanup pass that deleted

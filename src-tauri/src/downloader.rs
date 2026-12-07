@@ -885,24 +885,39 @@ impl Downloader {
           Plain(&version)
         );
       }
-      match self
-        .extractor
-        .extract_browser(
-          app_handle,
-          browser_type.clone(),
-          &version,
-          &download_path,
-          &browser_dir,
-        )
-        .await
-      {
-        Ok(_) => {
-          // Do not remove the archive here. We keep it until verification succeeds.
-        }
+      let marker = browser_dir.join(crate::browser::INSTALLING_MARKER);
+      let extraction: Result<(), Box<dyn std::error::Error + Send + Sync>> =
+        match std::fs::write(&marker, b"") {
+          Err(e) => Err(format!("Failed to mark the install as in progress: {e}").into()),
+          Ok(()) => self
+            .extractor
+            .extract_browser(
+              app_handle,
+              browser_type.clone(),
+              &version,
+              &download_path,
+              &browser_dir,
+            )
+            .await
+            .and_then(|_| {
+              std::fs::remove_file(&marker)
+                .map_err(|e| format!("Failed to finish the install: {e}").into())
+            }),
+        };
+      // The archive stays until verification succeeds.
+      match extraction {
+        Ok(()) => {}
         Err(e) => {
-          // Delete the corrupt/invalid archive so a fresh download happens next time
-          if download_path.exists() {
-            let _ = std::fs::remove_file(&download_path);
+          // The next attempt downloads again. The marker stays when a file
+          // cannot be deleted, so the rest never counts as installed.
+          if let Err(cleanup) = remove_all_but(&browser_dir, &marker) {
+            log::warn!(
+              "Failed install cleanup failed browser={} version={} err=\"{cleanup}\"",
+              Plain(&browser_str),
+              Plain(&version)
+            );
+          } else {
+            let _ = std::fs::remove_dir_all(&browser_dir);
           }
 
           let _ = self.registry.remove_browser(&browser_str, &version);

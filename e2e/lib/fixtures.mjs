@@ -292,6 +292,23 @@ export async function installWayfernStatusStub(installDir, projectRoot) {
       : path.join(installDir, "wayfern");
   await mkdir(path.dirname(executable), { recursive: true });
   await writeFile(executable, WAYFERN_STATUS_STUB, { mode: 0o755 });
+  // The app counts a build as installed only with its font packs.
+  const fonts =
+    process.platform === "darwin"
+      ? path.join(
+          installDir,
+          "Wayfern.app",
+          "Contents",
+          "Frameworks",
+          "Wayfern Framework.framework",
+          "Versions",
+          "1",
+          "Resources",
+          "wayfern_fonts",
+        )
+      : path.join(installDir, "wayfern_fonts");
+  await mkdir(fonts, { recursive: true });
+  await writeFile(path.join(fonts, "stub"), "");
 }
 
 export async function seedWayfern(dataRoot, wayfern) {

@@ -180,6 +180,29 @@ fn extracted_file_mode(stored: u32) -> u32 {
   stored & 0o777
 }
 
+/// The one folder that holds every entry of a ZIP, unpacked out of so the
+/// files land in place. Moving them after unpacking can fail on Windows while
+/// antivirus scans the new files. `None` when an entry sits at the top, the
+/// entries are in several folders, or the folder is a macOS app bundle.
+fn single_top_folder<'a>(names: impl Iterator<Item = &'a str>) -> Option<String> {
+  let mut top: Option<String> = None;
+  let mut holds_entries = false;
+  for name in names {
+    let name = name.replace('\\', "/");
+    let (first, rest) = name.split_once('/')?;
+    if first.is_empty() || first == "." || first == ".." {
+      return None;
+    }
+    match &top {
+      Some(top) if top != first => return None,
+      Some(_) => {}
+      None => top = Some(first.to_string()),
+    }
+    holds_entries |= !rest.is_empty();
+  }
+  top.filter(|top| holds_entries && !top.ends_with(".app"))
+}
+
 pub struct Extractor;
 
 impl Extractor {
@@ -752,6 +775,11 @@ impl Extractor {
       .and_then(|total| u64::try_from(total).ok())
       .filter(|total| *total > 0);
     let mut extracted_bytes: u64 = 0;
+    let top_folder = archive
+      .file_names()
+      .collect::<Result<Vec<_>, _>>()
+      .ok()
+      .and_then(|names| single_top_folder(names.iter().map(|name| name.as_ref())));
 
     for i in 0..archive.len() {
       let mut entry = archive
@@ -765,8 +793,18 @@ impl Extractor {
           String::from_utf8_lossy(entry.name_raw())
         )
       })?;
+      let relative = match &top_folder {
+        Some(top) => enclosed
+          .strip_prefix(top)
+          .map(Path::to_path_buf)
+          .unwrap_or(enclosed),
+        None => enclosed,
+      };
+      if relative.as_os_str().is_empty() {
+        continue;
+      }
 
-      let outpath = dest_dir.join(enclosed);
+      let outpath = dest_dir.join(relative);
 
       // Handle directories and files
       if entry.is_dir() {
@@ -811,7 +849,9 @@ impl Extractor {
 
     log::debug!("ZIP extraction completed.");
 
-    self.flatten_single_directory_archive(dest_dir)?;
+    if top_folder.is_none() {
+      self.flatten_single_directory_archive(dest_dir)?;
+    }
 
     self
       .find_extracted_executable(dest_dir)
@@ -1752,6 +1792,65 @@ mod tests {
         "Error should be about missing executable, not extraction failure: {error_msg}"
       );
     }
+  }
+
+  #[test]
+  fn a_zip_is_unpacked_out_of_its_one_top_folder() {
+    let top = |names: &[&str]| single_top_folder(names.iter().copied());
+    assert_eq!(
+      top(&[
+        "wayfern-158_windows_x64/",
+        "wayfern-158_windows_x64/wayfern.exe"
+      ])
+      .as_deref(),
+      Some("wayfern-158_windows_x64")
+    );
+    assert_eq!(
+      top(&["w\\wayfern_fonts\\latin", "w\\wayfern.exe"]).as_deref(),
+      Some("w")
+    );
+    assert_eq!(top(&["wayfern.exe", "w/chrome.dll"]), None);
+    assert_eq!(top(&["a/wayfern.exe", "b/chrome.dll"]), None);
+    assert_eq!(top(&["only-a-folder/"]), None);
+    assert_eq!(top(&["Wayfern.app/Contents/Info.plist"]), None);
+    assert_eq!(top(&[]), None);
+  }
+
+  /// Files land in place: nothing is moved after unpacking, and a folder
+  /// inside the top folder stays as it is.
+  #[tokio::test]
+  async fn a_zip_with_one_top_folder_unpacks_in_place() {
+    let temp_dir = TempDir::new().unwrap();
+    let dest_dir = temp_dir.path().join("158.0.8127.39");
+    std::fs::create_dir_all(&dest_dir).unwrap();
+    let zip_path = dest_dir.join("wayfern.zip");
+    {
+      let mut zip = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+      let options = zip::write::SimpleFileOptions::default();
+      zip
+        .add_directory("wayfern-158_windows_x64/", options)
+        .unwrap();
+      zip
+        .start_file("wayfern-158_windows_x64/wayfern", options)
+        .unwrap();
+      zip.write_all(b"browser").unwrap();
+      zip
+        .start_file("wayfern-158_windows_x64/wayfern_fonts/latin", options)
+        .unwrap();
+      zip.write_all(b"font").unwrap();
+      zip.finish().unwrap();
+    }
+
+    let _ = Extractor::instance()
+      .extract_zip(&zip_path, &dest_dir, None)
+      .await;
+
+    assert_eq!(
+      std::fs::read_to_string(dest_dir.join("wayfern_fonts").join("latin")).unwrap(),
+      "font"
+    );
+    assert!(dest_dir.join("wayfern").is_file());
+    assert!(!dest_dir.join("wayfern-158_windows_x64").exists());
   }
 
   #[test]

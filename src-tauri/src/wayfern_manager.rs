@@ -415,11 +415,21 @@ fn newest_install() -> Option<String> {
   crate::auto_updater::AutoUpdater::instance().get_latest_installed_version("wayfern")
 }
 
+/// Whether Wayfern `version` is installed whole.
+fn is_installed(version: &str) -> bool {
+  crate::downloaded_browsers_registry::DownloadedBrowsersRegistry::instance()
+    .is_browser_downloaded("wayfern", version)
+}
+
 /// The build that runs in place of `requested` without a download:
-/// `requested` when this app starts it, else `newest_installed` when this app
-/// starts that.
-fn installed_choice(requested: &str, newest_installed: Option<String>) -> Option<String> {
-  if is_supported_version(requested) {
+/// `requested` when this app starts it and it is `usable`, else
+/// `newest_installed` when this app starts that.
+fn installed_choice(
+  requested: &str,
+  usable: bool,
+  newest_installed: Option<String>,
+) -> Option<String> {
+  if usable && is_supported_version(requested) {
     Some(requested.to_string())
   } else {
     newest_installed.filter(|version| is_supported_version(version))
@@ -456,25 +466,39 @@ async fn download_supported(app_handle: &AppHandle) -> Result<String, String> {
   }
 }
 
-/// The Wayfern build that runs in place of `version`: `version` when this app
-/// starts it, else the newest installed build it starts, downloaded first when
-/// none is installed. Launch and profile creation both choose through this.
+/// The Wayfern build a new profile records in place of `version`: `version`
+/// when this app starts it, else the newest installed build it starts,
+/// downloaded first when none is installed.
 pub async fn supported_version(app_handle: &AppHandle, version: &str) -> Result<String, String> {
-  match installed_choice(version, newest_install()) {
+  choose_version(app_handle, version, true).await
+}
+
+/// As `supported_version`, but `version` only when it is installed whole: a
+/// launch of a missing or broken build runs another, or downloads it again.
+async fn launch_version(app_handle: &AppHandle, version: &str) -> Result<String, String> {
+  choose_version(app_handle, version, is_installed(version)).await
+}
+
+async fn choose_version(
+  app_handle: &AppHandle,
+  version: &str,
+  usable: bool,
+) -> Result<String, String> {
+  match installed_choice(version, usable, newest_install()) {
     Some(version) => Ok(version),
     None => download_supported(app_handle).await,
   }
 }
 
-/// `profile` on a Wayfern this app starts. A profile on an older build moves
-/// to `supported_version`, as the updater moves it. `BROWSER_UPDATE_REQUIRED`
-/// when that fails.
+/// `profile` on a Wayfern this app starts. A profile on an older, missing or
+/// broken build moves to `launch_version`, as the updater moves it.
+/// `BROWSER_UPDATE_REQUIRED` when that fails.
 pub async fn on_supported_version(
   app_handle: &AppHandle,
   profile: &BrowserProfile,
 ) -> Result<BrowserProfile, String> {
   let from = crate::log_redaction::Plain(&profile.version).to_string();
-  let version = supported_version(app_handle, &profile.version)
+  let version = launch_version(app_handle, &profile.version)
     .await
     .map_err(|e| {
       log::warn!(
@@ -1203,8 +1227,12 @@ impl HeadlessWayfern {
     let started = std::time::Instant::now();
     // An older build runs as the newest installed one, which is the build the
     // profile moves to at its next launch.
-    let version =
-      installed_choice(&profile.version, newest_install()).ok_or_else(update_required)?;
+    let version = installed_choice(
+      &profile.version,
+      is_installed(&profile.version),
+      newest_install(),
+    )
+    .ok_or_else(update_required)?;
     let supported;
     let profile = if version == profile.version {
       profile
@@ -5854,7 +5882,7 @@ mod tests {
   #[test]
   fn an_older_build_runs_as_the_newest_supported_install() {
     let choice = |requested: &str, newest: Option<&str>| {
-      installed_choice(requested, newest.map(str::to_string))
+      installed_choice(requested, true, newest.map(str::to_string))
     };
     assert_eq!(
       choice("158.0.8127.37", None).as_deref(),
@@ -5872,6 +5900,17 @@ mod tests {
     // No supported build is installed: the caller downloads one.
     assert_eq!(choice("156.0.8078.80", Some("156.0.8078.86")), None);
     assert_eq!(choice("156.0.8078.80", None), None);
+  }
+
+  /// A profile whose build is missing or broken runs on the newest whole
+  /// install, or downloads its build again.
+  #[test]
+  fn a_build_that_is_not_installed_whole_is_not_started() {
+    assert_eq!(
+      installed_choice("158.0.8127.39", false, Some("158.0.8127.37".to_string())).as_deref(),
+      Some("158.0.8127.37")
+    );
+    assert_eq!(installed_choice("158.0.8127.39", false, None), None);
   }
 
   #[test]
