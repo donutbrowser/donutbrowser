@@ -461,49 +461,59 @@ pub async fn import_storage_state(
   let origins = checked_origins(state.origins)?;
   let items: usize = origins.iter().map(|o| o.local_storage.len()).sum();
 
-  let (mut cookies_imported, mut cookies_replaced, mut cookie_errors) = (0, 0, Vec::new());
-  if !state.cookies.is_empty() {
-    let cookies = serde_json::json!({ "cookies": state.cookies }).to_string();
-    let result =
-      crate::cookie_manager::CookieManager::import_cookies(app_handle, profile_id, &cookies)
-        .await?;
-    cookies_imported = result.cookies_imported;
-    cookies_replaced = result.cookies_replaced;
-    cookie_errors = result.errors;
-  }
+  let (cookies_imported, cookies_replaced, cookie_errors, indexed_db_records) =
+    crate::team_lock::while_editing(&profile, || async {
+      let (mut cookies_imported, mut cookies_replaced, mut cookie_errors) = (0, 0, Vec::new());
+      if !state.cookies.is_empty() {
+        let cookies = serde_json::json!({ "cookies": state.cookies }).to_string();
+        let result =
+          crate::cookie_manager::CookieManager::import_cookies(app_handle, profile_id, &cookies)
+            .await?;
+        cookies_imported = result.cookies_imported;
+        cookies_replaced = result.cookies_replaced;
+        cookie_errors = result.errors;
+      }
 
-  let with_items: Vec<OriginStorage> = origins
-    .iter()
-    .filter(|o| !o.local_storage.is_empty())
-    .cloned()
-    .collect();
-  if !with_items.is_empty() {
-    let dir = database_dir(&profile);
-    let to_write = with_items;
-    tauri::async_runtime::spawn_blocking(move || write_database(&dir, &to_write))
-      .await
-      .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?
-      .map_err(|e| {
-        if e.starts_with('{') {
-          e
-        } else {
-          crate::backend_error_with_detail("LOCAL_STORAGE_UNWRITABLE", e)
-        }
-      })?;
-  }
-  let databases: Vec<(String, Vec<serde_json::Value>)> = origins
-    .iter()
-    .filter(|o| !o.indexed_db.is_empty())
-    .map(|o| (o.origin.clone(), o.indexed_db.clone()))
-    .collect();
-  let indexed_db_records = if databases.is_empty() {
-    0
-  } else {
-    crate::indexed_db::with_headless_browser(app_handle, &profile, move |session| {
-      Box::pin(async move { crate::indexed_db::import(session, &databases).await })
+      let with_items: Vec<OriginStorage> = origins
+        .iter()
+        .filter(|o| !o.local_storage.is_empty())
+        .cloned()
+        .collect();
+      if !with_items.is_empty() {
+        let dir = database_dir(&profile);
+        let to_write = with_items;
+        tauri::async_runtime::spawn_blocking(move || write_database(&dir, &to_write))
+          .await
+          .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?
+          .map_err(|e| {
+            if e.starts_with('{') {
+              e
+            } else {
+              crate::backend_error_with_detail("LOCAL_STORAGE_UNWRITABLE", e)
+            }
+          })?;
+      }
+      let databases: Vec<(String, Vec<serde_json::Value>)> = origins
+        .iter()
+        .filter(|o| !o.indexed_db.is_empty())
+        .map(|o| (o.origin.clone(), o.indexed_db.clone()))
+        .collect();
+      let indexed_db_records = if databases.is_empty() {
+        0
+      } else {
+        crate::indexed_db::with_headless_browser(app_handle, &profile, move |session| {
+          Box::pin(async move { crate::indexed_db::import(session, &databases).await })
+        })
+        .await?
+      };
+      Ok((
+        cookies_imported,
+        cookies_replaced,
+        cookie_errors,
+        indexed_db_records,
+      ))
     })
-    .await?
-  };
+    .await?;
   log::info!(
     "Storage state imported profile={profile_id} origins={} items={items} cookies={cookies_imported} indexed_db_records={indexed_db_records}",
     origins.len()

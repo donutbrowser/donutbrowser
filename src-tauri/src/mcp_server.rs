@@ -10358,20 +10358,6 @@ impl McpServer {
           data: None,
         })?;
 
-    if let Some(scheduler) = crate::sync::get_global_scheduler() {
-      let profile_manager = crate::profile::manager::ProfileManager::instance();
-      if let Ok(profiles) = profile_manager.list_profiles() {
-        if let Some(profile) = profiles.iter().find(|p| p.id.to_string() == profile_id) {
-          if profile.is_sync_enabled() {
-            let pid = profile_id.to_string();
-            tauri::async_runtime::spawn(async move {
-              scheduler.queue_profile_sync(pid).await;
-            });
-          }
-        }
-      }
-    }
-
     Ok(serde_json::json!({
       "content": [{
         "type": "text",

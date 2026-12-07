@@ -901,35 +901,22 @@ impl CookieManager {
         continue;
       }
 
-      // Target may be a brand-new profile that has never been launched, so
-      // its Cookies DB file doesn't exist yet. Create an empty one on demand.
-      let target_db_path = match Self::ensure_cookie_db_path(target, &profiles_dir) {
-        Ok(p) => p,
-        Err(e) => {
-          results.push(CookieCopyResult {
-            target_profile_id: target_id.clone(),
-            cookies_copied: 0,
-            cookies_replaced: 0,
-            errors: vec![e],
-          });
-          continue;
-        }
-      };
-
-      let write_result = match target.browser.as_str() {
-        "wayfern" => {
-          Self::write_chrome_cookies(&target_db_path, &cookies_to_copy, CookieWriteMode::Merge)
-        }
-        _ => {
-          results.push(CookieCopyResult {
-            target_profile_id: target_id.clone(),
-            cookies_copied: 0,
-            cookies_replaced: 0,
-            errors: vec![format!("Unsupported browser: {}", target.browser)],
-          });
-          continue;
-        }
-      };
+      if target.browser.as_str() != "wayfern" {
+        results.push(CookieCopyResult {
+          target_profile_id: target_id.clone(),
+          cookies_copied: 0,
+          cookies_replaced: 0,
+          errors: vec![format!("Unsupported browser: {}", target.browser)],
+        });
+        continue;
+      }
+      // A profile that never launched has no Cookies file yet. It is made
+      // after the pull, so it never stands in for the synced copy.
+      let write_result = crate::team_lock::while_editing(target, || async {
+        let target_db_path = Self::ensure_cookie_db_path(target, &profiles_dir)?;
+        Self::write_chrome_cookies(&target_db_path, &cookies_to_copy, CookieWriteMode::Merge)
+      })
+      .await;
 
       match write_result {
         Ok(counts) => {
@@ -1128,7 +1115,9 @@ impl CookieManager {
     };
     let skipped = total - to_write.len();
 
-    let counts = Self::write_paste(&profile, &to_write, mode).await?;
+    let counts =
+      crate::team_lock::while_editing(&profile, || Self::write_paste(&profile, &to_write, mode))
+        .await?;
 
     Ok(CookiePasteImportResult {
       added: counts.added,

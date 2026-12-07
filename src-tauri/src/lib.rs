@@ -680,53 +680,7 @@ async fn copy_profile_cookies(
   app_handle: tauri::AppHandle,
   request: cookie_manager::CookieCopyRequest,
 ) -> Result<Vec<cookie_manager::CookieCopyResult>, String> {
-  let target_ids = request.target_profile_ids.clone();
-  let results = cookie_manager::CookieManager::copy_cookies(&app_handle, request).await?;
-
-  // Trigger sync for target profiles that have sync enabled
-  if let Some(scheduler) = crate::sync::get_global_scheduler() {
-    let profile_manager = profile::manager::ProfileManager::instance();
-    if let Ok(profiles) = profile_manager.list_profiles() {
-      let sync_ids: Vec<String> = target_ids
-        .iter()
-        .filter(|tid| {
-          profiles
-            .iter()
-            .any(|p| p.id.to_string() == **tid && p.is_sync_enabled())
-        })
-        .cloned()
-        .collect();
-      if !sync_ids.is_empty() {
-        tauri::async_runtime::spawn(async move {
-          for id in sync_ids {
-            scheduler.queue_profile_sync(id).await;
-          }
-        });
-      }
-    }
-  }
-
-  Ok(results)
-}
-
-/// Push a profile's freshly written cookies to the cloud, if it syncs at all.
-fn queue_profile_cookie_sync(profile_id: &str) {
-  let Some(scheduler) = crate::sync::get_global_scheduler() else {
-    return;
-  };
-  let Ok(profiles) = profile::manager::ProfileManager::instance().list_profiles() else {
-    return;
-  };
-  let syncs = profiles
-    .iter()
-    .any(|p| p.id.to_string() == profile_id && p.is_sync_enabled());
-  if !syncs {
-    return;
-  }
-  let pid = profile_id.to_string();
-  tauri::async_runtime::spawn(async move {
-    scheduler.queue_profile_sync(pid).await;
-  });
+  cookie_manager::CookieManager::copy_cookies(&app_handle, request).await
 }
 
 #[tauri::command]
@@ -749,7 +703,7 @@ async fn import_pasted_cookies(
   mode: cookie_manager::CookieWriteMode,
   include_expired: bool,
 ) -> Result<cookie_manager::CookiePasteImportResult, String> {
-  let result = cookie_manager::CookieManager::import_paste(
+  cookie_manager::CookieManager::import_paste(
     &app_handle,
     &profile_id,
     &content,
@@ -757,11 +711,7 @@ async fn import_pasted_cookies(
     mode,
     include_expired,
   )
-  .await?;
-
-  queue_profile_cookie_sync(&profile_id);
-
-  Ok(result)
+  .await
 }
 
 #[tauri::command]

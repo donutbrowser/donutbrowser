@@ -5303,7 +5303,7 @@ async fn export_storage_state(
     (status = 400, description = "Not a storageState, an origin that is not http(s), more than 10 MiB for one origin, or an ephemeral profile"),
     (status = 401, description = "Unauthorized"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The browser is running, the profile is password-protected, or a remote session owns it"),
+    (status = 409, description = "The browser is running, the profile is password-protected, a remote session owns it, or another device or team member has it open"),
     (status = 500, description = "Internal server error")
   ),
   security(
@@ -5336,7 +5336,7 @@ async fn import_storage_state(
     (status = 400, description = "Invalid cookie file or unsupported browser"),
     (status = 401, description = "Unauthorized"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "Browser is running, the profile is password-protected, or a remote session owns it"),
+    (status = 409, description = "Browser is running, the profile is password-protected, a remote session owns it, or another device or team member has it open"),
     (status = 500, description = "Internal server error")
   ),
   security(
@@ -5365,29 +5365,18 @@ async fn import_profile_cookies(
   )
   .await
   {
-    Ok(result) => {
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        if let Some(profile) = profiles.iter().find(|p| p.id.to_string() == id) {
-          if profile.is_sync_enabled() {
-            let pid = id.clone();
-            tauri::async_runtime::spawn(async move {
-              scheduler.queue_profile_sync(pid).await;
-            });
-          }
-        }
-      }
-      Ok(Json(ImportCookiesResponse {
-        cookies_imported: result.cookies_imported,
-        cookies_replaced: result.cookies_replaced,
-        errors: result.errors,
-      }))
-    }
+    Ok(result) => Ok(Json(ImportCookiesResponse {
+      cookies_imported: result.cookies_imported,
+      cookies_replaced: result.cookies_replaced,
+      errors: result.errors,
+    })),
     Err(e) => {
       // The importer speaks in `{"code":…}` strings now; match those, and keep
       // the substring checks for the messages that are still plain text.
       if e.contains("COOKIE_IMPORT_BROWSER_RUNNING")
         || e.contains("COOKIE_IMPORT_PROFILE_PROTECTED")
         || e.contains("COOKIE_IMPORT_REMOTE_SESSION")
+        || LAUNCH_CONFLICT_CODES.iter().any(|code| e.contains(code))
       {
         Err(StatusCode::CONFLICT)
       } else if e.contains("COOKIE_IMPORT_NO_COOKIES")

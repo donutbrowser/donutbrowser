@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { translateBackendError } from "@/lib/backend-errors";
 import { getBrowserIcon } from "@/lib/browser-utils";
 import type {
   BrowserProfile,
@@ -272,7 +273,7 @@ export function CookieCopyDialog({
       for (const result of results) {
         totalCopied += result.cookies_copied;
         totalReplaced += result.cookies_replaced;
-        errors.push(...result.errors);
+        errors.push(...result.errors.map((e) => translateBackendError(t, e)));
       }
 
       if (errors.length > 0) {
