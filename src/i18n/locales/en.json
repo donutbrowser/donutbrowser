@@ -2912,6 +2912,7 @@
     "syncTransferIncomplete": "Some files did not transfer. Sync tries again later.",
     "syncAuthFailed": "Sync sign-in is no longer valid. Sign in again or check the sync token.",
     "syncForbidden": "The sync server does not allow this change.",
+    "syncProfileLimitReached": "Your plan syncs no more profiles. Turn off sync for another profile or upgrade your plan.",
     "syncTooLarge": "This item is too large for the sync server.",
     "syncRateLimited": "The sync server is busy. Sync tries again later.",
     "syncServerRejected": "The sync server refused the request (status {{status}}).",

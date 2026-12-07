@@ -2932,6 +2932,7 @@
     "syncTransferIncomplete": "Certains fichiers n'ont pas été transférés. La synchronisation réessaiera plus tard.",
     "syncAuthFailed": "La connexion de synchronisation n'est plus valide. Reconnectez-vous ou vérifiez le jeton de synchronisation.",
     "syncForbidden": "Le serveur de synchronisation n'autorise pas cette modification.",
+    "syncProfileLimitReached": "Votre forfait ne synchronise pas plus de profils. Désactivez la synchronisation d'un autre profil ou passez à un forfait supérieur.",
     "syncTooLarge": "Cet élément est trop volumineux pour le serveur de synchronisation.",
     "syncRateLimited": "Le serveur de synchronisation est occupé. La synchronisation réessaiera plus tard.",
     "syncServerRejected": "Le serveur de synchronisation a refusé la requête (statut {{status}}).",

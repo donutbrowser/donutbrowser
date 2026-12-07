@@ -13,6 +13,7 @@ import {
   oversizedExtensionZipBase64,
   TEST_BROWSER_VERSION,
   TEST_IDENTITY_ID,
+  wireGuardFixture,
   writeUnpackedExtension,
 } from "../lib/fixtures.mjs";
 import { mcpClient } from "../lib/mcp.mjs";
@@ -1017,6 +1018,85 @@ test("MCP update_profile stores launch arguments and refuses arguments it does n
     },
     { extraEnv: { WAYFERN_TEST_TOKEN: "e2e-local-launch-args" } },
   );
+});
+
+test("MCP update_profile puts a VPN on a profile in place of its proxy", async () => {
+  await withTermsApp("integrations-mcp-profile-vpn", async (app) => {
+    const settings = await app.invoke("get_app_settings");
+    const saved = await app.invoke("save_app_settings", {
+      settings: {
+        ...settings,
+        api_enabled: true,
+        api_port: 0,
+        api_token: null,
+        onboarding_completed: true,
+      },
+    });
+    const port = await app.invoke("start_api_server", { port: 0 });
+    const proxy = await app.invoke("create_stored_proxy", {
+      name: "MCP VPN Swap Proxy",
+      proxySettings: {
+        proxy_type: "http",
+        host: "127.0.0.1",
+        port: 9,
+        username: null,
+        password: null,
+      },
+    });
+    const vpn = await app.invoke("create_vpn_config_manual", {
+      name: "MCP VPN",
+      vpnType: "WireGuard",
+      configData: wireGuardFixture(),
+    });
+    const profile = await app.invoke("create_browser_profile_new", {
+      name: "MCP VPN Profile",
+      browserStr: "wayfern",
+      version: TEST_BROWSER_VERSION,
+      releaseType: "stable",
+      proxyId: null,
+      vpnId: null,
+      wayfernConfig: { identity_id: TEST_IDENTITY_ID },
+      groupId: null,
+      ephemeral: false,
+      dnsBlocklist: null,
+      launchHook: null,
+    });
+    const { tool, toolJson, toolError } = await mcpClient(
+      `http://127.0.0.1:${port}`,
+      saved.api_token,
+      profile.id,
+    );
+    const network = async () => {
+      const current = await toolJson("get_profile");
+      return [current.proxy_id ?? null, current.vpn_id ?? null];
+    };
+
+    // The proxy does not answer, so creation would refuse it; an update does not check.
+    await tool("update_profile", { proxy_id: proxy.id });
+    const both = await toolError("update_profile", {
+      proxy_id: proxy.id,
+      vpn_id: vpn.id,
+    });
+    assert.equal(both.code, -32602);
+    const unknown = await toolError("update_profile", {
+      vpn_id: "no-such-vpn",
+    });
+    assert.equal(unknown.code, -32602);
+    assert.match(unknown.message, /list_vpn_configs/);
+    assert.deepEqual(await network(), [proxy.id, null]);
+
+    // An agent that sends every field passes the other one empty.
+    await tool("update_profile", { proxy_id: "", vpn_id: vpn.id });
+    assert.deepEqual(await network(), [null, vpn.id]);
+    await tool("update_profile", { proxy_id: proxy.id, vpn_id: "" });
+    assert.deepEqual(await network(), [proxy.id, null]);
+    // An empty vpn_id leaves a proxy alone.
+    await tool("update_profile", { vpn_id: "" });
+    assert.deepEqual(await network(), [proxy.id, null]);
+    await tool("update_profile", { vpn_id: vpn.id });
+    await tool("update_profile", { vpn_id: "" });
+    assert.deepEqual(await network(), [null, null]);
+  });
 });
 
 test("MCP extension tools answer with content", async () => {

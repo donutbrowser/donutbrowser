@@ -418,6 +418,7 @@ export type BackendErrorCode =
   | "SYNC_TRANSFER_INCOMPLETE"
   | "SYNC_AUTH_FAILED"
   | "SYNC_FORBIDDEN"
+  | "SYNC_PROFILE_LIMIT_REACHED"
   | "SYNC_TOO_LARGE"
   | "SYNC_RATE_LIMITED"
   | "SYNC_SERVER_REJECTED"
@@ -1446,6 +1447,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.syncAuthFailed");
     case "SYNC_FORBIDDEN":
       return t("backendErrors.syncForbidden");
+    case "SYNC_PROFILE_LIMIT_REACHED":
+      return t("backendErrors.syncProfileLimitReached");
     case "SYNC_TOO_LARGE":
       return t("backendErrors.syncTooLarge");
     case "SYNC_RATE_LIMITED":

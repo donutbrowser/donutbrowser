@@ -16,10 +16,21 @@ static GLOBAL_SCHEDULER: std::sync::Mutex<Option<Arc<SyncScheduler>>> = std::syn
 
 static SYNC_ENGINE: Streak = Streak::new(module_path!(), "Sync engine setup");
 
-/// The last error per `kind=id`, so an entity that keeps failing the same way
-/// logs once, not on every pass.
-static FAILING: LazyLock<std::sync::Mutex<HashMap<String, String>>> =
+/// The last error per `kind=id`, and its user-facing code, so an entity that
+/// keeps failing the same way logs once, not on every pass, and a caller can
+/// say why it has not synced.
+static FAILING: LazyLock<std::sync::Mutex<HashMap<String, (String, String)>>> =
   LazyLock::new(Default::default);
+
+/// The code JSON of the last sync failure of `kind` `id`, until a sync of it
+/// succeeds.
+pub fn last_failure(kind: &str, id: &str) -> Option<String> {
+  FAILING
+    .lock()
+    .ok()?
+    .get(&format!("{kind}={id}"))
+    .map(|(_, code)| code.clone())
+}
 
 /// Tombstones already reported this run. The server replays every tombstone
 /// to each new SSE connection.
@@ -31,7 +42,11 @@ fn log_sync_failure(kind: &str, id: &str, error: &super::types::SyncError) {
   let err = error.to_string();
   let repeated = FAILING
     .lock()
-    .map(|mut failing| failing.insert(format!("{kind}={id}"), err.clone()).as_ref() == Some(&err))
+    .map(|mut failing| {
+      failing
+        .insert(format!("{kind}={id}"), (err.clone(), error.to_code_json()))
+        .is_some_and(|(previous, _)| previous == err)
+    })
     .unwrap_or(false);
   if repeated {
     log::debug!("Sync failed again {kind}={id} err=\"{err}\"");
@@ -1301,6 +1316,24 @@ async fn tombstone_still_there(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_profile_names_its_last_sync_failure_until_it_syncs() {
+    let id = uuid::Uuid::new_v4().to_string();
+    assert_eq!(last_failure("profile", &id), None);
+    let refused = super::super::types::SyncError::AuthError(
+      r#"(403 Forbidden) {"message":"Profile limit reached (50). Upgrade your plan for more profiles."}"#
+        .into(),
+    );
+    log_sync_failure("profile", &id, &refused);
+    let failure: serde_json::Value =
+      serde_json::from_str(&last_failure("profile", &id).unwrap()).unwrap();
+    assert_eq!(failure["code"], "SYNC_PROFILE_LIMIT_REACHED");
+    assert_eq!(failure["params"]["limit"], "50");
+    assert_eq!(last_failure("proxy", &id), None);
+    log_sync_success("profile", &id);
+    assert_eq!(last_failure("profile", &id), None);
+  }
 
   #[tokio::test]
   async fn stopping_wakes_a_loop_that_waits_for_a_sync_target() {

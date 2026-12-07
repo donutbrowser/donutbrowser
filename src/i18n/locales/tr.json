@@ -2912,6 +2912,7 @@
     "syncTransferIncomplete": "Bazı dosyalar aktarılamadı. Eşitleme daha sonra yeniden denenecek.",
     "syncAuthFailed": "Eşitleme oturumu artık geçerli değil. Yeniden oturum açın veya eşitleme belirtecini kontrol edin.",
     "syncForbidden": "Eşitleme sunucusu bu değişikliğe izin vermiyor.",
+    "syncProfileLimitReached": "Planınız daha fazla profil eşitlemiyor. Başka bir profilin eşitlemesini kapatın veya planınızı yükseltin.",
     "syncTooLarge": "Bu öğe eşitleme sunucusu için çok büyük.",
     "syncRateLimited": "Eşitleme sunucusu meşgul. Eşitleme daha sonra yeniden denenecek.",
     "syncServerRejected": "Eşitleme sunucusu isteği reddetti (durum {{status}}).",

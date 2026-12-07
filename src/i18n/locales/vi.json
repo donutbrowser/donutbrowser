@@ -2912,6 +2912,7 @@
     "syncTransferIncomplete": "Một số tệp chưa được truyền. Đồng bộ sẽ thử lại sau.",
     "syncAuthFailed": "Phiên đăng nhập đồng bộ không còn hợp lệ. Hãy đăng nhập lại hoặc kiểm tra mã đồng bộ.",
     "syncForbidden": "Máy chủ đồng bộ không cho phép thay đổi này.",
+    "syncProfileLimitReached": "Gói của bạn không đồng bộ thêm hồ sơ nào. Hãy tắt đồng bộ cho một hồ sơ khác hoặc nâng cấp gói.",
     "syncTooLarge": "Mục này quá lớn đối với máy chủ đồng bộ.",
     "syncRateLimited": "Máy chủ đồng bộ đang bận. Đồng bộ sẽ thử lại sau.",
     "syncServerRejected": "Máy chủ đồng bộ đã từ chối yêu cầu (trạng thái {{status}}).",

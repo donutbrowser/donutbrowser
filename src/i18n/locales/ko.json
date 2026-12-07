@@ -2912,6 +2912,7 @@
     "syncTransferIncomplete": "일부 파일이 전송되지 않았습니다. 나중에 다시 시도합니다.",
     "syncAuthFailed": "동기화 로그인이 더 이상 유효하지 않습니다. 다시 로그인하거나 동기화 토큰을 확인하세요.",
     "syncForbidden": "동기화 서버가 이 변경을 허용하지 않습니다.",
+    "syncProfileLimitReached": "이 요금제로는 더 이상 프로필을 동기화할 수 없습니다. 다른 프로필의 동기화를 끄거나 요금제를 업그레이드하세요.",
     "syncTooLarge": "이 항목은 동기화 서버에 비해 너무 큽니다.",
     "syncRateLimited": "동기화 서버가 사용 중입니다. 나중에 다시 시도합니다.",
     "syncServerRejected": "동기화 서버가 요청을 거부했습니다(상태 {{status}}).",

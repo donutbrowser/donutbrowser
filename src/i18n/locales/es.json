@@ -2932,6 +2932,7 @@
     "syncTransferIncomplete": "Algunos archivos no se transfirieron. La sincronización lo intentará más tarde.",
     "syncAuthFailed": "El inicio de sesión de sincronización ya no es válido. Vuelve a iniciar sesión o revisa el token de sincronización.",
     "syncForbidden": "El servidor de sincronización no permite este cambio.",
+    "syncProfileLimitReached": "Tu plan no sincroniza más perfiles. Desactiva la sincronización de otro perfil o mejora tu plan.",
     "syncTooLarge": "Este elemento es demasiado grande para el servidor de sincronización.",
     "syncRateLimited": "El servidor de sincronización está ocupado. La sincronización lo intentará más tarde.",
     "syncServerRejected": "El servidor de sincronización rechazó la solicitud (estado {{status}}).",

@@ -171,6 +171,43 @@ const SUPPORTED_PROTOCOL_VERSIONS: &[&str] =
   &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// The version to answer `initialize` with: the client's, when we speak it.
+/// The `proxy_id` and `vpn_id` a profile tool was given, an empty id read as
+/// none. They exclude each other, and a VPN must exist.
+fn profile_network(
+  arguments: &serde_json::Value,
+) -> Result<(Option<String>, Option<String>), McpError> {
+  let id = |key: &str| {
+    arguments
+      .get(key)
+      .and_then(|v| v.as_str())
+      .map(str::trim)
+      .filter(|id| !id.is_empty())
+      .map(str::to_string)
+  };
+  let (proxy_id, vpn_id) = (id("proxy_id"), id("vpn_id"));
+  let invalid = |message: String| McpError {
+    code: -32602,
+    message,
+    data: None,
+  };
+  if proxy_id.is_some() && vpn_id.is_some() {
+    return Err(invalid("Set proxy_id or vpn_id, not both".to_string()));
+  }
+  if let Some(vpn_id) = &vpn_id {
+    let found = crate::vpn::VPN_STORAGE
+      .lock()
+      .map_err(|e| invalid(format!("Failed to lock VPN storage: {e}")))?
+      .load_config(vpn_id)
+      .is_ok();
+    if !found {
+      return Err(invalid(format!(
+        "VPN not found: {vpn_id}. list_vpn_configs lists the VPN ids."
+      )));
+    }
+  }
+  Ok((proxy_id, vpn_id))
+}
+
 fn negotiate_protocol_version(requested: Option<&str>) -> &'static str {
   match requested {
     Some(asked) => SUPPORTED_PROTOCOL_VERSIONS
@@ -5105,6 +5142,10 @@ impl McpServer {
               "type": "string",
               "description": "Optional proxy UUID to assign"
             },
+            "vpn_id": {
+              "type": "string",
+              "description": "Optional VPN id from list_vpn_configs to assign; set proxy_id or vpn_id, not both"
+            },
             "launch_hook": {
               "type": "string",
               "description": "Optional HTTP(S) URL to call before launch for transient proxy overrides"
@@ -5225,7 +5266,11 @@ impl McpServer {
             },
             "proxy_id": {
               "type": "string",
-              "description": "Proxy UUID to assign (empty string to remove)"
+              "description": "Proxy UUID to assign (empty string to remove). A proxy replaces the profile's VPN."
+            },
+            "vpn_id": {
+              "type": "string",
+              "description": "VPN id from list_vpn_configs to assign (empty string to remove). A VPN replaces the profile's proxy; set proxy_id or vpn_id, not both."
             },
             "launch_hook": {
               "type": "string",
@@ -8226,10 +8271,14 @@ impl McpServer {
       });
     }
 
-    Self::json_content(&crate::mcp_views::profile_detail(
-      profile,
-      &Self::profile_names(),
-    ))
+    let mut detail = crate::mcp_views::profile_detail(profile, &Self::profile_names());
+    // Why a profile with sync on has not synced, until a sync of it succeeds.
+    if let Some(failure) = crate::sync::scheduler::last_failure("profile", profile_id)
+      .and_then(|failure| serde_json::from_str::<serde_json::Value>(&failure).ok())
+    {
+      detail["sync_error"] = failure;
+    }
+    Self::json_content(&detail)
   }
 
   async fn handle_run_profile(
@@ -8655,10 +8704,7 @@ impl McpServer {
       });
     }
 
-    let proxy_id = arguments
-      .get("proxy_id")
-      .and_then(|v| v.as_str())
-      .map(|s| s.to_string());
+    let (proxy_id, vpn_id) = profile_network(arguments)?;
     let launch_hook = arguments
       .get("launch_hook")
       .and_then(|v| v.as_str())
@@ -8755,7 +8801,7 @@ impl McpServer {
         version,
         "stable",
         proxy_id,
-        None,
+        vpn_id,
         None,
         group_id,
         ephemeral,
@@ -8943,13 +8989,39 @@ impl McpServer {
         })?;
     }
 
-    if let Some(proxy_id) = arguments.get("proxy_id").and_then(|v| v.as_str()) {
-      // An empty id detaches the proxy; the manager normalizes it.
-      pm.update_profile_proxy(app_handle.clone(), profile_id, Some(proxy_id.to_string()))
+    // A proxy and a VPN exclude each other: setting one clears the other, so
+    // an empty id beside a set one needs no call of its own.
+    let (proxy_id, vpn_id) = profile_network(arguments)?;
+    if vpn_id.is_some() {
+      pm.update_profile_vpn(app_handle.clone(), profile_id, vpn_id)
+        .await
+        .map_err(|e| McpError {
+          code: -32000,
+          message: format!("Failed to update VPN: {e}"),
+          data: None,
+        })?;
+    } else if arguments.get("proxy_id").and_then(|v| v.as_str()).is_some() {
+      // An empty id detaches the proxy, and a VPN with it.
+      pm.update_profile_proxy(app_handle.clone(), profile_id, proxy_id)
         .await
         .map_err(|e| McpError {
           code: -32000,
           message: format!("Failed to update proxy: {e}"),
+          data: None,
+        })?;
+    } else if arguments.get("vpn_id").and_then(|v| v.as_str()).is_some()
+      && pm
+        .list_profiles()
+        .map_err(|e| profile_tools::failed(e.to_string()))?
+        .iter()
+        .any(|profile| profile.id.to_string() == profile_id && profile.vpn_id.is_some())
+    {
+      // Only a VPN that is there is detached: the call clears a proxy too.
+      pm.update_profile_vpn(app_handle.clone(), profile_id, None)
+        .await
+        .map_err(|e| McpError {
+          code: -32000,
+          message: format!("Failed to update VPN: {e}"),
           data: None,
         })?;
     }

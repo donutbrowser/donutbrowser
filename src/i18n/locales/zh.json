@@ -2912,6 +2912,7 @@
     "syncTransferIncomplete": "部分文件未能传输。稍后将重试同步。",
     "syncAuthFailed": "同步登录已失效。重新登录或检查同步令牌。",
     "syncForbidden": "同步服务器不允许此更改。",
+    "syncProfileLimitReached": "您的套餐无法同步更多配置文件。请关闭另一个配置文件的同步，或升级套餐。",
     "syncTooLarge": "此项目对同步服务器来说过大。",
     "syncRateLimited": "同步服务器繁忙。稍后将重试同步。",
     "syncServerRejected": "同步服务器拒绝了请求（状态 {{status}}）。",

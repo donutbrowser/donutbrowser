@@ -2912,6 +2912,7 @@
     "syncTransferIncomplete": "Einige Dateien wurden nicht übertragen. Die Synchronisierung versucht es später erneut.",
     "syncAuthFailed": "Die Anmeldung für die Synchronisierung ist nicht mehr gültig. Melde dich erneut an oder prüfe das Synchronisierungstoken.",
     "syncForbidden": "Der Synchronisierungsserver erlaubt diese Änderung nicht.",
+    "syncProfileLimitReached": "Ihr Tarif synchronisiert keine weiteren Profile. Deaktivieren Sie die Synchronisierung für ein anderes Profil oder upgraden Sie Ihren Tarif.",
     "syncTooLarge": "Dieses Element ist zu groß für den Synchronisierungsserver.",
     "syncRateLimited": "Der Synchronisierungsserver ist ausgelastet. Die Synchronisierung versucht es später erneut.",
     "syncServerRejected": "Der Synchronisierungsserver hat die Anfrage abgelehnt (Status {{status}}).",

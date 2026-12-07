@@ -244,6 +244,9 @@ impl SyncError {
       SyncError::AuthError(msg) => {
         if let Some(code) = server_code_in(msg) {
           code
+        } else if let Some(limit) = profile_limit_in(msg) {
+          params.insert("limit".into(), limit.into());
+          "SYNC_PROFILE_LIMIT_REACHED".to_string()
         } else {
           let status = auth_status_in(msg).unwrap_or(0);
           match status {
@@ -365,6 +368,15 @@ fn auth_status_in(msg: &str) -> Option<u16> {
 
 /// The server's own code in a refusal body, `{"code": ...}` or NestJS's
 /// `{"message": {"code": ...}}`.
+/// The plan's profile limit a sync server named when it refused to store
+/// one more profile.
+fn profile_limit_in(msg: &str) -> Option<String> {
+  const REFUSAL: &str = "Profile limit reached (";
+  let rest = &msg[msg.find(REFUSAL)? + REFUSAL.len()..];
+  let limit = &rest[..rest.find(')')?];
+  (!limit.is_empty() && limit.chars().all(|c| c.is_ascii_digit())).then(|| limit.to_string())
+}
+
 fn server_code_in(msg: &str) -> Option<String> {
   let body: serde_json::Value = serde_json::from_str(&msg[msg.find("{\"")?..]).ok()?;
   body
@@ -404,6 +416,18 @@ mod tests {
     assert_eq!(
       code(SyncError::AuthError("(429 Too Many Requests) slow".into())),
       "SYNC_RATE_LIMITED"
+    );
+    let limit = SyncError::AuthError(
+      r#"(403 Forbidden) {"message":"Profile limit reached (50). Upgrade your plan for more profiles.","error":"Forbidden","statusCode":403}"#.into(),
+    )
+    .user_code();
+    assert_eq!(limit.0, "SYNC_PROFILE_LIMIT_REACHED");
+    assert_eq!(limit.1.get("limit").and_then(|v| v.as_str()), Some("50"));
+    assert_eq!(
+      code(SyncError::AuthError(
+        "(403 Forbidden) {\"message\":\"nope\"}".into()
+      )),
+      "SYNC_FORBIDDEN"
     );
     assert_eq!(
       code(SyncError::IoError("Failed to write /x".into())),
