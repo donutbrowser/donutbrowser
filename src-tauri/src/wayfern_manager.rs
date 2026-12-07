@@ -415,10 +415,13 @@ fn newest_install() -> Option<String> {
   crate::auto_updater::AutoUpdater::instance().get_latest_installed_version("wayfern")
 }
 
-/// Whether Wayfern `version` is installed whole.
-fn is_installed(version: &str) -> bool {
-  crate::downloaded_browsers_registry::DownloadedBrowsersRegistry::instance()
-    .is_browser_downloaded("wayfern", version)
+/// Whether a folder of Wayfern `version` is on disk but not whole: its
+/// unpacking failed, or files of it are missing. Such a build is not started.
+fn is_broken_install(version: &str) -> bool {
+  use crate::browser::Browser;
+  let binaries = crate::app_dirs::binaries_dir();
+  binaries.join("wayfern").join(version).exists()
+    && !crate::browser::WayfernBrowser::new().is_version_downloaded(version, &binaries)
 }
 
 /// The build that runs in place of `requested` without a download:
@@ -473,10 +476,10 @@ pub async fn supported_version(app_handle: &AppHandle, version: &str) -> Result<
   choose_version(app_handle, version, true).await
 }
 
-/// As `supported_version`, but `version` only when it is installed whole: a
-/// launch of a missing or broken build runs another, or downloads it again.
+/// As `supported_version`, but a launch of a broken build runs another, or
+/// downloads it again.
 async fn launch_version(app_handle: &AppHandle, version: &str) -> Result<String, String> {
-  choose_version(app_handle, version, is_installed(version)).await
+  choose_version(app_handle, version, !is_broken_install(version)).await
 }
 
 async fn choose_version(
@@ -490,8 +493,8 @@ async fn choose_version(
   }
 }
 
-/// `profile` on a Wayfern this app starts. A profile on an older, missing or
-/// broken build moves to `launch_version`, as the updater moves it.
+/// `profile` on a Wayfern this app starts. A profile on an older or broken
+/// build moves to `launch_version`, as the updater moves it.
 /// `BROWSER_UPDATE_REQUIRED` when that fails.
 pub async fn on_supported_version(
   app_handle: &AppHandle,
@@ -1250,7 +1253,7 @@ impl HeadlessWayfern {
     // profile moves to at its next launch.
     let version = installed_choice(
       &profile.version,
-      is_installed(&profile.version),
+      !is_broken_install(&profile.version),
       newest_install(),
     )
     .ok_or_else(update_required)?;
@@ -5929,8 +5932,8 @@ mod tests {
     assert_eq!(choice("156.0.8078.80", None), None);
   }
 
-  /// A profile whose build is missing or broken runs on the newest whole
-  /// install, or downloads its build again.
+  /// A profile whose build is broken runs on the newest whole install, or
+  /// downloads its build again.
   #[test]
   fn a_build_that_is_not_installed_whole_is_not_started() {
     assert_eq!(
