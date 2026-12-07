@@ -207,10 +207,26 @@ pub fn vpn_id_in_use_by_running_browser(vpn_id: &str) -> bool {
     .any(|p| p.vpn_id.as_deref() == Some(vpn_id))
 }
 
-/// Hold the start lock across an adopt-sensitive section (a launch guard
-/// deciding whether to stop a worker it created).
-pub async fn lock_vpn_starts() -> tokio::sync::MutexGuard<'static, ()> {
-  VPN_START_LOCK.lock().await
+/// Gives back a worker `start_vpn_worker_tracked` handed out that no browser
+/// came to use. The caller's claim goes first, or the caller would count as a
+/// reason to keep the worker. Then the worker stops when this caller started
+/// it and no browser or other launch uses it: a worker another profile
+/// adopted carries that profile's tunnel.
+pub async fn give_back(worker_id: &str, vpn_id: &str, created: bool, claim: VpnLaunchClaim) {
+  drop(claim);
+  if !created {
+    return;
+  }
+  // Serialized against worker starts for the whole check-then-stop, or a
+  // launch could adopt the worker between the check and the kill.
+  let _adopt_guard = VPN_START_LOCK.lock().await;
+  if vpn_id_in_use_by_running_browser(vpn_id) {
+    log::debug!("VPN worker kept, another browser uses it vpn={vpn_id} id={worker_id}");
+    return;
+  }
+  if let Err(error) = stop_vpn_worker(worker_id).await {
+    log::warn!("VPN worker stop failed id={worker_id} err=\"{error}\"");
+  }
 }
 
 pub async fn start_vpn_worker(vpn_id: &str) -> Result<VpnWorkerConfig, Box<dyn std::error::Error>> {

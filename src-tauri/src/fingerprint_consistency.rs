@@ -531,6 +531,16 @@ pub async fn match_profile_fingerprint_to_exit(
     config.location = crate::wayfern_manager::WayfernManager::fingerprint_object(&refreshed)
       .and_then(|object| crate::wayfern_manager::WayfernManager::location_of(&object));
   }
+  // The location now belongs to the profile's route.
+  config.geo_proxy_signature = Some(crate::wayfern_manager::WayfernManager::geo_signature(
+    profile
+      .proxy_id
+      .as_deref()
+      .and_then(|id| crate::proxy_manager::PROXY_MANAGER.get_proxy_settings_by_id(id))
+      .as_ref(),
+    profile.vpn_id.as_deref(),
+    config.geoip.as_ref(),
+  ));
   profile.wayfern_config = Some(config);
   manager.save_profile(&profile).map_err(|e| {
     serde_json::json!({ "code": "INTERNAL_ERROR", "params": { "detail": e.to_string() } })
@@ -542,6 +552,36 @@ pub async fn match_profile_fingerprint_to_exit(
   invalidate_exit_cache(&profile);
 
   Ok(())
+}
+
+/// Matches, once, the location of a profile whose location was never resolved
+/// through its route (`location_never_resolved`) to the exit this launch
+/// measures. A profile made with a VPN took this computer's location that way.
+/// The updated profile, or `None` when nothing changed.
+pub async fn resolve_location_for_launch(
+  profile: &BrowserProfile,
+  upstream: Option<&crate::browser::ProxySettings>,
+) -> Option<BrowserProfile> {
+  if !crate::wayfern_manager::WayfernManager::location_never_resolved(profile) {
+    return None;
+  }
+  let exit_ip = launch_exit_ip(profile, upstream).await?;
+  if let Err(e) = match_profile_fingerprint_to_exit(profile.id.to_string(), exit_ip).await {
+    log::warn!(
+      "Fingerprint location not resolved at launch profile={} err=\"{e}\"",
+      profile.id
+    );
+    return None;
+  }
+  log::info!(
+    "Fingerprint location resolved through the route profile={}",
+    profile.id
+  );
+  crate::profile::ProfileManager::instance()
+    .list_profiles()
+    .ok()?
+    .into_iter()
+    .find(|stored| stored.id == profile.id)
 }
 
 #[cfg(test)]
