@@ -727,13 +727,14 @@ mod tests {
   struct Peer {
     tunn: Tunn,
     link: Obfuscator,
+    public: PublicKey,
   }
 
   /// A client and a server, each boringtun behind an obfuscator, as an
   /// AmneziaWG server runs it.
   fn pair(p: &AmneziaParams) -> (Peer, Peer) {
-    let client_secret = StaticSecret::from([7u8; 32]);
-    let server_secret = StaticSecret::from([9u8; 32]);
+    let client_secret = StaticSecret::from(rand::random::<[u8; 32]>());
+    let server_secret = StaticSecret::from(rand::random::<[u8; 32]>());
     let client_public = PublicKey::from(&client_secret);
     let server_public = PublicKey::from(&server_secret);
     let client = Peer {
@@ -743,6 +744,7 @@ mod tests {
         client_public.as_bytes(),
         server_public.as_bytes(),
       ),
+      public: client_public,
     };
     let server = Peer {
       tunn: Tunn::new(server_secret, client_public, None, None, 2, None),
@@ -751,6 +753,7 @@ mod tests {
         server_public.as_bytes(),
         client_public.as_bytes(),
       ),
+      public: server_public,
     };
     (client, server)
   }
@@ -910,8 +913,8 @@ mod tests {
     use chacha20poly1305::aead::{Aead, Payload};
     use chacha20poly1305::{KeyInit as _, XChaCha20Poly1305, XNonce};
     let p = params(AWG2);
-    let (mut client, _) = pair(&p);
-    let server_public = PublicKey::from(&StaticSecret::from([9u8; 32]));
+    let (mut client, server) = pair(&p);
+    let server_public = server.public;
     let mut dst = vec![0u8; 2048];
     let TunnResult::WriteToNetwork(init) = client.tunn.format_handshake_initiation(&mut dst, true)
     else {
@@ -921,8 +924,8 @@ mod tests {
     let mac1 = client.link.last_mac1.unwrap();
 
     // The server's reply: the cookie sealed with its cookie key over our MAC1.
-    let cookie = [0x5au8; 16];
-    let nonce = [3u8; 24];
+    let cookie: [u8; 16] = rand::random();
+    let nonce: [u8; 24] = rand::random();
     let sealed = XChaCha20Poly1305::new_from_slice(&hash(LABEL_COOKIE, server_public.as_bytes()))
       .unwrap()
       .encrypt(
