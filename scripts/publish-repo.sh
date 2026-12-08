@@ -7,36 +7,8 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 
 GITHUB_REPO="donutbrowser/donutbrowser"
 
-# Load .env if running locally
-if [[ -f "$REPO_ROOT/.env" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$REPO_ROOT/.env"
-  set +a
-fi
-
-# Validate required env vars
-for var in R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_ENDPOINT_URL R2_BUCKET_NAME; do
-  if [[ -z "${!var:-}" ]]; then
-    echo "Error: $var is not set. Configure it in .env or export it."
-    exit 1
-  fi
-done
-
-# Export for AWS CLI
-export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
-export AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
-export AWS_DEFAULT_REGION="auto"
-# aws-cli v2.23+ sends integrity checksums by default; R2 rejects them
-# with `Unauthorized` on ListObjectsV2. Disable.
-export AWS_REQUEST_CHECKSUM_CALCULATION="WHEN_REQUIRED"
-export AWS_RESPONSE_CHECKSUM_VALIDATION="WHEN_REQUIRED"
-
-# Ensure endpoint URL has https:// prefix
-R2_ENDPOINT="$R2_ENDPOINT_URL"
-if [[ "$R2_ENDPOINT" != https://* ]]; then
-  R2_ENDPOINT="https://$R2_ENDPOINT"
-fi
+# shellcheck source=scripts/r2-env.sh
+source "$REPO_ROOT/scripts/r2-env.sh"
 
 # Determine version tag
 if [[ $# -ge 1 ]]; then
