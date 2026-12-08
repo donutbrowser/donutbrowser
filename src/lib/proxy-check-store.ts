@@ -131,19 +131,41 @@ function exitCountries(
   return countries;
 }
 
+/** Each receipt read on load publishes alone; the page hears a few. */
+const subscribeCountries = throttledSubscribe(subscribeAny, 1000);
+
+function sameCountries(
+  a: ReadonlyMap<string, string>,
+  b: ReadonlyMap<string, string>,
+) {
+  if (a.size !== b.size) return false;
+  for (const [id, code] of b) if (a.get(id) !== code) return false;
+  return true;
+}
+
 /**
  * The exit country of every proxy, from its last check; a cloud location
- * proxy names its own. Reads each proxy's cached receipt once.
+ * proxy names its own. Reads each proxy's cached receipt once. The page
+ * holds it, so a new map comes only when a country changed.
  */
 export function useProxyCountries(
   proxies: readonly StoredProxy[],
 ): ReadonlyMap<string, string> {
-  const seen = useSyncExternalStore(subscribeAny, readVersion, readVersion);
+  const seen = useSyncExternalStore(
+    subscribeCountries,
+    readVersion,
+    readVersion,
+  );
   useEffect(() => {
     for (const proxy of proxies)
       void loadCached(proxy.id, proxyRouteKey(proxy));
   }, [proxies]);
-  return useMemo(() => exitCountries(proxies, seen), [proxies, seen]);
+  const last = useRef<ReadonlyMap<string, string>>(new Map());
+  return useMemo(() => {
+    const next = exitCountries(proxies, seen);
+    if (!sameCountries(last.current, next)) last.current = next;
+    return last.current;
+  }, [proxies, seen]);
 }
 
 function proxyFacts(

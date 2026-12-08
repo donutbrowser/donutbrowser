@@ -28,7 +28,12 @@ import { formatRelativeTime } from "@/lib/flag-utils";
 import { runProxyCheck, useProxyCheck } from "@/lib/proxy-check-store";
 import { playUiSound } from "@/lib/ui-sounds";
 import { cn } from "@/lib/utils";
-import type { ProxyCheckHistoryEntry, StoredProxy, UdpSupport } from "@/types";
+import type {
+  ProxyCheckHistoryEntry,
+  ProxyCheckResult,
+  StoredProxy,
+  UdpSupport,
+} from "@/types";
 
 const COPIED_MARK_MS = 1600;
 
@@ -314,9 +319,6 @@ export function ProxyCheckButton({
     }, COPIED_MARK_MS);
   }, []);
 
-  const location =
-    (result && [result.city, result.country].filter(Boolean).join(", ")) ||
-    t("proxyCheck.unknownLocation");
   const triggerLabel = t(
     checking
       ? "proxyCheck.tooltipChecking"
@@ -414,37 +416,7 @@ export function ProxyCheckButton({
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent>
-          {checking ? (
-            <p>{t("proxyCheck.tooltipChecking")}</p>
-          ) : result?.is_valid ? (
-            <div className="space-y-1">
-              <p className="flex items-center gap-1">
-                {result.country_code && (
-                  <FlagIcon countryCode={result.country_code} />
-                )}
-                {location}
-              </p>
-              <p className="text-xs text-primary-foreground">
-                {t("proxyCheck.tooltipIp", { ip: result.ip })}
-              </p>
-              <p className="text-xs text-primary-foreground">
-                {t("proxyCheck.tooltipChecked", {
-                  time: formatRelativeTime(result.timestamp),
-                })}
-              </p>
-            </div>
-          ) : result && !result.is_valid ? (
-            <div>
-              <p>{t("proxyCheck.tooltipFailedTitle")}</p>
-              <p className="text-xs text-primary-foreground">
-                {t("proxyCheck.tooltipFailed", {
-                  time: formatRelativeTime(result.timestamp),
-                })}
-              </p>
-            </div>
-          ) : (
-            <p>{t("appFeedback.notChecked")}</p>
-          )}
+          <ProxyCheckTooltip result={result} checking={checking} />
         </TooltipContent>
       </Tooltip>
       <PopoverContent
@@ -452,148 +424,239 @@ export function ProxyCheckButton({
         align="end"
         className="w-[min(30rem,calc(100vw-2rem))] space-y-3 p-4"
       >
-        <h3 className="break-words text-sm font-medium">{proxy.name}</h3>
-        <OperationFlow
-          label={t("appFeedback.routeDetails")}
-          // A failed check stops at the proxy: the device end is fine.
-          active={checking ? 1 : result?.is_valid ? 2 : result ? 1 : 0}
-          busy={checking}
-          failed={!checking && !!result && !result.is_valid}
-          steps={[
-            {
-              id: "device",
-              label: t("appFeedback.thisDevice"),
-              detail: t("appFeedback.connectionTest"),
-            },
-            {
-              id: "proxy",
-              label: t("profileInfo.fields.proxyVpn"),
-              detail: `${proxy.proxy_settings.host}:${proxy.proxy_settings.port}`,
-            },
-            {
-              id: "exit",
-              label: t("appFeedback.verifiedExit"),
-              detail: result?.is_valid ? (
-                <>
-                  <button
-                    type="button"
-                    data-slot="proxy-exit-ip"
-                    onClick={() => void copyExitIp(result.ip)}
-                    aria-label={t(
-                      copied ? "common.buttons.copied" : "common.buttons.copy",
-                    )}
-                    className="inline-flex max-w-full items-center gap-1 rounded-sm font-mono text-foreground hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <span className="break-all">{result.ip}</span>
-                    {copied ? (
-                      <ConfirmationMark />
-                    ) : (
-                      <LuCopy aria-hidden="true" className="size-3 shrink-0" />
-                    )}
-                  </button>
-                  <span className="block">{location}</span>
-                </>
-              ) : (
-                t("appFeedback.notVerified")
-              ),
-            },
-          ]}
+        <ProxyRouteDetails
+          proxy={proxy}
+          result={result}
+          checking={checking}
+          failure={failure}
+          disabled={disabled}
+          history={history}
+          copied={copied}
+          onCopyExitIp={copyExitIp}
+          onCheck={handleCheck}
         />
-        <div
-          role="status"
-          className="space-y-1 text-xs leading-relaxed text-muted-foreground"
-        >
-          <p>
-            {checking
-              ? t("proxyCheck.tooltipChecking")
-              : result
-                ? t(
-                    result.is_valid
-                      ? "appFeedback.lastCheckPassed"
-                      : "proxyCheck.tooltipFailedTitle",
-                  )
-                : t("appFeedback.notChecked")}
-          </p>
-          {result && (
-            <p>
-              {t("proxyCheck.tooltipChecked", {
-                time: new Date(result.timestamp * 1000).toLocaleString(),
-              })}
-            </p>
-          )}
-          {result && (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-              <dt>{t("proxyCheck.udpLabel")}</dt>
-              <dd
-                data-slot="proxy-udp-detail"
-                className={UDP_TONE[result.udp ?? "unknown"]}
-              >
-                {t(UDP_LABEL_KEYS[result.udp ?? "unknown"])}
-              </dd>
-              {result.isp && (
-                <>
-                  <dt>{t("proxyCheck.ispLabel")}</dt>
-                  <dd
-                    data-slot="proxy-exit-isp"
-                    className="break-words text-foreground"
-                  >
-                    {result.isp}
-                  </dd>
-                </>
-              )}
-              {result.timezone && (
-                <>
-                  <dt>{t("proxyCheck.timezoneLabel")}</dt>
-                  <dd
-                    data-slot="proxy-exit-timezone"
-                    className="text-foreground"
-                  >
-                    {result.timezone}
-                  </dd>
-                </>
-              )}
-              {typeof result.latency_ms === "number" && (
-                <>
-                  <dt>{t("proxyCheck.latencyLabel")}</dt>
-                  <dd className="tabular-nums text-foreground">
-                    {t("proxyCheck.latencyValue", { ms: result.latency_ms })}
-                  </dd>
-                </>
-              )}
-            </dl>
-          )}
-          {failure && (
-            <p className="break-words text-destructive-text">{failure}</p>
-          )}
-          <p>{t("appFeedback.routeScope")}</p>
-        </div>
-        <section
-          data-slot="proxy-check-history"
-          className="space-y-1 text-xs text-muted-foreground"
-        >
-          <h4 className="font-medium text-foreground">
-            {t("proxyCheck.historyTitle")}
-          </h4>
-          {history && <LatencyStrip history={history} />}
-          {history && history.length > 0 ? (
-            <ul className="max-h-48 divide-y divide-border overflow-y-auto">
-              {history.map((entry, index) => (
-                <HistoryRow key={`${entry.timestamp}-${index}`} entry={entry} />
-              ))}
-            </ul>
-          ) : (
-            <p>{t("proxyCheck.historyEmpty")}</p>
-          )}
-        </section>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={checking || disabled}
-          onClick={() => void handleCheck()}
-        >
-          {t("proxyCheck.tooltipDefault")}
-        </Button>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function exitLocation(
+  result: ProxyCheckResult | null,
+  t: (key: string) => string,
+) {
+  return (
+    (result && [result.city, result.country].filter(Boolean).join(", ")) ||
+    t("proxyCheck.unknownLocation")
+  );
+}
+
+/** The tooltip's words; drawn only while the tooltip shows. */
+function ProxyCheckTooltip({
+  result,
+  checking,
+}: {
+  result: ProxyCheckResult | null;
+  checking: boolean;
+}) {
+  const { t } = useTranslation();
+  if (checking) return <p>{t("proxyCheck.tooltipChecking")}</p>;
+  if (result?.is_valid)
+    return (
+      <div className="space-y-1">
+        <p className="flex items-center gap-1">
+          {result.country_code && (
+            <FlagIcon countryCode={result.country_code} />
+          )}
+          {exitLocation(result, t)}
+        </p>
+        <p className="text-xs text-primary-foreground">
+          {t("proxyCheck.tooltipIp", { ip: result.ip })}
+        </p>
+        <p className="text-xs text-primary-foreground">
+          {t("proxyCheck.tooltipChecked", {
+            time: formatRelativeTime(result.timestamp),
+          })}
+        </p>
+      </div>
+    );
+  if (result)
+    return (
+      <div>
+        <p>{t("proxyCheck.tooltipFailedTitle")}</p>
+        <p className="text-xs text-primary-foreground">
+          {t("proxyCheck.tooltipFailed", {
+            time: formatRelativeTime(result.timestamp),
+          })}
+        </p>
+      </div>
+    );
+  return <p>{t("appFeedback.notChecked")}</p>;
+}
+
+/** The route, the last check and its history; drawn only while open. */
+function ProxyRouteDetails({
+  proxy,
+  result,
+  checking,
+  failure,
+  disabled,
+  history,
+  copied,
+  onCopyExitIp,
+  onCheck,
+}: {
+  proxy: StoredProxy;
+  result: ProxyCheckResult | null;
+  checking: boolean;
+  failure: string | null;
+  disabled: boolean;
+  history: ProxyCheckHistoryEntry[] | null;
+  copied: boolean;
+  onCopyExitIp: (ip: string) => Promise<void>;
+  onCheck: () => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const location = exitLocation(result, t);
+  return (
+    <>
+      <h3 className="break-words text-sm font-medium">{proxy.name}</h3>
+      <OperationFlow
+        label={t("appFeedback.routeDetails")}
+        // A failed check stops at the proxy: the device end is fine.
+        active={checking ? 1 : result?.is_valid ? 2 : result ? 1 : 0}
+        busy={checking}
+        failed={!checking && !!result && !result.is_valid}
+        steps={[
+          {
+            id: "device",
+            label: t("appFeedback.thisDevice"),
+            detail: t("appFeedback.connectionTest"),
+          },
+          {
+            id: "proxy",
+            label: t("profileInfo.fields.proxyVpn"),
+            detail: `${proxy.proxy_settings.host}:${proxy.proxy_settings.port}`,
+          },
+          {
+            id: "exit",
+            label: t("appFeedback.verifiedExit"),
+            detail: result?.is_valid ? (
+              <>
+                <button
+                  type="button"
+                  data-slot="proxy-exit-ip"
+                  onClick={() => void onCopyExitIp(result.ip)}
+                  aria-label={t(
+                    copied ? "common.buttons.copied" : "common.buttons.copy",
+                  )}
+                  className="inline-flex max-w-full items-center gap-1 rounded-sm font-mono text-foreground hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span className="break-all">{result.ip}</span>
+                  {copied ? (
+                    <ConfirmationMark />
+                  ) : (
+                    <LuCopy aria-hidden="true" className="size-3 shrink-0" />
+                  )}
+                </button>
+                <span className="block">{location}</span>
+              </>
+            ) : (
+              t("appFeedback.notVerified")
+            ),
+          },
+        ]}
+      />
+      <div
+        role="status"
+        className="space-y-1 text-xs leading-relaxed text-muted-foreground"
+      >
+        <p>
+          {checking
+            ? t("proxyCheck.tooltipChecking")
+            : result
+              ? t(
+                  result.is_valid
+                    ? "appFeedback.lastCheckPassed"
+                    : "proxyCheck.tooltipFailedTitle",
+                )
+              : t("appFeedback.notChecked")}
+        </p>
+        {result && (
+          <p>
+            {t("proxyCheck.tooltipChecked", {
+              time: new Date(result.timestamp * 1000).toLocaleString(),
+            })}
+          </p>
+        )}
+        {result && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+            <dt>{t("proxyCheck.udpLabel")}</dt>
+            <dd
+              data-slot="proxy-udp-detail"
+              className={UDP_TONE[result.udp ?? "unknown"]}
+            >
+              {t(UDP_LABEL_KEYS[result.udp ?? "unknown"])}
+            </dd>
+            {result.isp && (
+              <>
+                <dt>{t("proxyCheck.ispLabel")}</dt>
+                <dd
+                  data-slot="proxy-exit-isp"
+                  className="break-words text-foreground"
+                >
+                  {result.isp}
+                </dd>
+              </>
+            )}
+            {result.timezone && (
+              <>
+                <dt>{t("proxyCheck.timezoneLabel")}</dt>
+                <dd data-slot="proxy-exit-timezone" className="text-foreground">
+                  {result.timezone}
+                </dd>
+              </>
+            )}
+            {typeof result.latency_ms === "number" && (
+              <>
+                <dt>{t("proxyCheck.latencyLabel")}</dt>
+                <dd className="tabular-nums text-foreground">
+                  {t("proxyCheck.latencyValue", { ms: result.latency_ms })}
+                </dd>
+              </>
+            )}
+          </dl>
+        )}
+        {failure && (
+          <p className="break-words text-destructive-text">{failure}</p>
+        )}
+        <p>{t("appFeedback.routeScope")}</p>
+      </div>
+      <section
+        data-slot="proxy-check-history"
+        className="space-y-1 text-xs text-muted-foreground"
+      >
+        <h4 className="font-medium text-foreground">
+          {t("proxyCheck.historyTitle")}
+        </h4>
+        {history && <LatencyStrip history={history} />}
+        {history && history.length > 0 ? (
+          <ul className="max-h-48 divide-y divide-border overflow-y-auto">
+            {history.map((entry, index) => (
+              <HistoryRow key={`${entry.timestamp}-${index}`} entry={entry} />
+            ))}
+          </ul>
+        ) : (
+          <p>{t("proxyCheck.historyEmpty")}</p>
+        )}
+      </section>
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={checking || disabled}
+        onClick={() => void onCheck()}
+      >
+        {t("proxyCheck.tooltipDefault")}
+      </Button>
+    </>
   );
 }

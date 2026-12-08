@@ -1,16 +1,23 @@
 import { flexRender, type RowSelectionState } from "@tanstack/react-table";
 import type {
+  LegacyColumn as Column,
   LegacyColumnDef as ColumnDef,
+  LegacyRow as Row,
   LegacyTable as Table,
 } from "@tanstack/react-table/legacy";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
 import {
   type Dispatch,
+  memo,
   type ReactNode,
+  type RefObject,
   type SetStateAction,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -326,8 +333,163 @@ export function useEntityTableTools<T extends Entity>(
   return { view, labels, filters, visibility, setWidth };
 }
 
-/** Above this many rows, rows enter, leave and move without animating. */
+/**
+ * Above this many rows, rows enter, leave and move without animating, and
+ * only the rows near the view are in the page.
+ */
 const ANIMATED_ROW_LIMIT = 60;
+
+interface EntityRowProps<T extends Entity> {
+  row: Row<T>;
+  index: number;
+  rowHeight: number;
+  selected: boolean;
+  /** The column of the table's one tab stop, when it is in this row. */
+  activeColumn: string | null;
+  /** The visible columns: new definitions or a new set draw the cells again. */
+  columns: Column<T>[];
+  sizing: Record<string, number>;
+  cellProps: RefObject<ReturnType<typeof useTableKeyboard>["cellProps"]>;
+  /**
+   * `animated` rows enter, leave and move; `instant` rows do it at once
+   * (reduced motion); `plain` rows are a long table's, with no presence.
+   */
+  motion: "animated" | "instant" | "plain";
+}
+
+/**
+ * One row. It draws again only when one of its own props changes, so a
+ * scroll or a keystroke in the filter redraws the rows that changed, not
+ * every row.
+ */
+const EntityRow = memo(function EntityRow<T extends Entity>({
+  row,
+  index,
+  rowHeight,
+  selected,
+  sizing,
+  cellProps,
+  motion: rowMotion,
+}: EntityRowProps<T>) {
+  const cells = (
+    <RowNameProvider name={row.original.name}>
+      {row.getVisibleCells().map((cell, columnIndex) => (
+        <TableCell
+          key={cell.id}
+          role="gridcell"
+          aria-colindex={columnIndex + 1}
+          {...cellProps.current(row.id, cell.column.id)}
+          className={cn(DATA_TABLE_CLASSES.cell, "relative max-w-0")}
+          style={{
+            width:
+              cell.column.id === "name" && !sizing.name
+                ? undefined
+                : cell.column.getSize(),
+          }}
+        >
+          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+        </TableCell>
+      ))}
+    </RowNameProvider>
+  );
+  const shared = {
+    "data-slot": "table-row",
+    role: "row",
+    "aria-rowindex": index + 2,
+    "aria-selected": selected,
+    "data-table-row": row.id,
+    "data-state": selected ? "selected" : undefined,
+    className: DATA_TABLE_CLASSES.row,
+    style: { height: rowHeight },
+  };
+  if (rowMotion === "plain") return <tr {...shared}>{cells}</tr>;
+  const animated = rowMotion === "animated";
+  return (
+    <motion.tr
+      {...shared}
+      layout={animated ? "position" : false}
+      initial={animated ? { opacity: 0.5 } : false}
+      animate={{ opacity: 1 }}
+      exit={{
+        opacity: 0,
+        transition: {
+          duration: animated ? MOTION_DURATION.fast : 0,
+        },
+      }}
+      transition={{
+        opacity: {
+          duration: MOTION_DURATION.base,
+          ease: MOTION_EASE_OUT,
+        },
+        layout: MOTION_SPRING.position,
+      }}
+    >
+      {cells}
+    </motion.tr>
+  );
+}) as <T extends Entity>(props: EntityRowProps<T>) => ReactNode;
+
+/**
+ * The rows of a long table near the view, with spacer rows for the rest.
+ * Scrolling draws this list again, not the table around it.
+ */
+function VirtualRows<T extends Entity>({
+  rows,
+  rowHeight,
+  colSpan,
+  scrollRef,
+  scrollToIndex,
+  renderRow,
+}: {
+  rows: Row<T>[];
+  rowHeight: number;
+  colSpan: number;
+  scrollRef: RefObject<HTMLDivElement | null>;
+  scrollToIndex: RefObject<((index: number) => void) | null>;
+  renderRow: (row: Row<T>, index: number) => ReactNode;
+}) {
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => rowHeight,
+    overscan: 8,
+  });
+  scrollToIndex.current = (index) =>
+    virtualizer.scrollToIndex(index, { align: "auto" });
+  useEffect(
+    () => () => {
+      scrollToIndex.current = null;
+    },
+    [scrollToIndex],
+  );
+  const measuredHeight = useRef(rowHeight);
+  useEffect(() => {
+    if (measuredHeight.current === rowHeight) return;
+    measuredHeight.current = rowHeight;
+    virtualizer.measure();
+  }, [rowHeight, virtualizer]);
+  const items = virtualizer.getVirtualItems();
+  const paddingTop = items.length > 0 ? items[0].start : 0;
+  const paddingBottom =
+    items.length > 0
+      ? virtualizer.getTotalSize() - items[items.length - 1].end
+      : 0;
+  return (
+    <>
+      {paddingTop > 0 && (
+        <tr aria-hidden="true" tabIndex={-1} style={{ height: paddingTop }}>
+          <td colSpan={colSpan} />
+        </tr>
+      )}
+      {items.map((item) => renderRow(rows[item.index], item.index))}
+      {paddingBottom > 0 && (
+        <tr aria-hidden="true" tabIndex={-1} style={{ height: paddingBottom }}>
+          <td colSpan={colSpan} />
+        </tr>
+      )}
+    </>
+  );
+}
 
 export function ManagedDataTable<T extends Entity>({
   table,
@@ -345,7 +507,13 @@ export function ManagedDataTable<T extends Entity>({
 }) {
   const { t } = useTranslation();
   const { view, labels, filters, setWidth } = tools;
-  const keyboard = useTableKeyboard(table);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollToIndex = useRef<((index: number) => void) | null>(null);
+  const keyboard = useTableKeyboard(table, {
+    scrollToIndex: (index) => scrollToIndex.current?.(index),
+  });
+  const cellProps = useRef(keyboard.cellProps);
+  cellProps.current = keyboard.cellProps;
   const motionAllowed = useMotionAllowed();
   const resizeRef = useCallback(
     (element: HTMLDivElement | null) => {
@@ -358,23 +526,40 @@ export function ManagedDataTable<T extends Entity>({
     [setWidth],
   );
   const rows = table.getRowModel().rows;
-  const animateRows = motionAllowed && rows.length <= ANIMATED_ROW_LIMIT;
+  const virtual = rows.length > ANIMATED_ROW_LIMIT;
+  const visibleColumns = table.getVisibleLeafColumns();
   const rowHeight = view.preferences.density === "comfortable" ? 48 : 36;
   const sized =
     Object.keys(view.preferences.sizing).length > 0 ||
     Object.values(view.preferences.visibility).some(Boolean);
   const minWidth = sized
-    ? table
-        .getVisibleLeafColumns()
-        .reduce(
-          (sum, column) =>
-            sum +
-            (column.id === "name" && !view.preferences.sizing.name
-              ? NAME_MIN_WIDTH
-              : column.getSize()),
-          0,
-        )
+    ? visibleColumns.reduce(
+        (sum, column) =>
+          sum +
+          (column.id === "name" && !view.preferences.sizing.name
+            ? NAME_MIN_WIDTH
+            : column.getSize()),
+        0,
+      )
     : undefined;
+  const renderRow = (row: Row<T>, index: number) => (
+    <EntityRow
+      key={row.id}
+      row={row}
+      index={index}
+      rowHeight={rowHeight}
+      selected={row.getIsSelected()}
+      activeColumn={
+        keyboard.activeCell?.rowId === row.id
+          ? keyboard.activeCell.columnId
+          : null
+      }
+      columns={visibleColumns}
+      sizing={view.preferences.sizing}
+      cellProps={cellProps}
+      motion={virtual ? "plain" : motionAllowed ? "animated" : "instant"}
+    />
+  );
   if (!loading && filters.total === 0 && empty)
     return (
       <div
@@ -400,6 +585,7 @@ export function ManagedDataTable<T extends Entity>({
         <TableViewControls table={table} view={view} labels={labels} />
       </div>
       <FadingScrollArea
+        ref={scrollRef}
         className={cn(
           "min-h-0 flex-1",
           tableSelectionCounts(table).selected > 0 &&
@@ -412,7 +598,7 @@ export function ManagedDataTable<T extends Entity>({
           role="grid"
           aria-label={t("tables.dataTable")}
           aria-rowcount={rows.length + 1}
-          aria-colcount={table.getVisibleLeafColumns().length}
+          aria-colcount={visibleColumns.length}
           onKeyDown={keyboard.onKeyDown}
           onKeyDownCapture={keyboard.onKeyDownCapture}
           className={cn(DATA_TABLE_CLASSES.table, "w-full")}
@@ -473,7 +659,7 @@ export function ManagedDataTable<T extends Entity>({
                   className={DATA_TABLE_CLASSES.row}
                 >
                   <TableCell
-                    colSpan={table.getVisibleLeafColumns().length}
+                    colSpan={visibleColumns.length}
                     style={{ height: rowHeight }}
                   >
                     <Skeleton
@@ -483,70 +669,24 @@ export function ManagedDataTable<T extends Entity>({
                   </TableCell>
                 </TableRow>
               ))
+            ) : virtual ? (
+              <VirtualRows
+                rows={rows}
+                rowHeight={rowHeight}
+                colSpan={visibleColumns.length}
+                scrollRef={scrollRef}
+                scrollToIndex={scrollToIndex}
+                renderRow={renderRow}
+              />
             ) : (
               <AnimatePresence initial={false}>
-                {rows.map((row, index) => (
-                  <motion.tr
-                    key={row.id}
-                    data-slot="table-row"
-                    role="row"
-                    aria-rowindex={index + 2}
-                    aria-selected={row.getIsSelected()}
-                    data-table-row={row.id}
-                    data-state={row.getIsSelected() ? "selected" : undefined}
-                    className={DATA_TABLE_CLASSES.row}
-                    style={{ height: rowHeight }}
-                    layout={animateRows ? "position" : false}
-                    initial={animateRows ? { opacity: 0.5 } : false}
-                    animate={{ opacity: 1 }}
-                    exit={{
-                      opacity: 0,
-                      transition: {
-                        duration: animateRows ? MOTION_DURATION.fast : 0,
-                      },
-                    }}
-                    transition={{
-                      opacity: {
-                        duration: MOTION_DURATION.base,
-                        ease: MOTION_EASE_OUT,
-                      },
-                      layout: MOTION_SPRING.position,
-                    }}
-                  >
-                    <RowNameProvider name={row.original.name}>
-                      {row.getVisibleCells().map((cell, columnIndex) => (
-                        <TableCell
-                          key={cell.id}
-                          role="gridcell"
-                          aria-colindex={columnIndex + 1}
-                          {...keyboard.cellProps(row.id, cell.column.id)}
-                          className={cn(
-                            DATA_TABLE_CLASSES.cell,
-                            "relative max-w-0",
-                          )}
-                          style={{
-                            width:
-                              cell.column.id === "name" &&
-                              !view.preferences.sizing.name
-                                ? undefined
-                                : cell.column.getSize(),
-                          }}
-                        >
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </TableCell>
-                      ))}
-                    </RowNameProvider>
-                  </motion.tr>
-                ))}
+                {rows.map(renderRow)}
               </AnimatePresence>
             )}
             {!loading && rows.length === 0 && (
               <TableRow className={DATA_TABLE_CLASSES.row}>
                 <TableCell
-                  colSpan={table.getVisibleLeafColumns().length}
+                  colSpan={visibleColumns.length}
                   className="py-12 text-center text-muted-foreground"
                 >
                   <p>{filters.total ? t("tables.noResults") : emptyText}</p>

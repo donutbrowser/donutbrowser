@@ -4953,7 +4953,14 @@ export function ProfilesDataTable({
                           <td colSpan={table.getVisibleLeafColumns().length} />
                         </tr>
                       )}
-                      <AnimatePresence mode="popLayout" initial={false}>
+                      {/* Rows that move get a new layoutDependency, so no
+                          row needs a fresh presence context per render: that
+                          redrew every row on every scroll. */}
+                      <AnimatePresence
+                        mode="popLayout"
+                        initial={false}
+                        presenceAffectsLayout={false}
+                      >
                         {virtualRows.map((virtualRow) => {
                           const row = sortedRows[virtualRow.index];
                           const rowIsCrossOs = isCrossOsProfile(row.original);
@@ -4990,11 +4997,9 @@ export function ProfilesDataTable({
                               }
                               crossOsTitle={crossOsTitle}
                               activeColumn={
-                                visibleColumnIds.find(
-                                  (id) =>
-                                    keyboard.cellProps(row.id, id).tabIndex ===
-                                    0,
-                                ) ?? null
+                                keyboard.activeCell?.rowId === row.id
+                                  ? keyboard.activeCell.columnId
+                                  : null
                               }
                               cellPropsRef={cellPropsRef}
                               columnsKey={visibleColumnsKey}

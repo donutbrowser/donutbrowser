@@ -7,13 +7,45 @@ const AGO_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
 ];
 
+/**
+ * One formatter per language and options: a table formats a time in every
+ * row, and building an Intl formatter costs far more than using one.
+ */
+function cached<F>(make: (language: string, key: string) => F) {
+  const formatters = new Map<string, F>();
+  return (language: string, key = "") => {
+    const id = `${language}|${key}`;
+    let formatter = formatters.get(id);
+    if (!formatter) {
+      formatter = make(language, key);
+      formatters.set(id, formatter);
+    }
+    return formatter;
+  };
+}
+
+const relativeFormat = cached(
+  (language) => new Intl.RelativeTimeFormat(language, { numeric: "auto" }),
+);
+const unitFormat = cached(
+  (language, unit) =>
+    new Intl.NumberFormat(language, {
+      style: "unit",
+      unit,
+      unitDisplay: "short",
+    }),
+);
+const listFormat = cached(
+  (language) => new Intl.ListFormat(language, { type: "unit", style: "short" }),
+);
+
 /** "3 hours ago" in the given language. Both times are Unix seconds. */
 export function formatTimeAgo(
   at: number,
   now: number,
   language: string,
 ): string {
-  const formatter = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+  const formatter = relativeFormat(language);
   const seconds = at - now;
   for (const [unit, size] of AGO_UNITS) {
     if (Math.abs(seconds) >= size) {
@@ -30,11 +62,7 @@ export function formatDuration(seconds: number, language: string): string {
   const hours = Math.floor((total % 1440) / 60);
   const minutes = total % 60;
   const unit = (value: number, name: "day" | "hour" | "minute") =>
-    new Intl.NumberFormat(language, {
-      style: "unit",
-      unit: name,
-      unitDisplay: "short",
-    }).format(value);
+    unitFormat(language, name).format(value);
   const parts =
     days > 0
       ? [unit(days, "day"), ...(hours > 0 ? [unit(hours, "hour")] : [])]
@@ -44,7 +72,5 @@ export function formatDuration(seconds: number, language: string): string {
             ...(minutes > 0 ? [unit(minutes, "minute")] : []),
           ]
         : [unit(minutes, "minute")];
-  return new Intl.ListFormat(language, { type: "unit", style: "short" }).format(
-    parts,
-  );
+  return listFormat(language).format(parts);
 }

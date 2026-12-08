@@ -179,6 +179,8 @@ export function useTableKeyboard<T extends RowData>(
 
   return {
     tableRef,
+    /** The cell that holds the table's one tab stop. */
+    activeCell: rowId && columnId ? { rowId, columnId } : null,
     cellProps: (currentRow: string, currentColumn: string) => ({
       "data-table-column": currentColumn,
       tabIndex: currentRow === rowId && currentColumn === columnId ? 0 : -1,
