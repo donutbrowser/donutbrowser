@@ -2913,6 +2913,13 @@ test("a rotated credential reaches the connected clients, and Retry never mints 
     assert.ok(fx.includes("export DONUT_MCP_TOKEN=dmk_ui…"), fx);
     assert.ok(!fx.includes(remoteKey), "the full key is never on screen");
 
+    // The pointer left on the toasts by Retry keeps their stack open over
+    // the client cards. It moves away, as a person's would.
+    await app.execute(
+      `for (const list of document.querySelectorAll("[data-sonner-toaster]"))
+         list.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));`,
+    );
+
     // Only the client that holds an older key offers Update, and Update
     // writes the stored key into that client alone.
     assert.equal(
@@ -7316,10 +7323,19 @@ test("a coach mark on a table row follows the scroll and moves to a row in view 
       // Its row scrolls away under the header: the mark moves to a row that
       // shows, and never stays on the empty spot.
       await scrollProfileTable(app, 360);
+      // Read once the row and the mark stopped moving: a slow machine can
+      // still be animating them.
+      let previous = null;
       const moved = await app.waitFor(
         async () => {
           const mark = await tableCoachMark(app);
-          return markHugsAnchor(mark) &&
+          const settled =
+            previous?.profileId === mark?.profileId &&
+            previous?.anchorBox?.top === mark?.anchorBox?.top &&
+            previous?.ringBox?.top === mark?.ringBox?.top;
+          previous = mark;
+          return settled &&
+            markHugsAnchor(mark) &&
             rowInView(mark) &&
             mark.profileId !== first.profileId
             ? mark
