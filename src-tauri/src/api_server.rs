@@ -1140,7 +1140,7 @@ impl ApiServer {
       // Outermost layer: logs failed requests with route, status and duration.
       // Never logs request bodies, query strings or auth headers.
       .layer(middleware::from_fn(request_logging_middleware))
-      .layer(CorsLayer::permissive())
+      .layer(api_cors())
       .with_state(state);
 
     // Start server task
@@ -1314,6 +1314,15 @@ async fn terms_check_middleware(
 }
 
 // Authentication middleware
+/// Cross-origin access for local tools: any origin, and only the methods and
+/// headers the API takes. Every route still needs the bearer token.
+fn api_cors() -> CorsLayer {
+  CorsLayer::new()
+    .allow_origin(tower_http::cors::Any)
+    .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+    .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
+}
+
 async fn auth_middleware(
   State(state): State<ApiServerState>,
   headers: HeaderMap,
@@ -6000,6 +6009,66 @@ mod url_guard_tests {
 mod tests {
   use super::*;
   use crate::profile::types::{BrowserProfile, SyncMode};
+
+  #[tokio::test]
+  async fn cross_origin_preflights_get_only_the_methods_and_headers_the_api_takes() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let app = Router::new()
+      .route("/v1/profiles", get(|| async { "ok" }))
+      .layer(api_cors());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await });
+    let client = reqwest::Client::new();
+    let preflight = |method: &'static str, headers: &'static str| {
+      client
+        .request(
+          reqwest::Method::OPTIONS,
+          format!("http://{address}/v1/profiles"),
+        )
+        .header("Origin", "https://example.com")
+        .header("Access-Control-Request-Method", method)
+        .header("Access-Control-Request-Headers", headers)
+        .send()
+    };
+
+    let answer = preflight("DELETE", "authorization,content-type")
+      .await
+      .unwrap();
+    let allowed = |name: &str| {
+      answer
+        .headers()
+        .get(name)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase()
+    };
+    assert_eq!(allowed("access-control-allow-origin"), "*");
+    assert_eq!(
+      allowed("access-control-allow-methods"),
+      "get,post,put,delete"
+    );
+    assert_eq!(
+      allowed("access-control-allow-headers"),
+      "authorization,content-type"
+    );
+
+    let other = preflight("TRACE", "x-custom").await.unwrap();
+    let methods = other
+      .headers()
+      .get("access-control-allow-methods")
+      .and_then(|value| value.to_str().ok())
+      .unwrap_or("")
+      .to_ascii_lowercase();
+    assert!(!methods.contains("trace"), "{methods}");
+    let headers = other
+      .headers()
+      .get("access-control-allow-headers")
+      .and_then(|value| value.to_str().ok())
+      .unwrap_or("")
+      .to_ascii_lowercase();
+    assert!(!headers.contains("x-custom"), "{headers}");
+    server.abort();
+  }
 
   fn profile_with(sync_mode: SyncMode, host_os: Option<&str>) -> BrowserProfile {
     BrowserProfile {
