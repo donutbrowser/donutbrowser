@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -423,20 +424,31 @@ test("authenticated REST API serves its complete OpenAPI contract and CRUD lifec
     // The raised limit is scoped to the two paths that carry a payload. A
     // group name is never megabytes long, so a route that accepted one would
     // mean the layer had been attached to the whole router.
-    const oversizedGroupBody = { name: "G".repeat(3 * 1024 * 1024) };
-    assert.ok(
-      Buffer.byteLength(JSON.stringify(oversizedGroupBody)) > 2 * 1024 * 1024,
-    );
-    const oversizedGroup = await jsonRequest(`${base}/v1/extension-groups`, {
-      method: "POST",
-      token: saved.api_token,
-      body: oversizedGroupBody,
+    // The server reads up to its limit, answers 413 and closes the
+    // connection. The request sends just past the limit and then waits: a
+    // body still being written when the answer comes fails with EPIPE
+    // instead of reading the 413.
+    const oversizedStatus = await new Promise((resolve, reject) => {
+      const request = http.request(
+        `${base}/v1/extension-groups`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${saved.api_token}`,
+            "content-type": "application/json",
+            "content-length": String(3 * 1024 * 1024),
+          },
+        },
+        (response) => {
+          resolve(response.statusCode);
+          response.resume();
+          request.destroy();
+        },
+      );
+      request.on("error", reject);
+      request.write(Buffer.alloc(2 * 1024 * 1024 + 1024, "G"));
     });
-    assert.equal(
-      oversizedGroup.response.status,
-      413,
-      JSON.stringify(oversizedGroup.value),
-    );
+    assert.equal(oversizedStatus, 413);
     assert.deepEqual(
       (
         await jsonRequest(`${base}/v1/extension-groups`, {
