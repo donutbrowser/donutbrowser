@@ -5469,7 +5469,11 @@
     "lost": "{{device}} tomó el control de {{profile}}. Los cambios hechos aquí no se sincronizarán."
   },
   "previews": {
-    "description": "Haga clic en una vista previa para traer su ventana al frente.",
+    "description": "Haz clic en una ventana para usarla aquí.",
+    "back": "Todas las ventanas",
+    "showWindow": "Mostrar ventana",
+    "liveWindowLabel": "La página de {{name}}",
+    "useHere": "Usar aquí la ventana de {{name}}",
     "locked": "Las vistas previas en vivo de los perfiles en ejecución forman parte de Pro y planes superiores.",
     "seePlans": "Ver planes",
     "empty": "Ningún perfil está en ejecución",

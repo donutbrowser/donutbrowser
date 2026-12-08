@@ -5413,7 +5413,11 @@
     "lost": "{{device}}, {{profile}} profilini devraldı. Burada yapılan değişiklikler eşitlenmeyecek."
   },
   "previews": {
-    "description": "Penceresini öne getirmek için bir önizlemeye tıklayın.",
+    "description": "Bir pencereyi burada kullanmak için tıklayın.",
+    "back": "Tüm pencereler",
+    "showWindow": "Pencereyi göster",
+    "liveWindowLabel": "{{name}} sayfası",
+    "useHere": "{{name}} penceresini burada kullan",
     "locked": "Çalışan profillerin canlı önizlemeleri Pro ve üstü planlara dahildir.",
     "seePlans": "Planları gör",
     "empty": "Çalışan profil yok",

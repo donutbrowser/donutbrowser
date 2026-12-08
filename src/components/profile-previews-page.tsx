@@ -1,17 +1,36 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuLayoutGrid } from "react-icons/lu";
+import { LuArrowLeft, LuLayoutGrid } from "react-icons/lu";
 import { EntityEmptyState } from "@/components/entity-empty-state";
+import { LiveWindow } from "@/components/live-window";
 import { Button } from "@/components/ui/button";
 import { FOCUS_RING } from "@/components/ui/focus-ring";
-import { useProfilePreviews } from "@/hooks/use-profile-previews";
+import { type LiveViewSize, useLiveViews } from "@/hooks/use-live-views";
 import { showProfileWindow } from "@/lib/agent-console";
 import { translateBackendError } from "@/lib/backend-errors";
 import { PRICING_URL } from "@/lib/plan-labels";
 import { showErrorToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 import type { BrowserProfile } from "@/types";
+
+/** A tile: sharp on a 2x screen, two pictures a second. */
+const TILE: LiveViewSize = { maxWidth: 640, maxHeight: 400, fps: 2 };
+/** The window in use: as sharp as the screen, smooth enough to scroll. */
+const IN_USE_FPS = 15;
+const IN_USE_MAX_SIDE = 1920;
+
+function inUseSize(): LiveViewSize {
+  const scale = window.devicePixelRatio || 1;
+  return {
+    maxWidth: Math.min(IN_USE_MAX_SIDE, Math.round(window.innerWidth * scale)),
+    maxHeight: Math.min(
+      IN_USE_MAX_SIDE,
+      Math.round(window.innerHeight * scale),
+    ),
+    fps: IN_USE_FPS,
+  };
+}
 
 export function ProfilePreviewsPage({
   profiles,
@@ -31,10 +50,16 @@ export function ProfilePreviewsPage({
         .sort((a, b) => a.name.localeCompare(b.name)),
     [profiles, runningProfileIds],
   );
-  const previews = useProfilePreviews(
-    running.map((profile) => profile.id),
-    unlocked,
+  const [inUseId, setInUseId] = useState<string | null>(null);
+  const inUse = running.find((profile) => profile.id === inUseId) ?? null;
+  const sizes = useMemo(
+    () =>
+      inUse
+        ? { [inUse.id]: inUseSize() }
+        : Object.fromEntries(running.map((profile) => [profile.id, TILE])),
+    [inUse, running],
   );
+  const frames = useLiveViews(sizes, unlocked);
 
   const show = (profile: BrowserProfile) => {
     void showProfileWindow(profile.id).catch((error: unknown) => {
@@ -62,6 +87,39 @@ export function ProfilePreviewsPage({
               {t("previews.seePlans")}
             </Button>
           </EntityEmptyState>
+        ) : inUse ? (
+          <>
+            <div className="flex min-w-0 items-center gap-2">
+              <Button
+                variant="subtle"
+                size="sm"
+                data-slot="live-window-back"
+                onClick={() => setInUseId(null)}
+              >
+                <LuArrowLeft aria-hidden="true" />
+                {t("previews.back")}
+              </Button>
+              <span className="truncate text-sm font-medium">{inUse.name}</span>
+              {frames[inUse.id]?.host && (
+                <span className="truncate text-xs text-muted-foreground">
+                  {frames[inUse.id]?.host}
+                </span>
+              )}
+              <Button
+                variant="soft"
+                size="sm"
+                className="ml-auto"
+                onClick={() => show(inUse)}
+              >
+                {t("previews.showWindow")}
+              </Button>
+            </div>
+            <LiveWindow
+              profileId={inUse.id}
+              frame={frames[inUse.id]}
+              label={t("previews.liveWindowLabel", { name: inUse.name })}
+            />
+          </>
         ) : running.length === 0 ? (
           <EntityEmptyState
             entity="previews"
@@ -76,15 +134,15 @@ export function ProfilePreviewsPage({
             </p>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-x-4 gap-y-5">
               {running.map((profile) => {
-                const preview = previews[profile.id];
+                const frame = frames[profile.id];
                 return (
                   <li key={profile.id}>
                     <button
                       type="button"
                       data-slot="profile-preview"
                       data-profile-id={profile.id}
-                      onClick={() => show(profile)}
-                      aria-label={t("commandPalette.actions.showWindow", {
+                      onClick={() => setInUseId(profile.id)}
+                      aria-label={t("previews.useHere", {
                         name: profile.name,
                       })}
                       className={cn(
@@ -93,9 +151,9 @@ export function ProfilePreviewsPage({
                       )}
                     >
                       <span className="relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-foreground/5">
-                        {preview ? (
+                        {frame ? (
                           <img
-                            src={preview.image}
+                            src={frame.image}
                             alt=""
                             className="size-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
                           />
@@ -107,9 +165,9 @@ export function ProfilePreviewsPage({
                         <span className="truncate text-sm font-medium">
                           {profile.name}
                         </span>
-                        {preview?.host && (
+                        {frame?.host && (
                           <span className="truncate text-xs text-muted-foreground">
-                            {preview.host}
+                            {frame.host}
                           </span>
                         )}
                       </span>

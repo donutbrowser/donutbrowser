@@ -11128,10 +11128,9 @@ test("a running row's eye brings its window forward, and live previews fill thei
             requestsPerHour: 1000,
           },
         });
-        await stubCommand(app, "capture_profile_preview", {
-          image: PREVIEW_IMAGE,
-          host: "shop.example",
-        });
+        await stubCommand(app, "start_live_view", true);
+        await stubCommand(app, "stop_live_view", null);
+        await stubCommand(app, "live_view_input", true);
         await stubCommand(app, "show_profile_window", null);
         await app.invoke("plugin:event|emit", {
           event: "profile-running-changed",
@@ -11165,6 +11164,23 @@ test("a running row's eye brings its window forward, and live previews fill thei
           roles: ["menuitem"],
         });
         await app.waitForText(en.pageTitle.previews);
+        await app.waitFor(
+          async () => (await calls("start_live_view")).length === 1,
+          { description: "a live view of the running profile" },
+        );
+        const frame = {
+          profileId: profile.id,
+          image: PREVIEW_IMAGE,
+          width: 1280,
+          height: 800,
+          host: "shop.example",
+        };
+        const sendFrame = () =>
+          app.invoke("plugin:event|emit", {
+            event: "live-view-frame",
+            payload: frame,
+          });
+        await sendFrame();
         const tile = `[data-slot="profile-preview"][data-profile-id="${profile.id}"]`;
         await app.waitFor(
           () =>
@@ -11173,7 +11189,7 @@ test("a running row's eye brings its window forward, and live previews fill thei
                return Boolean(img?.complete && img.naturalWidth > 0);`,
               [tile],
             ),
-          { description: "the live preview of the running profile" },
+          { description: "the live picture of the running profile" },
         );
         const fit = await app.execute(
           `const tile = document.querySelector(arguments[0]);
@@ -11199,9 +11215,48 @@ test("a running row's eye brings its window forward, and live previews fill thei
         );
         await captureBothThemes(app, "live-previews");
         await app.clickSelector(tile);
+        const surface = '[data-slot="live-window"]';
+        await app.waitFor(
+          () =>
+            app.execute(
+              `return Boolean(document.querySelector(arguments[0]));`,
+              [surface],
+            ),
+          { description: "a click on a tile opens its window here" },
+        );
+        await app.waitFor(
+          async () =>
+            (await calls("start_live_view")).some(
+              (call) => call.payload?.size?.fps > 2,
+            ),
+          { description: "the window in use streams faster than a tile" },
+        );
+        await sendFrame();
+        await app.clickSelector(surface);
+        await app.waitFor(
+          async () =>
+            (await calls("live_view_input")).some(
+              (call) =>
+                call.payload?.input?.kind === "mouse" &&
+                call.payload.input.action === "down" &&
+                call.payload.input.button === "left",
+            ),
+          { description: "a click on the picture goes to the page" },
+        );
+        await captureBothThemes(app, "live-window");
+        await app.clickText(en.previews.showWindow, { roles: ["button"] });
         await app.waitFor(
           async () => (await calls("show_profile_window")).length === 2,
-          { description: "a click on a preview shows its window" },
+          { description: "Show window brings the real window forward" },
+        );
+        await app.clickSelector('[data-slot="live-window-back"]');
+        await app.waitFor(
+          () =>
+            app.execute(
+              `return Boolean(document.querySelector(arguments[0]));`,
+              [tile],
+            ),
+          { description: "back to every running window" },
         );
       } finally {
         await restoreStubs(app);

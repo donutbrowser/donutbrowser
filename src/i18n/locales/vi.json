@@ -5413,7 +5413,11 @@
     "lost": "{{device}} đã tiếp quản {{profile}}. Các thay đổi ở đây sẽ không được đồng bộ."
   },
   "previews": {
-    "description": "Nhấp vào một bản xem trước để đưa cửa sổ lên trước.",
+    "description": "Nhấp vào một cửa sổ để dùng nó tại đây.",
+    "back": "Tất cả cửa sổ",
+    "showWindow": "Hiện cửa sổ",
+    "liveWindowLabel": "Trang của {{name}}",
+    "useHere": "Dùng cửa sổ của {{name}} tại đây",
     "locked": "Xem trước trực tiếp các profile đang chạy có trong gói Pro trở lên.",
     "seePlans": "Xem các gói",
     "empty": "Không có profile nào đang chạy",

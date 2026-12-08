@@ -5413,7 +5413,11 @@
     "lost": "{{device}}이(가) {{profile}}을(를) 가져갔습니다. 여기서 한 변경 사항은 동기화되지 않습니다."
   },
   "previews": {
-    "description": "미리보기를 클릭하면 그 창이 앞으로 옵니다.",
+    "description": "창을 클릭하면 여기에서 사용할 수 있습니다.",
+    "back": "모든 창",
+    "showWindow": "창 표시",
+    "liveWindowLabel": "{{name}}의 페이지",
+    "useHere": "{{name}}의 창을 여기에서 사용",
     "locked": "실행 중인 프로필의 실시간 미리보기는 Pro 이상 요금제에 포함됩니다.",
     "seePlans": "요금제 보기",
     "empty": "실행 중인 프로필이 없습니다",

@@ -16,4 +16,4 @@ rules:
   # No untrusted text reaches it.
   github-env:
     ignore:
-      - publish-repos.yml:57
+      - publish-repos.yml:63

@@ -5413,7 +5413,11 @@
     "lost": "{{device}} 已接管 {{profile}}。此处的更改将不会同步。"
   },
   "previews": {
-    "description": "点击预览即可将其窗口置于前台。",
+    "description": "点击窗口即可在这里使用它。",
+    "back": "所有窗口",
+    "showWindow": "显示窗口",
+    "liveWindowLabel": "{{name}} 的页面",
+    "useHere": "在这里使用 {{name}} 的窗口",
     "locked": "运行中配置文件的实时预览包含在 Pro 及更高套餐中。",
     "seePlans": "查看套餐",
     "empty": "没有正在运行的配置文件",

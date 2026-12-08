@@ -41,7 +41,22 @@ fn shrink(jpeg: &[u8]) -> Result<Vec<u8>, String> {
   Ok(out)
 }
 
-fn current_host(history: &Value) -> String {
+/// The host a page at `url` names itself by, empty for a blank or internal
+/// page.
+pub(crate) fn host_of_url(url: &str) -> String {
+  url::Url::parse(url)
+    .ok()
+    .filter(|url| matches!(url.scheme(), "http" | "https"))
+    .and_then(|url| {
+      url
+        .host_str()
+        .map(|host| host.trim_start_matches("www.").to_string())
+    })
+    .unwrap_or_default()
+}
+
+/// The host of the page in view, from a `Page.getNavigationHistory` reply.
+pub(crate) fn current_host(history: &Value) -> String {
   let index = history
     .get("currentIndex")
     .and_then(Value::as_u64)
@@ -52,13 +67,7 @@ fn current_host(history: &Value) -> String {
     .and_then(|entries| entries.get(index))
     .and_then(|entry| entry.get("url"))
     .and_then(Value::as_str)
-    .and_then(|url| url::Url::parse(url).ok())
-    .filter(|url| matches!(url.scheme(), "http" | "https"))
-    .and_then(|url| {
-      url
-        .host_str()
-        .map(|host| host.trim_start_matches("www.").to_string())
-    })
+    .map(host_of_url)
     .unwrap_or_default()
 }
 
@@ -95,11 +104,13 @@ async fn capture(profile: &crate::profile::BrowserProfile) -> Result<ProfilePrev
   })
 }
 
-/// What the profile's window shows now, or `None` when it is not running on
-/// this device.
-#[tauri::command]
-pub async fn capture_profile_preview(profile_id: String) -> Result<Option<ProfilePreview>, String> {
-  if !crate::agent_tasks::working_in(&profile_id)
+/// The profile, when this device may show its window and runs it now.
+/// Pictures of windows come with browser automation, and with the agent while
+/// it works in the profile.
+pub(crate) async fn viewable_profile(
+  profile_id: &str,
+) -> Result<Option<crate::profile::BrowserProfile>, String> {
+  if !crate::agent_tasks::working_in(profile_id)
     && !crate::cloud_auth::CLOUD_AUTH
       .can_use_browser_automation()
       .await
@@ -112,12 +123,21 @@ pub async fn capture_profile_preview(profile_id: String) -> Result<Option<Profil
     .into_iter()
     .find(|profile| profile.id.to_string() == profile_id)
     .ok_or_else(|| crate::backend_error("PROFILE_NOT_FOUND"))?;
-  if !profile
-    .process_id
-    .is_some_and(crate::proxy_storage::is_process_running)
-  {
+  Ok(
+    profile
+      .process_id
+      .is_some_and(crate::proxy_storage::is_process_running)
+      .then_some(profile),
+  )
+}
+
+/// What the profile's window shows now, or `None` when it is not running on
+/// this device.
+#[tauri::command]
+pub async fn capture_profile_preview(profile_id: String) -> Result<Option<ProfilePreview>, String> {
+  let Some(profile) = viewable_profile(&profile_id).await? else {
     return Ok(None);
-  }
+  };
   match capture(&profile).await {
     Ok(image) => {
       PREVIEW_FAILURES.succeeded(&profile_id);

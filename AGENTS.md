@@ -549,6 +549,10 @@ The `.github/workflows/publish-repos.yml` workflow runs automatically after stab
 
 Required env vars / secrets: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT_URL`, `R2_BUCKET_NAME`.
 
+The same workflow then runs `scripts/publish-flatpak.sh <tag>`. It adds the release's `.flatpak` to the signed OSTree repository at `repo.donutbrowser.com/flatpak/` (the newest 3 commits are kept) and publishes `com.donutbrowser.DonutBrowser.flatpakref` and `donut.flatpakrepo`. It needs `FLATPAK_GPG_PRIVATE_KEY` (base64 of the armored secret key of `packaging/flatpak/repo-signing-key.asc`), and refuses a version older than the one in the repository.
+
+`.github/workflows/publish-snap.yml` uploads each stable release's amd64 `.snap` to the Snap Store (`donutbrowser`) and releases it to stable, with `SNAPCRAFT_STORE_CREDENTIALS`.
+
 ## Sync (cloud / self-hosted)
 
 Sync mirrors local state to S3-compatible storage (Donut cloud, or a self-hosted

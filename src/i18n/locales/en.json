@@ -5413,7 +5413,11 @@
     "lost": "{{device}} took over {{profile}}. Changes made here will not sync."
   },
   "previews": {
-    "description": "Click a preview to bring its window to the front.",
+    "description": "Click a window to use it here.",
+    "back": "All windows",
+    "showWindow": "Show window",
+    "liveWindowLabel": "The page of {{name}}",
+    "useHere": "Use the window of {{name}} here",
     "locked": "Live previews of running profiles are part of Pro and higher plans.",
     "seePlans": "See plans",
     "empty": "No profile is running",

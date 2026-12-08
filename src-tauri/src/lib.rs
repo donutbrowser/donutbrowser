@@ -206,6 +206,7 @@ mod ip_utils;
 mod launch_gate;
 mod launch_gate_prefs;
 mod legacy_autostart;
+mod live_view;
 mod log_redaction;
 pub mod log_streak;
 mod log_viewer;
@@ -3695,6 +3696,9 @@ pub fn run_with_builder(
       extension_updates::check_extension_updates,
       extension_updates::update_extension_from_store,
       profile_previews::capture_profile_preview,
+      live_view::start_live_view,
+      live_view::stop_live_view,
+      live_view::live_view_input,
       update_extension,
       update_extension_from_path,
       delete_extension,

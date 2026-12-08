@@ -5469,7 +5469,11 @@
     "lost": "{{device}} a repris {{profile}}. Les modifications faites ici ne seront pas synchronisées."
   },
   "previews": {
-    "description": "Cliquez sur un aperçu pour mettre sa fenêtre au premier plan.",
+    "description": "Cliquez sur une fenêtre pour l’utiliser ici.",
+    "back": "Toutes les fenêtres",
+    "showWindow": "Afficher la fenêtre",
+    "liveWindowLabel": "La page de {{name}}",
+    "useHere": "Utiliser ici la fenêtre de {{name}}",
     "locked": "Les aperçus en direct des profils lancés font partie de Pro et des forfaits supérieurs.",
     "seePlans": "Voir les forfaits",
     "empty": "Aucun profil n'est lancé",

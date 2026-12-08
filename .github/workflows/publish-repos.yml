@@ -15,6 +15,12 @@ on:
 permissions:
   contents: read
 
+# Each publish reads the repositories from R2, adds a release and writes them
+# back; two at once would lose one release.
+concurrency:
+  group: publish-repos
+  cancel-in-progress: false
+
 jobs:
   publish-repos:
     if: >
@@ -55,17 +61,18 @@ jobs:
 
       - name: Install tools
         run: |
-          # Mirror the local/Docker setup from CLAUDE.md exactly: the same apt
-          # packages and the same pip-installed awscli the working local run uses.
-          # A hung mirror fails in 30 s and is retried, instead of holding the job
-          # until its timeout.
+          # Mirror the local/Docker setup from CLAUDE.md: the same apt packages
+          # and the same pip-installed awscli the working local run uses, plus
+          # flatpak and ostree for publish-flatpak.sh. A hung mirror fails in
+          # 30 s and is retried, instead of holding the job until its timeout.
           printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-timeouts > /dev/null
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev createrepo-c python3-pip
+          sudo apt-get install -y dpkg-dev createrepo-c flatpak ostree python3-pip
           pip3 install --break-system-packages awscli
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Publish DEB & RPM repositories to R2
+        id: deb-rpm
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -73,12 +80,17 @@ jobs:
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.tag.outputs.tag }}
-        run: |
-          # Normalize accidental quotes and whitespace in configured secrets.
-          strip() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
-          R2_ACCESS_KEY_ID="$(strip "$R2_ACCESS_KEY_ID")"
-          R2_SECRET_ACCESS_KEY="$(strip "$R2_SECRET_ACCESS_KEY")"
-          R2_ENDPOINT_URL="$(strip "$R2_ENDPOINT_URL")"
-          R2_BUCKET_NAME="$(strip "$R2_BUCKET_NAME")"
-          export R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_ENDPOINT_URL R2_BUCKET_NAME
-          bash scripts/publish-repo.sh "$RELEASE_TAG"
+        run: bash scripts/publish-repo.sh "$RELEASE_TAG"
+
+      # Runs also when the DEB/RPM step failed: the repositories are
+      # independent.
+      - name: Publish the Flatpak repository to R2
+        if: ${{ !cancelled() && steps.deb-rpm.conclusion != 'skipped' }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: bash scripts/publish-flatpak.sh "$RELEASE_TAG"

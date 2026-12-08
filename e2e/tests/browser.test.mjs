@@ -714,6 +714,64 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       new URL(fixtureUrl).hostname.replace(/^www\./, ""),
       "the preview names the page's host",
     );
+    await app.execute(
+      `window.__liveFrames = [];
+       const handler = window.__TAURI_INTERNALS__.transformCallback((event) =>
+         window.__liveFrames.push(event.payload),
+       );
+       return window.__TAURI_INTERNALS__.invoke("plugin:event|listen", {
+         event: "live-view-frame",
+         target: { kind: "Any" },
+         handler,
+       });`,
+    );
+    assert.equal(
+      await app.invoke("start_live_view", {
+        profileId: profile.id,
+        size: { maxWidth: 800, maxHeight: 600, fps: 5 },
+      }),
+      true,
+      "a running profile streams its page",
+    );
+    const liveFrame = await app.waitFor(
+      () =>
+        app.execute(
+          `return (window.__liveFrames ?? []).find((frame) =>
+             frame.profileId === arguments[0] && frame.width > 0) ?? null;`,
+          [profile.id],
+        ),
+      { description: "a live frame of the running profile" },
+    );
+    assert.match(liveFrame.image, /^data:image\/jpeg;base64,/);
+    const liveSize = jpegSize(liveFrame.image.split(",")[1]);
+    assert.ok(
+      liveSize.width > 0 && liveSize.width <= 800 && liveSize.height <= 600,
+      `the picture fits the size the view asked for: ${JSON.stringify(liveSize)}`,
+    );
+    assert.equal(
+      await app.invoke("live_view_input", {
+        profileId: profile.id,
+        input: {
+          kind: "wheel",
+          x: 0.5,
+          y: 0.5,
+          deltaX: 0,
+          deltaY: 40,
+          modifiers: 0,
+        },
+      }),
+      true,
+      "input reaches a live view",
+    );
+    await app.invoke("stop_live_view", { profileId: profile.id });
+    assert.equal(
+      await app.invoke("live_view_input", {
+        profileId: profile.id,
+        input: { kind: "text", text: "x" },
+      }),
+      false,
+      "a stopped view takes no input",
+    );
     const eye = `tr[data-table-row="${profile.id}"] [data-slot="row-window-eye"]`;
     await app.waitFor(
       () =>

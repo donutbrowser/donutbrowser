@@ -58,6 +58,7 @@ Or use a package manager:
 ```bash
 brew install --cask donut                             # macOS
 curl -fsSL https://donutbrowser.com/install.sh | sh   # Linux: apt or dnf repository
+flatpak install --user https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref
 nix run github:donutbrowser/donutbrowser#release-start
 ```
 
@@ -80,14 +81,15 @@ If that gives an EGL display error, add `WEBKIT_DISABLE_DMABUF_RENDERER=1` or `G
 <details>
 <summary>Flatpak and Snap</summary>
 
-Each is built from the deb and tested in its sandbox by the [Linux Packages](https://github.com/donutbrowser/donutbrowser/actions/workflows/linux-packages.yml) workflow.
+The Flatpak repository gets every stable release, so `flatpak update` and your software center keep Donut up to date. To install it from GNOME Software or KDE Discover, open [com.donutbrowser.DonutBrowser.flatpakref](https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref). A `.flatpak` file from the releases installs without updates.
+
+Both packages are built from the deb and tested in their sandbox by the [Linux Packages](https://github.com/donutbrowser/donutbrowser/actions/workflows/linux-packages.yml) workflow. To install the Snap from a release:
 
 ```bash
-flatpak install --user Donut_*_x86_64.flatpak
 sudo snap install --dangerous Donut_*_amd64.snap
 ```
 
-The Snap leaves the microphone, the camera and the keyring (used by profile import) disconnected until you run `sudo snap connect donutbrowser:audio-record`, `donutbrowser:camera` or `donutbrowser:password-manager-service`. The Flatpak cannot change the default browser, so select Donut in your system settings.
+The Snap leaves the microphone, the camera, the keyring (used by profile import) and the process list (used to stop its browsers) disconnected until you run `sudo snap connect donutbrowser:audio-record`, `donutbrowser:camera`, `donutbrowser:password-manager-service` or `donutbrowser:system-observe`. The Flatpak cannot change the default browser, so select Donut in your system settings.
 
 </details>
 

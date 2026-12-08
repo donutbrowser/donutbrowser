@@ -5413,7 +5413,11 @@
     "lost": "{{device}} hat {{profile}} übernommen. Änderungen auf diesem Gerät werden nicht synchronisiert."
   },
   "previews": {
-    "description": "Klicken Sie auf eine Vorschau, um ihr Fenster nach vorn zu holen.",
+    "description": "Klicken Sie auf ein Fenster, um es hier zu verwenden.",
+    "back": "Alle Fenster",
+    "showWindow": "Fenster zeigen",
+    "liveWindowLabel": "Die Seite von {{name}}",
+    "useHere": "Fenster von {{name}} hier verwenden",
     "locked": "Die Live-Vorschau laufender Profile gehört zu Pro und höheren Tarifen.",
     "seePlans": "Tarife ansehen",
     "empty": "Kein Profil läuft",

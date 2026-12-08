@@ -5469,7 +5469,11 @@
     "lost": "{{device}} assumiu {{profile}}. As alterações feitas aqui não serão sincronizadas."
   },
   "previews": {
-    "description": "Clique em uma pré-visualização para trazer a janela para a frente.",
+    "description": "Clique numa janela para usá-la aqui.",
+    "back": "Todas as janelas",
+    "showWindow": "Mostrar janela",
+    "liveWindowLabel": "A página de {{name}}",
+    "useHere": "Usar aqui a janela de {{name}}",
     "locked": "As pré-visualizações ao vivo de perfis em execução fazem parte do Pro e de planos superiores.",
     "seePlans": "Ver planos",
     "empty": "Nenhum perfil está em execução",
