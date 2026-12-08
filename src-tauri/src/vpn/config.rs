@@ -375,14 +375,34 @@ fn validate_wireguard_key(key: &str, field: &str) -> Result<(), VpnError> {
   decode_key(key, field).map(|_| ())
 }
 
-/// A base64-encoded 32-byte key, with or without its closing `=`. The error
-/// names the field and shows the start of the bad value, so a redacted or
-/// masked key is easy to spot.
+/// Characters a copied key can carry that no one sees: zero-width spaces and
+/// joiners, a byte order mark, a soft hyphen.
+fn is_invisible(c: char) -> bool {
+  matches!(
+    c,
+    '\u{00AD}' | '\u{200B}'..='\u{200F}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}'
+  )
+}
+
+/// A base64-encoded 32-byte key, as `wg genkey` writes it or as a copy leaves
+/// it: with or without its closing `=`, broken over lines, with spaces or
+/// invisible characters, or in the URL-safe alphabet some tools write. The
+/// error names the field and shows the start of the bad value, so a redacted
+/// or masked key is easy to spot.
 pub(super) fn decode_key(key: &str, field: &str) -> Result<[u8; 32], VpnError> {
   use base64::Engine;
 
+  let cleaned: String = key
+    .chars()
+    .filter(|c| !c.is_whitespace() && !is_invisible(*c))
+    .map(|c| match c {
+      '-' => '+',
+      '_' => '/',
+      c => c,
+    })
+    .collect();
   let decoded = base64::engine::general_purpose::STANDARD_PAD_INDIFFERENT
-    .decode(key.trim())
+    .decode(&cleaned)
     .map_err(|e| {
       let preview: String = key.chars().take(8).collect();
       VpnError::InvalidWireGuard(format!(
@@ -596,6 +616,34 @@ PersistentKeepalive = 25\n";
     assert!(decode_key("not-valid-base64!!!", "PrivateKey").is_err());
     // "abcd": valid base64, but not 32 bytes.
     assert!(decode_key("YWJjZA==", "PrivateKey").is_err());
+  }
+
+  /// What a key pasted into the form can look like after a copy from a web
+  /// page, a chat or a PDF.
+  #[test]
+  fn a_real_key_reads_however_it_was_copied() {
+    let key = "KX1k79rMQo12hIOHiQnet4GnY6KQ4nxnGq+SXnLwuT4=";
+    let bytes = decode_key(key, "PrivateKey").unwrap();
+    for copied in [
+      format!(" {key}\n"),
+      format!("{}\r\n{}", &key[..22], &key[22..]),
+      format!("{}\u{200B}{}\u{FEFF}", &key[..10], &key[10..]),
+      format!("{key}\u{00A0}"),
+      key.replace('+', "-").replace('/', "_"),
+      key.trim_end_matches('=').to_string(),
+    ] {
+      assert_eq!(
+        decode_key(&copied, "PrivateKey").unwrap(),
+        bytes,
+        "{copied:?}"
+      );
+    }
+    let config = format!(
+      "[Interface]\nPrivateKey = {key}\u{200B}\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = {key}\nEndpoint = 203.0.113.1:51820\nAllowedIPs = 0.0.0.0/0\n"
+    );
+    assert!(parse_wireguard_config(&config).is_ok());
+    // One character short is still a wrong key, not a padding question.
+    assert!(decode_key(&key[1..], "PrivateKey").is_err());
   }
 
   #[test]
