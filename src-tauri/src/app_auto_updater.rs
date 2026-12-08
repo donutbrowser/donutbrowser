@@ -523,13 +523,18 @@ impl AppAutoUpdater {
     }
 
     if is_nightly {
-      // For nightly builds, always update if there's a newer nightly
-      if let (Some(current_hash), Some(new_hash)) = (
+      if let (Some(current), Some(new)) = (
         current_version.strip_prefix("nightly-"),
         new_version.strip_prefix("nightly-"),
       ) {
-        // Different commit hashes mean we should update
-        return new_hash != current_hash;
+        // `nightly-<commit date>-<hash>`. A nightly of an older commit is not
+        // an update: a build of newer code made here would go back to it.
+        return match (nightly_date(current), nightly_date(new)) {
+          (Some(current_date), Some(new_date)) if new_date != current_date => {
+            new_date > current_date
+          }
+          _ => new != current,
+        };
       }
 
       // If current version doesn't have nightly prefix but we're in nightly mode,
@@ -2457,6 +2462,20 @@ enum PendingUpdate {
 #[cfg(target_os = "windows")]
 static PENDING_UPDATE: std::sync::Mutex<Option<PendingUpdate>> = std::sync::Mutex::new(None);
 
+/// The commit date of a nightly tag without its `nightly-` prefix
+/// (`2026-12-08-8928ee8`), when it has one.
+fn nightly_date(tag: &str) -> Option<&str> {
+  let date = tag.get(..10)?;
+  let digits_and_dashes = date.bytes().enumerate().all(|(i, b)| {
+    if i == 4 || i == 7 {
+      b == b'-'
+    } else {
+      b.is_ascii_digit()
+    }
+  });
+  digits_and_dashes.then_some(date)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -2515,6 +2534,24 @@ mod tests {
 
     // Upgrade from stable to nightly
     assert!(updater.should_update("v1.0.0", "nightly-abc123", true));
+
+    // A nightly of an older commit never replaces a newer build.
+    assert!(!updater.should_update(
+      "nightly-2026-12-08-8928ee8",
+      "nightly-2026-12-06-13fcd8b",
+      true
+    ));
+    assert!(updater.should_update(
+      "nightly-2026-12-06-13fcd8b",
+      "nightly-2026-12-08-8928ee8",
+      true
+    ));
+    // Two nightlies of one day cannot be ordered by their tags.
+    assert!(updater.should_update(
+      "nightly-2026-12-08-8928ee8",
+      "nightly-2026-12-08-1234567",
+      true
+    ));
 
     // Don't upgrade dev, ever
     assert!(!updater.should_update("dev-0.1.0", "nightly-xyz987", false));
