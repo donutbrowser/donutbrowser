@@ -2819,3 +2819,164 @@ async fn test_profile_dns_server_resolves_through_the_upstream(
   socks_handle.abort();
   Ok(())
 }
+
+/// An HTTP proxy that listens on IPv6 loopback and leaves only over IPv6, as
+/// an IPv6 proxy does. Returns its port and the CONNECT targets it was given.
+async fn start_ipv6_only_http_proxy() -> (
+  u16,
+  std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+  tokio::task::JoinHandle<()>,
+) {
+  let listener = tokio::net::TcpListener::bind("[::1]:0").await.unwrap();
+  let port = listener.local_addr().unwrap().port();
+  let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+  let record = seen.clone();
+  let handle = tokio::spawn(async move {
+    while let Ok((mut client, _)) = listener.accept().await {
+      let record = record.clone();
+      tokio::spawn(async move {
+        let mut head = Vec::new();
+        let mut byte = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+          if client.read_exact(&mut byte).await.is_err() {
+            return;
+          }
+          head.push(byte[0]);
+        }
+        let head = String::from_utf8_lossy(&head).to_string();
+        let target = head.split_whitespace().nth(1).unwrap_or("").to_string();
+        record.lock().unwrap().push(target.clone());
+        let ipv6 = match tokio::net::lookup_host(target.as_str()).await {
+          Ok(addresses) => addresses.filter(|address| address.is_ipv6()).collect(),
+          Err(_) => Vec::new(),
+        };
+        let Some(Ok(mut upstream)) = connect_first(ipv6).await else {
+          let _ = client.write_all(b"HTTP/1.1 502 Bad Gateway\r\n\r\n").await;
+          return;
+        };
+        let _ = client
+          .write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")
+          .await;
+        let _ = tokio::io::copy_bidirectional(&mut client, &mut upstream).await;
+      });
+    }
+  });
+  (port, seen, handle)
+}
+
+/// The first of `addresses` that accepts, or the last failure.
+async fn connect_first(addresses: Vec<std::net::SocketAddr>) -> Option<std::io::Result<TcpStream>> {
+  let mut last = None;
+  for address in addresses {
+    match TcpStream::connect(address).await {
+      Ok(stream) => return Some(Ok(stream)),
+      Err(error) => last = Some(Err(error)),
+    }
+  }
+  last
+}
+
+/// An HTTP proxy at an IPv6 address, whose exit has IPv6 only, carries the
+/// browser's SOCKS5 connections: the worker dials the proxy's IPv6 address and
+/// hands it the name, so the proxy picks the address its exit can reach.
+#[tokio::test]
+#[serial]
+async fn test_http_upstream_on_ipv6_with_an_ipv6_only_exit(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+  if std::net::TcpListener::bind("[::1]:0").is_err() {
+    println!("IPv6 loopback is not available here; skipping");
+    return Ok(());
+  }
+  let binary_path = setup_test().await?;
+  let mut tracker = ProxyTestTracker::new(binary_path.clone());
+
+  let target = tokio::net::TcpListener::bind("[::1]:0").await?;
+  let target_port = target.local_addr()?.port();
+  let target_handle = tokio::spawn(async move {
+    while let Ok((mut stream, _)) = target.accept().await {
+      tokio::spawn(async move {
+        let mut request = [0u8; 1024];
+        let _ = stream.read(&mut request).await;
+        let _ = stream
+          .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nV6-TARGET")
+          .await;
+      });
+    }
+  });
+  let (proxy_port, seen, proxy_handle) = start_ipv6_only_http_proxy().await;
+
+  let output = TestUtils::execute_command(
+    &binary_path,
+    &[
+      "proxy",
+      "start",
+      "--host",
+      "::1",
+      "--proxy-port",
+      &proxy_port.to_string(),
+      "--type",
+      "http",
+      "--local-protocol",
+      "socks5",
+    ],
+  )
+  .await?;
+  if !output.status.success() {
+    target_handle.abort();
+    proxy_handle.abort();
+    return Err(
+      format!(
+        "Proxy start failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+      )
+      .into(),
+    );
+  }
+  let config: Value = serde_json::from_str(&String::from_utf8(output.stdout)?)?;
+  tracker.track_proxy(config["id"].as_str().unwrap().to_string());
+  assert_eq!(
+    config["upstreamUrl"].as_str(),
+    Some(format!("http://[::1]:{proxy_port}").as_str())
+  );
+  let local_port = config["localPort"].as_u64().unwrap() as u16;
+  assert!(wait_for_port_open(local_port, Duration::from_secs(10)).await);
+
+  let name = "localhost";
+  let mut stream = TcpStream::connect(("127.0.0.1", local_port)).await?;
+  stream.write_all(&[0x05, 0x01, 0x00]).await?;
+  let mut method = [0u8; 2];
+  stream.read_exact(&mut method).await?;
+  assert_eq!(method, [0x05, 0x00]);
+  let mut connect = vec![0x05, 0x01, 0x00, 0x03, name.len() as u8];
+  connect.extend_from_slice(name.as_bytes());
+  connect.extend_from_slice(&target_port.to_be_bytes());
+  stream.write_all(&connect).await?;
+  let mut reply = [0u8; 10];
+  stream.read_exact(&mut reply).await?;
+  assert_eq!(
+    reply[1], 0x00,
+    "SOCKS5 CONNECT through the IPv6 proxy must succeed"
+  );
+  stream
+    .write_all(
+      format!("GET / HTTP/1.1\r\nHost: {name}:{target_port}\r\nConnection: close\r\n\r\n")
+        .as_bytes(),
+    )
+    .await?;
+  let response = read_until_closed(&mut stream).await;
+
+  tracker.cleanup_all().await;
+  target_handle.abort();
+  proxy_handle.abort();
+
+  assert!(
+    response.contains("V6-TARGET"),
+    "the page must come through the IPv6 proxy, got: {response}"
+  );
+  assert_eq!(
+    seen.lock().unwrap().clone(),
+    vec![format!("{name}:{target_port}")],
+    "the proxy must get the name, not an address the worker chose"
+  );
+  Ok(())
+}
