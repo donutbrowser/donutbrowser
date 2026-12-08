@@ -9,6 +9,8 @@ mod amnezia;
 mod config;
 pub mod socks5_server;
 mod storage;
+#[cfg(test)]
+mod throughput_bench;
 mod tunnel;
 mod wire;
 mod wireguard;

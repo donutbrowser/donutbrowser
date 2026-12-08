@@ -16,7 +16,8 @@ use tokio::net::{TcpListener, TcpStream};
 
 /// One connection moves at most a window per round trip, and the receive
 /// buffer is the window: 64 KiB held a download at about 5 Mbit/s over a
-/// 100 ms tunnel, 1 MiB allows about 80 Mbit/s.
+/// 100 ms tunnel, 1 MiB allows about 80 Mbit/s. Each TCP connection holds
+/// both buffers: 1.25 MiB.
 const SMOLTCP_TCP_RX_BUF: usize = 1024 * 1024;
 const SMOLTCP_TCP_TX_BUF: usize = 256 * 1024;
 const SMOLTCP_UDP_BUF: usize = 65536;
@@ -27,9 +28,9 @@ const WG_TIMER_INTERVAL: std::time::Duration = std::time::Duration::from_millis(
 /// How long the relay loop waits before its next pass. A pass that moved
 /// nothing doubles the wait, from 1 ms up to 8 ms, so an idle tunnel wakes
 /// about 125 times a second instead of about 1000; any activity drops it back
-/// to 1 ms. A new SOCKS5 connection ends the wait at once. Packets from the
-/// peer and from the browser do not end it, so the cap is also the most an
-/// idle tunnel adds to the first packet after a pause.
+/// to 1 ms. A datagram from the peer or a new SOCKS5 connection ends the wait
+/// at once. Data from the browser does not, so the cap is also the most an
+/// idle tunnel adds to the first request after a pause.
 #[derive(Debug)]
 struct IdleBackoff {
   wait_ms: u64,
@@ -119,22 +120,54 @@ fn build_udp_datagram(src: IpEndpoint, payload: &[u8]) -> Vec<u8> {
 struct WgDevice {
   tunn: Arc<Mutex<Box<Tunn>>>,
   link: PeerLink,
+  /// A second handle on the link's socket that tokio watches, so a datagram
+  /// from the peer ends the relay loop's wait.
+  readable: tokio::net::UdpSocket,
   rx_queue: VecDeque<Vec<u8>>,
   tx_queue: VecDeque<Vec<u8>>,
+  /// Where boringtun writes; packets leave it at once.
+  scratch: Vec<u8>,
 }
 
 impl WgDevice {
+  /// Takes the link after the handshake. Needs a tokio runtime.
+  fn new(link: PeerLink, tunn: Box<Tunn>) -> Result<Self, VpnError> {
+    link
+      .socket()
+      .set_nonblocking(true)
+      .map_err(|e| VpnError::Connection(format!("Failed to set non-blocking: {e}")))?;
+    let readable = link
+      .socket()
+      .try_clone()
+      .and_then(tokio::net::UdpSocket::from_std)
+      .map_err(|e| VpnError::Connection(format!("Failed to watch the UDP socket: {e}")))?;
+    Ok(Self {
+      tunn: Arc::new(Mutex::new(tunn)),
+      link,
+      readable,
+      rx_queue: VecDeque::new(),
+      tx_queue: VecDeque::new(),
+      scratch: vec![0u8; 2048],
+    })
+  }
+
   /// Decrypt every datagram the peer sent. Returns how many arrived.
   fn pump_wg_to_rx(&mut self) -> usize {
-    let mut recv_buf = vec![0u8; 2048];
+    let mut recv_buf = [0u8; 2048];
     let mut received = 0;
     loop {
-      match self.link.recv(&mut recv_buf) {
+      // Reading through `readable` clears its readiness once the socket is
+      // empty, so the next wait sleeps until a new datagram comes.
+      let link = &mut self.link;
+      let buf = &mut recv_buf[..];
+      match self
+        .readable
+        .try_io(tokio::io::Interest::READABLE, move || link.recv(buf))
+      {
         Ok(Some(packet)) => {
           received += 1;
-          let mut dst = vec![0u8; 2048];
           let mut tunn = self.tunn.lock().unwrap();
-          let result = tunn.decapsulate(None, &packet, &mut dst);
+          let result = tunn.decapsulate(None, &packet, &mut self.scratch);
           match result {
             TunnResult::WriteToTunnelV4(data, _) | TunnResult::WriteToTunnelV6(data, _) => {
               self.rx_queue.push_back(data.to_vec());
@@ -158,9 +191,8 @@ impl WgDevice {
     let mut sent = 0;
     while let Some(ip_packet) = self.tx_queue.pop_front() {
       sent += 1;
-      let mut dst = vec![0u8; ip_packet.len() + 256];
       let mut tunn = self.tunn.lock().unwrap();
-      let result = tunn.encapsulate(&ip_packet, &mut dst);
+      let result = tunn.encapsulate(&ip_packet, &mut self.scratch);
       match result {
         TunnResult::WriteToNetwork(packet) => {
           if let Err(e) = self.link.send(packet) {
@@ -187,9 +219,8 @@ impl WgDevice {
   }
 
   fn tick_timers(&mut self) {
-    let mut dst = vec![0u8; 2048];
     let mut tunn = self.tunn.lock().unwrap();
-    let result = tunn.update_timers(&mut dst);
+    let result = tunn.update_timers(&mut self.scratch);
     if let TunnResult::WriteToNetwork(packet) = result {
       let _ = self.link.send(packet);
     }
@@ -349,10 +380,6 @@ impl WireGuardSocks5Server {
     // lose handshake packets.
     let handshake_attempts = handshake(&mut tunn, &mut link, 5, Duration::from_secs(5))?;
 
-    link
-      .socket()
-      .set_nonblocking(true)
-      .map_err(|e| VpnError::Connection(format!("Failed to set non-blocking: {e}")))?;
     let peer_addr = link.peer();
     let vpn_type = if link.is_amnezia() {
       "amneziawg"
@@ -361,15 +388,7 @@ impl WireGuardSocks5Server {
     };
 
     let local_addrs = parse_cidr_addresses(&self.config.address)?;
-
-    let tunn_arc = Arc::new(Mutex::new(tunn));
-
-    let mut device = WgDevice {
-      tunn: tunn_arc.clone(),
-      link,
-      rx_queue: VecDeque::new(),
-      tx_queue: VecDeque::new(),
-    };
+    let mut device = WgDevice::new(link, tunn)?;
 
     let iface_config = IfaceConfig::new(HardwareAddress::Ip);
     let mut iface = Interface::new(iface_config, &mut device, SmolInstant::now());
@@ -1094,17 +1113,29 @@ impl WireGuardSocks5Server {
       let timer_due = WG_TIMER_INTERVAL.saturating_sub(last_timer_tick.elapsed());
       let due = Some(smoltcp_due.map_or(timer_due, |due| due.min(timer_due)));
       let wait = idle.next_wait(active, due);
-      tokio::select! {
-        result = listener.accept() => match result {
-          Ok((stream, _addr)) => accepted = Some(stream),
-          Err(e) => {
-            crate::proxy_server::warn_throttled(&format!("SOCKS5 accept failed err=\"{e}\""));
-            tokio::time::sleep(wait).await;
-          }
-        },
-        _ = tokio::time::sleep(wait) => {}
-      }
+      accepted = next_pass(&device, &listener, wait).await;
     }
+  }
+}
+
+/// Waits for a datagram from the peer, a new SOCKS5 connection or `wait`,
+/// whichever comes first, and returns the connection if one came. A datagram
+/// must end the wait: the UDP socket holds about a millisecond of a fast
+/// download (Linux gives it 208 KiB, and an unprivileged process cannot raise
+/// that), and each datagram it drops makes the server's TCP slow down for
+/// many round trips.
+async fn next_pass(device: &WgDevice, listener: &TcpListener, wait: Duration) -> Option<TcpStream> {
+  tokio::select! {
+    _ = device.readable.readable() => None,
+    result = listener.accept() => match result {
+      Ok((stream, _addr)) => Some(stream),
+      Err(e) => {
+        crate::proxy_server::warn_throttled(&format!("SOCKS5 accept failed err=\"{e}\""));
+        tokio::time::sleep(wait).await;
+        None
+      }
+    },
+    _ = tokio::time::sleep(wait) => None,
   }
 }
 
@@ -1140,6 +1171,46 @@ mod tests {
     assert!(matches!(addrs[1].1, IpAddress::Ipv6(_)));
     assert!(addrs.iter().any(|(_, ip)| matches!(ip, IpAddress::Ipv4(_))));
     assert!(addrs.iter().any(|(_, ip)| matches!(ip, IpAddress::Ipv6(_))));
+  }
+
+  #[tokio::test]
+  async fn a_datagram_from_the_peer_ends_the_wait() {
+    use base64::Engine as _;
+    use boringtun::x25519::{PublicKey, StaticSecret};
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let config = WireGuardConfig {
+      private_key: b64.encode([1u8; 32]),
+      address: "10.0.0.2/24".to_string(),
+      dns: None,
+      mtu: None,
+      peer_public_key: b64.encode(PublicKey::from(&StaticSecret::from([2u8; 32])).as_bytes()),
+      peer_endpoint: peer.local_addr().unwrap().to_string(),
+      allowed_ips: vec!["0.0.0.0/0".to_string()],
+      persistent_keepalive: None,
+      preshared_key: None,
+      amnezia: None,
+    };
+    let link = PeerLink::connect(&config).unwrap();
+    let mut device = WgDevice::new(link, Box::new(new_tunnel(&config).unwrap())).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = device.link.socket().local_addr().unwrap().port();
+
+    peer.send_to(b"datagram", ("127.0.0.1", port)).unwrap();
+    let waited = std::time::Instant::now();
+    next_pass(&device, &listener, Duration::from_secs(5)).await;
+    assert!(
+      waited.elapsed() < Duration::from_secs(1),
+      "a datagram ends the wait, it does not sit in the socket until a timer"
+    );
+
+    assert_eq!(device.pump_wg_to_rx(), 1);
+    let waited = std::time::Instant::now();
+    next_pass(&device, &listener, Duration::from_millis(50)).await;
+    assert!(
+      waited.elapsed() >= Duration::from_millis(40),
+      "a drained socket lets the loop sleep"
+    );
   }
 
   #[test]
