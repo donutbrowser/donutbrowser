@@ -1,6 +1,46 @@
 # Changelog
 
 
+## v0.37.2 (2026-12-08)
+
+### Features
+
+- live view of windows
+- UDP probe sends STUN
+- MCP VPN, sync limit
+- reinstall bad Wayfern
+
+### Bug Fixes
+
+- narrow local API CORS
+- scope limited deletes
+- random keys in vpn tests
+- device on duplicate
+- serde_json advisories
+- no nightly downgrade
+- WireGuard key paste
+- locale from VPN exit
+- lease cookie imports
+- redownload broken builds
+- whole Wayfern installs
+
+### Performance
+
+- profiles table scroll
+- lists with 1000 rows
+- wake tunnel on datagram
+
+### Maintenance
+
+- test: steady 413 check
+- test: ipv6 http upstream
+- chore: version bump
+- test: steady e2e waits
+- ci: publish to Snap Store
+- ci: self-hosted Flatpak repo
+- chore: update flake.nix for v0.37.1 [skip ci] (#728)
+
+
 ## v0.37.1 (2026-12-06)
 
 ### Features
