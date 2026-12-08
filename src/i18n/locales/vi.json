@@ -546,6 +546,7 @@
     "stopAll": {
       "none": "Không có profile nào đang chạy."
     },
+    "duplicating": "Đang sao chép {{name}}",
     "duplicated": "Đã tạo bản sao: {{name}}",
     "lockedToast": "\"{{name}}\" đã khóa"
   },

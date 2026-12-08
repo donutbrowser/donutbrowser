@@ -547,6 +547,7 @@
     "stopAll": {
       "none": "Aucun profil n'est en cours d'exécution."
     },
+    "duplicating": "Copie de {{name}}",
     "duplicated": "Copie créée : {{name}}",
     "lockedToast": "« {{name}} » est verrouillé"
   },

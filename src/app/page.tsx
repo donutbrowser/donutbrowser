@@ -49,6 +49,10 @@ import {
   type GateFindings,
   PreLaunchGateDialog,
 } from "@/components/pre-launch-gate-dialog";
+import {
+  createJobId,
+  makeProfileInToast,
+} from "@/components/profile-create-jobs";
 import { ProfilesDataTable } from "@/components/profile-data-table";
 import { ProfileGroupDragProvider } from "@/components/profile-group-drag";
 import { ProfilePasswordDialog } from "@/components/profile-password-dialog";
@@ -2568,19 +2572,33 @@ export default function Home() {
   }, [profiles, selectedProfiles, t]);
 
   // A copy with the same settings and a new device, named by the backend.
+  // Its device takes a few seconds, so a slow copy shows a toast with Stop.
   const handleDuplicateProfile = useCallback(
     async (profile: BrowserProfile) => {
+      const job = {
+        id: createJobId(),
+        title: t("profiles.duplicating", { name: profile.name }),
+        stopped: false,
+        shown: false,
+      };
+      const made: { copy?: BrowserProfile } = {};
       try {
-        const copy = await invoke<BrowserProfile>("clone_profile", {
-          profileId: profile.id,
-          name: null,
+        await makeProfileInToast(job, async () => {
+          made.copy = await invoke<BrowserProfile>("clone_profile", {
+            profileId: profile.id,
+            name: null,
+          });
+          return made.copy;
         });
-        showSuccessToast(t("profiles.duplicated", { name: copy.name }));
+        if (made.copy && !job.shown) {
+          showSuccessToast(t("profiles.duplicated", { name: made.copy.name }));
+        }
       } catch (error) {
         showErrorToast(
           t("errors.cloneProfileFailed", {
             error: translateBackendError(t, error),
           }),
+          { id: job.id },
         );
       }
     },

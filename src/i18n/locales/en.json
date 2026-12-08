@@ -546,6 +546,7 @@
     "stopAll": {
       "none": "No profiles are running."
     },
+    "duplicating": "Copying {{name}}",
     "duplicated": "Copy created: {{name}}",
     "lockedToast": "\"{{name}}\" is locked"
   },

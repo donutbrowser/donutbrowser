@@ -546,6 +546,7 @@
     "stopAll": {
       "none": "実行中のプロファイルはありません。"
     },
+    "duplicating": "{{name}} をコピー中",
     "duplicated": "コピーを作成しました: {{name}}",
     "lockedToast": "「{{name}}」をロックしました"
   },

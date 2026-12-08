@@ -546,6 +546,7 @@
     "stopAll": {
       "none": "Çalışan profil yok."
     },
+    "duplicating": "{{name}} kopyalanıyor",
     "duplicated": "Kopya oluşturuldu: {{name}}",
     "lockedToast": "\"{{name}}\" kilitlendi"
   },

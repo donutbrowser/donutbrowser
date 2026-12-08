@@ -1766,21 +1766,126 @@ impl ProfileManager {
     unreachable!()
   }
 
-  pub fn clone_profile(
+  /// A copy of a profile: its settings and files, and a new device. The
+  /// device is generated here, as a new profile's is, so the copy counts as
+  /// a new profile when it is made, and a refusal comes before anything is
+  /// copied. A source that draws a new device at each launch gets none here.
+  pub async fn clone_profile(
     &self,
+    app_handle: &tauri::AppHandle,
     profile_id: &str,
     custom_name: Option<String>,
-  ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
-    let source = self.find_profile(profile_id)?;
-
+  ) -> Result<BrowserProfile, String> {
+    let profile_uuid =
+      uuid::Uuid::parse_str(profile_id).map_err(|_| crate::backend_error("INVALID_PROFILE_ID"))?;
+    let source = self
+      .lookup_profile(&profile_uuid)
+      .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?
+      .ok_or_else(|| crate::backend_error("PROFILE_NOT_FOUND"))?;
     if source.process_id.is_some() {
-      return Err(
-        "Cannot clone profile while browser is running. Please stop the browser first.".into(),
-      );
+      return Err(crate::backend_error("PROFILE_RUNNING"));
     }
 
     let new_id = uuid::Uuid::new_v4();
-    let source_native_os = source.native_os();
+    // A clone must not be linkable to its source, so the device goes. The
+    // copied folder still holds the source's cookies, site data and TLS
+    // state, which the user must clear for full isolation.
+    let mut wayfern_config = source.wayfern_config.clone();
+    if let Some(config) = wayfern_config.as_mut() {
+      config.fingerprint = None;
+      config.identity_id = None;
+      config.identity_baseline = None;
+      keep_source_claim(config, source.native_os());
+    }
+    let draws_at_launch = wayfern_config
+      .as_ref()
+      .is_some_and(|config| config.randomize_fingerprint_on_launch == Some(true));
+    if source.browser == "wayfern" && !draws_at_launch {
+      let config = wayfern_config.get_or_insert_with(WayfernConfig::default);
+      let copy = BrowserProfile {
+        id: new_id,
+        host_os: Some(get_host_os()),
+        wayfern_config: None,
+        ..source.clone()
+      };
+      self.generate_device(app_handle, &copy, config).await?;
+    }
+
+    edit_off_main_thread(move || {
+      ProfileManager::instance()
+        .save_clone(source, new_id, custom_name, wayfern_config)
+        .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))
+    })
+    .await
+  }
+
+  /// A new device for `profile`, generated through its own route, written to
+  /// `config` as an identity id and a location. A location the user named
+  /// stays.
+  async fn generate_device(
+    &self,
+    app_handle: &tauri::AppHandle,
+    profile: &BrowserProfile,
+    config: &mut WayfernConfig,
+  ) -> Result<(), String> {
+    let proxy = profile
+      .proxy_id
+      .as_deref()
+      .and_then(|id| PROXY_MANAGER.get_proxy_settings_by_id(id));
+    if let Some(id) = profile.proxy_id.as_deref() {
+      if PROXY_MANAGER.is_cloud_or_derived(id) || id == crate::proxy_manager::CLOUD_PROXY_ID {
+        CLOUD_AUTH.sync_cloud_proxy().await;
+      }
+    }
+    config.proxy = proxy
+      .as_ref()
+      .map(crate::proxy_manager::ProxyManager::build_proxy_url);
+    let generated = self
+      .wayfern_manager
+      .generate_fingerprint_config(app_handle, profile, config)
+      .await;
+    config.proxy = None;
+    let generated = generated.map_err(|e| {
+      crate::wayfern_manager::wayfern_failure(
+        &e.to_string(),
+        "WAYFERN_FINGERPRINT_GENERATION_FAILED",
+        config.os.as_deref(),
+      )
+    })?;
+    config.identity_id = Some(generated.identity_id);
+    config.identity_baseline = None;
+    config.fingerprint = None;
+    let named = config.geo_proxy_signature.as_deref()
+      == Some(crate::wayfern_manager::NAMED_LOCATION_SIGNATURE);
+    match (named, config.location.take()) {
+      (true, Some(location)) => {
+        config.location = crate::wayfern_manager::WayfernManager::merged_location(
+          generated.location.as_deref(),
+          &location,
+        );
+      }
+      _ => {
+        config.location = generated.location;
+        config.geo_proxy_signature = generated.geolocation_applied.then(|| {
+          crate::wayfern_manager::WayfernManager::geo_signature(
+            proxy.as_ref(),
+            profile.vpn_id.as_deref(),
+            config.geoip.as_ref(),
+          )
+        });
+      }
+    }
+    Ok(())
+  }
+
+  /// Copy `source`'s folder to `new_id` and store the copy.
+  fn save_clone(
+    &self,
+    source: BrowserProfile,
+    new_id: uuid::Uuid,
+    custom_name: Option<String>,
+    wayfern_config: Option<WayfernConfig>,
+  ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
     let clone_name = match custom_name {
       Some(name) if !name.trim().is_empty() => name.trim().to_string(),
       _ => self.generate_clone_name(&source.name)?,
@@ -1802,7 +1907,7 @@ impl ProfileManager {
       fs::create_dir_all(&dest_dir)?;
     }
 
-    let mut new_profile = BrowserProfile {
+    let new_profile = BrowserProfile {
       id: new_id,
       name: clone_name,
       browser: source.browser,
@@ -1813,7 +1918,7 @@ impl ProfileManager {
       process_id: None,
       last_launch: None,
       release_type: source.release_type,
-      wayfern_config: source.wayfern_config,
+      wayfern_config,
       group_id: source.group_id,
       tags: source.tags,
       note: source.note,
@@ -1842,18 +1947,6 @@ impl ProfileManager {
       ),
       updated_at: Some(crate::proxy_manager::now_secs()),
     };
-
-    // A clone must NOT be linkable to its source, so it gets a new
-    // fingerprint: the fingerprint and the identity are cleared and the launch
-    // path generates new ones, as create_profile does. NOTE: the user-data-dir
-    // copy above still duplicates cookies, localStorage and TLS state, which
-    // the user must clear for full isolation between a clone and its source.
-    if let Some(cfg) = new_profile.wayfern_config.as_mut() {
-      cfg.fingerprint = None;
-      cfg.identity_id = None;
-      cfg.identity_baseline = None;
-      keep_source_claim(cfg, source_native_os);
-    }
 
     self.save_profile(&new_profile)?;
     crate::profile::origin::record(&new_profile.id, crate::profile::origin::Origin::Cloned);
@@ -3300,18 +3393,16 @@ pub async fn update_wayfern_config(
     .map_err(|e| crate::wrap_backend_error(e, "Failed to update Wayfern config"))
 }
 
-/// Async: the clone copies the whole profile folder.
+/// Async: the clone generates a device and copies the whole profile folder.
 #[tauri::command]
 pub async fn clone_profile(
+  app_handle: tauri::AppHandle,
   profile_id: String,
   name: Option<String>,
 ) -> Result<BrowserProfile, String> {
-  edit_off_main_thread(move || {
-    ProfileManager::instance()
-      .clone_profile(&profile_id, name)
-      .map_err(|e| format!("Failed to clone profile: {e}"))
-  })
-  .await
+  ProfileManager::instance()
+    .clone_profile(&app_handle, &profile_id, name)
+    .await
 }
 
 /// Move a profile to the trash. `permanent: true` destroys it instead.

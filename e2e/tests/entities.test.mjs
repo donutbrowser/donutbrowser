@@ -784,10 +784,20 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         extractedDir: archiveScan.extracted_dir,
       });
 
+      // A copy gets a new device unless its source draws one at each launch.
+      // This suite has no browser to generate one; the browser suite does.
+      await app.invoke("update_wayfern_config", {
+        profileId: profile.id,
+        config: {
+          ...profile.wayfern_config,
+          randomize_fingerprint_on_launch: true,
+        },
+      });
       const clone = await app.invoke("clone_profile", {
         profileId: profile.id,
         name: "Cloned Profile",
       });
+      assert.equal(clone.wayfern_config.identity_id ?? null, null);
       assert.notEqual(clone.id, profile.id);
       assert.equal(clone.name, "Cloned Profile");
       assert.equal(clone.dns_server, "https://dns.quad9.net/dns-query");
@@ -2904,6 +2914,8 @@ test("Pro launch arguments persist, clone, validate, and update the edit time", 
         config: {
           ...stored.wayfern_config,
           launch_args: ["  --disable-gpu  ", "", custom[1]],
+          // So the copy below needs no browser for its device.
+          randomize_fingerprint_on_launch: true,
         },
       });
       const saved = JSON.parse(await readFile(metadata, "utf8"));

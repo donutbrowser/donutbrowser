@@ -3372,7 +3372,7 @@ test("start pages open on a launch from the app, and a given URL replaces them",
   }
 });
 
-test("a batch from a template makes numbered profiles, each with its own device", async () => {
+test("a batch from a template and a copy each get their own device", async () => {
   assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
   const app = appFromEnvironment("browser-template-batch", {
     seedVersionCache:
@@ -3425,6 +3425,19 @@ test("a batch from a template makes numbered profiles, each with its own device"
     );
     assert.ok(devices.every(Boolean), "every profile got a device");
     assert.notEqual(devices[0], devices[1], "no two profiles share a device");
+
+    // A copy gets its own device when it is made, not at its first launch.
+    const copy = await app.invoke("clone_profile", {
+      profileId: stored[0].id,
+      name: null,
+    });
+    assert.equal(copy.name, `${stored[0].name} (Copy)`);
+    assert.equal(typeof copy.wayfern_config.identity_id, "string");
+    assert.ok(
+      !devices.includes(copy.wayfern_config.identity_id),
+      "a copy does not share its source's device",
+    );
+    assert.deepEqual(copy.tags, ["batch"]);
 
     for (const profile of await app.invoke("list_browser_profiles")) {
       await app.invoke("delete_profile", {

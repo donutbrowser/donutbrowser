@@ -733,6 +733,23 @@ impl BrowserRunner {
         } else {
           None
         };
+        // Stored now: a launch that fails after this point must not spend
+        // another generation on the next try.
+        let generated = updated_wayfern_config.clone();
+        if let Err(e) = self.profile_manager.update_stored(&profile.id, |stored| {
+          let config = stored.wayfern_config.get_or_insert_with(Default::default);
+          config.identity_id = generated.identity_id;
+          config.location = generated.location;
+          config.identity_baseline = None;
+          config.fingerprint = None;
+          config.geo_proxy_signature = generated.geo_proxy_signature;
+          true
+        }) {
+          log::warn!(
+            "Generated device not stored before launch profile={} err=\"{e}\"",
+            profile.id
+          );
+        }
         updated_profile.wayfern_config = Some(updated_wayfern_config);
       }
       // A non-randomize profile keeps its configured fingerprint verbatim, even

@@ -546,6 +546,7 @@
     "stopAll": {
       "none": "실행 중인 프로필이 없습니다."
     },
+    "duplicating": "{{name}} 복사 중",
     "duplicated": "복사본 생성됨: {{name}}",
     "lockedToast": "\"{{name}}\"이(가) 잠겼습니다"
   },
