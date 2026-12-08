@@ -335,6 +335,66 @@ async fn a_limited_member_changes_profiles_only_inside_its_groups() {
 }
 
 #[tokio::test]
+async fn a_limited_member_cannot_delete_a_prefix_that_spans_profiles_or_groups() {
+  let store = limited_store();
+  let service = service_with(store.clone());
+  let ctx = limited();
+  for prefix in [
+    "",
+    "p",
+    "profiles",
+    "profiles/",
+    "profiles/p",
+    "profiles/p2",
+    "groups/",
+    "groups/g",
+    "snapshots/",
+    "snapshots/profiles/",
+    "t",
+    "teams/",
+    "teams/t1",
+    "teams/t1/",
+    "teams/t1/profiles/",
+    "teams/t1/groups/",
+  ] {
+    assert_eq!(
+      refusal_code(
+        service
+          .delete_prefix(&body(json!({ "prefix": prefix })), &ctx)
+          .await
+      ),
+      "TEAM_GROUP_ACCESS_DENIED",
+      "{prefix:?}"
+    );
+  }
+  assert_eq!(
+    store.calls.load(Ordering::SeqCst),
+    0,
+    "nothing was listed or deleted"
+  );
+
+  // One reachable profile, or data outside profiles and groups, still goes.
+  for prefix in ["profiles/p1/", "teams/t1/profiles/p1/", "extensions/e1/"] {
+    service
+      .delete_prefix(&body(json!({ "prefix": prefix })), &ctx)
+      .await
+      .unwrap_or_else(|e| panic!("{prefix}: {e:?}"));
+  }
+}
+
+#[tokio::test]
+async fn an_owner_cannot_delete_the_whole_namespace() {
+  let service = service_with(Arc::new(MemoryStore::default()));
+  let owner = team_context(TeamRole::Member);
+  assert!(
+    service
+      .delete_prefix(&body(json!({ "prefix": "" })), &owner)
+      .await
+      .is_err()
+  );
+}
+
+#[tokio::test]
 async fn a_member_without_a_limit_reaches_every_group() {
   let service = service_with(limited_store());
   let every_group = UserContext {

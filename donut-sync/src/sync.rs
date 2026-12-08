@@ -54,6 +54,8 @@ static PROFILE_ROOT: LazyLock<Regex> =
 /// A restore point's id: its UTC time, then a short random part.
 static SNAPSHOT_ID: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$").unwrap());
+/// A team's part of the namespace.
+static TEAM_SCOPE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^teams/[^/]+/").unwrap());
 /// A group's config object, relative to the namespace.
 static GROUP_KEY: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"^(?:teams/[^/]+/)?groups/([^/]+)\.json$").unwrap());
@@ -145,6 +147,20 @@ fn field_starts_with(field: Field, prefix: &str) -> Result<bool, ApiError> {
         field.to_js_string()
       ))
     })
+}
+
+/// Whether keys under `relative` can be profile, restore-point or group
+/// objects: a prefix of their roots, or a key inside one of them.
+fn spans_group_data(relative: &str) -> bool {
+  const ROOTS: [&str; 3] = ["profiles/", "groups/", "snapshots/"];
+  let rest = match TEAM_SCOPE.find(relative) {
+    Some(team) => &relative[team.end()..],
+    None if "teams/".starts_with(relative) || relative.starts_with("teams/") => return true,
+    None => relative,
+  };
+  ROOTS
+    .iter()
+    .any(|root| root.starts_with(rest) || rest.starts_with(root))
 }
 
 fn group_denied() -> ApiError {
@@ -827,10 +843,20 @@ impl SyncService {
     // The highest-blast-radius operation: scope it, and refuse an empty scoped
     // prefix, which would match the whole namespace.
     self.validate_write_access(ctx, prefix.as_deref())?;
+    let relative = self.relative(ctx, prefix.as_deref().unwrap_or(""));
+    // A member limited to some groups deletes one reachable profile or group,
+    // never a prefix that spans profiles, restore points or groups.
+    if ctx.group_ids.is_some()
+      && !PROFILE_KEY.is_match(relative)
+      && !GROUP_KEY.is_match(relative)
+      && spans_group_data(relative)
+    {
+      return Err(group_denied());
+    }
     self
       .assert_group_write(ctx, prefix.as_deref(), None)
       .await?;
-    if ctx.mode != Mode::SelfHosted && prefix.as_deref().is_some_and(str::is_empty) {
+    if ctx.mode != Mode::SelfHosted && relative.is_empty() {
       return Err(ApiError::forbidden("Refusing to delete an empty prefix"));
     }
     let raw_tombstone = body.field("tombstoneKey")?;
