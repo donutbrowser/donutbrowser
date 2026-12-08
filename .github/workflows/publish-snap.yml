@@ -1,0 +1,86 @@
+name: Publish Snap
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.37.1). Leave empty for latest."
+        required: false
+        type: string
+  # Runs only the base branch's workflow file, checks out nothing, and reads
+  # the release only through the API.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: ["Release"]
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  publish-snap:
+    if: >
+      github.repository == 'donutbrowser/donutbrowser' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Determine release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          if [[ -n "${INPUT_TAG:-}" ]]; then
+            TAG="$INPUT_TAG"
+          elif [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            # The Release workflow runs on a tag push (v*), so head_branch is the tag.
+            TAG="$WORKFLOW_HEAD_BRANCH"
+          else
+            TAG=$(gh release view --repo "$REPOSITORY" --json tagName -q .tagName)
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release tag" >&2
+            exit 1
+          fi
+          printf 'tag=%s\n' "$TAG" >> "$GITHUB_OUTPUT"
+
+      # The Release workflow attaches the snap only when its smoke test passed,
+      # so a missing asset fails here instead of publishing an untested build.
+      - name: Download the release's snap
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release download "$TAG" --repo "$REPOSITORY" --pattern 'Donut_*_amd64.snap' --dir snap-package
+          ls -l snap-package
+
+      # The Snap Store times out now and then.
+      - name: Install Snapcraft
+        run: |
+          for attempt in 1 2 3 4; do
+            sudo snap install snapcraft --classic && exit 0
+            echo "::warning::snap install failed (attempt $attempt)"
+            sleep $((attempt * 20))
+          done
+          exit 1
+
+      - name: Upload to the Snap Store and release to stable
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # A rerun for a version that stable already has does nothing.
+          stable="$(curl -sS --retry 3 -H 'Snap-Device-Series: 16' \
+            'https://api.snapcraft.io/v2/snaps/info/donutbrowser?fields=version' |
+            jq -r '[.["channel-map"][]? | select(.channel.name == "stable" and .channel.architecture == "amd64") | .version][0] // empty')"
+          if [[ "$stable" == "${TAG#v}" ]]; then
+            echo "Stable already has $stable"
+            exit 0
+          fi
+          snapcraft upload --release stable snap-package/Donut_*_amd64.snap
