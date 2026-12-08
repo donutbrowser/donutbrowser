@@ -1,4 +1,8 @@
-import { flexRender, type RowSelectionState } from "@tanstack/react-table";
+import {
+  flexRender,
+  type RowData,
+  type RowSelectionState,
+} from "@tanstack/react-table";
 import type {
   LegacyColumn as Column,
   LegacyColumnDef as ColumnDef,
@@ -429,24 +433,30 @@ const EntityRow = memo(function EntityRow<T extends Entity>({
   );
 }) as <T extends Entity>(props: EntityRowProps<T>) => ReactNode;
 
+/** The rows on screen, without the overscan drawn around them. */
+export type VisibleRows = { startIndex: number; endIndex: number } | null;
+
 /**
  * The rows of a long table near the view, with spacer rows for the rest.
  * Scrolling draws this list again, not the table around it.
  */
-function VirtualRows<T extends Entity>({
+export function VirtualRows<T extends RowData>({
   rows,
   rowHeight,
   colSpan,
   scrollRef,
   scrollToIndex,
   renderRow,
+  wrapRows = (drawn) => drawn,
 }: {
   rows: Row<T>[];
   rowHeight: number;
   colSpan: number;
   scrollRef: RefObject<HTMLDivElement | null>;
   scrollToIndex: RefObject<((index: number) => void) | null>;
-  renderRow: (row: Row<T>, index: number) => ReactNode;
+  renderRow: (row: Row<T>, index: number, visible: VisibleRows) => ReactNode;
+  /** Wraps the drawn rows, for a presence that animates them. */
+  wrapRows?: (drawn: ReactNode[]) => ReactNode;
 }) {
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -469,6 +479,7 @@ function VirtualRows<T extends Entity>({
     virtualizer.measure();
   }, [rowHeight, virtualizer]);
   const items = virtualizer.getVirtualItems();
+  const visible = virtualizer.range;
   const paddingTop = items.length > 0 ? items[0].start : 0;
   const paddingBottom =
     items.length > 0
@@ -481,7 +492,9 @@ function VirtualRows<T extends Entity>({
           <td colSpan={colSpan} />
         </tr>
       )}
-      {items.map((item) => renderRow(rows[item.index], item.index))}
+      {wrapRows(
+        items.map((item) => renderRow(rows[item.index], item.index, visible)),
+      )}
       {paddingBottom > 0 && (
         <tr aria-hidden="true" tabIndex={-1} style={{ height: paddingBottom }}>
           <td colSpan={colSpan} />

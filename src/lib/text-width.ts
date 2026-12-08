@@ -34,6 +34,12 @@ function measure(font: string, text: string): number {
   return width;
 }
 
+/** Width in px of `text` in a CSS `font` (weight, size, family). */
+export function fontTextWidth(font: string, text: string): number {
+  if (typeof document === "undefined") return 0;
+  return measure(font, text);
+}
+
 /** Width in px of `text` at `size` px in the app's sans or mono font. */
 export function textWidth(
   text: string,

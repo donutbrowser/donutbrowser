@@ -12,7 +12,6 @@ import {
   type LegacyRow as Row,
   useLegacyTable as useReactTable,
 } from "@tanstack/react-table/legacy";
-import { useVirtualizer } from "@tanstack/react-virtual";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import type { TFunction } from "i18next";
@@ -65,6 +64,7 @@ import {
   sessionTone,
 } from "@/components/cookie-bot-shared";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation-dialog";
+import { VirtualRows, type VisibleRows } from "@/components/managed-data-table";
 import {
   ProfileGroupDragHandle,
   useProfileGroupDrag,
@@ -95,7 +95,11 @@ import {
   LiveDot,
 } from "@/components/profile-table/launch-control";
 import { RowContextMenuContent } from "@/components/profile-table/row-context-menu";
-import { RowPresence } from "@/components/profile-table/row-presence";
+import {
+  RowExits,
+  RowPresence,
+  useRowEntrance,
+} from "@/components/profile-table/row-presence";
 import {
   RunningTrafficCell,
   useTrafficPolling,
@@ -205,7 +209,7 @@ import {
   togglePins,
 } from "@/lib/table-tools";
 import { moveRows, orderRows, stepRows } from "@/lib/table-views";
-import { contentColumnWidth, textWidth } from "@/lib/text-width";
+import { contentColumnWidth, fontTextWidth, textWidth } from "@/lib/text-width";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 import type {
@@ -1096,6 +1100,32 @@ function RunningFor({ since }: { since: number }) {
   );
 }
 
+/** The width and font of the last tags cell measured: every row has the same. */
+let lastTagsRoom: { available: number; font: string } | null = null;
+
+/** How many tags fit whole in the room, with a "+N" badge for the rest. */
+function fitTags(
+  tags: string[],
+  room: { available: number; font: string },
+): number {
+  const padding = 16;
+  const gap = 4;
+  let used = 0;
+  let count = 0;
+  for (let i = 0; i < tags.length; i++) {
+    const width = fontTextWidth(room.font, tags[i]) + padding;
+    const remaining = tags.length - (i + 1);
+    const extra =
+      remaining > 0 ? fontTextWidth(room.font, `+${remaining}`) + padding : 0;
+    const nextUsed =
+      used + (used > 0 ? gap : 0) + width + (remaining > 0 ? gap + extra : 0);
+    if (nextUsed > room.available) break;
+    used += (used > 0 ? gap : 0) + width;
+    count = i + 1;
+  }
+  return count;
+}
+
 const TagsCell = React.memo<{
   profile: BrowserProfile;
   isDisabled: boolean;
@@ -1173,8 +1203,12 @@ const TagsCell = React.memo<{
 
     const containerRef = React.useRef<HTMLDivElement | null>(null);
     const editorRef = React.useRef<HTMLDivElement | null>(null);
-    const [visibleCount, setVisibleCount] = React.useState<number>(
-      effectiveTags.length,
+    // A row that mounts on a scroll takes the last measured room, so it
+    // draws its tags once instead of all of them and then fewer.
+    const [visibleCount, setVisibleCount] = React.useState<number>(() =>
+      lastTagsRoom
+        ? fitTags(effectiveTags, lastTagsRoom)
+        : effectiveTags.length,
     );
     const [isFocused, setIsFocused] = React.useState(false);
 
@@ -1183,53 +1217,20 @@ const TagsCell = React.memo<{
       if (openTagsEditorFor === profile.id) return;
       const container = containerRef.current;
       if (!container) return;
-
-      let timeoutId: number | undefined;
-      const compute = () => {
-        if (timeoutId) clearTimeout(timeoutId);
-        timeoutId = window.setTimeout(() => {
-          const available = container.clientWidth;
-          if (available <= 0) return;
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return;
-          const style = window.getComputedStyle(container);
-          const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-          ctx.font = font;
-          const padding = 16;
-          const gap = 4;
-          let used = 0;
-          let count = 0;
-          for (let i = 0; i < effectiveTags.length; i++) {
-            const text = effectiveTags[i];
-            const width = Math.ceil(ctx.measureText(text).width) + padding;
-            const remaining = effectiveTags.length - (i + 1);
-            let extra = 0;
-            if (remaining > 0) {
-              const plusText = `+${remaining}`;
-              extra = Math.ceil(ctx.measureText(plusText).width) + padding;
-            }
-            const nextUsed =
-              used +
-              (used > 0 ? gap : 0) +
-              width +
-              (remaining > 0 ? gap + extra : 0);
-            if (nextUsed <= available) {
-              used += (used > 0 ? gap : 0) + width;
-              count = i + 1;
-            } else {
-              break;
-            }
-          }
-          setVisibleCount(count);
-        }, 16); // Debounce with RAF timing
-      };
-      compute();
-      const ro = new ResizeObserver(compute);
+      // Called after layout, so reading the size and font forces none.
+      const ro = new ResizeObserver(() => {
+        const available = container.clientWidth;
+        if (available <= 0) return;
+        const style = window.getComputedStyle(container);
+        lastTagsRoom = {
+          available,
+          font: `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`,
+        };
+        setVisibleCount(fitTags(effectiveTags, lastTagsRoom));
+      });
       ro.observe(container);
       return () => {
         ro.disconnect();
-        if (timeoutId) clearTimeout(timeoutId);
       };
     }, [effectiveTags, openTagsEditorFor, profile.id]);
 
@@ -2032,31 +2033,7 @@ type CellProps = (
   onFocus: () => void;
 };
 
-/**
- * One table row. Memoized: it re-renders when its profile, the table meta,
- * its selection, focus, motion or the column layout change, and never for
- * a parent render that changed none of them.
- */
-const ProfileTableRow = React.memo(function ProfileTableRow({
-  ref,
-  row,
-  meta,
-  rowIndex,
-  rowHeight,
-  selected,
-  inspected,
-  moving,
-  crossOsTitle,
-  cellPropsRef,
-  columnWidth,
-  sizing,
-  layoutDependency,
-  riseKind,
-  riseIndex,
-  flashAt,
-  fades,
-}: {
-  ref?: React.Ref<HTMLTableRowElement>;
+interface ProfileRowProps {
   row: Row<BrowserProfile>;
   meta: TableMeta;
   rowIndex: number;
@@ -2082,7 +2059,55 @@ const ProfileTableRow = React.memo(function ProfileTableRow({
   /** Set while a new profile's row flashes once. */
   flashAt: number | null;
   fades: (id: string) => boolean;
+}
+
+/**
+ * One table row. Memoized: it re-renders when its profile, the table meta,
+ * its selection, focus, motion or the column layout change, and never for
+ * a parent render that changed none of them. A row that left the data stays
+ * while it fades (`present` false, kept by `RowExits`).
+ */
+const ProfileTableRow = React.memo(function ProfileTableRow({
+  present = true,
+  onExited,
+  ...row
+}: ProfileRowProps & {
+  present?: boolean;
+  onExited?: () => void;
 }) {
+  // Rows that move get a new layoutDependency, so no row needs a fresh
+  // presence context per render.
+  return (
+    <AnimatePresence
+      mode="popLayout"
+      initial={useRowEntrance()}
+      presenceAffectsLayout={false}
+      onExitComplete={onExited}
+    >
+      {present && <ProfileRowBody {...row} />}
+    </AnimatePresence>
+  );
+});
+
+function ProfileRowBody({
+  ref,
+  row,
+  meta,
+  rowIndex,
+  rowHeight,
+  selected,
+  inspected,
+  moving,
+  crossOsTitle,
+  cellPropsRef,
+  columnWidth,
+  sizing,
+  layoutDependency,
+  riseKind,
+  riseIndex,
+  flashAt,
+  fades,
+}: ProfileRowProps & { ref?: React.Ref<HTMLTableRowElement> }) {
   const rise =
     riseKind === "load"
       ? riseIndex < 8
@@ -2183,7 +2208,7 @@ const ProfileTableRow = React.memo(function ProfileTableRow({
       )}
     </RowPresence>
   );
-});
+}
 
 interface ProfilesDataTableProps {
   filterControls?: React.ReactNode;
@@ -4411,25 +4436,10 @@ export function ProfilesDataTable({
 
   // The virtual row estimate must match the selected row height.
   const ROW_HEIGHT = view.preferences.density === "comfortable" ? 48 : 36;
-
-  const rowVirtualizer = useVirtualizer({
-    count: sortedRows.length,
-    getScrollElement: () => scrollParentRef.current,
-    estimateSize: () => ROW_HEIGHT,
-    overscan: 8,
-  });
-
-  const measuredRowHeight = React.useRef(ROW_HEIGHT);
-  React.useEffect(() => {
-    if (measuredRowHeight.current !== ROW_HEIGHT) {
-      measuredRowHeight.current = ROW_HEIGHT;
-      rowVirtualizer.measure();
-    }
-  }, [ROW_HEIGHT, rowVirtualizer]);
+  const scrollToIndex = React.useRef<((index: number) => void) | null>(null);
 
   const keyboard = useTableKeyboard(table, {
-    scrollToIndex: (index) =>
-      rowVirtualizer.scrollToIndex(index, { align: "auto" }),
+    scrollToIndex: (index) => scrollToIndex.current?.(index),
     edit: (rowId, columnId) => {
       if (columnId !== "name") return false;
       const profile = profilesById.get(rowId);
@@ -4690,12 +4700,6 @@ export function ProfilesDataTable({
   React.useEffect(() => {
     if (rowOrderKey) hadRowsRef.current = true;
   }, [rowOrderKey]);
-  const entranceKind =
-    motionAllowed &&
-    entrance.kind !== null &&
-    performance.now() - entrance.at < 300
-      ? entrance.kind
-      : null;
   const allIds = React.useMemo(
     () => new Set(allProfiles.map((profile) => profile.id)),
     [allProfiles],
@@ -4728,7 +4732,7 @@ export function ProfilesDataTable({
   React.useEffect(() => {
     if (!flash) return;
     const index = sortedRows.findIndex((row) => row.id === flash.id);
-    if (index >= 0) rowVirtualizer.scrollToIndex(index, { align: "auto" });
+    if (index >= 0) scrollToIndex.current?.(index);
     const timer = window.setTimeout(() => setFlash(null), 1000);
     return () => window.clearTimeout(timer);
   }, [flash]);
@@ -4761,13 +4765,64 @@ export function ProfilesDataTable({
     [],
   );
 
-  const virtualRows = rowVirtualizer.getVirtualItems();
-  const totalSize = rowVirtualizer.getTotalSize();
-  const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
-  const paddingBottom =
-    virtualRows.length > 0
-      ? totalSize - virtualRows[virtualRows.length - 1].end
-      : 0;
+  const wrapRows = (drawn: React.ReactNode[]) => (
+    <RowExits fades={rowFades}>{drawn}</RowExits>
+  );
+  // Called again on each scroll, not only when this table renders: the
+  // entrance is read at that moment.
+  const renderRow = (
+    row: Row<BrowserProfile>,
+    index: number,
+    visible: VisibleRows,
+  ) => {
+    const crossOsTitle = isCrossOsProfile(row.original)
+      ? t("crossOs.viewOnly", {
+          os: getOSDisplayName(
+            row.original.host_os || row.original.wayfern_config?.os || "",
+          ),
+        })
+      : undefined;
+    const viewIndex = index - (visible?.startIndex ?? 0);
+    const animated =
+      motionAllowed &&
+      visible !== null &&
+      index >= visible.startIndex &&
+      index <= visible.endIndex &&
+      viewIndex < MAX_ANIMATED_ROWS;
+    const riseKind =
+      animated &&
+      entrance.kind !== null &&
+      performance.now() - entrance.at < 300
+        ? entrance.kind
+        : null;
+    return (
+      <ProfileTableRow
+        key={row.id}
+        row={row}
+        meta={tableMeta}
+        rowIndex={index}
+        rowHeight={ROW_HEIGHT}
+        selected={row.getIsSelected()}
+        inspected={profileForInfoDialog?.id === row.id}
+        moving={profileDrag?.movingIds.has(row.id) ?? false}
+        crossOsTitle={crossOsTitle}
+        activeColumn={
+          keyboard.activeCell?.rowId === row.id
+            ? keyboard.activeCell.columnId
+            : null
+        }
+        cellPropsRef={cellPropsRef}
+        columnsKey={visibleColumnsKey}
+        columnWidth={columnWidth}
+        sizing={view.preferences.sizing}
+        layoutDependency={animated ? rowOrderKey : "still"}
+        riseKind={riseKind}
+        riseIndex={riseKind ? viewIndex : 0}
+        flashAt={motionAllowed && flash?.id === row.id ? flash.at : null}
+        fades={rowFades}
+      />
+    );
+  };
 
   return (
     <>
@@ -4943,93 +4998,15 @@ export function ProfilesDataTable({
                       </TableRow>
                     )
                   ) : (
-                    <>
-                      {paddingTop > 0 && (
-                        <tr
-                          aria-hidden="true"
-                          tabIndex={-1}
-                          style={{ height: `${paddingTop}px` }}
-                        >
-                          <td colSpan={table.getVisibleLeafColumns().length} />
-                        </tr>
-                      )}
-                      {/* Rows that move get a new layoutDependency, so no
-                          row needs a fresh presence context per render: that
-                          redrew every row on every scroll. */}
-                      <AnimatePresence
-                        mode="popLayout"
-                        initial={false}
-                        presenceAffectsLayout={false}
-                      >
-                        {virtualRows.map((virtualRow) => {
-                          const row = sortedRows[virtualRow.index];
-                          const rowIsCrossOs = isCrossOsProfile(row.original);
-                          const crossOsTitle = rowIsCrossOs
-                            ? t("crossOs.viewOnly", {
-                                os: getOSDisplayName(
-                                  row.original.host_os ||
-                                    row.original.wayfern_config?.os ||
-                                    "",
-                                ),
-                              })
-                            : undefined;
-                          const range = rowVirtualizer.range;
-                          const viewIndex =
-                            virtualRow.index - (range?.startIndex ?? 0);
-                          const animated =
-                            motionAllowed &&
-                            range !== null &&
-                            virtualRow.index >= range.startIndex &&
-                            virtualRow.index <= range.endIndex &&
-                            viewIndex < MAX_ANIMATED_ROWS;
-                          const riseKind = animated ? entranceKind : null;
-                          return (
-                            <ProfileTableRow
-                              key={row.id}
-                              row={row}
-                              meta={tableMeta}
-                              rowIndex={virtualRow.index}
-                              rowHeight={ROW_HEIGHT}
-                              selected={row.getIsSelected()}
-                              inspected={profileForInfoDialog?.id === row.id}
-                              moving={
-                                profileDrag?.movingIds.has(row.id) ?? false
-                              }
-                              crossOsTitle={crossOsTitle}
-                              activeColumn={
-                                keyboard.activeCell?.rowId === row.id
-                                  ? keyboard.activeCell.columnId
-                                  : null
-                              }
-                              cellPropsRef={cellPropsRef}
-                              columnsKey={visibleColumnsKey}
-                              columnWidth={columnWidth}
-                              sizing={view.preferences.sizing}
-                              layoutDependency={
-                                animated ? rowOrderKey : "still"
-                              }
-                              riseKind={riseKind}
-                              riseIndex={riseKind ? viewIndex : 0}
-                              flashAt={
-                                motionAllowed && flash?.id === row.id
-                                  ? flash.at
-                                  : null
-                              }
-                              fades={rowFades}
-                            />
-                          );
-                        })}
-                      </AnimatePresence>
-                      {paddingBottom > 0 && (
-                        <tr
-                          aria-hidden="true"
-                          tabIndex={-1}
-                          style={{ height: `${paddingBottom}px` }}
-                        >
-                          <td colSpan={table.getVisibleLeafColumns().length} />
-                        </tr>
-                      )}
-                    </>
+                    <VirtualRows
+                      rows={sortedRows}
+                      rowHeight={ROW_HEIGHT}
+                      colSpan={table.getVisibleLeafColumns().length}
+                      scrollRef={scrollParentRef}
+                      scrollToIndex={scrollToIndex}
+                      renderRow={renderRow}
+                      wrapRows={wrapRows}
+                    />
                   )}
                 </TableBody>
               </ContextMenuTrigger>
