@@ -588,6 +588,14 @@ It never saves the copy it read: it changes the stored copy with
 the one it compared. An edit saved during a sync (a proxy set right after a
 browser stopped) stays, and its own queued sync uploads it.
 
+An account's sync token lives 15 minutes. `SyncClient` takes the current one
+for each request (`SyncCredential`); on a 401 it gets a new one and sends the
+request once more. Never keep a token for longer than one request.
+
+A launch pulls only remote changes (`SyncPass::PullForLaunch`) and stops a
+sync of the profile that only uploads: the upload after the session sends
+those changes.
+
 Reconcile (`engine.rs::remote_updated_at` + each `sync_X`):
 1. `stat` (HEAD) the remote object. Its `updated_at` is read from S3 object
    metadata (`x-amz-meta-updated-at`), with no body download when nothing changed.

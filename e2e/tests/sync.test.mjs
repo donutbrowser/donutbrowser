@@ -1738,6 +1738,177 @@ test("a proxy set while the profile syncs stays set, and the launch that waits f
   }
 });
 
+test("a launch stops an upload of the profile and its changes go up afterwards", async () => {
+  assert.ok(syncUrl && syncToken, "Sync infrastructure was not started");
+  const app = appFromEnvironment("sync-launch-over-upload");
+  let profileId = null;
+  let holdUpload = false;
+  let manifestUploads = 0;
+  const held = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const leaseAsked = Promise.withResolvers();
+  const server = createServer(async (request, response) => {
+    try {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      const body = Buffer.concat(chunks).toString();
+      if (request.url.endsWith("/subscribe")) {
+        response.writeHead(503).end();
+        return;
+      }
+      const input = body ? JSON.parse(body) : {};
+      if (holdUpload && request.url === "/v1/objects/presign-upload-batch") {
+        holdUpload = false;
+        held.resolve();
+        await release.promise;
+      }
+      if (
+        request.url === "/v1/objects/presign-upload" &&
+        input.key === `profiles/${profileId}/manifest.json`
+      ) {
+        manifestUploads += 1;
+      }
+      if (request.url === "/v1/locks/acquire") leaseAsked.resolve();
+      const upstream = await fetch(`${syncUrl}${request.url}`, {
+        method: request.method,
+        headers: {
+          authorization: `Bearer ${syncToken}`,
+          "content-type": "application/json",
+        },
+        ...(body ? { body } : {}),
+        signal: AbortSignal.timeout(30_000),
+      });
+      const text = await upstream.text();
+      response.writeHead(upstream.status, {
+        "content-type": "application/json",
+      });
+      response.end(text);
+    } catch {
+      response.writeHead(502).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const serverUrl = `http://127.0.0.1:${server.address().port}`;
+  const logDir = path.join(app.dataRoot, "logs");
+  const logged = async (line) =>
+    (
+      await Promise.all(
+        (
+          await readdir(logDir)
+        )
+          .filter((name) => name.endsWith(".log"))
+          .map((name) => readFile(path.join(logDir, name), "utf8")),
+      )
+    ).some((text) => line.test(text));
+
+  try {
+    await app.start();
+    await app.invoke("save_sync_settings", {
+      syncServerUrl: serverUrl,
+      syncToken,
+    });
+    await app.invoke("restart_sync_service");
+    const settings = await app.invoke("get_app_settings");
+    await app.invoke("save_app_settings", {
+      settings: { ...settings, require_route_for_launch: true },
+    });
+
+    const profile = await createProfile(app, "Launched Over Upload");
+    profileId = profile.id;
+    const data = path.join(
+      app.dataRoot,
+      "data",
+      "profiles",
+      profile.id,
+      "profile",
+      "Default",
+    );
+    await mkdir(data, { recursive: true });
+    await writeFile(path.join(data, "Preferences"), "{}");
+    await app.invoke("set_profile_sync_mode", {
+      profileId: profile.id,
+      syncMode: "Regular",
+    });
+    await app.invoke("request_profile_sync", { profileId: profile.id });
+    const stored = async () =>
+      (await app.invoke("list_browser_profiles")).find(
+        (item) => item.id === profile.id,
+      );
+    await waitFor(
+      app,
+      async () => (await stored()).last_sync != null,
+      "the first upload finishes",
+    );
+    const firstSync = (await stored()).last_sync;
+
+    // The upload after a session: only this device changed, and it is
+    // sending its files when the next launch comes.
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    await writeFile(path.join(data, "Preferences"), '{"session":2}');
+    holdUpload = true;
+    await app.invoke("request_profile_sync", { profileId: profile.id });
+    await held.promise;
+    const manifestsBefore = manifestUploads;
+
+    const launch = app.invokeError("launch_browser_profile", {
+      profile: await stored(),
+      url: null,
+    });
+    await leaseAsked.promise;
+    await waitFor(
+      app,
+      () =>
+        logged(
+          new RegExp(
+            `Profile upload stopped for a launch profile=${profile.id}`,
+          ),
+        ),
+      "the launch stops the upload",
+    );
+    release.resolve();
+    const launched = backendCode(await launch);
+    assert.equal(launched.code, "PROFILE_ROUTE_REQUIRED", launched.text);
+    assert.equal(
+      manifestUploads,
+      manifestsBefore,
+      "the launch went on without finishing the upload",
+    );
+    assert.ok(
+      await logged(
+        new RegExp(
+          `Profile pulled before launch profile=${profile.id} result=waiting`,
+        ),
+      ),
+      "the pull found only local changes",
+    );
+
+    // The changes go up with the next sync, the stopped upload's files again
+    // where they changed.
+    await app.invoke("request_profile_sync", { profileId: profile.id });
+    await waitFor(
+      app,
+      async () => (await stored()).last_sync > firstSync,
+      "the local changes go up",
+    );
+    const manifest = await downloadRemote(
+      `profiles/${profile.id}/manifest.json`,
+    );
+    assert.ok(manifest, "the remote copy has a manifest");
+    const preferences = await downloadRemote(
+      `profiles/${profile.id}/files/profile/Default/Preferences`,
+    );
+    assert.equal(preferences.toString(), '{"session":2}');
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    release.resolve();
+    await app.close();
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("the connection check fails a server whose storage host this device cannot reach", async () => {
   assert.ok(syncUrl && syncToken, "Sync infrastructure was not started");
   const app = appFromEnvironment("sync-preflight");

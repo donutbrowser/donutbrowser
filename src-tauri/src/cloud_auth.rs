@@ -28,6 +28,9 @@ const MAX_RETRY_AFTER: Duration = Duration::from_secs(60 * 60);
 static ACCESS_TOKEN_REFRESH: Streak = Streak::new(module_path!(), "Access token refresh");
 static SYNC_TOKEN_FETCH: Streak = Streak::new(module_path!(), "Sync token fetch");
 static SERVER_SYNC_TOKEN_FETCH: Streak = Streak::new(module_path!(), "Own server sync token fetch");
+/// One sync token fetch at a time: every request of a sync asks for the
+/// token, and when it nears its expiry they would all fetch a new one.
+static SYNC_TOKEN_FETCHING: Mutex<()> = Mutex::const_new(());
 
 /// Tokens for the customer's own sync server, by address. In memory only:
 /// they last minutes and cost one request to replace.
@@ -1177,14 +1180,20 @@ impl CloudAuthManager {
       return Ok(None);
     }
 
-    // Check cached sync token
-    if let Ok(Some(token)) = Self::load_cloud_sync_token() {
-      if !Self::is_jwt_expiring_soon(&token) {
-        return Ok(Some(token));
-      }
+    let cached = || {
+      Self::load_cloud_sync_token()
+        .ok()
+        .flatten()
+        .filter(|token| !Self::is_jwt_expiring_soon(token))
+    };
+    if let Some(token) = cached() {
+      return Ok(Some(token));
+    }
+    let _fetching = SYNC_TOKEN_FETCHING.lock().await;
+    if let Some(token) = cached() {
+      return Ok(Some(token));
     }
 
-    // Fetch new sync token
     let fetched = self
       .api_call_with_retry(|access_token| {
         let url = format!("{CLOUD_API_URL}/api/auth/sync-token");
@@ -1236,11 +1245,18 @@ impl CloudAuthManager {
     if !self.is_logged_in().await {
       return Err(crate::backend_error("ACCOUNT_SYNC_SIGN_IN_REQUIRED"));
     }
-    let cached = SERVER_SYNC_TOKENS
-      .lock()
-      .ok()
-      .and_then(|tokens| tokens.get(server).cloned());
-    if let Some(token) = cached.filter(|token| !Self::is_jwt_expiring_soon(token)) {
+    let cached = || {
+      SERVER_SYNC_TOKENS
+        .lock()
+        .ok()
+        .and_then(|tokens| tokens.get(server).cloned())
+        .filter(|token| !Self::is_jwt_expiring_soon(token))
+    };
+    if let Some(token) = cached() {
+      return Ok(token);
+    }
+    let _fetching = SYNC_TOKEN_FETCHING.lock().await;
+    if let Some(token) = cached() {
       return Ok(token);
     }
 

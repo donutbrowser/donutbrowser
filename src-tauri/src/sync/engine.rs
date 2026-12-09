@@ -1,4 +1,4 @@
-use super::client::SyncClient;
+use super::client::{SyncClient, SyncCredential};
 use super::encryption;
 use super::manifest::{
   compute_diff_with_bias, generate_manifest, get_cache_path, DiffBias, HashCache, SyncManifest,
@@ -67,12 +67,28 @@ impl ProfileSyncOutcome {
         "profile is running remotely"
         | "profile is running locally"
         | "profile is locked elsewhere"
-        | "remote manifest is not available yet",
+        | "remote manifest is not available yet"
+        | LOCAL_CHANGES_WAIT,
       ) => "waiting",
       Self::Completed | Self::Skipped(_) => "synced",
     }
   }
 }
+
+/// What a sync of a profile's files does.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SyncPass {
+  /// Both ways, as the changes go.
+  Both,
+  /// Rewrites every file under a new password.
+  Reencrypt,
+  /// Brings remote changes down before a launch. Changes of this device only
+  /// go up after the session, so the browser never waits for them.
+  PullForLaunch,
+}
+
+/// The skip of a launch pull that found only local changes.
+const LOCAL_CHANGES_WAIT: &str = "local changes go up after the session";
 
 fn profile_sync_lock(profile_id: &str) -> Arc<TokioMutex<()>> {
   static LOCKS: std::sync::OnceLock<StdMutex<HashMap<String, Weak<TokioMutex<()>>>>> =
@@ -120,6 +136,40 @@ impl Drop for SyncCancelGuard {
   }
 }
 
+/// Profiles whose running sync only sends this device's changes up. A launch
+/// stops such a sync instead of waiting for it: the upload after the session
+/// sends the same files.
+static UPLOAD_ONLY: std::sync::LazyLock<StdMutex<HashSet<String>>> =
+  std::sync::LazyLock::new(Default::default);
+
+struct UploadOnlyGuard(String);
+impl UploadOnlyGuard {
+  fn mark(profile_id: &str) -> Self {
+    UPLOAD_ONLY
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner)
+      .insert(profile_id.to_string());
+    Self(profile_id.to_string())
+  }
+}
+impl Drop for UploadOnlyGuard {
+  fn drop(&mut self) {
+    UPLOAD_ONLY
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner)
+      .remove(&self.0);
+  }
+}
+
+/// Stops the profile's running sync when it only uploads. Whether it did.
+fn stop_upload_for_launch(profile_id: &str) -> bool {
+  let upload_only = UPLOAD_ONLY
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .contains(profile_id);
+  upload_only && request_sync_cancel(profile_id)
+}
+
 #[tauri::command]
 pub async fn cancel_profile_sync(profile_id: String) -> Result<bool, String> {
   Ok(request_sync_cancel(&profile_id))
@@ -127,6 +177,9 @@ pub async fn cancel_profile_sync(profile_id: String) -> Result<bool, String> {
 
 /// Upload/download concurrency limit
 const SYNC_CONCURRENCY: usize = 32;
+
+/// Remote files deleted at a time: a session can leave a thousand behind.
+const REMOTE_DELETES_AT_ONCE: usize = 16;
 
 /// Max retries for individual file uploads/downloads
 const MAX_FILE_RETRIES: u32 = 3;
@@ -417,7 +470,9 @@ fn checkpoint_sqlite_wal_files(profile_dir: &Path) {
 /// downloaded at. A later download of a newer copy of the same path must not
 /// count as done, or the older file stays (an old cookie jar logs the person
 /// out). Entries written by older versions, the bare path, never match.
-fn download_done_key(file: &super::manifest::ManifestFileEntry) -> String {
+/// How a resume record names a transferred file: by its content too, so a
+/// file that changed since is sent again.
+fn transfer_done_key(file: &super::manifest::ManifestFileEntry) -> String {
   format!("{}\n{}", file.path, file.hash)
 }
 
@@ -564,11 +619,15 @@ const LAUNCH_PULL_LIMIT: std::time::Duration = std::time::Duration::from_secs(12
 /// How long a timed-out pull gets to stop, so no download runs under the
 /// browser.
 const LAUNCH_PULL_STOP: std::time::Duration = std::time::Duration::from_secs(30);
+/// How often a launch looks for an upload of the profile to stop: one can
+/// start while the launch waits.
+const LAUNCH_UPLOAD_CHECK: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// Brings the profile up to date before its browser starts, so a device that
 /// starts after another one never opens an older cookie jar: the site would
-/// revoke the session on both. A normal sync with the download guard. A
-/// failure or a timeout launches with what this device has, unless the
+/// revoke the session on both. Only remote changes come down: a sync that only
+/// uploads this device's changes is stopped, and they go up after the session.
+/// A failure or a timeout launches with what this device has, unless the
 /// timed-out download is still writing into the profile: then the launch is
 /// refused (`launch_after_pull`).
 pub(super) async fn pull_before_launch(
@@ -588,10 +647,24 @@ pub(super) async fn pull_before_launch(
   let target = profile.clone();
   let mut task = tauri::async_runtime::spawn(async move {
     engine
-      .sync_profile_with_bias(&app, &target, DiffBias::Auto)
+      .sync_profile_inner(&app, &target, DiffBias::Auto, SyncPass::PullForLaunch)
       .await
   });
-  match tokio::time::timeout(LAUNCH_PULL_LIMIT, &mut task).await {
+  let pulled = async {
+    let mut stopped_upload = false;
+    loop {
+      if stop_upload_for_launch(&profile_id) && !stopped_upload {
+        stopped_upload = true;
+        log::info!("Profile upload stopped for a launch profile={profile_id}");
+      }
+      tokio::select! {
+        result = &mut task => return result,
+        () = tokio::time::sleep(LAUNCH_UPLOAD_CHECK) => {}
+      }
+    }
+  };
+  let pulled = tokio::time::timeout(LAUNCH_PULL_LIMIT, pulled).await;
+  match pulled {
     Ok(Ok(Ok(outcome))) => log::info!(
       "Profile pulled before launch profile={profile_id} result={} elapsed_ms={}",
       outcome.row_status(),
@@ -719,24 +792,32 @@ impl SyncEngine {
     if crate::cloud_auth::CLOUD_AUTH.is_logged_in().await
       && !super::account_server::self_hosted_picked().await
     {
-      let (url, token) = match super::account_server::configured().await {
+      // The token is fetched now so a setup failure shows here; the client
+      // takes a current one for each request.
+      let (url, credential) = match super::account_server::configured().await {
         Some(server) => {
-          let token = crate::cloud_auth::CLOUD_AUTH
+          crate::cloud_auth::CLOUD_AUTH
             .server_sync_token(&server)
             .await
             .map_err(|e| format!("Failed to get own server sync token: {e}"))?;
-          (server, token)
+          (server.clone(), SyncCredential::Server(server))
         }
         None => {
-          let token = crate::cloud_auth::CLOUD_AUTH
+          crate::cloud_auth::CLOUD_AUTH
             .get_or_refresh_sync_token()
             .await
             .map_err(|e| format!("Failed to get cloud sync token: {e}"))?
             .ok_or_else(|| "Cloud sync token not available".to_string())?;
-          (crate::cloud_auth::CLOUD_SYNC_URL.to_string(), token)
+          (
+            crate::cloud_auth::CLOUD_SYNC_URL.to_string(),
+            SyncCredential::Cloud,
+          )
         }
       };
-      let mut engine = Self::new(url, token);
+      let mut engine = Self {
+        client: SyncClient::with_credential(url, credential),
+        read_only: false,
+      };
       engine.read_only = crate::team_roles::is_read_only();
       return Ok(engine);
     }
@@ -951,7 +1032,7 @@ impl SyncEngine {
     bias: DiffBias,
   ) -> SyncResult<ProfileSyncOutcome> {
     self
-      .sync_profile_inner(app_handle, profile, bias, false)
+      .sync_profile_inner(app_handle, profile, bias, SyncPass::Both)
       .await
   }
 
@@ -960,8 +1041,9 @@ impl SyncEngine {
     app_handle: &tauri::AppHandle,
     profile: &BrowserProfile,
     bias: DiffBias,
-    reencrypt: bool,
+    pass: SyncPass,
   ) -> SyncResult<ProfileSyncOutcome> {
+    let reencrypt = pass == SyncPass::Reencrypt;
     let started = Instant::now();
     let profile_id = profile.id.to_string();
     let _sync_guard = profile_sync_lock(&profile_id).lock_owned().await;
@@ -1194,6 +1276,19 @@ impl SyncEngine {
       return Ok(ProfileSyncOutcome::Completed);
     }
 
+    let upload_only = diff.files_to_download.is_empty() && diff.files_to_delete_local.is_empty();
+    if upload_only && pass == SyncPass::PullForLaunch {
+      let outcome = ProfileSyncOutcome::Skipped(LOCAL_CHANGES_WAIT);
+      let _ = events::emit(
+        "profile-sync-status",
+        serde_json::json!({ "profile_id": profile_id, "status": outcome.row_status() }),
+      );
+      return Ok(outcome);
+    }
+    // A re-encryption or the return of a remote session must finish.
+    let _upload_only = (upload_only && pass == SyncPass::Both && pending_session.is_none())
+      .then(|| UploadOnlyGuard::mark(&profile_id));
+
     let upload_bytes: u64 = diff.files_to_upload.iter().map(|f| f.size).sum();
     let download_bytes: u64 = diff.files_to_download.iter().map(|f| f.size).sum();
     let total_files = diff.files_to_upload.len()
@@ -1317,10 +1412,22 @@ impl SyncEngine {
     }
 
     // Delete remote files that don't exist locally (when local is newer)
-    for path in &diff.files_to_delete_remote {
-      let remote_key = format!("{}profiles/{}/files/{}", key_prefix, profile_id, path);
-      let _ = self.client.delete(&remote_key, None).await;
-      log::debug!("Remote file deleted path={path}");
+    {
+      use futures_util::StreamExt;
+      futures_util::stream::iter(&diff.files_to_delete_remote)
+        .take_while(|_| std::future::ready(!cancel_flag.load(Ordering::Relaxed)))
+        .for_each_concurrent(REMOTE_DELETES_AT_ONCE, |path| {
+          let remote_key = format!("{key_prefix}profiles/{profile_id}/files/{path}");
+          async move {
+            let _ = self.client.delete(&remote_key, None).await;
+            log::debug!("Remote file deleted path={path}");
+          }
+        })
+        .await;
+    }
+    if cancel_flag.load(Ordering::Relaxed) {
+      log::info!("Profile sync cancelled profile={profile_id} stage=delete_remote");
+      return Err(SyncError::Cancelled);
     }
 
     // If this sync changed the local profile directory (downloaded files and/or
@@ -1707,7 +1814,7 @@ impl SyncEngine {
 
     let files_to_process: Vec<_> = files
       .iter()
-      .filter(|f| !already_done.contains(&f.path))
+      .filter(|f| !already_done.contains(&transfer_done_key(f)))
       .collect();
     let skipped = files.len() - files_to_process.len();
 
@@ -1757,7 +1864,7 @@ impl SyncEngine {
     let total_bytes: u64 = files.iter().map(|f| f.size).sum();
     let already_bytes: u64 = files
       .iter()
-      .filter(|f| already_done.contains(&f.path))
+      .filter(|f| already_done.contains(&transfer_done_key(f)))
       .map(|f| f.size)
       .sum();
 
@@ -1806,6 +1913,7 @@ impl SyncEngine {
       let sem = semaphore.clone();
       let file_path = profile_dir.join(&file.path);
       let relative_path = file.path.clone();
+      let done_key = transfer_done_key(file);
       let file_size = file.size;
       let remote_key = format!(
         "{}profiles/{}/files/{}",
@@ -1885,7 +1993,7 @@ impl SyncEngine {
               // Record in resume state, save periodically
               {
                 let mut state = resume_state.lock().await;
-                state.completed_files.insert(relative_path.clone());
+                state.completed_files.insert(done_key);
                 let count = save_counter.fetch_add(1, Ordering::Relaxed);
                 if count.is_multiple_of(50) {
                   let _ = state.save(&profile_dir_clone);
@@ -1985,7 +2093,7 @@ impl SyncEngine {
 
     let files_to_process: Vec<_> = files
       .iter()
-      .filter(|f| !already_done.contains(&download_done_key(f)))
+      .filter(|f| !already_done.contains(&transfer_done_key(f)))
       .collect();
     let skipped = files.len() - files_to_process.len();
 
@@ -2029,7 +2137,7 @@ impl SyncEngine {
     let total_bytes: u64 = files.iter().map(|f| f.size).sum();
     let already_bytes: u64 = files
       .iter()
-      .filter(|f| already_done.contains(&download_done_key(f)))
+      .filter(|f| already_done.contains(&transfer_done_key(f)))
       .map(|f| f.size)
       .sum();
 
@@ -2076,7 +2184,7 @@ impl SyncEngine {
       let sem = semaphore.clone();
       let file_path = profile_dir.join(&file.path);
       let relative_path = file.path.clone();
-      let done_key = download_done_key(file);
+      let done_key = transfer_done_key(file);
       let file_size = file.size;
       let remote_key = format!(
         "{}profiles/{}/files/{}",
@@ -5004,7 +5112,7 @@ pub async fn rollover_encryption_for_all_entities(
         ))
       })?;
     engine
-      .sync_profile_inner(&app_handle, profile, DiffBias::Auto, true)
+      .sync_profile_inner(&app_handle, profile, DiffBias::Auto, SyncPass::Reencrypt)
       .await
       .map_err(|e| internal_error(format!("Failed to roll over profile {id_str}: {e}")))?;
     let _ = events::emit(
@@ -5135,6 +5243,34 @@ mod tests {
   }
 
   #[test]
+  fn a_launch_stops_a_sync_that_only_uploads() {
+    let profile_id = uuid::Uuid::new_v4().to_string();
+    assert!(!super::stop_upload_for_launch(&profile_id), "nothing runs");
+
+    let cancel = super::register_sync_cancel(&profile_id);
+    let _cancel_guard = super::SyncCancelGuard(profile_id.clone());
+    assert!(!super::stop_upload_for_launch(&profile_id));
+    assert!(!cancel.load(Ordering::SeqCst), "a download is waited for");
+
+    let upload_only = super::UploadOnlyGuard::mark(&profile_id);
+    assert!(super::stop_upload_for_launch(&profile_id));
+    assert!(cancel.load(Ordering::SeqCst));
+
+    drop(upload_only);
+    cancel.store(false, Ordering::SeqCst);
+    assert!(!super::stop_upload_for_launch(&profile_id));
+    assert!(!cancel.load(Ordering::SeqCst));
+  }
+
+  #[test]
+  fn a_launch_pull_that_found_local_changes_waits_for_the_session() {
+    assert_eq!(
+      ProfileSyncOutcome::Skipped(super::LOCAL_CHANGES_WAIT).row_status(),
+      "waiting"
+    );
+  }
+
+  #[test]
   fn a_launch_waits_for_a_pull_that_is_still_writing() {
     assert!(super::launch_after_pull(true).is_ok());
     assert_eq!(
@@ -5151,10 +5287,10 @@ mod tests {
       mtime: 0,
       hash: hash.to_string(),
     };
-    let done = super::download_done_key(&entry("old"));
-    assert_eq!(done, super::download_done_key(&entry("old")));
-    assert_ne!(done, super::download_done_key(&entry("new")));
-    assert_ne!(super::download_done_key(&entry("old")), entry("old").path);
+    let done = super::transfer_done_key(&entry("old"));
+    assert_eq!(done, super::transfer_done_key(&entry("old")));
+    assert_ne!(done, super::transfer_done_key(&entry("new")));
+    assert_ne!(super::transfer_done_key(&entry("old")), entry("old").path);
   }
 
   use super::*;

@@ -73,15 +73,86 @@ fn with_query(url: &str, pairs: &[(&str, &str)]) -> SyncResult<String> {
   Ok(url.into())
 }
 
+/// Where the bearer token of a sync server's requests comes from.
+#[derive(Clone)]
+pub enum SyncCredential {
+  /// A self-hosted server's own token.
+  Fixed(String),
+  /// The signed-in account's token for Donut cloud. It lives 15 minutes, so
+  /// each request takes the current one.
+  Cloud,
+  /// The account's token for its own server at this URL.
+  Server(String),
+  /// Tokens a test hands out: the last one is current, and a refused one is
+  /// dropped.
+  #[cfg(test)]
+  Scripted(std::sync::Arc<std::sync::Mutex<Vec<String>>>),
+}
+
+impl SyncCredential {
+  async fn token(&self) -> SyncResult<String> {
+    let fetched = match self {
+      Self::Fixed(token) => return Ok(token.clone()),
+      Self::Cloud => crate::cloud_auth::CLOUD_AUTH
+        .get_or_refresh_sync_token()
+        .await
+        .map(|token| token.ok_or(SyncError::NotConfigured)),
+      Self::Server(server) => crate::cloud_auth::CLOUD_AUTH
+        .server_sync_token(server)
+        .await
+        .map(Ok),
+      #[cfg(test)]
+      Self::Scripted(tokens) => {
+        return Ok(tokens.lock().unwrap().last().cloned().unwrap_or_default())
+      }
+    };
+    fetched.unwrap_or_else(|e| {
+      Err(if engine_setup_is_offline(&e) {
+        SyncError::NetworkError(format!("Failed to get sync token: {e}"))
+      } else {
+        SyncError::AuthError(format!("(401 Unauthorized) Failed to get sync token: {e}"))
+      })
+    })
+  }
+
+  /// Forgets a token the server refused, so the next request gets a new one.
+  /// Whether one can come.
+  fn refused(&self, token: &str) -> bool {
+    match self {
+      Self::Fixed(_) => false,
+      Self::Cloud => {
+        crate::cloud_auth::CloudAuthManager::discard_cloud_sync_token(token);
+        true
+      }
+      Self::Server(_) => {
+        crate::cloud_auth::CloudAuthManager::discard_server_sync_token(token);
+        true
+      }
+      #[cfg(test)]
+      Self::Scripted(tokens) => {
+        let mut tokens = tokens.lock().unwrap();
+        if tokens.last().is_some_and(|last| last == token) {
+          tokens.pop();
+        }
+        true
+      }
+    }
+  }
+}
+
 #[derive(Clone)]
 pub struct SyncClient {
   client: Client,
   base_url: String,
-  token: String,
+  credential: SyncCredential,
 }
 
 impl SyncClient {
   pub fn new(base_url: String, token: String) -> Self {
+    Self::with_credential(base_url, SyncCredential::Fixed(token))
+  }
+
+  pub fn with_credential(base_url: String, credential: SyncCredential) -> Self {
     Self {
       client: Client::builder()
         .connect_timeout(CONNECT_TIMEOUT)
@@ -93,7 +164,7 @@ impl SyncClient {
         // for a condition no caller can act on.
         .unwrap_or_default(),
       base_url: base_url.trim_end_matches('/').to_string(),
-      token,
+      credential,
     }
   }
 
@@ -101,28 +172,63 @@ impl SyncClient {
     format!("{}/v1/objects/{}", self.base_url, path)
   }
 
-  pub async fn stat(&self, key: &str) -> SyncResult<StatResponse> {
-    let response = self
-      .client
-      .post(self.url("stat"))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .json(&StatRequest {
-        key: key.to_string(),
-      })
-      .send()
-      .await
-      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
+  /// Sends `build()` with the current token. A token the server refuses is
+  /// replaced and the request sent once more: an account's token can expire
+  /// during a long sync or a lease, and the server's clock decides when.
+  async fn authed(
+    &self,
+    build: impl Fn() -> reqwest::RequestBuilder,
+  ) -> SyncResult<reqwest::Response> {
+    let build = &build;
+    let send = |token: String| async move {
+      build()
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| SyncError::NetworkError(e.to_string()))
+    };
+    let token = self.credential.token().await?;
+    let response = send(token.clone()).await?;
+    if response.status() != reqwest::StatusCode::UNAUTHORIZED || !self.credential.refused(&token) {
+      return Ok(response);
+    }
+    let fresh = self.credential.token().await?;
+    if fresh == token {
+      return Ok(response);
+    }
+    log::debug!("Sync token refused, sent again with a new one");
+    send(fresh).await
+  }
 
+  /// POSTs `body` to an object route and reads the JSON answer. A refusal
+  /// (4xx) is an `AuthError` with the status and the body.
+  async fn post_object<B: serde::Serialize, T: serde::de::DeserializeOwned>(
+    &self,
+    route: &str,
+    body: &B,
+  ) -> SyncResult<T> {
+    let url = self.url(route);
+    let response = self.authed(|| self.client.post(&url).json(body)).await?;
     if response.status().is_client_error() {
       let status = response.status();
       let body = response.text().await.unwrap_or_default();
       return Err(SyncError::AuthError(format!("({status}) {body}")));
     }
-
     response
       .json()
       .await
       .map_err(|e| SyncError::SerializationError(e.to_string()))
+  }
+
+  pub async fn stat(&self, key: &str) -> SyncResult<StatResponse> {
+    self
+      .post_object(
+        "stat",
+        &StatRequest {
+          key: key.to_string(),
+        },
+      )
+      .await
   }
 
   pub async fn presign_upload(
@@ -145,81 +251,42 @@ impl SyncClient {
     content_type: Option<&str>,
     metadata: Option<std::collections::HashMap<String, String>>,
   ) -> SyncResult<PresignUploadResponse> {
-    let response = self
-      .client
-      .post(self.url("presign-upload"))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .json(&PresignUploadRequest {
-        key: key.to_string(),
-        content_type: content_type.map(|s| s.to_string()),
-        expires_in: Some(3600),
-        metadata,
-      })
-      .send()
+    self
+      .post_object(
+        "presign-upload",
+        &PresignUploadRequest {
+          key: key.to_string(),
+          content_type: content_type.map(|s| s.to_string()),
+          expires_in: Some(3600),
+          metadata,
+        },
+      )
       .await
-      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
-
-    if response.status().is_client_error() {
-      let status = response.status();
-      let body = response.text().await.unwrap_or_default();
-      return Err(SyncError::AuthError(format!("({status}) {body}")));
-    }
-
-    response
-      .json()
-      .await
-      .map_err(|e| SyncError::SerializationError(e.to_string()))
   }
 
   pub async fn presign_download(&self, key: &str) -> SyncResult<PresignDownloadResponse> {
-    let response = self
-      .client
-      .post(self.url("presign-download"))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .json(&PresignDownloadRequest {
-        key: key.to_string(),
-        expires_in: Some(3600),
-      })
-      .send()
+    self
+      .post_object(
+        "presign-download",
+        &PresignDownloadRequest {
+          key: key.to_string(),
+          expires_in: Some(3600),
+        },
+      )
       .await
-      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
-
-    if response.status().is_client_error() {
-      let status = response.status();
-      let body = response.text().await.unwrap_or_default();
-      return Err(SyncError::AuthError(format!("({status}) {body}")));
-    }
-
-    response
-      .json()
-      .await
-      .map_err(|e| SyncError::SerializationError(e.to_string()))
   }
 
   pub async fn delete(&self, key: &str, tombstone_key: Option<&str>) -> SyncResult<DeleteResponse> {
-    let response = self
-      .client
-      .post(self.url("delete"))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .json(&DeleteRequest {
-        key: key.to_string(),
-        tombstone_key: tombstone_key.map(|s| s.to_string()),
-        deleted_at: Some(chrono::Utc::now().to_rfc3339()),
-      })
-      .send()
+    self
+      .post_object(
+        "delete",
+        &DeleteRequest {
+          key: key.to_string(),
+          tombstone_key: tombstone_key.map(|s| s.to_string()),
+          deleted_at: Some(chrono::Utc::now().to_rfc3339()),
+        },
+      )
       .await
-      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
-
-    if response.status().is_client_error() {
-      let status = response.status();
-      let body = response.text().await.unwrap_or_default();
-      return Err(SyncError::AuthError(format!("({status}) {body}")));
-    }
-
-    response
-      .json()
-      .await
-      .map_err(|e| SyncError::SerializationError(e.to_string()))
   }
 
   pub async fn list(&self, prefix: &str) -> SyncResult<ListResponse> {
@@ -231,29 +298,16 @@ impl SyncClient {
     prefix: &str,
     continuation_token: Option<String>,
   ) -> SyncResult<ListResponse> {
-    let response = self
-      .client
-      .post(self.url("list"))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .json(&ListRequest {
-        prefix: prefix.to_string(),
-        max_keys: Some(1000),
-        continuation_token,
-      })
-      .send()
+    self
+      .post_object(
+        "list",
+        &ListRequest {
+          prefix: prefix.to_string(),
+          max_keys: Some(1000),
+          continuation_token,
+        },
+      )
       .await
-      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
-
-    if response.status().is_client_error() {
-      let status = response.status();
-      let body = response.text().await.unwrap_or_default();
-      return Err(SyncError::AuthError(format!("({status}) {body}")));
-    }
-
-    response
-      .json()
-      .await
-      .map_err(|e| SyncError::SerializationError(e.to_string()))
   }
 
   /// List all objects under a prefix, paginating through all results
@@ -581,25 +635,8 @@ impl SyncClient {
         expires_in: Some(3600),
       };
 
-      let response = self
-        .client
-        .post(self.url("presign-upload-batch"))
-        .header("Authorization", format!("Bearer {}", self.token))
-        .json(&request)
-        .send()
-        .await
-        .map_err(|e| SyncError::NetworkError(e.to_string()))?;
-
-      if response.status().is_client_error() {
-        let status = response.status();
-        let body = response.text().await.unwrap_or_default();
-        return Err(SyncError::AuthError(format!("({status}) {body}")));
-      }
-
-      let batch_response: PresignUploadBatchResponse = response
-        .json()
-        .await
-        .map_err(|e| SyncError::SerializationError(e.to_string()))?;
+      let batch_response: PresignUploadBatchResponse =
+        self.post_object("presign-upload-batch", &request).await?;
 
       all_items.extend(batch_response.items);
     }
@@ -620,25 +657,8 @@ impl SyncClient {
         expires_in: Some(3600),
       };
 
-      let response = self
-        .client
-        .post(self.url("presign-download-batch"))
-        .header("Authorization", format!("Bearer {}", self.token))
-        .json(&request)
-        .send()
-        .await
-        .map_err(|e| SyncError::NetworkError(e.to_string()))?;
-
-      if response.status().is_client_error() {
-        let status = response.status();
-        let body = response.text().await.unwrap_or_default();
-        return Err(SyncError::AuthError(format!("({status}) {body}")));
-      }
-
-      let batch_response: PresignDownloadBatchResponse = response
-        .json()
-        .await
-        .map_err(|e| SyncError::SerializationError(e.to_string()))?;
+      let batch_response: PresignDownloadBatchResponse =
+        self.post_object("presign-download-batch", &request).await?;
 
       all_items.extend(batch_response.items);
     }
@@ -651,29 +671,16 @@ impl SyncClient {
     prefix: &str,
     tombstone_key: Option<&str>,
   ) -> SyncResult<DeletePrefixResponse> {
-    let response = self
-      .client
-      .post(self.url("delete-prefix"))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .json(&DeletePrefixRequest {
-        prefix: prefix.to_string(),
-        tombstone_key: tombstone_key.map(|s| s.to_string()),
-        deleted_at: Some(chrono::Utc::now().to_rfc3339()),
-      })
-      .send()
+    self
+      .post_object(
+        "delete-prefix",
+        &DeletePrefixRequest {
+          prefix: prefix.to_string(),
+          tombstone_key: tombstone_key.map(|s| s.to_string()),
+          deleted_at: Some(chrono::Utc::now().to_rfc3339()),
+        },
+      )
       .await
-      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
-
-    if response.status().is_client_error() {
-      let status = response.status();
-      let body = response.text().await.unwrap_or_default();
-      return Err(SyncError::AuthError(format!("({status}) {body}")));
-    }
-
-    response
-      .json()
-      .await
-      .map_err(|e| SyncError::SerializationError(e.to_string()))
   }
 
   async fn post_json<B: serde::Serialize, T: serde::de::DeserializeOwned>(
@@ -681,14 +688,8 @@ impl SyncClient {
     path: &str,
     body: &B,
   ) -> SyncResult<T> {
-    let response = self
-      .client
-      .post(self.url(path))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .json(body)
-      .send()
-      .await
-      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
+    let url = self.url(path);
+    let response = self.authed(|| self.client.post(&url).json(body)).await?;
     let status = response.status();
     if status.is_client_error() || status.is_server_error() {
       let body = response.text().await.unwrap_or_default();
@@ -708,15 +709,16 @@ impl SyncClient {
     route: &str,
     body: &serde_json::Value,
   ) -> SyncResult<(u16, serde_json::Value)> {
+    let url = format!("{}/v1/locks/{route}", self.base_url);
     let response = self
-      .client
-      .post(format!("{}/v1/locks/{route}", self.base_url))
-      .header("Authorization", format!("Bearer {}", self.token))
-      .timeout(Duration::from_secs(20))
-      .json(body)
-      .send()
-      .await
-      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
+      .authed(|| {
+        self
+          .client
+          .post(&url)
+          .timeout(Duration::from_secs(20))
+          .json(body)
+      })
+      .await?;
     let status = response.status().as_u16();
     let text = response.text().await.unwrap_or_default();
     Ok((
@@ -796,6 +798,70 @@ mod tests {
 
   fn meta() -> HashMap<String, String> {
     HashMap::from([("updated-at".to_string(), "7".to_string())])
+  }
+
+  /// Answers 401 to `refused` and the stat of a present object to `accepted`.
+  async fn server_accepting(accepted: &str, refused: &str) -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+      .and(path("/v1/objects/stat"))
+      .and(header(
+        "authorization",
+        format!("Bearer {refused}").as_str(),
+      ))
+      .respond_with(ResponseTemplate::new(401).set_body_json(serde_json::json!({
+        "message": "Invalid sync token or JWT",
+      })))
+      .mount(&server)
+      .await;
+    Mock::given(method("POST"))
+      .and(path("/v1/objects/stat"))
+      .and(header(
+        "authorization",
+        format!("Bearer {accepted}").as_str(),
+      ))
+      .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+        "exists": true,
+      })))
+      .mount(&server)
+      .await;
+    server
+  }
+
+  #[tokio::test]
+  async fn an_expired_account_token_is_replaced_and_the_request_sent_again() {
+    let server = server_accepting("fresh", "expired").await;
+    let tokens = std::sync::Arc::new(std::sync::Mutex::new(vec![
+      "fresh".to_string(),
+      "expired".to_string(),
+    ]));
+    let client =
+      SyncClient::with_credential(server.uri(), SyncCredential::Scripted(tokens.clone()));
+
+    assert!(client.stat("k").await.unwrap().exists);
+    assert_eq!(*tokens.lock().unwrap(), vec!["fresh".to_string()]);
+    // The next request starts with the new token.
+    assert!(client.stat("k").await.unwrap().exists);
+    assert_eq!(server.received_requests().await.unwrap().len(), 3);
+  }
+
+  #[tokio::test]
+  async fn a_refusal_with_no_new_token_to_try_is_reported() {
+    let server = server_accepting("fresh", "expired").await;
+    let scripted = SyncClient::with_credential(
+      server.uri(),
+      SyncCredential::Scripted(std::sync::Arc::new(std::sync::Mutex::new(vec![
+        "expired".to_string(),
+        "expired".to_string(),
+      ]))),
+    );
+    let fixed = SyncClient::new(server.uri(), "expired".to_string());
+
+    for client in [scripted, fixed] {
+      let refused = client.stat("k").await.unwrap_err();
+      assert_eq!(refused.user_code().0, "SYNC_AUTH_FAILED");
+    }
+    assert_eq!(server.received_requests().await.unwrap().len(), 2);
   }
 
   #[tokio::test]
