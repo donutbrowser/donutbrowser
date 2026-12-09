@@ -3,11 +3,16 @@
 //! This decides more than it looks like it does: WebRTC and HTTP/3 are UDP,
 //! so a profile on a proxy without a working UDP relay either leaks them
 //! around the proxy or loses them. The answer therefore has to be a fact, not
-//! a guess. An accepted `UDP ASSOCIATE` is not one: many proxies accept it and
-//! then drop every datagram. So the probe sends a STUN request through the
-//! relay, to an IPv4 and an IPv6 STUN server, and only an answer counts. The
-//! STUN server sees the proxy's exit, never this computer's address, and its
-//! answer is the address UDP leaves the proxy from.
+//! a guess. An accepted `UDP ASSOCIATE` or bound CONNECT-UDP session is not
+//! one: many proxies accept it and then drop every datagram. So the probe
+//! sends a STUN request through the relay, to an IPv4 and an IPv6 STUN
+//! server, and only an answer counts. The STUN server sees the proxy's exit,
+//! never this computer's address, and its answer is the address UDP leaves
+//! the proxy from.
+//!
+//! A SOCKS5 proxy is asked with `UDP ASSOCIATE`, an HTTP proxy with a bound
+//! CONNECT-UDP session. The worker runs the same CONNECT-UDP probe at start
+//! and serves the browser from its answer.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::OnceLock;
@@ -18,11 +23,21 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::Instant;
 
 use crate::browser::ProxySettings;
+use crate::connect_udp::{
+  assign_uncompressed, datagram, BindClient, BindError, BindSession, BindUpstream, CapsuleReader,
+  Dialect, FromProxy, HttpVersion, UpstreamContexts, UNCOMPRESSED_CONTEXT,
+};
 
 /// How long the whole probe gets: the handshake, then the STUN round trips.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long the relay gets to bring a STUN answer back.
 const STUN_WAIT: Duration = Duration::from_secs(3);
+/// The same for one bound CONNECT-UDP session, in one dialect.
+const BIND_STUN_WAIT: Duration = Duration::from_millis(1500);
+/// After one family answers through a bound session, how long the other
+/// gets. Most proxies have one family, and the probe should not wait out
+/// the full time for the one they lack.
+const BIND_OTHER_FAMILY_WAIT: Duration = Duration::from_millis(300);
 /// UDP loses packets: the requests go out again this often until an answer.
 const STUN_RESEND: Duration = Duration::from_millis(700);
 const STUN_HOST: &str = "stun.l.google.com:19302";
@@ -67,12 +82,20 @@ pub enum UdpSupport {
   Unknown,
 }
 
-/// What the probe found: the verdict, and the address UDP leaves the proxy
-/// from when a STUN server answered.
+/// How the datagrams crossed the proxy when the STUN answer came back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UdpMethod {
+  UdpAssociate,
+  ConnectUdpBind { http: HttpVersion, dialect: Dialect },
+}
+
+/// What the probe found: the verdict, the address UDP leaves the proxy from
+/// when a STUN server answered, and how the answer came.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct UdpProbe {
   pub support: UdpSupport,
   pub exit_ip: Option<IpAddr>,
+  pub method: Option<UdpMethod>,
 }
 
 impl UdpProbe {
@@ -80,21 +103,20 @@ impl UdpProbe {
     Self {
       support,
       exit_ip: None,
+      method: None,
     }
   }
 }
 
 /// The verdict that follows from the protocol alone, before anything is
 /// dialled. `None` means the protocol can carry UDP in principle and the
-/// proxy itself has to be asked.
-///
-/// HTTP proxies answer `No` here rather than being probed: CONNECT builds a
-/// TCP tunnel and the protocol has no datagram command to send.
+/// proxy itself has to be asked: SOCKS5 with `UDP ASSOCIATE`, HTTP with
+/// bound CONNECT-UDP.
 pub fn udp_verdict_for_type(proxy_type: &str) -> Option<UdpSupport> {
   match proxy_type.trim().to_ascii_lowercase().as_str() {
-    "socks5" | "socks5h" => None,
+    "socks5" | "socks5h" | "http" | "https" | "httpstls" => None,
     // SOCKS4 and SOCKS4a define CONNECT and BIND only.
-    "http" | "https" | "httpstls" | "socks4" | "socks4a" => Some(UdpSupport::No),
+    "socks4" | "socks4a" => Some(UdpSupport::No),
     // Shadowsocks and VLESS can carry UDP, but whether this endpoint does is
     // not something a SOCKS handshake can answer.
     _ => Some(UdpSupport::Unknown),
@@ -129,6 +151,12 @@ pub fn udp_verdict_from_socks_reply(reply: u8) -> UdpSupport {
 pub async fn probe_udp_support(settings: &ProxySettings) -> UdpProbe {
   if let Some(verdict) = udp_verdict_for_type(&settings.proxy_type) {
     return UdpProbe::without_exit(verdict);
+  }
+  if let Some(upstream) = BindUpstream::from_settings(settings) {
+    let client = BindClient::new(upstream);
+    return probe_connect_udp_bind(&client, stun_targets().await)
+      .await
+      .udp;
   }
 
   match tokio::time::timeout(PROBE_TIMEOUT, socks5_udp_associate(settings)).await {
@@ -273,6 +301,7 @@ async fn relay_stun(relay: SocketAddr) -> UdpProbe {
             return UdpProbe {
               support: UdpSupport::Yes,
               exit_ip: Some(ip),
+              method: Some(UdpMethod::UdpAssociate),
             };
           }
           Some((id, ip)) if id == v6_id => v6_exit = Some(ip),
@@ -289,14 +318,175 @@ async fn relay_stun(relay: SocketAddr) -> UdpProbe {
     Some(ip) => UdpProbe {
       support: UdpSupport::Ipv6,
       exit_ip: Some(ip),
+      method: Some(UdpMethod::UdpAssociate),
     },
     None => UdpProbe::without_exit(UdpSupport::No),
   }
 }
 
+/// What the bound CONNECT-UDP probe found.
+pub(crate) struct BindProbe {
+  pub(crate) udp: UdpProbe,
+  /// The probe session's public addresses, of the families a STUN answer
+  /// came back from.
+  pub(crate) public_addresses: Vec<SocketAddr>,
+}
+
+impl BindProbe {
+  fn without_exit(support: UdpSupport) -> Self {
+    Self {
+      udp: UdpProbe::without_exit(support),
+      public_addresses: Vec::new(),
+    }
+  }
+}
+
+/// Ask an HTTP proxy for a bound CONNECT-UDP session and send STUN through
+/// it: draft-16 codepoints first, then draft-04 on a new session. A proxy
+/// that refuses the bind is `No`; one that cannot be reached, or wants other
+/// credentials, is `Unknown`.
+pub(crate) async fn probe_connect_udp_bind(
+  client: &BindClient,
+  targets: [SocketAddr; 2],
+) -> BindProbe {
+  match tokio::time::timeout(PROBE_TIMEOUT, bind_in_each_dialect(client, targets)).await {
+    Ok(probe) => probe,
+    Err(_) => {
+      log::debug!("CONNECT-UDP probe timed out");
+      BindProbe::without_exit(UdpSupport::Unknown)
+    }
+  }
+}
+
+async fn bind_in_each_dialect(client: &BindClient, targets: [SocketAddr; 2]) -> BindProbe {
+  for dialect in [Dialect::Draft16, Dialect::Draft04] {
+    let mut session = match client.open().await {
+      Ok(session) => session,
+      Err(e) => {
+        log::debug!(
+          "CONNECT-UDP probe bind failed dialect={} err=\"{e}\"",
+          dialect.label()
+        );
+        return BindProbe::without_exit(match e {
+          BindError::Refused(_) => UdpSupport::No,
+          BindError::AuthRequired | BindError::Unreachable(_) => UdpSupport::Unknown,
+        });
+      }
+    };
+    let answers = stun_through_bind(&mut session, dialect, targets).await;
+    let http = session.http;
+    let public_addresses = std::mem::take(&mut session.public_addresses);
+    session.close().await;
+    let method = Some(UdpMethod::ConnectUdpBind { http, dialect });
+    let udp = match answers {
+      StunAnswers { v4: Some(ip), .. } => UdpProbe {
+        support: UdpSupport::Yes,
+        exit_ip: Some(ip),
+        method,
+      },
+      StunAnswers { v6: Some(ip), .. } => UdpProbe {
+        support: UdpSupport::Ipv6,
+        exit_ip: Some(ip),
+        method,
+      },
+      _ => continue,
+    };
+    return BindProbe {
+      udp,
+      public_addresses: public_addresses
+        .into_iter()
+        .filter(|address| answers.proves(address))
+        .collect(),
+    };
+  }
+  BindProbe::without_exit(UdpSupport::No)
+}
+
+/// The mapped addresses STUN answered with, per family.
+#[derive(Debug, Default, Clone, Copy)]
+struct StunAnswers {
+  v4: Option<IpAddr>,
+  v6: Option<IpAddr>,
+}
+
+impl StunAnswers {
+  fn proves(&self, address: &SocketAddr) -> bool {
+    if address.is_ipv4() {
+      self.v4.is_some()
+    } else {
+      self.v6.is_some()
+    }
+  }
+}
+
+/// Registers the uncompressed context, then sends a STUN request to each
+/// server again every `STUN_RESEND` until both answer or the time is up.
+async fn stun_through_bind(
+  session: &mut BindSession,
+  dialect: Dialect,
+  [v4_target, v6_target]: [SocketAddr; 2],
+) -> StunAnswers {
+  let mut answers = StunAnswers::default();
+  if session
+    .send(&assign_uncompressed(dialect, UNCOMPRESSED_CONTEXT))
+    .await
+    .is_err()
+  {
+    return answers;
+  }
+  let v4_id = transaction_id();
+  let v6_id = transaction_id();
+  let mut requests = datagram(
+    UNCOMPRESSED_CONTEXT,
+    v4_target,
+    &stun_binding_request(&v4_id),
+  );
+  requests.extend(datagram(
+    UNCOMPRESSED_CONTEXT,
+    v6_target,
+    &stun_binding_request(&v6_id),
+  ));
+  let mut reader = CapsuleReader::default();
+  let mut contexts = UpstreamContexts::new(dialect);
+  let mut owed = Vec::new();
+  let mut deadline = Instant::now() + BIND_STUN_WAIT;
+  let mut next_send = Instant::now();
+  while Instant::now() < deadline && (answers.v4.is_none() || answers.v6.is_none()) {
+    if Instant::now() >= next_send {
+      if session.send(&requests).await.is_err() {
+        break;
+      }
+      next_send += STUN_RESEND;
+    }
+    match tokio::time::timeout_at(next_send.min(deadline), session.recv()).await {
+      Ok(Ok(Some(bytes))) => reader.push(&bytes),
+      Ok(Ok(None) | Err(_)) => break,
+      Err(_) => continue,
+    }
+    let answered_before = answers.v4.is_some() || answers.v6.is_some();
+    while let Ok(Some(capsule)) = reader.next() {
+      let FromProxy::Datagram { payload, .. } = contexts.read(&capsule, &mut owed) else {
+        continue;
+      };
+      match stun_mapped_address(payload) {
+        Some((id, ip)) if id == v4_id => answers.v4 = Some(ip),
+        Some((id, ip)) if id == v6_id => answers.v6 = Some(ip),
+        _ => {}
+      }
+    }
+    if !owed.is_empty() && session.send(&std::mem::take(&mut owed)).await.is_err() {
+      break;
+    }
+    if !answered_before && (answers.v4.is_some() || answers.v6.is_some()) {
+      deadline = deadline.min(Instant::now() + BIND_OTHER_FAMILY_WAIT);
+    }
+  }
+  answers
+}
+
 /// One IPv4 and one IPv6 STUN server. Resolved once: a check of a hundred
 /// proxies asks the resolver once.
-async fn stun_targets() -> [SocketAddr; 2] {
+pub(crate) async fn stun_targets() -> [SocketAddr; 2] {
   static RESOLVED: OnceLock<[SocketAddr; 2]> = OnceLock::new();
   if let Some(targets) = RESOLVED.get() {
     return *targets;
@@ -490,8 +680,8 @@ mod tests {
   const REP_CMD_NOT_SUPPORTED: u8 = 0x07;
 
   #[test]
-  fn an_http_proxy_is_answered_without_ever_being_dialled() {
-    for proxy_type in ["http", "HTTP", "https", "httpstls", "socks4", "socks4a"] {
+  fn a_socks4_proxy_is_answered_without_ever_being_dialled() {
+    for proxy_type in ["socks4", "SOCKS4", "socks4a"] {
       assert_eq!(
         udp_verdict_for_type(proxy_type),
         Some(UdpSupport::No),
@@ -501,10 +691,12 @@ mod tests {
   }
 
   #[test]
-  fn socks5_is_the_only_type_that_gets_probed() {
-    assert_eq!(udp_verdict_for_type("socks5"), None);
-    assert_eq!(udp_verdict_for_type("SOCKS5"), None);
-    assert_eq!(udp_verdict_for_type("socks5h"), None);
+  fn socks5_and_http_proxies_get_probed() {
+    for proxy_type in [
+      "socks5", "SOCKS5", "socks5h", "http", "HTTP", "https", "httpstls",
+    ] {
+      assert_eq!(udp_verdict_for_type(proxy_type), None, "{proxy_type}");
+    }
   }
 
   #[test]
@@ -756,6 +948,183 @@ mod tests {
       probe_udp_support(&settings).await.support,
       UdpSupport::Unknown
     );
+  }
+
+  mod connect_udp_bind {
+    use super::*;
+    use crate::connect_udp::test_proxy::{BindProxy, Codepoints, Options};
+
+    const STUN_TARGETS: [SocketAddr; 2] = [
+      SocketAddr::new(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10)), 3478),
+      SocketAddr::new(
+        IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 0x3478)),
+        3478,
+      ),
+    ];
+
+    fn client(proxy: &BindProxy, http: HttpVersion) -> BindClient {
+      let port = match http {
+        HttpVersion::Http1 => proxy.h1_port,
+        HttpVersion::Http2 => proxy.h2_port,
+      };
+      BindClient::new(BindUpstream::cleartext(port, http))
+    }
+
+    #[tokio::test]
+    async fn a_bind_that_brings_stun_back_reports_how_in_both_dialects_and_versions() {
+      for http in [HttpVersion::Http1, HttpVersion::Http2] {
+        for (codepoints, dialect) in [
+          (Codepoints::Draft16, Dialect::Draft16),
+          (Codepoints::Draft04, Dialect::Draft04),
+        ] {
+          let proxy = BindProxy::start(Options {
+            codepoints,
+            ..Options::default()
+          })
+          .await;
+          let probe = probe_connect_udp_bind(&client(&proxy, http), STUN_TARGETS).await;
+          assert_eq!(
+            probe.udp,
+            UdpProbe {
+              support: UdpSupport::Yes,
+              exit_ip: Some("203.0.113.7".parse().unwrap()),
+              method: Some(UdpMethod::ConnectUdpBind { http, dialect }),
+            },
+            "{http:?} {dialect:?}"
+          );
+          assert_eq!(probe.public_addresses.len(), 2);
+        }
+      }
+    }
+
+    #[tokio::test]
+    async fn a_bind_that_reaches_only_ipv6_reports_ipv6_and_its_address_only() {
+      let proxy = BindProxy::start(Options {
+        public_ips: vec!["2001:db8::7".parse().unwrap()],
+        ..Options::default()
+      })
+      .await;
+      let probe = probe_connect_udp_bind(&client(&proxy, HttpVersion::Http2), STUN_TARGETS).await;
+      assert_eq!(probe.udp.support, UdpSupport::Ipv6);
+      assert_eq!(probe.udp.exit_ip, Some("2001:db8::7".parse().unwrap()));
+      assert_eq!(
+        probe.public_addresses,
+        vec!["[2001:db8::7]:41000".parse::<SocketAddr>().unwrap()]
+      );
+    }
+
+    #[tokio::test]
+    async fn a_refused_bind_reports_no() {
+      let proxy = BindProxy::start(Options {
+        binds: false,
+        ..Options::default()
+      })
+      .await;
+      for http in [HttpVersion::Http1, HttpVersion::Http2] {
+        let probe = probe_connect_udp_bind(&client(&proxy, http), STUN_TARGETS).await;
+        assert_eq!(
+          probe.udp,
+          UdpProbe::without_exit(UdpSupport::No),
+          "{http:?}"
+        );
+      }
+    }
+
+    #[tokio::test]
+    async fn a_proxy_that_hangs_up_on_the_bind_reports_no() {
+      let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+      let port = listener.local_addr().unwrap().port();
+      tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut request = [0u8; 512];
+        let _ = stream.read(&mut request).await;
+      });
+      let upstream = BindUpstream::from_url(&format!("http://127.0.0.1:{port}")).unwrap();
+      let probe = probe_connect_udp_bind(&BindClient::new(upstream), STUN_TARGETS).await;
+      assert_eq!(probe.udp, UdpProbe::without_exit(UdpSupport::No));
+    }
+
+    #[tokio::test]
+    async fn an_accepted_bind_that_never_answers_reports_no_after_both_dialects() {
+      let proxy = BindProxy::start(Options::default()).await;
+      let silent = [
+        SocketAddr::new(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10)), 9),
+        SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), 9),
+      ];
+      let probe = probe_connect_udp_bind(&client(&proxy, HttpVersion::Http1), silent).await;
+      assert_eq!(probe.udp, UdpProbe::without_exit(UdpSupport::No));
+      assert_eq!(proxy.stats().h1_binds, 2, "one session per dialect");
+    }
+
+    #[tokio::test]
+    async fn a_proxy_that_wants_credentials_reports_unknown_until_it_gets_them() {
+      let proxy = BindProxy::start(Options {
+        authorization: Some("Basic dXNlcjpwYXNz".to_string()),
+        ..Options::default()
+      })
+      .await;
+      for http in [HttpVersion::Http1, HttpVersion::Http2] {
+        let probe = probe_connect_udp_bind(&client(&proxy, http), STUN_TARGETS).await;
+        assert_eq!(probe.udp.support, UdpSupport::Unknown, "{http:?}");
+      }
+      let port = proxy.h1_port;
+      let with_credentials = BindUpstream::from_url(&format!("http://user:pass@127.0.0.1:{port}"));
+      let probe =
+        probe_connect_udp_bind(&BindClient::new(with_credentials.unwrap()), STUN_TARGETS).await;
+      assert_eq!(probe.udp.support, UdpSupport::Yes);
+      let authorized = BindUpstream::cleartext(proxy.h2_port, HttpVersion::Http2)
+        .with_authorization("Basic dXNlcjpwYXNz");
+      let probe = probe_connect_udp_bind(&BindClient::new(authorized), STUN_TARGETS).await;
+      assert_eq!(probe.udp.support, UdpSupport::Yes);
+    }
+
+    #[tokio::test]
+    async fn an_unreachable_proxy_or_a_failed_tls_hop_reports_unknown() {
+      let unreachable = BindUpstream::from_url("http://127.0.0.1:9").unwrap();
+      let probe = probe_connect_udp_bind(&BindClient::new(unreachable), STUN_TARGETS).await;
+      assert_eq!(probe.udp.support, UdpSupport::Unknown);
+
+      let plaintext = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+      let port = plaintext.local_addr().unwrap().port();
+      tokio::spawn(async move {
+        let (mut stream, _) = plaintext.accept().await.unwrap();
+        let _ = stream.write_all(b"HTTP/1.1 400 Bad Request\r\n\r\n").await;
+      });
+      let tls = BindUpstream::from_url(&format!("httpstls://127.0.0.1:{port}")).unwrap();
+      let started = std::time::Instant::now();
+      let probe = probe_connect_udp_bind(&BindClient::new(tls), STUN_TARGETS).await;
+      assert_eq!(probe.udp.support, UdpSupport::Unknown);
+      assert!(
+        started.elapsed() < PROBE_TIMEOUT,
+        "a failed handshake is not a timeout"
+      );
+    }
+
+    #[test]
+    fn only_http_proxies_are_bound() {
+      for proxy_type in ["http", "https", "httpstls"] {
+        let settings = ProxySettings {
+          proxy_type: proxy_type.to_string(),
+          host: "proxy.example.com".to_string(),
+          port: 8080,
+          username: Some("user@x".to_string()),
+          password: Some("p:w".to_string()),
+          vless_uri: None,
+        };
+        assert!(
+          BindUpstream::from_settings(&settings).is_some(),
+          "{proxy_type}"
+        );
+      }
+      for url in [
+        "socks5://127.0.0.1:1080",
+        "ss://a:b@127.0.0.1:1",
+        "DIRECT",
+        "vless://x",
+      ] {
+        assert!(BindUpstream::from_url(url).is_none(), "{url}");
+      }
+    }
   }
 
   #[tokio::test]

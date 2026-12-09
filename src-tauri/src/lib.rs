@@ -179,6 +179,7 @@ mod browser_version_manager;
 pub mod bypass_rules;
 mod cdp_target;
 mod checksum;
+mod connect_udp;
 mod default_browser;
 mod diagnostics;
 mod dialer;

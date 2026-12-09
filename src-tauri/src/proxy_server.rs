@@ -352,7 +352,7 @@ async fn handle_request(
 /// we must decode here — otherwise the upstream SOCKS5 / HTTP CONNECT
 /// receives `%40` instead of `@`, breaking RFC1929 user/password
 /// authentication or HTTP Basic-Auth
-fn upstream_userpass(upstream: &Url) -> (String, String) {
+pub(crate) fn upstream_userpass(upstream: &Url) -> (String, String) {
   let username = urlencoding::decode(upstream.username())
     .map(|cow| cow.into_owned())
     .unwrap_or_default();
@@ -1862,6 +1862,16 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
   let local_protocol = config.local_protocol_or_default();
   let serve_socks5 = local_protocol == "socks5";
 
+  let upstream_url = if config.upstream_url == "DIRECT" {
+    None
+  } else {
+    Some(config.upstream_url.clone())
+  };
+
+  // Before the readiness below, so the upstream's CONNECT-UDP answer is in
+  // when the browser launches and asks for it.
+  let bind = serve_socks5.then(|| crate::connect_udp::BindService::start(upstream_url.as_deref()));
+
   // Update config with actual port and local_url (scheme matches the protocol
   // we serve, so the parent's readiness check and any consumer see the truth)
   let mut updated_config = config.clone();
@@ -1876,12 +1886,6 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
   if !crate::proxy_storage::update_proxy_config(&updated_config) {
     return Err("Failed to update proxy config".into());
   }
-
-  let upstream_url = if updated_config.upstream_url == "DIRECT" {
-    None
-  } else {
-    Some(updated_config.upstream_url.clone())
-  };
 
   // The worker's traffic loop. Every 2 s it collects the counters and, when
   // they changed, rewrites the small session snapshot the GUI reads. The
@@ -2046,11 +2050,11 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
         let matcher = bypass_matcher.clone();
         let blocker = blocklist_matcher.clone();
         let resolver = resolver.clone();
-        if serve_socks5 {
+        if let Some(bind) = bind.clone() {
           tokio::task::spawn(async move {
             let _permit = permit;
             crate::socks5_local::handle_socks5_connection(
-              stream, upstream, matcher, blocker, resolver,
+              stream, upstream, matcher, blocker, resolver, bind,
             )
             .await;
           });
@@ -2234,7 +2238,7 @@ pub(crate) const UPSTREAM_DIAL_TIMEOUT: std::time::Duration = std::time::Duratio
 
 /// Cap on bytes buffered while waiting for the end of the HTTP response
 /// headers on the manual plain-HTTP forwarding path.
-const MAX_HTTP_HEADER_BUFFER: usize = 64 * 1024;
+pub(crate) const MAX_HTTP_HEADER_BUFFER: usize = 64 * 1024;
 
 /// Cap on the total buffered HTTP response on the manual plain-HTTP
 /// forwarding path.
@@ -2298,7 +2302,8 @@ pub(crate) fn warn_throttled(line: &str) {
   }
 }
 
-/// Read an upstream proxy's response to our CONNECT request.
+/// Read one HTTP head: an upstream proxy's answer to CONNECT, or a request
+/// the browser sends.
 ///
 /// TCP is a stream, not a sequence of messages, so a single `read` is wrong in
 /// both directions: the status line can arrive split from the rest of the
@@ -2306,8 +2311,9 @@ pub(crate) fn warn_throttled(line: &str) {
 /// and the terminating CRLFCRLF can arrive with destination payload appended
 /// (those bytes belong to the tunnel). Reads until the header terminator and
 /// returns `(headers, bytes_after_headers)`.
-async fn read_upstream_connect_response<S: AsyncRead + Unpin>(
+pub(crate) async fn read_http_head<S: AsyncRead + Unpin>(
   stream: &mut S,
+  limit: usize,
 ) -> Result<(String, Vec<u8>), Box<dyn std::error::Error>> {
   let mut buffer = Vec::with_capacity(1024);
   let mut chunk = [0u8; 4096];
@@ -2316,14 +2322,20 @@ async fn read_upstream_connect_response<S: AsyncRead + Unpin>(
   let mut scanned = 0usize;
 
   loop {
-    if buffer.len() > MAX_HTTP_HEADER_BUFFER {
-      return Err("upstream proxy CONNECT response headers too large".into());
+    if buffer.len() > limit {
+      return Err("HTTP head too large".into());
     }
     let n = tokio::time::timeout(UPSTREAM_DIAL_TIMEOUT, stream.read(&mut chunk))
       .await
-      .map_err(|_| "upstream proxy CONNECT response timed out")??;
+      .map_err(|_| "HTTP head timed out")??;
     if n == 0 {
-      return Err("upstream proxy closed the connection during CONNECT".into());
+      return Err(
+        io::Error::new(
+          io::ErrorKind::UnexpectedEof,
+          "connection closed before the end of the HTTP head",
+        )
+        .into(),
+      );
     }
     buffer.extend_from_slice(&chunk[..n]);
 
@@ -2381,7 +2393,8 @@ async fn connect_via_http_proxy<S: AsyncStream + 'static>(
 
   proxy_stream.write_all(connect_req.as_bytes()).await?;
 
-  let (response_headers, coalesced) = read_upstream_connect_response(&mut proxy_stream).await?;
+  let (response_headers, coalesced) =
+    read_http_head(&mut proxy_stream, MAX_HTTP_HEADER_BUFFER).await?;
   let status_line = response_headers.lines().next().unwrap_or("").to_string();
 
   if !response_headers.starts_with("HTTP/1.1 200") && !response_headers.starts_with("HTTP/1.0 200")
@@ -2437,11 +2450,18 @@ async fn connect_via_http_proxy<S: AsyncStream + 'static>(
 /// connection. Certificate verification is what makes this hop resistant to an
 /// active man-in-the-middle and not merely to a passive sniffer, and a bypass
 /// switch would be clicked the first time a provider hands out a bare IP.
-async fn tls_wrap_upstream_hop(
+///
+/// `alpn` lists the protocols offered, best first; empty sends no ALPN.
+pub(crate) async fn tls_wrap_upstream_hop(
   tcp: TcpStream,
   proxy_host: &str,
+  alpn: &[&str],
 ) -> Result<tokio_native_tls::TlsStream<TcpStream>, Box<dyn std::error::Error>> {
-  let connector = tokio_native_tls::TlsConnector::from(native_tls::TlsConnector::new()?);
+  let connector = tokio_native_tls::TlsConnector::from(
+    native_tls::TlsConnector::builder()
+      .request_alpns(alpn)
+      .build()?,
+  );
   match tokio::time::timeout(UPSTREAM_DIAL_TIMEOUT, connector.connect(proxy_host, tcp)).await {
     Ok(result) => Ok(result?),
     Err(_) => Err(format!("TLS handshake with upstream proxy {proxy_host} timed out").into()),
@@ -2589,7 +2609,7 @@ pub(crate) async fn dial_route(
             )
             .await?;
 
-            let tls = tls_wrap_upstream_hop(tcp, proxy_host).await?;
+            let tls = tls_wrap_upstream_hop(tcp, proxy_host, &[]).await?;
 
             connect_via_http_proxy(
               tls,
@@ -2835,7 +2855,7 @@ mod tests {
       UpstreamOutcome::TimedOut
     );
     assert_eq!(
-      upstream_outcome_from_text("upstream proxy closed the connection during CONNECT"),
+      upstream_outcome_from_text("connection closed before the end of the HTTP head"),
       UpstreamOutcome::ConnectFailed
     );
     assert_eq!(
@@ -3185,7 +3205,7 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn read_upstream_connect_response_forwards_coalesced_payload() {
+  async fn read_http_head_forwards_coalesced_payload() {
     // The upstream packs the destination's first bytes into the same segment as
     // its 200. Dropping them corrupts the tunnel for any server-speaks-first
     // protocol, so they must come back as leftover for the caller to replay.
@@ -3194,14 +3214,16 @@ mod tests {
     ])
     .await;
 
-    let (headers, leftover) = read_upstream_connect_response(&mut client).await.unwrap();
+    let (headers, leftover) = read_http_head(&mut client, MAX_HTTP_HEADER_BUFFER)
+      .await
+      .unwrap();
     assert!(headers.starts_with("HTTP/1.1 200"));
     assert_eq!(leftover, b"SSH-2.0-OpenSSH_9.6");
     server.abort();
   }
 
   #[tokio::test]
-  async fn read_upstream_connect_response_accepts_split_status_line() {
+  async fn read_http_head_accepts_split_status_line() {
     // A single read would see only "HTTP/1.1 " here and reject a tunnel the
     // upstream actually granted.
     let (mut client, server) = serve_connect_reply(vec![
@@ -3211,7 +3233,9 @@ mod tests {
     ])
     .await;
 
-    let (headers, leftover) = read_upstream_connect_response(&mut client).await.unwrap();
+    let (headers, leftover) = read_http_head(&mut client, MAX_HTTP_HEADER_BUFFER)
+      .await
+      .unwrap();
     assert!(headers.starts_with("HTTP/1.1 200"));
     assert!(headers.contains("Proxy-Agent: squid"));
     assert!(
@@ -3222,7 +3246,7 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn read_upstream_connect_response_waits_for_terminator_across_segments() {
+  async fn read_http_head_waits_for_terminator_across_segments() {
     // The terminating CRLFCRLF straddles two segments. Without a scan that
     // spans the boundary the reader would miss it and relay header bytes into
     // the tunnel as if they were payload.
@@ -3232,20 +3256,22 @@ mod tests {
     ])
     .await;
 
-    let (headers, leftover) = read_upstream_connect_response(&mut client).await.unwrap();
+    let (headers, leftover) = read_http_head(&mut client, MAX_HTTP_HEADER_BUFFER)
+      .await
+      .unwrap();
     assert!(headers.ends_with("\r\n\r\n"));
     assert_eq!(leftover, b"PAYLOAD");
     server.abort();
   }
 
   #[tokio::test]
-  async fn read_upstream_connect_response_errors_on_early_close() {
+  async fn read_http_head_errors_on_early_close() {
     let (mut client, server) = serve_connect_reply(vec![]).await;
     // serve_connect_reply holds the socket open with no data; a closed upstream
     // is simulated by dropping the server task and shutting the peer down.
     server.abort();
     let _ = client.shutdown().await;
-    let result = read_upstream_connect_response(&mut client).await;
+    let result = read_http_head(&mut client, MAX_HTTP_HEADER_BUFFER).await;
     assert!(result.is_err(), "a CONNECT with no reply must not succeed");
   }
 
@@ -3736,7 +3762,7 @@ this line has no colon\r\n\
   }
 
   #[tokio::test]
-  async fn read_upstream_connect_response_works_off_a_non_tcp_stream() {
+  async fn read_http_head_works_off_a_non_tcp_stream() {
     // Guards the generic bound: a `&mut TcpStream` signature would not compile
     // against the TLS stream the httpstls path hands it.
     let (mut peer, mut inner) = tokio::io::duplex(1024);
@@ -3745,7 +3771,9 @@ this line has no colon\r\n\
       .await
       .unwrap();
 
-    let (headers, leftover) = read_upstream_connect_response(&mut inner).await.unwrap();
+    let (headers, leftover) = read_http_head(&mut inner, MAX_HTTP_HEADER_BUFFER)
+      .await
+      .unwrap();
     assert!(headers.starts_with("HTTP/1.1 200"));
     assert_eq!(leftover, b"BANNER");
   }

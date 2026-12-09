@@ -14,12 +14,17 @@
 //! the association) the request is refused, so the browser falls back to
 //! proxied TCP rather than sending UDP from the real IP.
 //!
-//! Both commands enforce the same DNS blocklist and feed the same traffic
+//! The same port serves bound CONNECT-UDP: a first byte other than SOCKS
+//! version 5 is an HTTP request for `connect_udp`, which carries UDP through
+//! an HTTP proxy that binds.
+//!
+//! Every path enforces the same DNS blocklist and feeds the same traffic
 //! tracker as the HTTP front-end: CONNECT via `handle_connect`, and every UDP
 //! datagram via [`UdpRelayContext`]. Without that, WebRTC would be an
 //! unfiltered, unmetered side channel around the TCP filter.
 
 use crate::bypass_rules::BypassMatcher;
+use crate::connect_udp::BindService;
 use crate::profile_dns::ProfileResolver;
 use crate::proxy_server::{
   connect_to_target_via_upstream, redacted_upstream, tunnel_streams, upstream_endpoint,
@@ -88,7 +93,7 @@ const UDP_FLOW_MAP_MAX: usize = 1024;
 /// UDP has no per-datagram error channel (RFC 1928 §7 has no reply code), so a
 /// blocked destination is dropped silently — which is what the browser sees for
 /// any unreachable UDP peer, and makes it fall back to proxied TCP.
-struct UdpRelayContext {
+pub(crate) struct UdpRelayContext {
   blocklist_matcher: BlocklistMatcher,
   tracker: Option<Arc<LiveTrafficTracker>>,
   /// Pending per-domain (sent, received) deltas awaiting flush.
@@ -102,7 +107,7 @@ struct UdpRelayContext {
 }
 
 impl UdpRelayContext {
-  fn new(blocklist_matcher: BlocklistMatcher) -> Self {
+  pub(crate) fn new(blocklist_matcher: BlocklistMatcher) -> Self {
     Self {
       blocklist_matcher,
       tracker: get_traffic_tracker(),
@@ -116,12 +121,12 @@ impl UdpRelayContext {
   /// Apply the DNS blocklist to a datagram destination. Mirrors the TCP path
   /// exactly: the host string is matched whether it is a domain or an IP
   /// literal, so allowlist mode rejects unlisted IP destinations here too.
-  fn is_blocked(&self, host: &str) -> bool {
+  pub(crate) fn is_blocked(&self, host: &str) -> bool {
     self.blocklist_matcher.is_blocked(host)
   }
 
   /// Account a datagram relayed browser -> destination.
-  fn record_sent(&mut self, host: &str, peer_key: String, bytes: u64) {
+  pub(crate) fn record_sent(&mut self, host: &str, peer_key: String, bytes: u64) {
     let Some(tracker) = &self.tracker else {
       return;
     };
@@ -142,7 +147,7 @@ impl UdpRelayContext {
   /// against the flows recorded by `record_sent`; an unmatched reply (an
   /// upstream that reports a different address than we addressed) is attributed
   /// to `fallback_host`.
-  fn record_received(&mut self, peer_key: &str, fallback_host: &str, bytes: u64) {
+  pub(crate) fn record_received(&mut self, peer_key: &str, fallback_host: &str, bytes: u64) {
     let Some(tracker) = &self.tracker else {
       return;
     };
@@ -163,7 +168,7 @@ impl UdpRelayContext {
   }
 
   /// Push accumulated per-domain totals into the tracker.
-  fn flush(&mut self) {
+  pub(crate) fn flush(&mut self) {
     let Some(tracker) = &self.tracker else {
       self.pending.clear();
       return;
@@ -228,16 +233,28 @@ fn unspecified() -> SocketAddr {
   SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 0)
 }
 
-/// Handle one SOCKS5 client connection from the browser. Mirrors the spawn
-/// contract of `proxy_server::handle_proxy_connection`.
+/// Handle one connection from the browser: SOCKS5, or an HTTP request for
+/// bound CONNECT-UDP. Mirrors the spawn contract of
+/// `proxy_server::handle_proxy_connection`.
 pub async fn handle_socks5_connection(
   mut stream: TcpStream,
   upstream_url: Option<String>,
   bypass_matcher: BypassMatcher,
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<ProfileResolver>,
+  bind: Arc<BindService>,
 ) {
   let _ = stream.set_nodelay(true);
+
+  let mut first = [0u8; 1];
+  match stream.peek(&mut first).await {
+    Ok(0) | Err(_) => return,
+    Ok(_) if first[0] != 0x05 => {
+      crate::connect_udp::serve_http(stream, bind, blocklist_matcher).await;
+      return;
+    }
+    Ok(_) => {}
+  }
 
   if let Err(e) = negotiate_method(&mut stream).await {
     log::debug!("SOCKS5 method negotiation failed err=\"{e}\"");
@@ -869,36 +886,56 @@ fn may_relay_named(requested: &AddrKind, resolved: SocketAddr) -> bool {
   matches!(requested, AddrKind::Ip(_)) || is_public_ip(resolved.ip())
 }
 
-fn is_public_ip(ip: IpAddr) -> bool {
+fn unmapped(ip: IpAddr) -> IpAddr {
   match ip {
+    IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(ip, IpAddr::V4),
+    IpAddr::V4(_) => ip,
+  }
+}
+
+/// This machine and the networks next to it: loopback, private, link-local,
+/// CGNAT, ULA, multicast, broadcast and unspecified addresses.
+pub(crate) fn is_local_network(ip: IpAddr) -> bool {
+  match unmapped(ip) {
     IpAddr::V4(v4) => {
       let o = v4.octets();
-      !(v4.is_unspecified()
+      v4.is_unspecified()
         || v4.is_loopback()
         || v4.is_private()
         || v4.is_link_local()
         || v4.is_broadcast()
         || v4.is_multicast()
-        || v4.is_documentation()
-        || o[0] == 0
-        || o[0] >= 240
         || (o[0] == 100 && (o[1] & 0xc0) == 64)
-        || (o[0] == 192 && o[1] == 0 && o[2] == 0)
-        || (o[0] == 198 && (o[1] & 0xfe) == 18))
     }
     IpAddr::V6(v6) => {
-      if let Some(v4) = v6.to_ipv4_mapped() {
-        return is_public_ip(IpAddr::V4(v4));
-      }
       let s = v6.segments();
-      !(v6.is_unspecified()
+      v6.is_unspecified()
         || v6.is_loopback()
         || v6.is_multicast()
         || (s[0] & 0xfe00) == 0xfc00
         || (s[0] & 0xffc0) == 0xfe80
-        || (s[0] == 0x2001 && s[1] == 0x0db8))
     }
   }
+}
+
+/// Not local, and not a reserved range no public host uses either.
+fn is_public_ip(ip: IpAddr) -> bool {
+  let ip = unmapped(ip);
+  !is_local_network(ip)
+    && !match ip {
+      IpAddr::V4(v4) => {
+        let o = v4.octets();
+        v4.is_documentation()
+          || o[0] == 0
+          || o[0] >= 240
+          || (o[0] == 192 && o[1] == 0 && o[2] == 0)
+          || (o[0] == 198 && (o[1] & 0xfe) == 18)
+      }
+      IpAddr::V6(v6) => {
+        let s = v6.segments();
+        s[0] == 0x2001 && s[1] == 0x0db8
+      }
+    }
 }
 
 /// Best-effort conversion of an upstream-reported source address into a
@@ -971,6 +1008,40 @@ mod tests {
     // An address the client chose itself is not this rule's business.
     let literal = AddrKind::Ip(at("192.168.1.1"));
     assert!(may_relay_named(&literal, at("192.168.1.1")));
+  }
+
+  #[test]
+  fn local_networks_are_the_ranges_a_page_must_not_reach() {
+    for ip in [
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.16.0.1",
+      "192.168.1.1",
+      "169.254.1.1",
+      "100.64.0.1",
+      "100.127.255.254",
+      "224.0.0.1",
+      "255.255.255.255",
+      "0.0.0.0",
+      "::",
+      "::1",
+      "fc00::1",
+      "fd00::1",
+      "fe80::1",
+      "ff02::1",
+      "::ffff:10.0.0.1",
+    ] {
+      assert!(is_local_network(ip.parse().unwrap()), "{ip} is local");
+    }
+    for ip in [
+      "1.1.1.1",
+      "100.128.0.1",
+      "192.0.2.1",
+      "2001:db8::7",
+      "2606:4700::1111",
+    ] {
+      assert!(!is_local_network(ip.parse().unwrap()), "{ip} is not local");
+    }
   }
 
   #[test]

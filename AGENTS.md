@@ -57,7 +57,8 @@ donutbrowser/
 │   │   ├── browser.rs               # Browser trait & launch logic
 │   │   ├── profile/                  # Profile CRUD (manager.rs, types.rs), bulk-edit patch (patch.rs), trash
 │   │   ├── proxy_manager.rs         # Proxy lifecycle, connection testing, per-proxy check history
-│   │   ├── proxy_udp.rs             # SOCKS5 UDP ASSOCIATE probe (yes/no/unknown UDP verdict)
+│   │   ├── proxy_udp.rs             # UDP probe (yes/ipv6/no/unknown): STUN through SOCKS5 UDP ASSOCIATE or a bound CONNECT-UDP session
+│   │   ├── connect_udp/             # UDP through HTTP proxies (bound CONNECT-UDP, RFC 9298): capsules, h1/h2 upstream sessions, the browser's requests on the worker's SOCKS5 port
 │   │   ├── proxy_server.rs          # Local proxy binary (donut-proxy)
 │   │   ├── bypass_rules.rs          # Per-profile proxy bypass rules: parse, validate, match (domain, IP, range, regex)
 │   │   ├── profile_dns.rs           # Per-profile DNS server: DoH/DoT/TCP resolver the worker runs through the profile's own route

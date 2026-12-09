@@ -62,7 +62,7 @@ reqwest = { version = "0.13", default-features = false, features = ["native-tls"
 # passes the check and then fails in the browser. Both crates already build
 # today as transitive deps of reqwest and tokio-tungstenite; this adds an edge,
 # not a crate.
-native-tls = "0.2"
+native-tls = { version = "0.2", features = ["alpn"] }
 tokio-native-tls = "0.3"
 tokio = { version = "1", features = ["full", "sync"] }
 tokio-util = "0.7"
@@ -110,6 +110,9 @@ shadowsocks = { version = "1.25", default-features = false, features = ["aead-ci
 hyper = { version = "1.13", features = ["full"] }
 hyper-util = { version = "0.1", features = ["full"] }
 http-body-util = "0.1"
+# Bound CONNECT-UDP to an `httpstls` proxy that picks h2: extended CONNECT
+# (RFC 8441) on one connection per worker. Already in the tree through reqwest.
+h2 = "0.4"
 clap = { version = "4", features = ["derive"] }
 async-socks5 = "0.6"
 

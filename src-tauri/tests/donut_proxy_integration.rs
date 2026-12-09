@@ -1,4 +1,6 @@
 mod common;
+#[path = "support/connect_udp_proxy.rs"]
+mod connect_udp_proxy;
 use common::TestUtils;
 use serde_json::Value;
 use serial_test::serial;
@@ -2822,6 +2824,7 @@ async fn test_profile_dns_server_resolves_through_the_upstream(
 
 /// An HTTP proxy that listens on IPv6 loopback and leaves only over IPv6, as
 /// an IPv6 proxy does. Returns its port and the CONNECT targets it was given.
+/// It speaks CONNECT only: the worker's CONNECT-UDP probe gets a 400.
 async fn start_ipv6_only_http_proxy() -> (
   u16,
   std::sync::Arc<std::sync::Mutex<Vec<String>>>,
@@ -2844,6 +2847,10 @@ async fn start_ipv6_only_http_proxy() -> (
           head.push(byte[0]);
         }
         let head = String::from_utf8_lossy(&head).to_string();
+        if !head.starts_with("CONNECT ") {
+          let _ = client.write_all(b"HTTP/1.1 400 Bad Request\r\n\r\n").await;
+          return;
+        }
         let target = head.split_whitespace().nth(1).unwrap_or("").to_string();
         record.lock().unwrap().push(target.clone());
         let ipv6 = match tokio::net::lookup_host(target.as_str()).await {
@@ -2978,5 +2985,253 @@ async fn test_http_upstream_on_ipv6_with_an_ipv6_only_exit(
     vec![format!("{name}:{target_port}")],
     "the proxy must get the name, not an address the worker chose"
   );
+  Ok(())
+}
+
+/// A worker serving SOCKS5, as a browser launch starts it.
+async fn start_socks5_worker(
+  binary_path: &std::path::PathBuf,
+  upstream: Option<&str>,
+  extra: &[&str],
+) -> Result<(String, u16), Box<dyn std::error::Error + Send + Sync>> {
+  let mut args = vec!["proxy", "start", "--local-protocol", "socks5"];
+  if let Some(upstream) = upstream {
+    args.extend(["--upstream", upstream]);
+  }
+  args.extend_from_slice(extra);
+  let output = TestUtils::execute_command(binary_path, &args).await?;
+  if !output.status.success() {
+    return Err(
+      format!(
+        "Proxy start failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+      )
+      .into(),
+    );
+  }
+  let config: Value = serde_json::from_str(&String::from_utf8(output.stdout)?)?;
+  let id = config["id"].as_str().unwrap().to_string();
+  let port = config["localPort"].as_u64().unwrap() as u16;
+  if !wait_for_port_open(port, Duration::from_secs(5)).await {
+    return Err("worker did not start listening".into());
+  }
+  Ok((id, port))
+}
+
+/// The worker's answer to the browser's capability probe, once its upstream
+/// probe is done. A worker that never binds answers 501 throughout.
+async fn connect_udp_capability(port: u16, expect_supported: bool) -> String {
+  let deadline = std::time::Instant::now() + Duration::from_secs(15);
+  loop {
+    let response = connect_udp_proxy::ask(port, &connect_udp_proxy::options_request(port)).await;
+    if response.starts_with("HTTP/1.1 200") || !expect_supported {
+      return response;
+    }
+    assert!(
+      std::time::Instant::now() < deadline,
+      "no CONNECT-UDP capability: {response}"
+    );
+    sleep(Duration::from_millis(200)).await;
+  }
+}
+
+const NOT_IMPLEMENTED: &str =
+  "HTTP/1.1 501 Not Implemented\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+
+/// Only an HTTP proxy that binds is offered to the browser; every other
+/// upstream answers 501, and SOCKS5 keeps working on the same port.
+#[tokio::test]
+#[serial]
+async fn test_connect_udp_capability_per_upstream_type(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+  use connect_udp_proxy::{BindProxy, Options};
+
+  let binary_path = setup_test().await?;
+  let mut tracker = ProxyTestTracker::new(binary_path.clone());
+  let binding = BindProxy::start(Options::default()).await;
+  let refusing = BindProxy::start(Options {
+    binds: false,
+    ..Options::default()
+  })
+  .await;
+  let silent = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+  let silent_port = silent.local_addr()?.port();
+
+  for scheme in ["http", "https"] {
+    let upstream = format!("{scheme}://127.0.0.1:{}", binding.h1_port);
+    let (id, port) = start_socks5_worker(&binary_path, Some(&upstream), &[]).await?;
+    tracker.track_proxy(id);
+    let response = connect_udp_capability(port, true).await;
+    assert!(
+      response.contains("\r\nConnect-UDP-Bind: ?1\r\n")
+        && response.contains("\r\nCapsule-Protocol: ?1\r\n")
+        && response.contains("\"203.0.113.7:")
+        && response.contains("\"[2001:db8::7]:"),
+      "{scheme}: {response}"
+    );
+
+    // SOCKS5 UDP ASSOCIATE stays refused for an HTTP upstream.
+    let mut socks = TcpStream::connect(("127.0.0.1", port)).await?;
+    socks.write_all(&[0x05, 0x01, 0x00]).await?;
+    let mut selected = [0u8; 2];
+    socks.read_exact(&mut selected).await?;
+    socks
+      .write_all(&[0x05, 0x03, 0x00, 0x01, 0, 0, 0, 0, 0, 0])
+      .await?;
+    let mut reply = [0u8; 2];
+    socks.read_exact(&mut reply).await?;
+    assert_eq!(reply, [0x05, 0x07]);
+  }
+
+  let not_binding = [
+    format!("http://127.0.0.1:{}", refusing.h1_port),
+    format!("httpstls://127.0.0.1:{}", binding.h1_port),
+    "socks5://127.0.0.1:1".to_string(),
+    "socks4://127.0.0.1:1".to_string(),
+  ];
+  for upstream in &not_binding {
+    let (id, port) = start_socks5_worker(&binary_path, Some(upstream), &[]).await?;
+    tracker.track_proxy(id);
+    let response = connect_udp_capability(port, false).await;
+    assert_eq!(response, NOT_IMPLEMENTED, "{upstream}");
+  }
+
+  // A probe still running after 2.5 s is a "no", before the browser's 3 s.
+  let (id, port) = start_socks5_worker(
+    &binary_path,
+    Some(&format!("http://127.0.0.1:{silent_port}")),
+    &[],
+  )
+  .await?;
+  tracker.track_proxy(id);
+  let started = std::time::Instant::now();
+  assert_eq!(connect_udp_capability(port, false).await, NOT_IMPLEMENTED);
+  assert!(started.elapsed() < Duration::from_secs(3));
+
+  // No upstream: 501, and the same port still speaks SOCKS5.
+  let (id, port) = start_socks5_worker(&binary_path, None, &[]).await?;
+  tracker.track_proxy(id);
+  assert_eq!(connect_udp_capability(port, false).await, NOT_IMPLEMENTED);
+  let (target_port, target) = start_mock_http_server("SOCKS5-NEXT-TO-CONNECT-UDP").await;
+  let mut socks = TcpStream::connect(("127.0.0.1", port)).await?;
+  socks.write_all(&[0x05, 0x01, 0x00]).await?;
+  let mut selected = [0u8; 2];
+  socks.read_exact(&mut selected).await?;
+  assert_eq!(selected, [0x05, 0x00]);
+  let mut connect = vec![0x05, 0x01, 0x00, 0x01, 127, 0, 0, 1];
+  connect.extend_from_slice(&target_port.to_be_bytes());
+  socks.write_all(&connect).await?;
+  let mut reply = [0u8; 10];
+  socks.read_exact(&mut reply).await?;
+  assert_eq!(reply[1], 0x00);
+  socks
+    .write_all(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+    .await?;
+  assert!(read_until_closed(&mut socks)
+    .await
+    .contains("SOCKS5-NEXT-TO-CONNECT-UDP"));
+
+  target.abort();
+  drop(silent);
+  tracker.cleanup_all().await;
+  Ok(())
+}
+
+/// Bound sessions through a real worker: STUN in both dialects, compressed
+/// contexts, hairpin, the drops, and a 502 when the bind is refused.
+#[tokio::test]
+#[serial]
+async fn test_connect_udp_sessions_through_the_worker(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+  use connect_udp_proxy::{
+    browser_datagram, stun_request, BindProxy, BrowserSession, Codepoints, Options,
+  };
+  use std::net::SocketAddr;
+
+  let binary_path = setup_test().await?;
+  let mut tracker = ProxyTestTracker::new(binary_path.clone());
+  let blocklist_dir = tempfile::tempdir()?;
+  let blocklist = blocklist_dir.path().join("block.txt");
+  std::fs::write(&blocklist, "198.51.100.66\n")?;
+
+  for (codepoints, compress) in [
+    (Codepoints::Draft16, false),
+    (Codepoints::Draft04, false),
+    (Codepoints::Draft16, true),
+    (Codepoints::Draft04, true),
+  ] {
+    let proxy = BindProxy::start(Options {
+      codepoints,
+      compress,
+      ..Options::default()
+    })
+    .await;
+    let upstream = format!("http://127.0.0.1:{}", proxy.h1_port);
+    let (id, port) = start_socks5_worker(
+      &binary_path,
+      Some(&upstream),
+      &["--blocklist-file", blocklist.to_str().unwrap()],
+    )
+    .await?;
+    tracker.track_proxy(id);
+    connect_udp_capability(port, true).await;
+
+    let mut a = BrowserSession::open(port).await?;
+    let stun_v4: SocketAddr = "192.0.2.1:3478".parse()?;
+    let stun_v6: SocketAddr = "[2001:db8::1]:19302".parse()?;
+    assert_eq!(
+      a.stun(stun_v4).await,
+      Some(a.public_addresses[0]),
+      "{codepoints:?}"
+    );
+    assert_eq!(
+      a.stun(stun_v6).await,
+      Some(a.public_addresses[1]),
+      "{codepoints:?}"
+    );
+    let stats = proxy.stats();
+    if compress {
+      assert!(stats.compressed_replies >= 1, "{stats:?}");
+      match codepoints {
+        Codepoints::Draft16 => assert!(stats.acks >= 1, "{stats:?}"),
+        Codepoints::Draft04 => assert_eq!(stats.acks, 0, "{stats:?}"),
+      }
+    }
+
+    let mut b = BrowserSession::open(port).await?;
+    a.send(&browser_datagram(b.public_addresses[0], b"hairpin"))
+      .await;
+    assert_eq!(
+      b.next_datagram().await,
+      Some((a.public_addresses[0], b"hairpin".to_vec()))
+    );
+
+    // The proxy answers STUN on any address, so a dropped request that got
+    // through would be answered before the allowed one.
+    let dropped: Vec<SocketAddr> = ["198.51.100.66:3478", "10.0.0.1:3478", "[fd00::1]:3478"]
+      .iter()
+      .map(|target| target.parse().unwrap())
+      .collect();
+    for target in &dropped {
+      b.send(&browser_datagram(*target, &stun_request([9; 12])))
+        .await;
+    }
+    let allowed: SocketAddr = "198.51.100.67:3478".parse()?;
+    assert_eq!(b.stun(allowed).await, Some(b.public_addresses[0]));
+    let targets = proxy.stats().targets;
+    assert!(
+      dropped.iter().all(|target| !targets.contains(target)),
+      "{targets:?}"
+    );
+
+    proxy.set_binds(false);
+    let refused = BrowserSession::open(port).await.err();
+    assert_eq!(
+      refused.as_deref(),
+      Some("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    );
+  }
+
+  tracker.cleanup_all().await;
   Ok(())
 }
