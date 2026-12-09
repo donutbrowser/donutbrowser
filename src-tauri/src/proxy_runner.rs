@@ -449,10 +449,7 @@ async fn spawn_proxy_worker(
     use std::os::windows::io::AsRawHandle;
     use std::os::windows::process::CommandExt;
     use std::process::Command as StdCommand;
-    use windows::Win32::Foundation::{CloseHandle, SetHandleInformation, HANDLE, HANDLE_FLAGS};
-    use windows::Win32::System::Threading::{
-      OpenProcess, SetPriorityClass, ABOVE_NORMAL_PRIORITY_CLASS, PROCESS_SET_INFORMATION,
-    };
+    use windows::Win32::Foundation::{SetHandleInformation, HANDLE, HANDLE_FLAGS};
 
     // Mark current stdout/stderr as non-inheritable so the spawned worker process
     // does not inherit pipe handles from our parent (prevents blocking when parent exits).
@@ -494,14 +491,6 @@ async fn spawn_proxy_worker(
     let child = cmd.spawn()?;
     let pid = child.id();
     spawned_pid = pid;
-
-    // Set high priority so the proxy is killed last under resource pressure
-    unsafe {
-      if let Ok(handle) = OpenProcess(PROCESS_SET_INFORMATION, false, pid) {
-        let _ = SetPriorityClass(handle, ABOVE_NORMAL_PRIORITY_CLASS);
-        let _ = CloseHandle(handle);
-      }
-    }
 
     // Store PID
     {

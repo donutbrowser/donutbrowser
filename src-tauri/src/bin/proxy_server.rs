@@ -6,26 +6,10 @@ use donutbrowser_lib::proxy_server::{redacted_upstream, run_proxy_server};
 use donutbrowser_lib::proxy_storage::{build_proxy_url, get_proxy_config};
 use std::process;
 
-fn set_high_priority() {
-  #[cfg(unix)]
-  {
-    unsafe {
-      // Set high priority (negative nice value = higher priority)
-      // -10 is a reasonably high priority without being too aggressive
-      // This may fail without elevated privileges, which is fine
-      let result = libc::setpriority(libc::PRIO_PROCESS, 0, -10);
-      if result == 0 {
-        log::debug!("Process priority set nice=-10");
-      } else {
-        // Try a less aggressive priority if -10 fails
-        let result = libc::setpriority(libc::PRIO_PROCESS, 0, -5);
-        if result == 0 {
-          log::debug!("Process priority set nice=-5");
-        }
-      }
-    }
-  }
-
+/// Keeps a worker alive under memory pressure on Linux. Its CPU priority
+/// stays normal: a worker above the browser and the desktop, saturated by
+/// traffic, would take the machine with it.
+fn protect_from_oom_killer() {
   #[cfg(target_os = "linux")]
   {
     // Lower OOM score so this process is less likely to be killed under memory pressure
@@ -35,22 +19,6 @@ fn set_high_priority() {
       log::debug!("OOM score adjustment failed err=\"{e}\"");
     } else {
       log::debug!("OOM score adjustment set oom_score_adj=-500");
-    }
-  }
-
-  #[cfg(windows)]
-  {
-    use windows::Win32::System::Threading::{
-      GetCurrentProcess, SetPriorityClass, ABOVE_NORMAL_PRIORITY_CLASS,
-    };
-
-    unsafe {
-      let process = GetCurrentProcess();
-      if SetPriorityClass(process, ABOVE_NORMAL_PRIORITY_CLASS).is_ok() {
-        log::debug!("Process priority set class=ABOVE_NORMAL");
-      } else {
-        log::debug!("Process priority class set failed");
-      }
     }
   }
 }
@@ -523,7 +491,7 @@ async fn main() {
 
     if action == "start" {
       // Set high priority so this process is killed last under resource pressure
-      set_high_priority();
+      protect_from_oom_killer();
 
       // Retry config loading to handle file system race condition on Windows
       // where the config file may not be immediately visible after being written
@@ -574,7 +542,7 @@ async fn main() {
     let config_path = vpn_matches.get_one::<String>("config-path");
 
     if action == "start" {
-      set_high_priority();
+      protect_from_oom_killer();
       let pid = process::id();
       let exit_with = |reason: &str, detail: String| -> ! {
         log::error!("Worker exiting kind=vpn id={id} pid={pid} reason={reason} {detail}");
@@ -660,7 +628,7 @@ async fn main() {
       process::exit(1);
     }
 
-    set_high_priority();
+    protect_from_oom_killer();
     if let Err(error) =
       donutbrowser_lib::xray_worker_runner::run_xray_worker(std::path::Path::new(config_path)).await
     {
