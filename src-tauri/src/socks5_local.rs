@@ -49,6 +49,29 @@ const CMD_UDP_ASSOCIATE: u8 = 0x03;
 // Max UDP datagram payload; sized for a full 64 KiB datagram plus header slack.
 const UDP_BUF: usize = 65_536;
 
+/// Failed receives in a row on a UDP relay socket. One failure is usually an
+/// ICMP answer to one datagram, and the next read works. Past a few in a row
+/// the relay waits before it reads again, so a socket that only fails cannot
+/// keep a core busy.
+#[derive(Default)]
+struct RecvFailures(u32);
+
+impl RecvFailures {
+  const BEFORE_PAUSE: u32 = 8;
+  const PAUSE: Duration = Duration::from_millis(20);
+
+  fn succeeded(&mut self) {
+    self.0 = 0;
+  }
+
+  async fn failed(&mut self) {
+    self.0 = self.0.saturating_add(1);
+    if self.0 > Self::BEFORE_PAUSE {
+      tokio::time::sleep(Self::PAUSE).await;
+    }
+  }
+}
+
 // How often per-domain UDP byte totals are pushed into the traffic tracker.
 // Datagram relay is a per-packet path, so totals accumulate locally and flush
 // on this interval rather than taking the tracker's domain write lock per
@@ -673,6 +696,7 @@ async fn run_udp_relay_direct(
   let mut from_client = vec![0u8; UDP_BUF];
   let mut from_target = vec![0u8; UDP_BUF];
   let mut ctrl_buf = [0u8; 256];
+  let mut failures = RecvFailures::default();
 
   loop {
     tokio::select! {
@@ -714,7 +738,11 @@ async fn run_udp_relay_direct(
       }
       // Target -> browser.
       r = out.recv_from(&mut from_target) => {
-        let Ok((n, peer)) = r else { continue };
+        let Ok((n, peer)) = r else {
+          failures.failed().await;
+          continue;
+        };
+        failures.succeeded();
         if let Some(client) = client_addr {
           let resp = build_udp_response(peer, &from_target[..n]);
           if relay.send_to(&resp, client).await.is_ok() {
@@ -740,6 +768,7 @@ async fn run_udp_relay_socks5(
   let mut from_client = vec![0u8; UDP_BUF];
   let mut from_upstream = vec![0u8; UDP_BUF];
   let mut ctrl_buf = [0u8; 256];
+  let mut failures = RecvFailures::default();
 
   loop {
     tokio::select! {
@@ -785,7 +814,11 @@ async fn run_udp_relay_socks5(
       }
       // Upstream -> browser.
       r = datagram.recv_from(&mut from_upstream) => {
-        let Ok((n, peer)) = r else { continue };
+        let Ok((n, peer)) = r else {
+          failures.failed().await;
+          continue;
+        };
+        failures.succeeded();
         if let Some(client) = client_addr {
           let resp = build_udp_response(addrkind_to_socketaddr(&peer), &from_upstream[..n]);
           if relay.send_to(&resp, client).await.is_ok() {
@@ -880,6 +913,32 @@ fn addrkind_to_socketaddr(addr: &AddrKind) -> SocketAddr {
 
 #[cfg(test)]
 mod tests {
+  #[tokio::test]
+  async fn a_relay_socket_that_keeps_failing_is_read_at_a_slow_pace() {
+    use super::RecvFailures;
+    let mut failures = RecvFailures::default();
+    let started = std::time::Instant::now();
+    for _ in 0..RecvFailures::BEFORE_PAUSE {
+      failures.failed().await;
+    }
+    assert!(
+      started.elapsed() < RecvFailures::PAUSE,
+      "a few failures cost nothing"
+    );
+    let paused = std::time::Instant::now();
+    for _ in 0..3 {
+      failures.failed().await;
+    }
+    assert!(paused.elapsed() >= RecvFailures::PAUSE * 3);
+    failures.succeeded();
+    let resumed = std::time::Instant::now();
+    failures.failed().await;
+    assert!(
+      resumed.elapsed() < RecvFailures::PAUSE,
+      "a read that works resets the count"
+    );
+  }
+
   use super::*;
 
   #[test]
