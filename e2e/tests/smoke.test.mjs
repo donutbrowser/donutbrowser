@@ -86,6 +86,9 @@ test("table views persist separately, migrate the old sort, and reject invalid s
     assert.equal(await app.invoke("set_interface_zoom", { zoom: 118 }), 125);
     assert.equal((await app.invoke("get_app_settings")).interface_zoom, 125);
     assert.equal(await app.invoke("set_interface_zoom", { zoom: 100 }), 100);
+    // The page tells the window it is ready; a headless run leaves the
+    // window where the driver keeps it.
+    assert.equal(await app.invoke("main_window_ready"), null);
     assert.equal(await app.invoke("take_whats_new"), null);
     await app.restart();
     assert.deepEqual(

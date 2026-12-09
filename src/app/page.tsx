@@ -97,6 +97,7 @@ import { useInterfaceZoom } from "@/hooks/use-interface-zoom";
 import { useKonamiCode } from "@/hooks/use-konami-code";
 import { useDocumentLanguage } from "@/hooks/use-language";
 import { useLaunchNotices } from "@/hooks/use-launch-notices";
+import { useMainWindowReady } from "@/hooks/use-main-window-ready";
 import type { PermissionType } from "@/hooks/use-permissions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useProfileEvents } from "@/hooks/use-profile-events";
@@ -3105,6 +3106,7 @@ export default function Home() {
 
   // Update loading states
   const isLoading = profilesLoading || groupsLoading || proxiesLoading;
+  useMainWindowReady(!isLoading);
 
   const subPageTitle =
     currentPage === "profiles" ? undefined : t(PAGE_TITLE_KEYS[currentPage]);

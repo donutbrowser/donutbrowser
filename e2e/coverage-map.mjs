@@ -38,6 +38,7 @@ export const commandCoverage = {
       "set_tips_auto_show",
       "observe_cloud_plan",
       "settings_manager::set_interface_zoom",
+      "main_window::main_window_ready",
       "whats_new::take_whats_new",
     ],
   },

@@ -210,6 +210,7 @@ mod live_view;
 mod log_redaction;
 pub mod log_streak;
 mod log_viewer;
+mod main_window;
 mod platform_browser;
 mod portable_update;
 mod process_report;
@@ -483,7 +484,7 @@ impl<R: Runtime> WindowExt for WebviewWindow<R> {
 /// user is working in. Gated on the feature so a production binary ignores the
 /// variables even when a shell exports them: only the e2e harness links the
 /// plugin that keeps a concealed window rendering.
-fn headless_automation() -> bool {
+pub(crate) fn headless_automation() -> bool {
   fn truthy(key: &str) -> bool {
     std::env::var(key)
       .map(|value| {
@@ -2683,15 +2684,14 @@ pub fn run_with_builder(
       // Recover ephemeral dir mappings from RAM-backed storage (tmpfs/ramdisk)
       ephemeral_dirs::recover_ephemeral_dirs();
 
-      // Create the main window programmatically
-      // Under a headless automation driver, create the window hidden and
-      // unfocused so the app never activates or steals focus on macOS. Once
-      // the webview is ready the tauri-wd plugin keeps it off the user's
-      // screen: on macOS it orders the window in transparent, click-through
-      // and never key, so WebKit keeps rendering (a hidden window suspends
-      // requestAnimationFrame and stalls animation-gated tests); elsewhere it
-      // hides it. Building it hidden here avoids the one-frame flash and the
-      // activation that flash causes.
+      // Create the main window programmatically, on the saved theme's colors.
+      // On macOS and Windows it is built hidden and unfocused: `main_window`
+      // shows it once the page has drawn itself, so the restored size and the
+      // first content never flash. Under a headless automation driver it is
+      // never shown; the tauri-wd plugin
+      // keeps it off the user's screen (on macOS ordered in transparent,
+      // click-through and never key, so WebKit keeps rendering), and it never
+      // activates the app or steals focus.
       let headless = headless_automation();
       if headless {
         log::info!(
@@ -2706,6 +2706,8 @@ pub fn run_with_builder(
       if headless {
         app.set_activation_policy(tauri::ActivationPolicy::Accessory);
       }
+      let launch_theme = main_window::LaunchTheme::load();
+      let shown_at_once = !headless && !main_window::HIDDEN_UNTIL_READY;
       #[allow(unused_variables)]
       let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("Donut Browser")
@@ -2714,8 +2716,13 @@ pub fn run_with_builder(
         .resizable(true)
         .fullscreen(false)
         .center()
-        .focused(!headless)
-        .visible(!headless);
+        .focused(shown_at_once)
+        .visible(shown_at_once)
+        .initialization_script(launch_theme.script());
+      let win_builder = match launch_theme.background(None) {
+        Some(color) => win_builder.background_color(color),
+        None => win_builder,
+      };
 
       #[cfg(feature = "e2e")]
       let win_builder = match e2e_automation_profile_dir() {
@@ -2760,6 +2767,9 @@ pub fn run_with_builder(
       #[allow(unused_variables)]
       let window = win_builder.build().unwrap();
       settings_manager::apply_interface_zoom(&window);
+      if !headless {
+        main_window::prepare(app.handle(), &window, &launch_theme);
+      }
 
       // Extract icons and metadata for existing extensions that don't have
       // them yet. It reads every extension's files, so it waits for no one.
@@ -3614,6 +3624,7 @@ pub fn run_with_builder(
       rename_profile,
       get_app_settings,
       settings_manager::set_interface_zoom,
+      main_window::main_window_ready,
       save_app_settings,
       read_log_files,
       log_viewer::read_app_log,
