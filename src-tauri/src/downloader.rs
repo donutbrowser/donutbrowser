@@ -456,8 +456,7 @@ impl Downloader {
     // the same partial file. `existing_size` is re-read from disk each pass so
     // the Range offset always matches the bytes already flushed.
     let max_send_retries = 5u32;
-    let max_stream_restarts = 5u32;
-    let mut stream_restarts = 0u32;
+    let mut restarts = StreamRestarts::default();
     let start_time = std::time::Instant::now();
 
     use futures_util::StreamExt;
@@ -727,15 +726,14 @@ impl Downloader {
           return Err("Download cancelled".into());
         }
       }
-      if stream_restarts >= max_stream_restarts {
+      let Some(restart) = restarts.resume_after(downloaded) else {
         // Keep the partial on disk so a later run (or app restart) can resume.
         return Err(err.into());
-      }
-      stream_restarts += 1;
-      let delay = 2u64.pow(stream_restarts.min(4));
+      };
+      let delay = 2u64.pow(restart.min(4));
       log::debug!(
-        "Download stream broke, resuming offset={} restart={stream_restarts}/{max_stream_restarts} retry_in_s={delay} err=\"{}\"",
-        std::fs::metadata(&file_path).map(|m| m.len()).unwrap_or(0),
+        "Download stream broke, resuming offset={downloaded} restart={restart}/{} retry_in_s={delay} err=\"{}\"",
+        StreamRestarts::LIMIT,
         crate::log_redaction::text(&err.to_string())
       );
       tokio::time::sleep(std::time::Duration::from_secs(delay)).await;
@@ -1312,6 +1310,33 @@ pub async fn cancel_download(browser_str: String, version: String) -> Result<(),
   }
 }
 
+/// Resumes of a download whose stream broke. A pass that got further than any
+/// before starts the count again, so a link that drops every few minutes
+/// still finishes a 2 GB archive; passes that get no further give up.
+#[derive(Default)]
+struct StreamRestarts {
+  furthest: u64,
+  since_progress: u32,
+}
+
+impl StreamRestarts {
+  const LIMIT: u32 = 5;
+
+  /// The number of this resume after a break with `reached` bytes on disk,
+  /// or `None` to give up.
+  fn resume_after(&mut self, reached: u64) -> Option<u32> {
+    if reached > self.furthest {
+      self.furthest = reached;
+      self.since_progress = 0;
+    }
+    if self.since_progress >= Self::LIMIT {
+      return None;
+    }
+    self.since_progress += 1;
+    Some(self.since_progress)
+  }
+}
+
 // Global singleton instance
 static DOWNLOADER: std::sync::LazyLock<Downloader> = std::sync::LazyLock::new(Downloader::new);
 
@@ -1363,6 +1388,24 @@ mod tests {
       None
     );
     assert!(started.elapsed() < std::time::Duration::from_secs(2));
+  }
+
+  #[test]
+  fn a_download_resumes_while_each_break_gets_further() {
+    let mut restarts = StreamRestarts::default();
+    for reached in 1..=20 {
+      assert_eq!(restarts.resume_after(reached * 1_000), Some(1));
+    }
+    for n in 2..=StreamRestarts::LIMIT {
+      assert_eq!(restarts.resume_after(20_000), Some(n));
+    }
+    assert_eq!(restarts.resume_after(20_000), None);
+    assert_eq!(
+      restarts.resume_after(5_000),
+      None,
+      "a restart from 0 is no progress"
+    );
+    assert_eq!(restarts.resume_after(20_001), Some(1));
   }
 
   #[test]
