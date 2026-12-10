@@ -1009,6 +1009,10 @@ impl Extractor {
 
     for entry in &entries {
       let path = entry.path();
+      // The downloader's own marker is no part of the archive.
+      if entry.file_name() == crate::browser::INSTALLING_MARKER {
+        continue;
+      }
       if path.is_dir() {
         dirs.push(path);
       } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
@@ -1792,6 +1796,27 @@ mod tests {
         "Error should be about missing executable, not extraction failure: {error_msg}"
       );
     }
+  }
+
+  #[test]
+  fn an_archive_top_folder_is_flattened_beside_the_install_marker() {
+    let dest = TempDir::new().unwrap();
+    let top = dest
+      .path()
+      .join("wayfern-158.0.8127.37-10.10-linux-x64-portable");
+    std::fs::create_dir_all(top.join("locales")).unwrap();
+    std::fs::write(top.join("chrome"), b"bin").unwrap();
+    std::fs::write(dest.path().join("wayfern-158-linux-x64.tar.xz"), b"xz").unwrap();
+    std::fs::write(dest.path().join(crate::browser::INSTALLING_MARKER), b"").unwrap();
+
+    Extractor::instance()
+      .flatten_single_directory_archive(dest.path())
+      .unwrap();
+
+    assert!(dest.path().join("chrome").is_file());
+    assert!(dest.path().join("locales").is_dir());
+    assert!(!top.exists());
+    assert!(dest.path().join(crate::browser::INSTALLING_MARKER).exists());
   }
 
   #[test]
