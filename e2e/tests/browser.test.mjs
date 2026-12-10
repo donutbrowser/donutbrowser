@@ -3688,9 +3688,11 @@ test("custom launch arguments reach only their Wayfern profile", async () => {
       prepared.version,
       "Default Arguments",
     );
+    // Not --disable-gpu: headless Chromium on Linux swaps it for
+    // --use-angle=swiftshader-webgl in the command line that ps shows.
     const custom = [
       "--mute-audio",
-      "--disable-gpu",
+      "--ignore-gpu-blocklist",
       "--renderer-process-limit=4",
       "--disable-features=DonutLaunchArgsTest",
     ];
@@ -3780,7 +3782,9 @@ test("custom launch arguments reach only their Wayfern profile", async () => {
       (p) => p.id === profile.id,
     );
     assert.ok(
-      !processCommandLine(current.process_id).includes("--disable-gpu"),
+      !processCommandLine(current.process_id).includes(
+        "--ignore-gpu-blocklist",
+      ),
     );
     assert.ok(processCommandLine(current.process_id).includes("--mute-audio"));
     cdp.close();
