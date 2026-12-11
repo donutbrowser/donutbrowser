@@ -704,13 +704,23 @@ impl AppAutoUpdater {
 
   /// Get the appropriate download URL for the current platform
   fn get_download_url_for_platform(&self, assets: &[AppReleaseAsset]) -> Option<String> {
-    let arch = if cfg!(target_arch = "aarch64") {
-      "aarch64"
-    } else if cfg!(target_arch = "x86_64") {
-      "x64"
-    } else {
-      "unknown"
-    };
+    #[cfg(target_os = "macos")]
+    {
+      Self::get_macos_download_url(assets)
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+      let archs = windows_asset_archs(&crate::browser_version_manager::host_platform().1);
+      if crate::app_dirs::is_portable() {
+        return archs
+          .iter()
+          .find_map(|arch| crate::portable_update::asset_url(assets, arch));
+      }
+      archs
+        .iter()
+        .find_map(|arch| self.get_windows_download_url(assets, arch))
+    }
 
     #[cfg(target_os = "linux")]
     {
@@ -719,23 +729,11 @@ impl AppAutoUpdater {
         log::debug!("No auto-update asset: running from an AppImage");
         return None;
       }
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-      self.get_macos_download_url(assets, arch)
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-      if crate::app_dirs::is_portable() {
-        return crate::portable_update::asset_url(assets, arch);
-      }
-      self.get_windows_download_url(assets, arch)
-    }
-
-    #[cfg(target_os = "linux")]
-    {
+      let arch = if cfg!(target_arch = "aarch64") {
+        "aarch64"
+      } else {
+        "x64"
+      };
       self.get_linux_download_url(assets, arch)
     }
 
@@ -745,62 +743,22 @@ impl AppAutoUpdater {
     }
   }
 
+  /// The Apple Silicon DMG. Donut has no build for Intel Macs, so an Intel
+  /// build made from source gets no update.
   #[cfg(target_os = "macos")]
-  fn get_macos_download_url(&self, assets: &[AppReleaseAsset], arch: &str) -> Option<String> {
-    // Look for exact architecture match in DMG
-    for asset in assets {
-      if asset.name.contains(".dmg")
-        && (asset.name.contains(&format!("_{arch}.dmg"))
-          || asset.name.contains(&format!("-{arch}.dmg"))
-          || asset.name.contains(&format!("_{arch}_"))
-          || asset.name.contains(&format!("-{arch}-"))
-          || asset.name.contains(&format!("_{arch}-")))
-      {
-        log::debug!(
-          "Asset picked asset={} rule=\"exact architecture match\"",
-          asset.name
-        );
-        return Some(asset.browser_download_url.clone());
-      }
+  fn get_macos_download_url(assets: &[AppReleaseAsset]) -> Option<String> {
+    if !cfg!(target_arch = "aarch64") {
+      return None;
     }
-
-    // Look for x86_64 variations if we're looking for x64
-    if arch == "x64" {
-      for asset in assets {
-        if asset.name.contains(".dmg")
-          && (asset.name.contains("x86_64") || asset.name.contains("x86-64"))
-        {
-          log::debug!("Asset picked asset={} rule=\"x86_64 variant\"", asset.name);
-          return Some(asset.browser_download_url.clone());
-        }
-      }
-    }
-
-    // Look for arm64 variations if we're looking for aarch64
-    if arch == "aarch64" {
-      for asset in assets {
-        if asset.name.contains(".dmg")
-          && (asset.name.contains("arm64") || asset.name.contains("aarch64"))
-        {
-          log::debug!("Asset picked asset={} rule=\"arm64 variant\"", asset.name);
-          return Some(asset.browser_download_url.clone());
-        }
-      }
-    }
-
-    // Fallback to any macOS DMG
-    for asset in assets {
-      if asset.name.contains(".dmg")
-        && (asset.name.to_lowercase().contains("macos")
-          || asset.name.to_lowercase().contains("darwin")
-          || !asset.name.contains(".app.tar.gz"))
-      {
-        log::debug!("Asset picked asset={} rule=\"fallback DMG\"", asset.name);
-        return Some(asset.browser_download_url.clone());
-      }
-    }
-
-    None
+    let asset = assets.iter().find(|asset| {
+      let name = asset.name.to_lowercase();
+      name.ends_with(".dmg") && (name.contains("aarch64") || name.contains("arm64"))
+    })?;
+    log::debug!(
+      "Asset picked asset={} rule=\"Apple Silicon DMG\"",
+      asset.name
+    );
+    Some(asset.browser_download_url.clone())
   }
 
   #[cfg(target_os = "windows")]
@@ -2462,6 +2420,18 @@ enum PendingUpdate {
 #[cfg(target_os = "windows")]
 static PENDING_UPDATE: std::sync::Mutex<Option<PendingUpdate>> = std::sync::Mutex::new(None);
 
+/// The CPU names in the Windows assets this machine runs, best first. Windows
+/// on ARM runs the x64 build too, which keeps it updated from a release with
+/// no ARM64 build, and an x64 Donut on ARM moves to the ARM64 build.
+#[cfg(any(target_os = "windows", test))]
+fn windows_asset_archs(native_arch: &str) -> &'static [&'static str] {
+  if native_arch == "arm64" {
+    &["arm64", "x64"]
+  } else {
+    &["x64"]
+  }
+}
+
 /// The commit date of a nightly tag without its `nightly-` prefix
 /// (`2026-12-08-8928ee8`), when it has one.
 fn nightly_date(tag: &str) -> Option<&str> {
@@ -2669,6 +2639,45 @@ mod tests {
     fn assert_send<T: Send>(_: T) {}
 
     assert_send(AppAutoUpdater::prepare_windows_installer());
+  }
+
+  #[test]
+  fn windows_on_arm_takes_the_arm64_build_and_falls_back_to_x64() {
+    let assets = |names: &[&str]| -> Vec<AppReleaseAsset> {
+      names
+        .iter()
+        .map(|name| AppReleaseAsset {
+          name: name.to_string(),
+          browser_download_url: format!("https://example.invalid/{name}"),
+          size: 1,
+          digest: None,
+        })
+        .collect()
+    };
+    let pick = |assets: &[AppReleaseAsset], native: &str| {
+      windows_asset_archs(native)
+        .iter()
+        .find_map(|arch| crate::portable_update::asset_url(assets, arch))
+    };
+    let both = assets(&[
+      "Donut_0.38.0_x64-portable.zip",
+      "Donut_0.38.0_arm64-portable.zip",
+    ]);
+    assert_eq!(
+      pick(&both, "arm64").as_deref(),
+      Some("https://example.invalid/Donut_0.38.0_arm64-portable.zip")
+    );
+    assert_eq!(
+      pick(&both, "x64").as_deref(),
+      Some("https://example.invalid/Donut_0.38.0_x64-portable.zip")
+    );
+    let x64_only = assets(&["Donut_0.37.3_x64-portable.zip"]);
+    assert_eq!(
+      pick(&x64_only, "arm64").as_deref(),
+      Some("https://example.invalid/Donut_0.37.3_x64-portable.zip")
+    );
+    let arm64_only = assets(&["Donut_0.38.0_arm64-portable.zip"]);
+    assert_eq!(pick(&arm64_only, "x64"), None);
   }
 
   #[test]

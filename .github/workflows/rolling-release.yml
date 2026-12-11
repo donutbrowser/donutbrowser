@@ -95,6 +95,13 @@ jobs:
             arch: "x86_64"
             target: "x86_64-pc-windows-msvc"
             pkg_target: "latest-win-x64"
+            windows_arch: "x64"
+          - platform: "windows-11-arm"
+            args: "--target aarch64-pc-windows-msvc --verbose"
+            arch: "aarch64"
+            target: "aarch64-pc-windows-msvc"
+            pkg_target: "latest-win-arm64"
+            windows_arch: "arm64"
 
     runs-on: ${{ matrix.platform }}
     # Builds take 38 to 65 minutes; this only stops a hung runner.
@@ -133,8 +140,8 @@ jobs:
       # `workspaces`, not `workdir`: rust-cache v2 has no `workdir` input, so
       # it looked for Cargo.toml at the repository root, failed, and saved an
       # empty 1.7 KB cache on every run. Dependencies only; the app crate and
-      # the sidecar always rebuild with this run's BUILD_TAG. `key` keeps the
-      # two macOS targets, which share a runner type, in separate caches.
+      # the sidecar always rebuild with this run's BUILD_TAG. `key` keeps each
+      # target in its own cache.
       - name: Rust cache
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 #v2.9.3
         with:
@@ -185,7 +192,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p src-tauri/binaries
-          if [[ "${{ matrix.platform }}" == "windows-latest" ]]; then
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
             cp src-tauri/target/${{ matrix.target }}/release/donut-proxy.exe src-tauri/binaries/donut-proxy-${{ matrix.target }}.exe
           else
             cp src-tauri/target/${{ matrix.target }}/release/donut-proxy src-tauri/binaries/donut-proxy-${{ matrix.target }}
@@ -285,8 +292,10 @@ jobs:
           gh release upload "$TAG" "${DMGS[0]}" --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Create portable Windows ZIP
-        if: matrix.platform == 'windows-latest'
+        if: runner.os == 'Windows'
         shell: bash
+        env:
+          WINDOWS_ARCH: ${{ matrix.windows_arch }}
         run: |
           PORTABLE_DIR="Donut-Portable"
           mkdir -p "$PORTABLE_DIR"
@@ -309,16 +318,17 @@ jobs:
 
           touch "$PORTABLE_DIR/.portable"
 
-          7z a "Donut_x64-portable.zip" "$PORTABLE_DIR"
+          7z a "Donut_${WINDOWS_ARCH}-portable.zip" "$PORTABLE_DIR"
 
       - name: Upload portable ZIP to release
-        if: matrix.platform == 'windows-latest'
+        if: runner.os == 'Windows'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NIGHTLY_TAG: "nightly-${{ steps.timestamp.outputs.timestamp }}"
+          WINDOWS_ARCH: ${{ matrix.windows_arch }}
         run: |
-          gh release upload "$NIGHTLY_TAG" "Donut_x64-portable.zip" --clobber
+          gh release upload "$NIGHTLY_TAG" "Donut_${WINDOWS_ARCH}-portable.zip" --clobber
 
       - name: Clean up Apple certificate
         if: matrix.platform == 'macos-latest' && always()
@@ -446,6 +456,7 @@ jobs:
           # Rename versioned filenames to stable nightly names
           for f in Donut_*_aarch64.dmg; do [ -f "$f" ] && mv "$f" Donut_nightly_aarch64.dmg; done
           for f in Donut_*_x64-setup.exe; do [ -f "$f" ] && mv "$f" Donut_nightly_x64-setup.exe; done
+          for f in Donut_*_arm64-setup.exe; do [ -f "$f" ] && mv "$f" Donut_nightly_arm64-setup.exe; done
           for f in Donut_*_aarch64.AppImage; do [ -f "$f" ] && mv "$f" Donut_nightly_aarch64.AppImage; done
           for f in Donut_*_amd64.AppImage; do [ -f "$f" ] && mv "$f" Donut_nightly_amd64.AppImage; done
           for f in Donut_*_amd64.deb; do [ -f "$f" ] && mv "$f" Donut_nightly_amd64.deb; done

@@ -43,7 +43,7 @@ Ask only for a fact that is absent from the issue and that changes what the main
 - `vpn`: whether the same WireGuard config connects in the WireGuard app. Whether the problem occurs with no VPN.
 - `sync`: Donut cloud or self-hosted. The app version on each device. Whether encryption is on. The `donut-sync` version for a self-hosted server.
 - `automation`: REST API or MCP. The endpoint or tool name, the HTTP status and the response text. The client (Playwright, Puppeteer, Selenium, or the MCP client name). Whether the app shows a message about a plan.
-- `install`: the install kind. For Linux: the distribution and its version, and Wayland or X11. For macOS: the macOS version, and Apple Silicon or Intel. For Windows: Windows 10 or 11.
+- `install`: the install kind. For Linux: the distribution and its version, x64 or ARM64, and Wayland or X11. For macOS: the macOS version. For Windows: Windows 10 or 11, and x64 or ARM64.
 - `ui`: a screenshot. The theme, the window size and the app language when they are related.
 - `account`: never ask for an email, a token or payment data. Send account and billing problems to contact@donutbrowser.com.
 - Regression (an earlier version worked): the last version that worked.
@@ -59,5 +59,6 @@ When the issue text matches one, put the given text in `answer` and ask the give
 ## Not issues for this tracker
 
 - A request to support another browser engine or another fork: not supported. `answer`: "Other engines and forks are not supported." No questions.
+- Donut on an Intel Mac: not supported. `answer`: "Donut runs on Apple Silicon Macs only." No questions.
 - A question on how to use the app: `kind` is `question`. Answer it only when this file has the answer. If not, `answer` is "Questions get faster answers in Discussions: https://github.com/donutbrowser/donutbrowser/discussions".
 - A security vulnerability: `answer` is "Report vulnerabilities in private: https://github.com/donutbrowser/donutbrowser/security/policy". No questions.

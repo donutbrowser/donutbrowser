@@ -22,10 +22,6 @@ const EXPECTED_ASSETS = {
     "Xray-macos-arm64-v8a.zip",
     "2e93a67e8aa1936ecefb307e120830fcbd4c643ab9b1c46a2d0838d5f8409eaf",
   ],
-  "x86_64-apple-darwin": [
-    "Xray-macos-64.zip",
-    "f5b0471d3459eff1b82e48af0aeac186abcc3298210070afbbbd8437a4e8b203",
-  ],
   "x86_64-unknown-linux-gnu": [
     "Xray-linux-64.zip",
     "23cd9af937744d97776ee35ecad4972cf4b2109d1e0fe6be9930467608f7c8ae",
@@ -37,6 +33,10 @@ const EXPECTED_ASSETS = {
   "x86_64-pc-windows-msvc": [
     "Xray-windows-64.zip",
     "d004c39288ce9ada487c6f398c7c545f7d749e44bdfdd59dbc9f865afba4e1ad",
+  ],
+  "aarch64-pc-windows-msvc": [
+    "Xray-windows-arm64-v8a.zip",
+    "35d4ed6ec21224fb22b07c2c3f672e2350cd536f2c74d309150175a76365ea88",
   ],
 };
 

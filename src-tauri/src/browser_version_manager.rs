@@ -31,20 +31,19 @@ pub struct BrowserVersionManager {
   api_client: &'static ApiClient,
 }
 
-/// The OS and CPU of this machine, as the Wayfern catalogue names them
-/// (`linux-arm64`, `windows-x64`, ...).
-///
-/// The CPU is the machine's own, not the one Donut was compiled for: Windows
-/// on ARM runs the x64 build of Donut under emulation, and it must still get
-/// the arm64 browser.
+/// The Wayfern downloads keys Donut runs, with the archive type of each. Intel
+/// Macs are not among them.
+const WAYFERN_PLATFORMS: [(&str, &str); 5] = [
+  ("macos-arm64", "dmg"),
+  ("linux-x64", "tar.xz"),
+  ("linux-arm64", "tar.xz"),
+  ("windows-x64", "zip"),
+  ("windows-arm64", "zip"),
+];
+
 /// The local file name of a Wayfern archive for one downloads key, or None for an unknown key.
 pub(crate) fn wayfern_archive_name(version: &str, slot: &str) -> Option<String> {
-  let extension = match slot {
-    "macos-arm64" | "macos-x64" => "dmg",
-    "linux-x64" | "linux-arm64" => "tar.xz",
-    "windows-x64" | "windows-arm64" => "zip",
-    _ => return None,
-  };
+  let (_, extension) = WAYFERN_PLATFORMS.iter().find(|(key, _)| *key == slot)?;
   Some(format!("wayfern-{version}-{slot}.{extension}"))
 }
 
@@ -59,6 +58,12 @@ pub(crate) fn wayfern_slot_of_archive<'a>(filename: &'a str, version: &str) -> O
     .find_map(|extension| rest.strip_suffix(extension))
 }
 
+/// The OS and CPU of this machine, as the Wayfern catalogue names them
+/// (`linux-arm64`, `windows-x64`, ...).
+///
+/// The CPU is the machine's own, not the one Donut was compiled for: Windows
+/// on ARM can run the x64 build of Donut under emulation, and it must still
+/// get the arm64 browser.
 pub(crate) fn host_platform() -> (String, String) {
   let os = if cfg!(target_os = "windows") {
     "windows"
@@ -125,15 +130,11 @@ impl BrowserVersionManager {
     match browser {
       "wayfern" => {
         let platform_key = format!("{os}-{arch}");
-        Ok(matches!(
-          platform_key.as_str(),
-          "macos-arm64"
-            | "linux-x64"
-            | "macos-x64"
-            | "linux-arm64"
-            | "windows-x64"
-            | "windows-arm64"
-        ))
+        Ok(
+          WAYFERN_PLATFORMS
+            .iter()
+            .any(|(key, _)| *key == platform_key),
+        )
       }
       _ => Err(format!("Unknown browser: {browser}").into()),
     }
@@ -450,13 +451,8 @@ mod tests {
       Some("wayfern-155.0.8059.79-linux-arm64.tar.xz")
     );
     assert_eq!(wayfern_archive_name(version, "plan9-x64"), None);
-    for slot in [
-      "macos-arm64",
-      "linux-x64",
-      "linux-arm64",
-      "windows-x64",
-      "windows-arm64",
-    ] {
+    assert_eq!(wayfern_archive_name(version, "macos-x64"), None);
+    for (slot, _) in WAYFERN_PLATFORMS {
       let name = wayfern_archive_name(version, slot).unwrap();
       assert_eq!(wayfern_slot_of_archive(&name, version), Some(slot));
     }
@@ -505,12 +501,6 @@ mod tests {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     {
       assert_eq!(wayfern_info.filename, "wayfern-1.0.0-macos-arm64.dmg");
-      assert!(wayfern_info.is_archive);
-    }
-
-    #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
-    {
-      assert_eq!(wayfern_info.filename, "wayfern-1.0.0-macos-x64.dmg");
       assert!(wayfern_info.is_archive);
     }
 

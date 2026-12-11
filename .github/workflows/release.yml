@@ -96,6 +96,13 @@ jobs:
             arch: "x86_64"
             target: "x86_64-pc-windows-msvc"
             pkg_target: "latest-win-x64"
+            windows_arch: "x64"
+          - platform: "windows-11-arm"
+            args: "--target aarch64-pc-windows-msvc --verbose"
+            arch: "aarch64"
+            target: "aarch64-pc-windows-msvc"
+            pkg_target: "latest-win-arm64"
+            windows_arch: "arm64"
 
     runs-on: ${{ matrix.platform }}
     # Builds take 38 to 65 minutes; this only stops a hung runner.
@@ -167,7 +174,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p src-tauri/binaries
-          if [[ "${{ matrix.platform }}" == "windows-latest" ]]; then
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
             cp src-tauri/target/${{ matrix.target }}/release/donut-proxy.exe src-tauri/binaries/donut-proxy-${{ matrix.target }}.exe
           else
             cp src-tauri/target/${{ matrix.target }}/release/donut-proxy src-tauri/binaries/donut-proxy-${{ matrix.target }}
@@ -290,10 +297,11 @@ jobs:
           gh release upload "$TAG" "${DMGS[0]}" --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Create portable Windows ZIP
-        if: matrix.platform == 'windows-latest'
+        if: runner.os == 'Windows'
         shell: bash
         env:
           TAG: ${{ github.ref_name }}
+          WINDOWS_ARCH: ${{ matrix.windows_arch }}
         run: |
           VERSION="${TAG#v}"
           PORTABLE_DIR="Donut-Portable"
@@ -323,17 +331,18 @@ jobs:
           touch "$PORTABLE_DIR/.portable"
 
           # Create ZIP
-          7z a "Donut_${VERSION}_x64-portable.zip" "$PORTABLE_DIR"
+          7z a "Donut_${VERSION}_${WINDOWS_ARCH}-portable.zip" "$PORTABLE_DIR"
 
       - name: Upload portable ZIP to release
-        if: matrix.platform == 'windows-latest'
+        if: runner.os == 'Windows'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
+          WINDOWS_ARCH: ${{ matrix.windows_arch }}
         run: |
           VERSION="${TAG#v}"
-          gh release upload "$TAG" "Donut_${VERSION}_x64-portable.zip" --clobber
+          gh release upload "$TAG" "Donut_${VERSION}_${WINDOWS_ARCH}-portable.zip" --clobber
 
       - name: Clean up Apple certificate
         if: matrix.platform == 'macos-latest' && always()
@@ -514,8 +523,8 @@ jobs:
           | OS | Package | x64 | ARM64 |
           |---|---|---|---|
           | macOS | DMG | | [Apple Silicon](${BASE}/Donut_${VERSION}_aarch64.dmg) |
-          | Windows | Installer | [setup.exe](${BASE}/Donut_${VERSION}_x64-setup.exe) | |
-          | Windows | Portable | [zip](${BASE}/Donut_${VERSION}_x64-portable.zip) | |
+          | Windows | Installer | [setup.exe](${BASE}/Donut_${VERSION}_x64-setup.exe) | [setup.exe](${BASE}/Donut_${VERSION}_arm64-setup.exe) |
+          | Windows | Portable | [zip](${BASE}/Donut_${VERSION}_x64-portable.zip) | [zip](${BASE}/Donut_${VERSION}_arm64-portable.zip) |
           | Linux | deb | [amd64](${BASE}/Donut_${VERSION}_amd64.deb) | [arm64](${BASE}/Donut_${VERSION}_arm64.deb) |
           | Linux | rpm | [x86_64](${BASE}/Donut-${VERSION}-1.x86_64.rpm) | [aarch64](${BASE}/Donut-${VERSION}-1.aarch64.rpm) |
           | Linux | AppImage | [amd64](${BASE}/Donut_${VERSION}_amd64.AppImage) | [aarch64](${BASE}/Donut_${VERSION}_aarch64.AppImage) |
