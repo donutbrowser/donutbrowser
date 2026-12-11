@@ -2,7 +2,7 @@ name: Issue & PR Automation
 
 on:
   issues:
-    types: [opened]
+    types: [opened, edited]
   pull_request_target:
     types: [opened]
   issue_comment:
@@ -14,14 +14,30 @@ permissions:
   contents: read
 
 jobs:
-  # One model call returns data about a new issue; .github/scripts/issue-triage.mjs
-  # builds everything that is posted. The model reads the issue and
-  # .github/triage/knowledge.md, never source code. Minor problems never close
-  # an issue. Only an issue nobody could act on is closed, and one that insults
-  # the maintainer or the project is deleted. A maintainer's own issue gets
-  # labels only.
+  # One model call returns data about an issue; .github/scripts/issue-triage.mjs
+  # builds everything that is posted. The model reads the issue, its comments,
+  # the warnings and errors of the logs the reporter gave, the reporter's other
+  # issues and .github/triage/knowledge.md, all redacted, never source code.
+  # Minor problems never close an issue. Only an issue nobody could act on is
+  # closed, and one that insults the maintainer or the project is deleted. A
+  # maintainer's own issue gets labels only.
+  #
+  # When the reporter answers the bot's questions (a comment, or an edit of
+  # the body while needs-info is on), the bot reads everything again and asks
+  # only what is still missing, or takes needs-info off. It asks in at most
+  # three comments, never after a maintainer has commented, and never because
+  # of its own comments or another bot's.
   triage-issue:
-    if: github.repository == 'donutbrowser/donutbrowser' && github.event_name == 'issues'
+    if: >-
+      github.repository == 'donutbrowser/donutbrowser' &&
+      !github.event.issue.pull_request &&
+      ((github.event_name == 'issues' && github.event.action == 'opened') ||
+       (github.event.issue.state == 'open' &&
+        contains(github.event.issue.labels.*.name, 'needs-info') &&
+        github.event.sender.login == github.event.issue.user.login &&
+        github.event.sender.type != 'Bot' &&
+        ((github.event_name == 'issue_comment' && github.event.action == 'created') ||
+         (github.event_name == 'issues' && github.event.action == 'edited' && github.event.changes.body))))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -31,61 +47,68 @@ jobs:
       issues: write
     env:
       ISSUE_NUMBER: ${{ github.event.issue.number }}
+      TRIAGE_EVENT: ${{ github.event_name == 'issue_comment' && 'comment' || github.event.action }}
+      COMMENT_ID: ${{ github.event.comment.id }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           persist-credentials: false
 
-      - name: Gather facts
+      - name: Gather the issue and its context
         id: facts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
-          ISSUE_LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
-          AUTHOR_ASSOCIATION: ${{ github.event.issue.author_association }}
         run: |
-          mkdir -m 700 "$RUNNER_TEMP/triage"
-          printf '%s' "$ISSUE_LABELS" > "$RUNNER_TEMP/triage/labels.json"
+          dir="$RUNNER_TEMP/triage"
+          mkdir -m 700 "$dir"
+          repo="repos/$GITHUB_REPOSITORY"
 
-          # The issues API also lists pull requests; they do not count.
-          earlier=$(gh api -X GET "repos/$GITHUB_REPOSITORY/issues" \
-            -f state=all -f creator="$ISSUE_AUTHOR" -F per_page=100 \
-            --jq "[.[] | select(.pull_request | not) | select(.number != $ISSUE_NUMBER)] | length" \
-            || echo 1)
-          if [ "$earlier" = "0" ]; then
-            echo "first_time=true" >> "$GITHUB_OUTPUT"
+          # Read now, not from the event: an earlier run may have changed the
+          # labels since.
+          gh api "$repo/issues/$ISSUE_NUMBER" > "$dir/issue.json"
+          gh api --paginate "$repo/issues/$ISSUE_NUMBER/comments?per_page=100" |
+            jq -s 'add // []' > "$dir/comments.json"
+
+          # The reporter's other issues, newest first, with their comments: the
+          # same person often gave their OS, version or setup there. The issues
+          # API also lists pull requests; they do not count.
+          author=$(jq -r .user.login "$dir/issue.json")
+          if gh api -X GET "$repo/issues" -f state=all -f creator="$author" -F per_page=30 \
+            --jq "[.[] | select(.pull_request | not) | select(.number != $ISSUE_NUMBER)]" \
+            > "$dir/author-issues.json"; then
+            for other in $(jq -r '.[:5][].number' "$dir/author-issues.json"); do
+              gh api "$repo/issues/$other/comments?per_page=50" \
+                > "$dir/author-issue-$other-comments.json" || true
+            done
           else
-            echo "first_time=false" >> "$GITHUB_OUTPUT"
+            rm -f "$dir/author-issues.json"
           fi
 
-          case "$AUTHOR_ASSOCIATION" in
-            OWNER|MEMBER) echo "maintainer=true" >> "$GITHUB_OUTPUT" ;;
-            *) echo "maintainer=false" >> "$GITHUB_OUTPUT" ;;
-          esac
-
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name || true)
+          latest=$(gh api "$repo/releases/latest" --jq .tag_name || true)
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
 
           # Open issues, and issues closed in the last 30 days, for the
           # "possibly related" line.
           since=$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%SZ)
           {
-            gh api -X GET "repos/$GITHUB_REPOSITORY/issues" \
+            gh api -X GET "$repo/issues" \
               -f state=open -f sort=updated -F per_page=100 || echo '[]'
-            gh api -X GET "repos/$GITHUB_REPOSITORY/issues" \
+            gh api -X GET "$repo/issues" \
               -f state=closed -f sort=updated -f since="$since" -F per_page=50 || echo '[]'
           } | jq -s 'add | map(select(.pull_request | not) | {number, title, state})' \
-            > "$RUNNER_TEMP/triage/candidates.json"
+            > "$dir/candidates.json"
 
+      # Also downloads the log files the reporter attached (GitHub's file
+      # host only).
       - name: Build the prompt
+        id: prepare
         env:
-          ISSUE_TITLE: ${{ github.event.issue.title }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
           LATEST_VERSION: ${{ steps.facts.outputs.latest }}
         run: node .github/scripts/issue-triage.mjs prepare
 
       - name: Ask the model
+        if: steps.prepare.outputs.mode == 'triage'
         env:
           AI_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
@@ -100,9 +123,6 @@ jobs:
 
       - name: Decide
         id: decide
-        env:
-          FIRST_TIME: ${{ steps.facts.outputs.first_time }}
-          MAINTAINER: ${{ steps.facts.outputs.maintainer }}
         run: node .github/scripts/issue-triage.mjs decide
 
       - name: Set labels
@@ -180,26 +200,6 @@ jobs:
             sed 's/^/  - /' "$RUNNER_TEMP/triage/degraded"
             exit 1
           fi
-
-  # The author answered the bot's questions: the issue is the maintainer's
-  # again. stale.yml closes a needs-info issue that gets no answer.
-  answered:
-    if: >-
-      github.repository == 'donutbrowser/donutbrowser' &&
-      github.event_name == 'issue_comment' &&
-      !github.event.issue.pull_request &&
-      github.event.comment.user.login == github.event.issue.user.login &&
-      contains(github.event.issue.labels.*.name, 'needs-info')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      issues: write
-    steps:
-      - name: Remove needs-info
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label needs-info
 
   analyze-pr:
     if: github.repository == 'donutbrowser/donutbrowser' && github.event_name == 'pull_request_target' && github.actor != 'dependabot[bot]'

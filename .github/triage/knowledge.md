@@ -34,27 +34,38 @@ Use these names in `areas`.
 
 ## Facts that decide a bug, by area
 
-Ask only for a fact that is absent from the issue and that changes what the maintainer does next.
+Ask only for a fact that is absent from the issue, its comments and the logs, and that changes what the maintainer does next.
 
-- `launch`: the exact error text. Whether a new profile with no proxy starts. Which antivirus, firewall, VPN client or device-management software runs on the computer.
-- `wayfern`: a public page or a small file that shows the problem. Whether the same page works in Chrome on the same computer. Whether it occurs in a new profile.
+- `launch`: the exact error text. Whether a new profile with no proxy starts. Which antivirus, firewall, VPN client or device-management software runs on the computer. Never ask about antivirus or proxies for an error in "Known error codes".
+- `wayfern`: a public page or a small file that shows the problem. Whether the same page works in Chrome on the same computer. Whether it occurs in a new profile. For high CPU or memory use: which process (the app or a browser), how many profiles and tabs are open, and whether one new profile with one tab shows it.
 - `fingerprint`: the test page and the exact value or verdict it shows. Whether the profile uses a proxy, and of which kind (residential, datacenter, mobile). Whether the profile OS is the same as the computer OS.
-- `proxy`: the proxy protocol. Whether the proxy check in the app passes. Whether the same proxy works outside Donut (for example with curl). Whether the problem occurs with no proxy. Never ask for the proxy address or credentials.
+- `proxy`: the proxy protocol. Whether the proxy check in the app passes. Whether the same proxy works outside Donut (for example with curl). For a page or launch problem: whether it occurs with no proxy. For a warning at launch that the proxy does not respond: whether the proxy check in the app passes at the same time, and whether the proxy is rotating or static. Never ask for the proxy address or credentials.
 - `vpn`: whether the same WireGuard config connects in the WireGuard app. Whether the problem occurs with no VPN.
 - `sync`: Donut cloud or self-hosted. The app version on each device. Whether encryption is on. The `donut-sync` version for a self-hosted server.
 - `automation`: REST API or MCP. The endpoint or tool name, the HTTP status and the response text. The client (Playwright, Puppeteer, Selenium, or the MCP client name). Whether the app shows a message about a plan.
 - `install`: the install kind. For Linux: the distribution and its version, and Wayland or X11. For macOS: the macOS version, and Apple Silicon or Intel. For Windows: Windows 10 or 11.
-- `ui`: a screenshot. The theme, the window size and the app language when they are related.
+- `ui`: a screenshot, when there is none. Whether the problem stays after a restart of the app, and with the window maximized. The theme, the window size or the app language only when the problem depends on them, in one question.
 - `account`: never ask for an email, a token or payment data. Send account and billing problems to contact@donutbrowser.com.
 - Regression (an earlier version worked): the last version that worked.
 
+## Known error codes
+
+The app shows these codes, or their message, when it creates or starts a profile.
+
+- `WAYFERN_GENERATION_LIMIT_REACHED` ("Temporary fingerprint generation limit reached"): too many new fingerprints in a short time. Answer: "This message means too many new fingerprints were made in a short time. Profile creation works again after a wait." Ask only how many profiles were created or duplicated in the hours before, when the issue does not say.
+- `WAYFERN_GENERATION_UNAVAILABLE` ("Could not create a fingerprint right now"): whether it occurs after a restart of the app, and, for a reporter who is signed out, whether it occurs when signed in.
+- `WAYFERN_INSTANCE_LIMIT_REACHED` ("Too many browsers are open"): how many browsers were open, and whether the message stays when all of them are closed.
+
 ## Known signatures
 
-When the issue text matches one, put the given text in `answer` and ask the given question first.
+When the issue, the log digest or a reply matches one, put the given text in `answer` and ask the given question first.
 
 - `CDP not ready after` with `HTTP 5` (for example `HTTP 503`): software on the computer intercepts local connections. Answer: "This error occurs when software on the computer intercepts local connections to the browser." Question: "Which antivirus, firewall, VPN client or device-management software runs on this computer, and does the profile start with its web shield off?"
 - `error while loading shared libraries: libfuse` or an AppImage that stops at start: Answer: "The AppImage needs libfuse2, or start it with `APPIMAGE_EXTRACT_AND_RUN=1`." No question.
 - `EGL` display error at start on Linux: Answer: "Start the app with `WEBKIT_DISABLE_DMABUF_RENDERER=1`." Question: "Does the app start with that variable set?"
+- `Please accept Wayfern Terms` in the logs: no answer. Question: "Does the app show the Wayfern terms when it starts, and does the download begin after you accept them?"
+- `Could not connect to Donut Browser servers`, `CLOUD_UNREACHABLE`, `failed to fetch` at sign-in, or `error sending request` in the logs: the app cannot reach the internet. No answer. Question: "Is a system-wide proxy, VPN or firewall on, and does https://donutbrowser.com open in a browser on the same computer?"
+- `Download chunk error` or `error decoding response body` while the browser downloads: the connection drops. No answer. Question: "Does the download finish on another network, or with a system-wide VPN or proxy turned off?"
 
 ## Not issues for this tracker
 
