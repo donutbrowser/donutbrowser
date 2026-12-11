@@ -1,3 +1,4 @@
+use crate::browser_output::{BrowserOutput, EXIT_OUTPUT_WAIT};
 use crate::browser_runner::BrowserRunner;
 use crate::profile::BrowserProfile;
 use reqwest::Client;
@@ -1303,12 +1304,12 @@ impl HeadlessWayfern {
     cmd
       .stdin(Stdio::null())
       .stdout(Stdio::null())
-      .stderr(Stdio::null());
+      .stderr(Stdio::piped());
     if let Some(token) = token {
       cmd.env("WAYFERN_TOKEN", token);
     }
 
-    let child = match cmd.spawn() {
+    let mut child = match cmd.spawn() {
       Ok(child) => child,
       Err(e) => {
         let _ = std::fs::remove_dir_all(&user_data_dir);
@@ -1321,6 +1322,7 @@ impl HeadlessWayfern {
         return Err(format!("Failed to spawn headless Wayfern: {e}{hint}").into());
       }
     };
+    let output = BrowserOutput::watch(&mut child);
     if let (Some(result_file), Some(token)) = (&result_file, token) {
       renew_token_on_refusal(result_file.clone(), profile.id, token.to_string());
     }
@@ -1336,6 +1338,7 @@ impl HeadlessWayfern {
       .wait_for_cdp_ready_while_running(
         port,
         &mut session.child,
+        &output,
         result_file.as_deref(),
         &profile.id,
       )
@@ -2217,11 +2220,19 @@ impl WayfernManager {
     &self,
     port: u16,
     child: &mut tokio::process::Child,
+    output: &BrowserOutput,
     result_file: Option<&Path>,
     profile_id: &uuid::Uuid,
   ) -> Result<Vec<CdpTarget>, Box<dyn std::error::Error + Send + Sync>> {
     self
-      .wait_for_cdp_ready_within(port, child, result_file, profile_id, CDP_READY_LIMIT)
+      .wait_for_cdp_ready_within(
+        port,
+        child,
+        output,
+        result_file,
+        profile_id,
+        CDP_READY_LIMIT,
+      )
       .await
   }
 
@@ -2229,6 +2240,7 @@ impl WayfernManager {
     &self,
     port: u16,
     child: &mut tokio::process::Child,
+    output: &BrowserOutput,
     result_file: Option<&Path>,
     profile_id: &uuid::Uuid,
     limit: Duration,
@@ -2246,8 +2258,9 @@ impl WayfernManager {
       attempt += 1;
       if let Ok(Some(status)) = child.try_wait() {
         let result = read_exit_result(result_file, profile_id);
+        let said = output.settle(EXIT_OUTPUT_WAIT).await;
         log::warn!(
-          "Browser exited before CDP was ready pid={pid} cdp_port={port} status=\"{status}\" reason={:?}",
+          "Browser exited before CDP was ready pid={pid} cdp_port={port} status=\"{status}\" reason={:?} {said}",
           result.as_ref().and_then(|result| result.reason.as_deref())
         );
         return Err(early_exit_error(result.as_ref(), &status).into());
@@ -2256,7 +2269,7 @@ impl WayfernManager {
         Ok(resp) if resp.status().is_success() => {
           log::debug!("CDP port open pid={pid} cdp_port={port} attempts={attempt}");
           return self
-            .wait_for_page_targets_while_running(port, child, result_file, profile_id)
+            .wait_for_page_targets_while_running(port, child, output, result_file, profile_id)
             .await;
         }
         Ok(resp) => {
@@ -2272,7 +2285,8 @@ impl WayfernManager {
 
     let detail = last_error.unwrap_or_else(|| "no attempts completed".to_string());
     log::warn!(
-      "Browser did not answer CDP pid={pid} cdp_port={port} attempts={attempt} err=\"{detail}\""
+      "Browser did not answer CDP pid={pid} cdp_port={port} attempts={attempt} err=\"{detail}\" {}",
+      output.summary()
     );
     Err(
       serde_json::json!({
@@ -2293,6 +2307,7 @@ impl WayfernManager {
     &self,
     port: u16,
     child: &mut tokio::process::Child,
+    output: &BrowserOutput,
     result_file: Option<&Path>,
     profile_id: &uuid::Uuid,
   ) -> Result<Vec<CdpTarget>, Box<dyn std::error::Error + Send + Sync>> {
@@ -2301,8 +2316,9 @@ impl WayfernManager {
     loop {
       if let Ok(Some(status)) = child.try_wait() {
         let result = read_exit_result(result_file, profile_id);
+        let said = output.settle(EXIT_OUTPUT_WAIT).await;
         log::warn!(
-          "Browser exited before a page was ready pid={pid} cdp_port={port} status=\"{status}\" reason={:?}",
+          "Browser exited before a page was ready pid={pid} cdp_port={port} status=\"{status}\" reason={:?} {said}",
           result.as_ref().and_then(|result| result.reason.as_deref())
         );
         return Err(early_exit_error(result.as_ref(), &status).into());
@@ -2324,6 +2340,10 @@ impl WayfernManager {
         Err(e) => e.to_string(),
       };
       if std::time::Instant::now() >= deadline {
+        log::warn!(
+          "Browser opened no page pid={pid} cdp_port={port} err=\"{detail}\" {}",
+          output.summary()
+        );
         return Err(
           crate::backend_error_with_detail(
             "WAYFERN_FINGERPRINT_APPLY_FAILED",
@@ -3550,7 +3570,7 @@ impl WayfernManager {
       .args(&args)
       .stdin(Stdio::null())
       .stdout(Stdio::null())
-      .stderr(Stdio::null());
+      .stderr(Stdio::piped());
     if let Some(ref token) = wayfern_token {
       command.env("WAYFERN_TOKEN", token);
     }
@@ -3567,12 +3587,19 @@ impl WayfernManager {
         format!("Failed to spawn Wayfern: {e}{hint}").into()
       })?;
     let process_id = child.id();
+    let output = BrowserOutput::watch(&mut child);
     if let (Some(result_file), Some(token)) = (&result_file, &wayfern_token) {
       renew_token_on_refusal(result_file.clone(), profile.id, token.clone());
     }
 
     let page_targets = match self
-      .wait_for_cdp_ready_while_running(port, &mut child, result_file.as_deref(), &profile.id)
+      .wait_for_cdp_ready_while_running(
+        port,
+        &mut child,
+        &output,
+        result_file.as_deref(),
+        &profile.id,
+      )
       .await
     {
       Ok(targets) => targets,
@@ -3593,7 +3620,7 @@ impl WayfernManager {
         return Err(Self::with_refused_claim(e, launch_result.as_ref()));
       }
     };
-    drop(child);
+    crate::browser_output::report_crash(child, output, profile.id);
 
     log::debug!(
       "Page targets ready profile={} pid={process_id:?} targets={}",
@@ -5970,6 +5997,7 @@ mod tests {
       WayfernManager::new().wait_for_cdp_ready_while_running(
         port,
         &mut child,
+        &BrowserOutput::none(),
         None,
         &uuid::Uuid::nil(),
       ),
@@ -5999,6 +6027,7 @@ mod tests {
       WayfernManager::new().wait_for_cdp_ready_within(
         port,
         &mut child,
+        &BrowserOutput::none(),
         None,
         &uuid::Uuid::nil(),
         Duration::from_secs(1),
@@ -6045,6 +6074,7 @@ mod tests {
       WayfernManager::new().wait_for_cdp_ready_while_running(
         port,
         &mut child,
+        &BrowserOutput::none(),
         Some(&result_file),
         &profile_id,
       ),

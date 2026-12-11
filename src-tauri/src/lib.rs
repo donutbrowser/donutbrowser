@@ -173,6 +173,7 @@ mod auto_updater;
 mod automation_rate_limiter;
 mod bookmark_import;
 mod browser;
+mod browser_output;
 mod browser_runner;
 mod browser_tabs;
 mod browser_version_manager;
@@ -2554,6 +2555,9 @@ pub fn run_with_builder(
       .max_file_size(5 * 1024 * 1024)
       .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(10))
       .level(log::LevelFilter::Info)
+      // The D-Bus client logs every handshake step at info.
+      .level_for("zbus", log::LevelFilter::Warn)
+      .level_for("tracing::span", log::LevelFilter::Warn)
       .format(|out, message, record| {
         use chrono::Local;
         let now = Local::now();
