@@ -18,7 +18,7 @@ strip = true
 
 [dependencies]
 async-trait = "0.1.92"
-aws-lc-rs = "1.19.0"
+aws-lc-rs = "1.20.0"
 base64 = "0.23.1"
 bytes = "1.12.2"
 dotenvy = "0.15.7"

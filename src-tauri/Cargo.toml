@@ -200,7 +200,7 @@ windows = { version = "0.101", features = [
 ] }
 # aws-lc (through shadowsocks) assembles its Windows code with NASM. The objects
 # AWS ships in the crate spare every build machine that tool.
-aws-lc-sys = { version = "0.47", features = ["prebuilt-nasm"] }
+aws-lc-sys = { version = "0.48", features = ["prebuilt-nasm"] }
 # WinFsp, for the RAM volume of ephemeral profiles. Donut does not ship the
 # driver; the DLL is delay-loaded and used only when it is installed.
 winfsp = { version = "0.13", default-features = false }
