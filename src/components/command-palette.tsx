@@ -21,6 +21,7 @@ import {
   LuPlug,
   LuPlus,
   LuPuzzle,
+  LuRotateCw,
   LuScaling,
   LuSearch,
   LuSearchX,
@@ -47,6 +48,7 @@ import { MatchText } from "@/components/ui/match-text";
 import { useTablePreferences } from "@/hooks/use-table-preferences";
 import { MOTION_EASE_OUT } from "@/lib/motion";
 import {
+  asksForBarrelRoll,
   paletteScore,
   parseRecents,
   RECENT_SHOWN,
@@ -137,6 +139,8 @@ interface PaletteCommand {
   run?: () => void;
   /** Played when it runs; null when the action plays its own. */
   sound?: UiSound | null;
+  /** Kept out of the recent commands. */
+  remember?: false;
   running?: boolean;
 }
 
@@ -148,6 +152,23 @@ interface PageEntry {
 }
 
 const RECENT_KEY = "donut.commandPalette.recent";
+
+/**
+ * Spins the app once, after the palette has closed. Decorative: it leaves
+ * nothing behind, and it is never offered under reduced motion.
+ */
+function barrelRoll() {
+  const shell = document.querySelector<HTMLElement>('[data-slot="app-shell"]');
+  if (!shell || typeof shell.animate !== "function") return;
+  shell.animate(
+    [
+      { transform: "rotate(0deg) scale(1)" },
+      { transform: "rotate(180deg) scale(0.7)", offset: 0.5 },
+      { transform: "rotate(360deg) scale(1)" },
+    ],
+    { duration: 1100, delay: 180, easing: "cubic-bezier(0.65, 0, 0.35, 1)" },
+  );
+}
 
 const PALETTE_SHORTCUT = SHORTCUTS.find((s) => s.id === "openPalette");
 const NEW_PROFILE_SHORTCUT = SHORTCUTS.find((s) => s.id === "newProfile");
@@ -416,6 +437,21 @@ export function CommandPalette({
     sound: "open",
   };
 
+  const barrelRollLabel = t("easterEgg.barrelRoll.label");
+  const barrelRollCommand: PaletteCommand | null =
+    !reduceMotion && asksForBarrelRoll(search, barrelRollLabel)
+      ? {
+          id: "action:barrelRoll",
+          label: barrelRollLabel,
+          // The phrase that called it, so the filter keeps it in any language.
+          keywords: [search],
+          icon: LuRotateCw,
+          run: barrelRoll,
+          sound: "launch",
+          remember: false,
+        }
+      : null;
+
   const agentChatCommand: PaletteCommand | null = onNewAgentChat
     ? {
         id: "action:agentChat",
@@ -473,9 +509,11 @@ export function CommandPalette({
       openPage(command.page);
       return;
     }
-    const next = rememberRecent(recents, command.id);
-    setRecents(next);
-    writeRecents(next);
+    if (command.remember !== false) {
+      const next = rememberRecent(recents, command.id);
+      setRecents(next);
+      writeRecents(next);
+    }
     if (command.sound) playUiSound(command.sound);
     // `cmdk` calls onSelect BEFORE the dialog closes. Close first, then
     // dispatch on the next tick so an action that opens another dialog
@@ -670,6 +708,7 @@ export function CommandPalette({
           ).map((s) => item(shortcutCommand(s)))}
           {agentChatCommand ? item(agentChatCommand) : null}
           {item(aboutCommand)}
+          {barrelRollCommand ? item(barrelRollCommand) : null}
         </CommandGroup>
       </>
     );

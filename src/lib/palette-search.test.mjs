@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  asksForBarrelRoll,
   matchRanges,
   paletteScore,
   parseRecents,
@@ -70,4 +71,17 @@ test("a stored list that is not a list of strings reads as empty", () => {
   assert.deepEqual(parseRecents("not json"), []);
   assert.deepEqual(parseRecents('{"a":1}'), []);
   assert.deepEqual(parseRecents('["a", 2, "b"]'), ["a", "b"]);
+});
+
+test("only the whole barrel roll phrase calls it up", () => {
+  const label = "Do a barrel roll";
+  assert.ok(asksForBarrelRoll("do a barrel roll", label));
+  assert.ok(asksForBarrelRoll("  Do a  BARREL roll! ", label));
+  assert.ok(asksForBarrelRoll("barrel roll", label));
+  assert.ok(asksForBarrelRoll("сделай бочку", "Сделай бочку"));
+  assert.ok(asksForBarrelRoll("do a barrel roll", "Сделай бочку"));
+  assert.equal(asksForBarrelRoll("barrel", label), false);
+  assert.equal(asksForBarrelRoll("roll", label), false);
+  assert.equal(asksForBarrelRoll("", label), false);
+  assert.equal(asksForBarrelRoll("!!", label), false);
 });
