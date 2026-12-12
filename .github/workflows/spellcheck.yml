@@ -4,11 +4,21 @@ permissions:
   contents: read
 
 # Pushes to main reach this through rolling-release.yml and tags through
-# release.yml. A push trigger of its own ran it twice for each push to main.
+# release.yml. The push trigger covers only the files that start no nightly
+# build (paths-ignore in rolling-release.yml), so a push of only those is still
+# checked.
 on:
   workflow_call: {}
   pull_request:
     branches: ["main"]
+  push:
+    branches: ["main"]
+    paths:
+      - "**/*.md"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/triage/**"
+      - ".github/prompts/**"
 
 concurrency:
   # A called workflow sees its caller's `github.workflow`, so the literal
