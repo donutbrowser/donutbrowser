@@ -1919,6 +1919,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Ultimate",
+    "analytics": "Yalnızca analiz",
     "settingsDescription": "DNS engel listeleri; reklamları, izleyicileri ve kötü amaçlı yazılım alan adlarını proxy düzeyinde engeller. Listeler her 12 saatte bir otomatik olarak yenilenir.",
     "refreshAll": "Tüm Listeleri Yenile",
     "refreshFailed": "DNS engel listeleri yenilenemedi",
@@ -2642,6 +2643,7 @@
     "archiveExtractionFailed": "Arşiv çıkarılamadı: {{detail}}",
     "unsupportedArchiveFormat": "Desteklenmeyen arşiv biçimi. Yalnızca ZIP arşivleri desteklenir.",
     "clearOnCloseUnavailable": "Kapatırken temizleme, geçici veya parola korumalı profillerde kullanılamaz.",
+    "downloadFolderInvalid": "Tam bir klasör yolu seçin.",
     "proxyAndVpnMutuallyExclusive": "Bir profil ya proxy ya da VPN kullanabilir, ikisini birden kullanamaz.",
     "invalidDnsRulesJson": "Seçilen dosya geçerli bir DNS kuralı JSON'u değil.",
     "unsupportedDnsRulesFormat": "Desteklenmeyen kural biçimi: {{format}}",
@@ -3390,6 +3392,14 @@
   "clearOnClose": {
     "label": "Kapatırken verileri temizle",
     "description": "Tarayıcı kapanırken çerezleri, geçmişi ve önbelleği siler. Uzantılar ve yer imleri korunur."
+  },
+  "saveDownloads": {
+    "label": "İndirmeleri sormadan kaydet",
+    "description": "Dosyalar kaydetme penceresi olmadan iner.",
+    "into": "Dosyalar kaydetme penceresi olmadan {{folder}} klasörüne iner.",
+    "donutFolder": "Donut'un indirme klasörü",
+    "chooseFolder": "Klasör seç",
+    "useDonutFolder": "Donut'un klasörünü kullan"
   },
   "consistencyWarning": {
     "timezoneDetail": "Çıkış düğümü {{exit}} konumunda, ancak parmak izi {{fingerprint}} bildiriyor.",

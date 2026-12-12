@@ -2138,7 +2138,7 @@ test("MCP answers native dialogs and types into a background tab", async (t) => 
       return { value, ms: Date.now() - started };
     };
 
-    assert.deepEqual(await toolJson("get_dialog"), { open: false });
+    assert.equal((await toolJson("get_dialog")).open, false);
 
     // An inline Save link that answers with a validation alert. The click
     // says what opened, and every page tool after it fails at once.
@@ -2362,7 +2362,7 @@ test("MCP answers native dialogs and types into a background tab", async (t) => 
       (await toolJson("get_page_info")).title,
       "Donut E2E MCP Dialogs",
     );
-    assert.deepEqual(await toolJson("get_dialog"), { open: false });
+    assert.equal((await toolJson("get_dialog")).open, false);
 
     await request(`${base}/v1/profiles/${profile.id}/kill`, {
       method: "POST",

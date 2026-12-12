@@ -1919,6 +1919,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Ultimate",
+    "analytics": "Analytics only",
     "settingsDescription": "DNS blocklists block ads, trackers, and malware domains at the proxy level. Lists are automatically refreshed every 12 hours.",
     "refreshAll": "Refresh All Lists",
     "refreshFailed": "Could not refresh DNS blocklists",
@@ -2642,6 +2643,7 @@
     "archiveExtractionFailed": "Could not extract the archive: {{detail}}",
     "unsupportedArchiveFormat": "Unsupported archive format. Only ZIP archives are supported.",
     "clearOnCloseUnavailable": "Clear-on-close isn't available for ephemeral or password-protected profiles.",
+    "downloadFolderInvalid": "Choose a full folder path.",
     "proxyAndVpnMutuallyExclusive": "A profile can use either a proxy or a VPN, not both.",
     "invalidDnsRulesJson": "The selected file isn't valid DNS rules JSON.",
     "unsupportedDnsRulesFormat": "Unsupported rules format: {{format}}",
@@ -3390,6 +3392,14 @@
   "clearOnClose": {
     "label": "Clear data on close",
     "description": "Wipe cookies, history and cache when the browser closes. Extensions and bookmarks are kept."
+  },
+  "saveDownloads": {
+    "label": "Save downloads without asking",
+    "description": "Files download without a save dialog.",
+    "into": "Files go to {{folder}} without a save dialog.",
+    "donutFolder": "Donut's downloads folder",
+    "chooseFolder": "Choose folder",
+    "useDonutFolder": "Use Donut's folder"
   },
   "consistencyWarning": {
     "timezoneDetail": "Exit node is in {{exit}} but the fingerprint reports {{fingerprint}}.",

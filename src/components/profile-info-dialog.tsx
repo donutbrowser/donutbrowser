@@ -238,6 +238,101 @@ function ClearOnCloseToggle({
   );
 }
 
+function SaveDownloadsToggle({
+  profile,
+  isDisabled,
+}: {
+  profile: BrowserProfile;
+  isDisabled: boolean;
+}) {
+  const { t } = useTranslation();
+  const [choice, setChoice] = React.useState(profile.save_downloads ?? null);
+  const [saving, setSaving] = React.useState(false);
+  const { saved, flash } = useSavedFlash();
+
+  React.useEffect(() => {
+    setChoice(profile.save_downloads ?? null);
+  }, [profile.save_downloads]);
+
+  const apply = async (save: boolean, folder: string | null) => {
+    const previous = choice;
+    setChoice(save ? { folder: folder ?? undefined } : null);
+    setSaving(true);
+    try {
+      const updated = await invoke<BrowserProfile>(
+        "set_profile_save_downloads",
+        { profileId: profile.id, save, folder },
+      );
+      setChoice(updated.save_downloads ?? null);
+      flash();
+    } catch (error) {
+      setChoice(previous);
+      showErrorToast(translateBackendError(t, error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const chooseFolder = async () => {
+    const picked = await openDialog({ directory: true, multiple: false });
+    if (typeof picked === "string") await apply(true, picked);
+  };
+
+  const folder = choice?.folder;
+  return (
+    <div className="flex items-center gap-3 rounded-lg bg-foreground/5 px-3 py-2">
+      <LuDownload className="size-4 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 text-sm font-medium">
+          {t("saveDownloads.label")}
+          <SavedNote saved={saved} className="font-normal" />
+        </p>
+        <p className="truncate text-[11px] text-muted-foreground">
+          {choice
+            ? t("saveDownloads.into", {
+                folder: folder ?? t("saveDownloads.donutFolder"),
+              })
+            : t("saveDownloads.description")}
+        </p>
+        {choice && (
+          <div className="mt-1 flex gap-3">
+            <button
+              type="button"
+              disabled={saving || isDisabled}
+              onClick={() => void chooseFolder()}
+              className={cn(
+                "text-[11px] font-medium text-foreground/80 hover:text-foreground disabled:opacity-50",
+                FOCUS_RING,
+              )}
+            >
+              {t("saveDownloads.chooseFolder")}
+            </button>
+            {folder && (
+              <button
+                type="button"
+                disabled={saving || isDisabled}
+                onClick={() => void apply(true, null)}
+                className={cn(
+                  "text-[11px] font-medium text-foreground/80 hover:text-foreground disabled:opacity-50",
+                  FOCUS_RING,
+                )}
+              >
+                {t("saveDownloads.useDonutFolder")}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <AnimatedSwitch
+        checked={choice !== null}
+        disabled={saving || isDisabled}
+        onCheckedChange={(v) => void apply(v === true, null)}
+        aria-label={t("saveDownloads.label")}
+      />
+    </div>
+  );
+}
+
 function InfoCard({
   label,
   value,
@@ -1452,6 +1547,11 @@ function ProfileInfoLayout({
                     isDisabled={isDisabled}
                   />
                 )}
+
+                <SaveDownloadsToggle
+                  profile={profile}
+                  isDisabled={isDisabled}
+                />
 
                 {profile.created_by_email && (
                   <div className="rounded-lg bg-foreground/5 px-3 py-2">

@@ -90,6 +90,24 @@ pub async fn enable(profile: &crate::profile::BrowserProfile, folder: PathBuf) -
   true
 }
 
+/// Downloads of a profile save without asking, in `folder` (Donut's own when
+/// it is empty), or ask again.
+#[tauri::command]
+pub async fn set_profile_save_downloads(
+  profile_id: String,
+  save: bool,
+  folder: Option<String>,
+) -> Result<crate::profile::BrowserProfile, String> {
+  if let Some(folder) = folder.as_deref().map(str::trim).filter(|f| !f.is_empty()) {
+    if !std::path::Path::new(folder).is_absolute() {
+      return Err(crate::backend_error("DOWNLOAD_FOLDER_INVALID"));
+    }
+  }
+  crate::profile::ProfileManager::instance()
+    .update_profile_save_downloads(&profile_id, save, Some(folder))
+    .map_err(|e| crate::wrap_backend_error(e, "Failed to update profile"))
+}
+
 /// Back to asking where to save, for `profile_id`'s running browser.
 pub fn disable(profile_id: &str) {
   if let Some((_, task)) = with_held(|held| held.remove(profile_id)) {

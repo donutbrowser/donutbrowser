@@ -1919,6 +1919,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "终极",
+    "analytics": "仅分析服务",
     "settingsDescription": "DNS 拦截列表在代理级别拦截广告、跟踪器和恶意软件域名。列表每 12 小时自动刷新一次。",
     "refreshAll": "刷新所有列表",
     "refreshFailed": "刷新 DNS 拦截列表失败",
@@ -2642,6 +2643,7 @@
     "archiveExtractionFailed": "解压压缩包失败：{{detail}}",
     "unsupportedArchiveFormat": "不支持的压缩包格式。仅支持 ZIP 压缩包。",
     "clearOnCloseUnavailable": "关闭时清除功能不适用于临时配置文件或受密码保护的配置文件。",
+    "downloadFolderInvalid": "请选择完整的文件夹路径。",
     "proxyAndVpnMutuallyExclusive": "配置文件只能使用代理或 VPN，不能同时使用两者。",
     "invalidDnsRulesJson": "所选文件不是有效的 DNS 规则 JSON。",
     "unsupportedDnsRulesFormat": "不支持的规则格式：{{format}}",
@@ -3390,6 +3392,14 @@
   "clearOnClose": {
     "label": "关闭时清除数据",
     "description": "浏览器关闭时清除 Cookie、历史记录和缓存。扩展和书签将被保留。"
+  },
+  "saveDownloads": {
+    "label": "下载时不询问保存位置",
+    "description": "文件下载时不显示保存对话框。",
+    "into": "文件不显示保存对话框，直接保存到 {{folder}}。",
+    "donutFolder": "Donut 的下载文件夹",
+    "chooseFolder": "选择文件夹",
+    "useDonutFolder": "使用 Donut 的文件夹"
   },
   "consistencyWarning": {
     "timezoneDetail": "出口节点位于 {{exit}},但指纹报告为 {{fingerprint}}。",

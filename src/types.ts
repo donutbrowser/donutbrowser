@@ -33,6 +33,8 @@ export interface BrowserProfile {
   ephemeral?: boolean;
   temporary?: boolean; // Created for one automation run; deleted when its browser stops
   clear_on_close?: boolean;
+  /** Downloads save without asking, in `folder` or Donut's own folder. */
+  save_downloads?: { folder?: string } | null;
   extension_group_id?: string;
   proxy_bypass_rules?: string[];
   created_by_id?: string;

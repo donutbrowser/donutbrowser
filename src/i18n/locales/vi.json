@@ -1919,6 +1919,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Tối đa",
+    "analytics": "Chỉ phân tích",
     "settingsDescription": "Danh sách chặn DNS chặn quảng cáo, trình theo dõi và tên miền độc hại ở cấp proxy. Danh sách được tự động làm mới mỗi 12 giờ.",
     "refreshAll": "Làm mới tất cả danh sách",
     "refreshFailed": "Làm mới danh sách chặn DNS thất bại",
@@ -2642,6 +2643,7 @@
     "archiveExtractionFailed": "Không thể giải nén tệp: {{detail}}",
     "unsupportedArchiveFormat": "Định dạng tệp nén không được hỗ trợ. Chỉ hỗ trợ tệp ZIP.",
     "clearOnCloseUnavailable": "Tính năng xóa khi đóng không khả dụng với hồ sơ tạm thời hoặc hồ sơ được bảo vệ bằng mật khẩu.",
+    "downloadFolderInvalid": "Hãy chọn đường dẫn thư mục đầy đủ.",
     "proxyAndVpnMutuallyExclusive": "Một hồ sơ chỉ có thể dùng proxy hoặc VPN, không dùng cả hai.",
     "invalidDnsRulesJson": "Tệp đã chọn không phải là JSON quy tắc DNS hợp lệ.",
     "unsupportedDnsRulesFormat": "Định dạng quy tắc không được hỗ trợ: {{format}}",
@@ -3390,6 +3392,14 @@
   "clearOnClose": {
     "label": "Xóa dữ liệu khi đóng",
     "description": "Xóa cookie, lịch sử và bộ nhớ đệm khi trình duyệt đóng. Tiện ích mở rộng và dấu trang được giữ lại."
+  },
+  "saveDownloads": {
+    "label": "Lưu tệp tải về không cần hỏi",
+    "description": "Tệp được tải về mà không có hộp thoại lưu.",
+    "into": "Tệp được lưu vào {{folder}} mà không có hộp thoại lưu.",
+    "donutFolder": "Thư mục tải về của Donut",
+    "chooseFolder": "Chọn thư mục",
+    "useDonutFolder": "Dùng thư mục của Donut"
   },
   "consistencyWarning": {
     "timezoneDetail": "Nút thoát nằm ở {{exit}} nhưng vân tay báo là {{fingerprint}}.",

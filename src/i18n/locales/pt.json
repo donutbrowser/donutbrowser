@@ -1930,6 +1930,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Definitivo",
+    "analytics": "Apenas análise",
     "settingsDescription": "As listas de bloqueio DNS bloqueiam anúncios, rastreadores e domínios de malware no nível do proxy. As listas são atualizadas automaticamente a cada 12 horas.",
     "refreshAll": "Atualizar todas as listas",
     "refreshFailed": "Falha ao atualizar as listas de bloqueio DNS",
@@ -2661,6 +2662,7 @@
     "archiveExtractionFailed": "Falha ao extrair o arquivo: {{detail}}",
     "unsupportedArchiveFormat": "Formato de arquivo não suportado. Apenas arquivos ZIP são suportados.",
     "clearOnCloseUnavailable": "A limpeza ao fechar não está disponível para perfis efêmeros ou protegidos por senha.",
+    "downloadFolderInvalid": "Escolha o caminho completo de uma pasta.",
     "proxyAndVpnMutuallyExclusive": "Um perfil pode usar um proxy ou uma VPN, mas não ambos.",
     "invalidDnsRulesJson": "O arquivo selecionado não é um JSON de regras DNS válido.",
     "unsupportedDnsRulesFormat": "Formato de regras não suportado: {{format}}",
@@ -3410,6 +3412,14 @@
   "clearOnClose": {
     "label": "Limpar dados ao fechar",
     "description": "Apaga cookies, histórico e cache quando o navegador é fechado. Extensões e favoritos são mantidos."
+  },
+  "saveDownloads": {
+    "label": "Salvar downloads sem perguntar",
+    "description": "Os arquivos são baixados sem a janela de salvar.",
+    "into": "Os arquivos vão para {{folder}} sem a janela de salvar.",
+    "donutFolder": "A pasta de downloads do Donut",
+    "chooseFolder": "Escolher pasta",
+    "useDonutFolder": "Usar a pasta do Donut"
   },
   "consistencyWarning": {
     "timezoneDetail": "O nó de saída está em {{exit}}, mas a impressão digital indica {{fingerprint}}.",

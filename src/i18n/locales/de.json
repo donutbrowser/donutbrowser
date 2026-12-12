@@ -1919,6 +1919,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Ultimate",
+    "analytics": "Nur Analyse-Dienste",
     "settingsDescription": "DNS-Sperrlisten blockieren Werbung, Tracker und Malware-Domains auf Proxy-Ebene. Die Listen werden alle 12 Stunden automatisch aktualisiert.",
     "refreshAll": "Alle Listen aktualisieren",
     "refreshFailed": "Die DNS-Sperrlisten konnten nicht aktualisiert werden",
@@ -2642,6 +2643,7 @@
     "archiveExtractionFailed": "Das Archiv konnte nicht entpackt werden: {{detail}}",
     "unsupportedArchiveFormat": "Nicht unterstütztes Archivformat. Nur ZIP-Archive werden unterstützt.",
     "clearOnCloseUnavailable": "„Beim Schließen löschen“ ist für flüchtige oder passwortgeschützte Profile nicht verfügbar.",
+    "downloadFolderInvalid": "Wähle einen vollständigen Ordnerpfad.",
     "proxyAndVpnMutuallyExclusive": "Ein Profil kann entweder einen Proxy oder ein VPN verwenden, nicht beides.",
     "invalidDnsRulesJson": "Die ausgewählte Datei ist kein gültiges JSON mit DNS-Regeln.",
     "unsupportedDnsRulesFormat": "Nicht unterstütztes Regelformat: {{format}}",
@@ -3390,6 +3392,14 @@
   "clearOnClose": {
     "label": "Daten beim Schließen löschen",
     "description": "Löscht Cookies, Verlauf und Cache, wenn der Browser geschlossen wird. Erweiterungen und Lesezeichen bleiben erhalten."
+  },
+  "saveDownloads": {
+    "label": "Downloads ohne Nachfrage speichern",
+    "description": "Dateien werden ohne Speicherdialog heruntergeladen.",
+    "into": "Dateien landen ohne Speicherdialog in {{folder}}.",
+    "donutFolder": "Donuts Download-Ordner",
+    "chooseFolder": "Ordner wählen",
+    "useDonutFolder": "Donuts Ordner verwenden"
   },
   "consistencyWarning": {
     "timezoneDetail": "Der Exit-Node liegt in {{exit}}, aber der Fingerprint meldet {{fingerprint}}.",

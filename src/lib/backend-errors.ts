@@ -131,6 +131,7 @@ export type BackendErrorCode =
   | "ARCHIVE_EXTRACTION_FAILED"
   | "UNSUPPORTED_ARCHIVE_FORMAT"
   | "CLEAR_ON_CLOSE_UNAVAILABLE"
+  | "DOWNLOAD_FOLDER_INVALID"
   | "PROXY_AND_VPN_MUTUALLY_EXCLUSIVE"
   | "FINGERPRINT_MATCH_FAILED"
   | "INVALID_DNS_RULES_JSON"
@@ -978,6 +979,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.xrayStartFailed");
     case "CLEAR_ON_CLOSE_UNAVAILABLE":
       return t("backendErrors.clearOnCloseUnavailable");
+    case "DOWNLOAD_FOLDER_INVALID":
+      return t("backendErrors.downloadFolderInvalid");
     case "CLOUD_NOT_SIGNED_IN":
       return t("backendErrors.cloudNotSignedIn");
     case "CLOUD_UNREACHABLE":

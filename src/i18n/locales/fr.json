@@ -1930,6 +1930,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Ultime",
+    "analytics": "Analytique uniquement",
     "settingsDescription": "Les listes de blocage DNS bloquent les publicités, les traqueurs et les domaines malveillants au niveau du proxy. Les listes sont automatiquement rafraîchies toutes les 12 heures.",
     "refreshAll": "Rafraîchir toutes les listes",
     "refreshFailed": "Échec du rafraîchissement des listes de blocage DNS",
@@ -2661,6 +2662,7 @@
     "archiveExtractionFailed": "Échec de l'extraction de l'archive : {{detail}}",
     "unsupportedArchiveFormat": "Format d'archive non pris en charge. Seules les archives ZIP sont prises en charge.",
     "clearOnCloseUnavailable": "L'effacement à la fermeture n'est pas disponible pour les profils éphémères ou protégés par mot de passe.",
+    "downloadFolderInvalid": "Choisissez un chemin de dossier complet.",
     "proxyAndVpnMutuallyExclusive": "Un profil peut utiliser un proxy ou un VPN, mais pas les deux.",
     "invalidDnsRulesJson": "Le fichier sélectionné n'est pas un JSON de règles DNS valide.",
     "unsupportedDnsRulesFormat": "Format de règles non pris en charge : {{format}}",
@@ -3410,6 +3412,14 @@
   "clearOnClose": {
     "label": "Effacer les données à la fermeture",
     "description": "Supprime les cookies, l'historique et le cache à la fermeture du navigateur. Les extensions et les favoris sont conservés."
+  },
+  "saveDownloads": {
+    "label": "Enregistrer les téléchargements sans demander",
+    "description": "Les fichiers se téléchargent sans fenêtre d'enregistrement.",
+    "into": "Les fichiers vont dans {{folder}} sans fenêtre d'enregistrement.",
+    "donutFolder": "Le dossier de téléchargements de Donut",
+    "chooseFolder": "Choisir un dossier",
+    "useDonutFolder": "Utiliser le dossier de Donut"
   },
   "consistencyWarning": {
     "timezoneDetail": "Le nœud de sortie est dans {{exit}}, mais l'empreinte indique {{fingerprint}}.",

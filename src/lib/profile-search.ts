@@ -100,7 +100,15 @@ export const PROFILE_SEARCH_FIELDS: readonly ProfileSearchField[] = [
     aliases: [],
     kind: "enum",
     labelKey: "search.fields.dns",
-    values: ["light", "normal", "pro", "pro_plus", "ultimate", "custom"],
+    values: [
+      "light",
+      "normal",
+      "pro",
+      "pro_plus",
+      "ultimate",
+      "analytics",
+      "custom",
+    ],
   },
   {
     key: "os",

@@ -6078,7 +6078,7 @@ impl McpServer {
             },
             "level": {
               "type": "string",
-              "enum": ["none", "light", "normal", "pro", "pro_plus", "ultimate"],
+              "enum": ["none", "light", "normal", "pro", "pro_plus", "ultimate", "analytics"],
               "description": "DNS blocklist level. 'none' disables blocking."
             }
           },
@@ -9259,7 +9259,7 @@ impl McpServer {
     }
 
     if let Some(save) = arguments.get("save_downloads").and_then(|v| v.as_bool()) {
-      pm.update_profile_save_downloads(profile_id, save)
+      pm.update_profile_save_downloads(profile_id, save, None)
         .map_err(|e| profile_tools::failed(e.to_string()))?;
     }
 

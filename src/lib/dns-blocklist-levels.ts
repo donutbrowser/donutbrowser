@@ -17,6 +17,7 @@ export const DNS_BLOCKLIST_LEVELS = [
   { value: "pro", labelKey: "dnsBlocklist.pro" },
   { value: "pro_plus", labelKey: "dnsBlocklist.proPlus" },
   { value: "ultimate", labelKey: "dnsBlocklist.ultimate" },
+  { value: "analytics", labelKey: "dnsBlocklist.analytics" },
   { value: "custom", labelKey: "dnsBlocklist.customLevel" },
 ] as const;
 

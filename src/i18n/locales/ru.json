@@ -1941,6 +1941,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Максимум",
+    "analytics": "Только аналитика",
     "settingsDescription": "Списки блокировки DNS блокируют рекламу, трекеры и вредоносные домены на уровне прокси. Списки автоматически обновляются каждые 12 часов.",
     "refreshAll": "Обновить все списки",
     "refreshFailed": "Не удалось обновить списки блокировки DNS",
@@ -2680,6 +2681,7 @@
     "archiveExtractionFailed": "Не удалось распаковать архив: {{detail}}",
     "unsupportedArchiveFormat": "Неподдерживаемый формат архива. Поддерживаются только ZIP-архивы.",
     "clearOnCloseUnavailable": "Очистка при закрытии недоступна для эфемерных и защищённых паролем профилей.",
+    "downloadFolderInvalid": "Выберите полный путь к папке.",
     "proxyAndVpnMutuallyExclusive": "Профиль может использовать либо прокси, либо VPN, но не оба сразу.",
     "invalidDnsRulesJson": "Выбранный файл не является корректным JSON с правилами DNS.",
     "unsupportedDnsRulesFormat": "Неподдерживаемый формат правил: {{format}}",
@@ -3432,6 +3434,14 @@
   "clearOnClose": {
     "label": "Очищать данные при закрытии",
     "description": "Удаляет cookie, историю и кэш при закрытии браузера. Расширения и закладки сохраняются."
+  },
+  "saveDownloads": {
+    "label": "Сохранять загрузки без вопроса",
+    "description": "Файлы загружаются без окна сохранения.",
+    "into": "Файлы сохраняются в {{folder}} без окна сохранения.",
+    "donutFolder": "Папка загрузок Donut",
+    "chooseFolder": "Выбрать папку",
+    "useDonutFolder": "Использовать папку Donut"
   },
   "consistencyWarning": {
     "timezoneDetail": "Выходной узел находится в {{exit}}, но отпечаток сообщает {{fingerprint}}.",

@@ -1919,6 +1919,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "얼티밋",
+    "analytics": "분석 도구만",
     "settingsDescription": "DNS 차단 목록은 프록시 수준에서 광고, 트래커 및 악성코드 도메인을 차단합니다. 목록은 12시간마다 자동으로 새로 고쳐집니다.",
     "refreshAll": "모든 목록 새로 고침",
     "refreshFailed": "DNS 차단 목록 새로 고침 실패",
@@ -2642,6 +2643,7 @@
     "archiveExtractionFailed": "아카이브 추출에 실패했습니다: {{detail}}",
     "unsupportedArchiveFormat": "지원되지 않는 아카이브 형식입니다. ZIP 아카이브만 지원됩니다.",
     "clearOnCloseUnavailable": "닫을 때 지우기는 임시 프로필이나 비밀번호로 보호된 프로필에서는 사용할 수 없습니다.",
+    "downloadFolderInvalid": "전체 폴더 경로를 선택하세요.",
     "proxyAndVpnMutuallyExclusive": "프로필에는 프록시 또는 VPN 중 하나만 사용할 수 있습니다.",
     "invalidDnsRulesJson": "선택한 파일이 올바른 DNS 규칙 JSON이 아닙니다.",
     "unsupportedDnsRulesFormat": "지원되지 않는 규칙 형식: {{format}}",
@@ -3390,6 +3392,14 @@
   "clearOnClose": {
     "label": "닫을 때 데이터 지우기",
     "description": "브라우저를 닫을 때 쿠키, 방문 기록, 캐시를 지웁니다. 확장 프로그램과 북마크는 유지됩니다."
+  },
+  "saveDownloads": {
+    "label": "묻지 않고 다운로드 저장",
+    "description": "저장 대화상자 없이 파일을 다운로드합니다.",
+    "into": "저장 대화상자 없이 {{folder}}에 저장합니다.",
+    "donutFolder": "Donut 다운로드 폴더",
+    "chooseFolder": "폴더 선택",
+    "useDonutFolder": "Donut 폴더 사용"
   },
   "consistencyWarning": {
     "timezoneDetail": "출구 노드는 {{exit}}에 있지만 핑거프린트는 {{fingerprint}}로 보고합니다.",

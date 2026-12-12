@@ -1378,11 +1378,20 @@ impl ProfileManager {
     &self,
     profile_id: &str,
     save: bool,
+    folder: Option<Option<String>>,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
     let mut profile = self.find_profile(profile_id)?;
     profile.save_downloads = match (save, profile.save_downloads.take()) {
       (false, _) => None,
-      (true, kept) => Some(kept.unwrap_or_default()),
+      (true, kept) => {
+        let mut choice = kept.unwrap_or_default();
+        if let Some(folder) = folder {
+          choice.folder = folder
+            .map(|folder| folder.trim().to_string())
+            .filter(|folder| !folder.is_empty());
+        }
+        Some(choice)
+      }
     };
     profile.updated_at = Some(crate::proxy_manager::now_secs());
     self.save_profile(&profile)?;

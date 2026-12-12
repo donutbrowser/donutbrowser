@@ -501,6 +501,26 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         profileId: profile.id,
         clearOnClose: true,
       });
+      assert.match(
+        await app.invokeError("set_profile_save_downloads", {
+          profileId: profile.id,
+          save: true,
+          folder: "relative/folder",
+        }),
+        /DOWNLOAD_FOLDER_INVALID/,
+      );
+      const saving = await app.invoke("set_profile_save_downloads", {
+        profileId: profile.id,
+        save: true,
+        folder: null,
+      });
+      assert.deepEqual(saving.save_downloads, {});
+      const asking = await app.invoke("set_profile_save_downloads", {
+        profileId: profile.id,
+        save: false,
+        folder: null,
+      });
+      assert.equal(asking.save_downloads, undefined);
 
       const profiles = await app.invoke("list_browser_profiles");
       const changed = profiles.find((item) => item.id === profile.id);

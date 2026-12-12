@@ -1919,6 +1919,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "アルティメット",
+    "analytics": "アナリティクスのみ",
     "settingsDescription": "DNSブロックリストは、プロキシレベルで広告、トラッカー、マルウェアドメインをブロックします。リストは12時間ごとに自動的に更新されます。",
     "refreshAll": "すべてのリストを更新",
     "refreshFailed": "DNSブロックリストの更新に失敗しました",
@@ -2642,6 +2643,7 @@
     "archiveExtractionFailed": "アーカイブの展開に失敗しました：{{detail}}",
     "unsupportedArchiveFormat": "サポートされていないアーカイブ形式です。ZIPアーカイブのみサポートされています。",
     "clearOnCloseUnavailable": "終了時消去は、一時プロファイルやパスワード保護されたプロファイルでは利用できません。",
+    "downloadFolderInvalid": "フォルダのフルパスを選んでください。",
     "proxyAndVpnMutuallyExclusive": "プロファイルにはプロキシまたは VPN のいずれかを設定できます（両方は設定できません）。",
     "invalidDnsRulesJson": "選択したファイルは有効な DNS ルール JSON ではありません。",
     "unsupportedDnsRulesFormat": "サポートされていないルール形式: {{format}}",
@@ -3390,6 +3392,14 @@
   "clearOnClose": {
     "label": "終了時にデータを消去",
     "description": "ブラウザを閉じるときに Cookie、履歴、キャッシュを消去します。拡張機能とブックマークは保持されます。"
+  },
+  "saveDownloads": {
+    "label": "確認せずにダウンロードを保存",
+    "description": "保存ダイアログなしでダウンロードします。",
+    "into": "保存ダイアログなしで {{folder}} に保存します。",
+    "donutFolder": "Donut のダウンロードフォルダ",
+    "chooseFolder": "フォルダを選択",
+    "useDonutFolder": "Donut のフォルダを使う"
   },
   "consistencyWarning": {
     "timezoneDetail": "出口ノードは {{exit}} にありますが、フィンガープリントは {{fingerprint}} を示しています。",

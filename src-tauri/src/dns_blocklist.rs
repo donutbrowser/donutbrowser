@@ -18,6 +18,8 @@ pub enum BlocklistLevel {
   Pro,
   ProPlus,
   Ultimate,
+  /// Third-party analytics only, so sites keep working.
+  Analytics,
   /// User-defined list: compiled from custom source URLs + custom block
   /// domains, with custom allow domains removed (allowlist overrides).
   Custom,
@@ -37,6 +39,7 @@ impl BlocklistLevel {
       "pro" => Some(Self::Pro),
       "pro_plus" => Some(Self::ProPlus),
       "ultimate" => Some(Self::Ultimate),
+      "analytics" => Some(Self::Analytics),
       "custom" => Some(Self::Custom),
       "none" => Some(Self::None),
       _ => None,
@@ -51,6 +54,7 @@ impl BlocklistLevel {
       Self::Pro => "pro",
       Self::ProPlus => "pro_plus",
       Self::Ultimate => "ultimate",
+      Self::Analytics => "analytics",
       Self::Custom => "custom",
     }
   }
@@ -63,6 +67,7 @@ impl BlocklistLevel {
       Self::Pro => "Pro",
       Self::ProPlus => "Pro++",
       Self::Ultimate => "Ultimate",
+      Self::Analytics => "Analytics",
       Self::Custom => "Custom",
     }
   }
@@ -101,6 +106,7 @@ impl BlocklistLevel {
       Self::Ultimate => &[
         "https://raw.githubusercontent.com/hagezi/dns-blocklists-legacy/main/domains/ultimate.txt",
       ],
+      Self::Analytics => &["https://raw.githubusercontent.com/disconnectme/disconnect-tracking-protection/master/services.json"],
     }
   }
 
@@ -117,6 +123,7 @@ impl BlocklistLevel {
       Self::Pro => Some("pro.txt"),
       Self::ProPlus => Some("pro.plus.txt"),
       Self::Ultimate => Some("ultimate.txt"),
+      Self::Analytics => Some("analytics.txt"),
       Self::Custom => Some("custom.txt"),
     }
   }
@@ -128,7 +135,15 @@ impl BlocklistLevel {
       Self::Pro,
       Self::ProPlus,
       Self::Ultimate,
+      Self::Analytics,
     ]
+  }
+
+  /// The tiers read from the domain lists every other tier shares a format
+  /// with.
+  #[cfg(test)]
+  fn reads_domain_list(&self) -> bool {
+    !matches!(self, Self::Analytics | Self::None | Self::Custom)
   }
 }
 
@@ -387,6 +402,10 @@ impl BlocklistManager {
         level.display_name(),
         failures.join("; ")
       ));
+    };
+    let body = match level {
+      BlocklistLevel::Analytics => analytics_domains(&body)?,
+      _ => body,
     };
 
     // Write atomically: write to temp file, then rename
@@ -673,6 +692,33 @@ static REFRESH_STREAK: crate::log_streak::Streak =
 
 // Tauri commands
 
+/// The analytics services of a tracker list grouped by category, one domain
+/// a line.
+fn analytics_domains(services: &str) -> Result<String, String> {
+  let parsed: serde_json::Value =
+    serde_json::from_str(services).map_err(|e| format!("Analytics list unreadable: {e}"))?;
+  let mut domains: Vec<String> = parsed
+    .pointer("/categories/Analytics")
+    .and_then(serde_json::Value::as_array)
+    .ok_or("Analytics list has no analytics category")?
+    .iter()
+    .filter_map(serde_json::Value::as_object)
+    .flat_map(|organization| organization.values())
+    .filter_map(serde_json::Value::as_object)
+    .flat_map(|sites| sites.values())
+    .filter_map(serde_json::Value::as_array)
+    .flatten()
+    .filter_map(serde_json::Value::as_str)
+    .filter_map(normalize_domain)
+    .collect();
+  domains.sort();
+  domains.dedup();
+  if domains.is_empty() {
+    return Err("Analytics list is empty".to_string());
+  }
+  Ok(domains.join("\n") + "\n")
+}
+
 #[tauri::command]
 pub async fn get_dns_blocklist_cache_status() -> Result<Vec<BlocklistCacheStatus>, String> {
   crate::profile::manager::run_blocking(BlocklistManager::get_cache_status)
@@ -897,6 +943,29 @@ mod tests {
   }
 
   #[test]
+  fn the_analytics_tier_keeps_only_analytics_services() {
+    let services = serde_json::json!({
+      "categories": {
+        "Analytics": [
+          { "Stats Co": { "https://stats.example/": ["stats.example", "cdn.stats.example"] } },
+          { "Other": { "https://o.example/": ["Stats.Example", "o.example"], "performance": "true" } }
+        ],
+        "Advertising": [ { "Ads": { "https://ads.example/": ["ads.example"] } } ]
+      }
+    })
+    .to_string();
+    assert_eq!(
+      analytics_domains(&services).unwrap(),
+      "cdn.stats.example\no.example\nstats.example\n"
+    );
+    assert!(analytics_domains("{}").is_err());
+    assert_eq!(
+      BlocklistLevel::parse_level("analytics"),
+      Some(BlocklistLevel::Analytics)
+    );
+  }
+
+  #[test]
   fn every_tier_is_served_only_from_raw_githubusercontent() {
     // jsDelivr is deliberately not a source. It resolves a whole package to
     // serve one file, so when `hagezi/dns-blocklists` grew past its 150 MB
@@ -904,6 +973,9 @@ mod tests {
     // raw.githubusercontent.com serves the file straight from the ref and
     // resolves no package, so it cannot fail that way.
     for &level in BlocklistLevel::all_downloadable() {
+      if !level.reads_domain_list() {
+        continue;
+      }
       let urls = level.urls();
       assert_eq!(
         urls.len(),
@@ -932,6 +1004,9 @@ mod tests {
     // jsDelivr to resolve. Pointing any tier back at the original repo
     // reintroduces the 403.
     for &level in BlocklistLevel::all_downloadable() {
+      if !level.reads_domain_list() {
+        continue;
+      }
       for url in level.urls() {
         assert!(
           !url.contains("/hagezi/dns-blocklists@") && !url.contains("/hagezi/dns-blocklists/"),
@@ -959,12 +1034,13 @@ mod tests {
   #[test]
   fn test_cache_status_returns_all_levels() {
     let statuses = BlocklistManager::get_cache_status();
-    assert_eq!(statuses.len(), 5);
+    assert_eq!(statuses.len(), 6);
     assert_eq!(statuses[0].level, "light");
     assert_eq!(statuses[1].level, "normal");
     assert_eq!(statuses[2].level, "pro");
     assert_eq!(statuses[3].level, "pro_plus");
     assert_eq!(statuses[4].level, "ultimate");
+    assert_eq!(statuses[5].level, "analytics");
   }
 
   #[test]
