@@ -183,7 +183,7 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
       const doomed = await app.invoke("create_stored_proxy", {
         name: "Trail Owner",
         proxySettings: {
-          proxy_type: "http",
+          proxy_type: "socks4",
           host: "127.0.0.1",
           port: 9,
           username: null,
@@ -198,8 +198,8 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         proxyId: doomed.id,
       });
       assert.equal(doomedTrail.length, 1);
-      // An HTTP proxy cannot carry a datagram at all, which is answered from
-      // the protocol without dialling anything.
+      // SOCKS4 cannot carry a datagram at all, which is answered from the
+      // protocol without dialling anything.
       assert.equal(doomedTrail[0].udp, "no");
       await app.invoke("delete_stored_proxy", { proxyId: doomed.id });
       assert.deepEqual(
@@ -1251,7 +1251,7 @@ test("extensions, extension groups, VPN storage, DNS rules, and event-backed ass
     assert.ok(importedDns.allow_domains.includes("allowed.example"));
     await app.invoke("refresh_dns_blocklists");
     const blocklistStatus = await app.invoke("get_dns_blocklist_cache_status");
-    assert.equal(blocklistStatus.length, 5);
+    assert.equal(blocklistStatus.length, 6);
     assert.ok(
       blocklistStatus.every(
         (entry) => entry.is_cached && entry.is_fresh && entry.entry_count === 2,

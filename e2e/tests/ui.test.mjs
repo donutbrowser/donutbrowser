@@ -6152,9 +6152,9 @@ test("entity pages teach when empty, label protocols neutrally, and reach row ac
 test("a checked proxy shows its UDP verdict in the table and its check trail in the details", async () => {
   await withApp("ui-proxy-check-trail", async (app) => {
     const proxy = await app.invoke("create_stored_proxy", {
-      name: "Trail HTTP Proxy",
+      name: "Trail SOCKS4 Proxy",
       proxySettings: {
-        proxy_type: "http",
+        proxy_type: "socks4",
         host: "127.0.0.1",
         // Discard port: the check fails fast, which is a real check outcome
         // and exactly what the trail has to be able to show.
@@ -6171,7 +6171,7 @@ test("a checked proxy shows its UDP verdict in the table and its check trail in 
     await app.clickSelector('[aria-label="Network"]');
     await app.waitForText(proxy.name);
 
-    // An HTTP proxy cannot carry a datagram, so the table says so without
+    // SOCKS4 cannot carry a datagram, so the table says so without
     // anyone opening anything.
     await app.waitFor(
       async () =>
