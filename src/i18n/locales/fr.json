@@ -286,7 +286,9 @@
       "reopenRunning": "Rouvrir les profils actifs au démarrage",
       "reopenRunningDescription": "Les profils actifs à la fermeture de Donut redémarrent à son ouverture.",
       "notifications": "Notifications système",
-      "notificationsDescription": "Quand Donut est en arrière-plan, votre système d'exploitation vous signale des événements comme un lancement échoué ou une question d'un agent."
+      "notificationsDescription": "Quand Donut est en arrière-plan, votre système d'exploitation vous signale des événements comme un lancement échoué ou une question d'un agent.",
+      "iconBadges": "Badges sur l'icône de l'app",
+      "iconBadgesDescription": "L'icône du Dock, de la barre des tâches ou du lanceur indique les questions des agents, une synchronisation arrêtée et la progression des téléchargements."
     },
     "launches": {
       "title": "Lancements",
@@ -5611,5 +5613,11 @@
       "chart-4": "Couleur 4",
       "chart-5": "Couleur 5"
     }
+  },
+  "appAttention": {
+    "waiting": "En attente de vous : {{count}}",
+    "syncStopped": "Synchronisation arrêtée",
+    "browserQuit": "Un navigateur s'est fermé peu après le lancement",
+    "logoLabel": "Logo de Donut Browser : {{what}}"
   }
 }

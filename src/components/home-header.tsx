@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuChevronDown } from "react-icons/lu";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
+import type { SyncHealth } from "@/hooks/use-sync-health";
 import { useWindowDecorations } from "@/hooks/use-window-decorations";
 import { getCurrentOS } from "@/lib/browser-utils";
 import { tipAnchor } from "@/lib/coach-mark";
@@ -107,6 +108,8 @@ interface Props {
   page?: AppPage;
   /** +1 when the page lies further down the rail than the last one. */
   pageDirection?: 1 | -1;
+  /** Sync health, or null when sync is not set up. */
+  syncHealth: SyncHealth | null;
 }
 
 const HomeHeader = ({
@@ -123,6 +126,7 @@ const HomeHeader = ({
   pageTitle,
   page,
   pageDirection = 1,
+  syncHealth,
 }: Props) => {
   const { t } = useTranslation();
   const profileDrag = useProfileGroupDrag();
@@ -514,7 +518,7 @@ const HomeHeader = ({
 
       {!showProfileToolbar && <div className="flex-1" />}
 
-      <SyncHealthIndicator />
+      <SyncHealthIndicator health={syncHealth} />
 
       {showProfileToolbar && (
         <ProfileSearchInput

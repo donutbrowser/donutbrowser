@@ -3995,6 +3995,7 @@ test("system and bulk launch settings stay as saved", async () => {
     assert.equal(before.launch_at_login, false);
     assert.equal(before.reopen_running_profiles, false);
     assert.equal(before.system_notifications, true);
+    assert.equal(before.app_icon_badges, true);
     assert.equal(before.bulk_launch_delay_ms, 800);
     assert.equal(before.bulk_launch_concurrency, 3);
     await app.clickSelector('[aria-label="Settings"]');
@@ -4002,6 +4003,7 @@ test("system and bulk launch settings stay as saved", async () => {
     await app.clickSelector("#settings-launch-at-login");
     await app.clickSelector("#settings-reopen-running");
     await app.clickSelector("#settings-system-notifications");
+    await app.clickSelector("#settings-app-icon-badges");
     // Each slider steps through its stops: 800 ms -> 1 s, 3 -> 4 at once.
     for (const slot of [
       "settings-bulk-launch-delay",
@@ -4018,9 +4020,69 @@ test("system and bulk launch settings stay as saved", async () => {
     assert.equal(saved.launch_at_login, true);
     assert.equal(saved.reopen_running_profiles, true);
     assert.equal(saved.system_notifications, false);
+    assert.equal(saved.app_icon_badges, false);
     assert.equal(saved.bulk_launch_delay_ms, 1000);
     assert.equal(saved.bulk_launch_concurrency, 4);
   });
+});
+
+test("the Donut logo marks a stopped sync and opens its page", async () => {
+  await withApp(
+    "ui-app-attention-sync",
+    async (app) => {
+      const mark = () =>
+        app.execute(
+          `return Boolean(document.querySelector('[data-testid="rail-logo-mark"]'));`,
+        );
+      const icon = {
+        count: 0,
+        mark: true,
+        progress: { kind: "percent", value: 40 },
+        attention: false,
+      };
+      // The backend draws any state, and clears it with the switch off.
+      assert.equal(
+        await app.invoke("set_app_icon_state", { state: icon }),
+        null,
+      );
+      const health = (state, code) =>
+        app.invoke("plugin:event|emit", {
+          event: "sync-health-changed",
+          payload: { state, ...(code ? { code } : {}), at: 1 },
+        });
+      await health("error", "SYNC_AUTH_FAILED");
+      await app.waitFor(mark, { description: "the logo marks the problem" });
+      assert.equal(
+        await app.execute(
+          `return document.querySelector('[data-slot="rail-logo"]').getAttribute("aria-label");`,
+        ),
+        en.appAttention.logoLabel.replace(
+          "{{what}}",
+          en.appAttention.syncStopped,
+        ),
+      );
+      // A pass in progress keeps the mark; the click opens where sync is set up.
+      await health("syncing");
+      assert.equal(await mark(), true);
+      await app.clickSelector('[data-slot="rail-logo"]');
+      await app.waitForText(en.account.signedOutDescription);
+      await health("idle");
+      await app.waitFor(async () => !(await mark()), {
+        description: "a clean pass clears the mark",
+      });
+      await app.invoke("save_app_settings", {
+        settings: {
+          ...(await app.invoke("get_app_settings")),
+          app_icon_badges: false,
+        },
+      });
+      assert.equal(
+        await app.invoke("set_app_icon_state", { state: icon }),
+        null,
+      );
+    },
+    { settings: { system_notifications: false } },
+  );
 });
 
 test("predefined theme remains rendered across navigation and restart", async () => {
@@ -5218,6 +5280,7 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
           answer: "Office",
           answered_at: now,
         });
+        await stubCommand(app, "set_app_icon_state", null);
         await app.invoke("plugin:event|emit", {
           event: "cloud-auth-changed",
           payload: null,
@@ -5247,12 +5310,43 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
         );
         await app.capture("agent-alerts");
         const waitingLabel = en.rail.agentWaiting.replace("{{count}}", "2");
-        await app.clickSelector(`[aria-label="${waitingLabel}"]`);
+        assert.ok(
+          await app.execute(
+            `return Boolean(document.querySelector('[aria-label="' + arguments[0] + '"]'));`,
+            [waitingLabel],
+          ),
+          "the Agent rail item names the waiting requests",
+        );
+        // The Donut logo carries the same count, and the app icon gets it.
+        assert.equal(await painted("rail-logo-badge"), "2");
+        const logoLabel = en.appAttention.logoLabel.replace(
+          "{{what}}",
+          en.appAttention.waiting.replace("{{count}}", "2"),
+        );
+        assert.equal(
+          await app.execute(
+            `return document.querySelector('[data-slot="rail-logo"]').getAttribute("aria-label");`,
+          ),
+          logoLabel,
+        );
+        await app.waitFor(
+          async () =>
+            (
+              await app.execute(
+                `return (window.__donutStubbedCalls ?? []).filter((call) => call.command === "set_app_icon_state").map((call) => call.payload.state);`,
+              )
+            ).some((state) => state.count === 2),
+          { description: "the app icon is told two requests wait" },
+        );
+        // A click on the logo opens the waiting requests.
+        await app.clickSelector('[data-slot="rail-logo"]');
         await waitPainted("agent-thread");
         // The alerts stay above the Agent page too.
         await waitPainted("agent-request-9001");
         // The page holds the seeded snapshot now; later reads go to the backend.
-        await app.execute(`delete window.__donutStubs.get_agent_console;`);
+        await app.execute(
+          `delete window.__donutStubs.get_agent_console; delete window.__donutStubs.set_app_icon_state;`,
+        );
         await app.capture("agent-conversation");
         // The Conversation tab carries the open-request count after its label.
         assert.deepEqual(

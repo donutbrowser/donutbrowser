@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import {
   LuArrowUpRight,
   LuBell,
+  LuBellDot,
   LuBriefcaseBusiness,
   LuCamera,
   LuCopy,
@@ -902,6 +903,24 @@ export function SettingsDialog({
                         }
                       >
                         <LuBell />
+                      </RowIcon>
+                    }
+                  />
+                  <SwitchRow
+                    id="settings-app-icon-badges"
+                    label={t("settings.system.iconBadges")}
+                    description={t("settings.system.iconBadgesDescription")}
+                    checked={settings.app_icon_badges ?? true}
+                    onCheckedChange={(v) => update({ app_icon_badges: v })}
+                    icon={
+                      <RowIcon
+                        tone={
+                          (settings.app_icon_badges ?? true)
+                            ? "primary"
+                            : "muted"
+                        }
+                      >
+                        <LuBellDot />
                       </RowIcon>
                     }
                   />

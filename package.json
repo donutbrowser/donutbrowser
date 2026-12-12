@@ -10,7 +10,7 @@
     "prebuild": "pnpm licenses:generate",
     "build": "vite build",
     "clips": "node scripts/clips/record.mjs",
-    "test": "pnpm test:themes && pnpm test:tips && pnpm test:window-decorations && pnpm test:cookie-bot-limits && pnpm test:cookie-bot-outcomes && pnpm test:recipes && pnpm test:agent-console && pnpm test:agent-tasks && pnpm test:api-examples && pnpm test:backend-errors && pnpm test:i18n-parity && pnpm test:proxy-string && pnpm test:proxy-type && pnpm test:language-list && pnpm test:proxy-first-hop-claims && pnpm test:profile-search && pnpm test:notes && pnpm test:palette-search && pnpm test:ui-sounds && pnpm test:schedules && pnpm test:team-activity && pnpm test:table-tools && pnpm test:motion && pnpm test:donut-lab && pnpm test:profile-store && pnpm test:licenses && pnpm test:xray-packaging && pnpm test:appimage-metainfo && pnpm test:appimage-system-libs && pnpm test:rust:unit && pnpm test:donut-sync && pnpm test:sync-e2e",
+    "test": "pnpm test:themes && pnpm test:tips && pnpm test:window-decorations && pnpm test:cookie-bot-limits && pnpm test:cookie-bot-outcomes && pnpm test:recipes && pnpm test:agent-console && pnpm test:app-attention && pnpm test:agent-tasks && pnpm test:api-examples && pnpm test:backend-errors && pnpm test:i18n-parity && pnpm test:proxy-string && pnpm test:proxy-type && pnpm test:language-list && pnpm test:proxy-first-hop-claims && pnpm test:profile-search && pnpm test:notes && pnpm test:palette-search && pnpm test:ui-sounds && pnpm test:schedules && pnpm test:team-activity && pnpm test:table-tools && pnpm test:motion && pnpm test:donut-lab && pnpm test:profile-store && pnpm test:licenses && pnpm test:xray-packaging && pnpm test:appimage-metainfo && pnpm test:appimage-system-libs && pnpm test:rust:unit && pnpm test:donut-sync && pnpm test:sync-e2e",
     "test:themes": "node --test src/lib/themes.test.mjs",
     "test:tips": "node --test src/lib/tips.test.mjs src/lib/coach-mark.test.mjs",
     "test:window-decorations": "node --test src/lib/window-decorations.test.mjs",
@@ -72,7 +72,8 @@
     "copy-proxy-binary:release": "node src-tauri/copy-proxy-binary.mjs --release",
     "pretauri:dev": "pnpm copy-proxy-binary",
     "precargo": "pnpm copy-proxy-binary",
-    "test:table-tools": "node --test src/lib/table-tools.test.mjs src/lib/entity-checks.test.mjs src/components/profile-table/column-fit.test.mjs src/lib/table-views.test.mjs src/lib/relative-time.test.mjs src/lib/interface-zoom.test.mjs"
+    "test:table-tools": "node --test src/lib/table-tools.test.mjs src/lib/entity-checks.test.mjs src/components/profile-table/column-fit.test.mjs src/lib/table-views.test.mjs src/lib/relative-time.test.mjs src/lib/interface-zoom.test.mjs",
+    "test:app-attention": "node --test src/lib/app-attention.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.4.4",

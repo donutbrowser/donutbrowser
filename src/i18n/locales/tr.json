@@ -285,7 +285,9 @@
       "reopenRunning": "Başlangıçta çalışan profilleri yeniden aç",
       "reopenRunningDescription": "Donut kapanırken çalışan profiller, Donut açıldığında yeniden başlar.",
       "notifications": "Sistem bildirimleri",
-      "notificationsDescription": "Donut arka plandayken işletim sisteminiz başarısız bir başlatma veya bir ajandan gelen soru gibi olayları bildirir."
+      "notificationsDescription": "Donut arka plandayken işletim sisteminiz başarısız bir başlatma veya bir ajandan gelen soru gibi olayları bildirir.",
+      "iconBadges": "Uygulama simgesinde rozetler",
+      "iconBadgesDescription": "Dock, görev çubuğu veya başlatıcı simgesi ajanlardan gelen soruları, duran eşitlemeyi ve indirme ilerlemesini gösterir."
     },
     "launches": {
       "title": "Başlatmalar",
@@ -5555,5 +5557,11 @@
       "chart-4": "Renk 4",
       "chart-5": "Renk 5"
     }
+  },
+  "appAttention": {
+    "waiting": "Sizi bekleyen: {{count}}",
+    "syncStopped": "Eşitleme durdu",
+    "browserQuit": "Bir tarayıcı başlatıldıktan kısa süre sonra kapandı",
+    "logoLabel": "Donut Browser logosu: {{what}}"
   }
 }

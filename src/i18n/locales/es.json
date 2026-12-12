@@ -286,7 +286,9 @@
       "reopenRunning": "Reabrir los perfiles en ejecución al iniciar",
       "reopenRunningDescription": "Los perfiles que estaban en ejecución cuando se cerró Donut se vuelven a iniciar cuando se abre.",
       "notifications": "Notificaciones del sistema",
-      "notificationsDescription": "Mientras Donut está en segundo plano, tu sistema operativo te avisa de eventos como un inicio fallido o una pregunta de un agente."
+      "notificationsDescription": "Mientras Donut está en segundo plano, tu sistema operativo te avisa de eventos como un inicio fallido o una pregunta de un agente.",
+      "iconBadges": "Insignias en el icono de la app",
+      "iconBadgesDescription": "El icono del Dock, de la barra de tareas o del lanzador muestra preguntas de agentes, una sincronización detenida y el progreso de las descargas."
     },
     "launches": {
       "title": "Inicios",
@@ -5611,5 +5613,11 @@
       "chart-4": "Color 4",
       "chart-5": "Color 5"
     }
+  },
+  "appAttention": {
+    "waiting": "Esperando tu respuesta: {{count}}",
+    "syncStopped": "Sincronización detenida",
+    "browserQuit": "Un navegador se cerró poco después de iniciarse",
+    "logoLabel": "Logotipo de Donut Browser: {{what}}"
   }
 }

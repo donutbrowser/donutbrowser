@@ -285,7 +285,9 @@
       "reopenRunning": "Reopen running profiles at start",
       "reopenRunningDescription": "Profiles that were running when Donut closed start again when it opens.",
       "notifications": "System notifications",
-      "notificationsDescription": "While Donut is in the background, your operating system tells you about events such as a failed launch or a question from an agent."
+      "notificationsDescription": "While Donut is in the background, your operating system tells you about events such as a failed launch or a question from an agent.",
+      "iconBadges": "Badges on the app icon",
+      "iconBadgesDescription": "The Dock, taskbar or launcher icon shows questions from agents, a stopped sync and download progress."
     },
     "launches": {
       "title": "Launches",
@@ -5555,5 +5557,11 @@
       "chart-4": "Color 4",
       "chart-5": "Color 5"
     }
+  },
+  "appAttention": {
+    "waiting": "Waiting for you: {{count}}",
+    "syncStopped": "Sync stopped",
+    "browserQuit": "A browser closed soon after launch",
+    "logoLabel": "Donut Browser logo: {{what}}"
   }
 }

@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuBot,
@@ -21,9 +21,11 @@ import {
   LuWifi,
 } from "react-icons/lu";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
+import type { AttentionState } from "@/lib/app-attention";
 import { type CoachAnchorId, tipAnchor } from "@/lib/coach-mark";
-import { MOTION_EASE_OUT, MOTION_SPRING_POSITION } from "@/lib/motion";
+import { MOTION_SPRING_POSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { StatusDot, WaitingBadge } from "./rail-badges";
 import { RailLogo } from "./rail-logo";
 import {
   DropdownMenu,
@@ -203,9 +205,10 @@ interface RailNavProps {
   cookieBotRunning?: boolean;
   /** Open agent questions and help requests waiting for the person. */
   agentRequests?: number;
+  /** What needs the person, on the logo. */
+  attention: AttentionState;
+  onOpenAttention: () => void;
 }
-
-const BADGE_SPRING = { type: "spring" as const, stiffness: 600, damping: 26 };
 
 // Under 460 px of height (the minimum window is 400) the rail packs tighter,
 // so every item stays on screen.
@@ -231,77 +234,6 @@ function ActivePill() {
     >
       <span className="absolute inset-y-1.5 left-[-7px] w-[2px] rounded-full bg-foreground" />
     </motion.span>
-  );
-}
-
-/**
- * Pings a badge twice when `signal` changes to a new truthy value: a run
- * that starts, a request that arrives. Decorative.
- */
-function usePing(signal: number): number {
-  const animate = useMotionAllowed();
-  const previous = useRef(signal);
-  const [ping, setPing] = useState(0);
-  useEffect(() => {
-    if (signal > previous.current && animate) setPing((n) => n + 1);
-    previous.current = signal;
-  }, [signal, animate]);
-  return ping;
-}
-
-function Ping({ id, className }: { id: number; className: string }) {
-  const [done, setDone] = useState<number | null>(null);
-  if (id === 0 || done === id) return null;
-  return (
-    <motion.span
-      key={id}
-      aria-hidden="true"
-      className={cn("pointer-events-none absolute rounded-full", className)}
-      initial={{ scale: 1, opacity: 0.7 }}
-      animate={{ scale: 2.6, opacity: 0 }}
-      transition={{ duration: 0.8, ease: MOTION_EASE_OUT, repeat: 1 }}
-      onAnimationComplete={() => setDone(id)}
-    />
-  );
-}
-
-function RunningDot({ running }: { running: boolean }) {
-  const animate = useMotionAllowed();
-  const ping = usePing(running ? 1 : 0);
-  if (!running) return null;
-  return (
-    <>
-      <Ping id={ping} className="top-1 right-1 size-1.5 bg-success" />
-      <motion.span
-        aria-hidden="true"
-        className="absolute top-1 right-1 size-1.5 rounded-full bg-success"
-        initial={animate ? { scale: 0 } : false}
-        animate={{ scale: 1 }}
-        transition={animate ? BADGE_SPRING : { duration: 0 }}
-      />
-    </>
-  );
-}
-
-function WaitingBadge({ count }: { count: number }) {
-  const animate = useMotionAllowed();
-  const ping = usePing(count);
-  if (count <= 0) return null;
-  return (
-    <>
-      <Ping id={ping} className="-top-1 -right-1 size-4 bg-warning" />
-      <motion.span
-        aria-hidden="true"
-        data-testid="agent-rail-badge"
-        className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-warning px-1 text-[11px] leading-none font-semibold tabular-nums text-warning-foreground"
-        // The count is the content, so it starts half grown, never unseen.
-        initial={animate ? { scale: 0.5 } : false}
-        animate={{ scale: 1 }}
-        transition={animate ? BADGE_SPRING : { duration: 0 }}
-      >
-        {count > 9 ? "9+" : count}
-      </motion.span>
-    </>
   );
 }
 
@@ -381,6 +313,8 @@ export function RailNav({
   onOpenFeedback,
   cookieBotRunning = false,
   agentRequests = 0,
+  attention,
+  onOpenAttention,
 }: RailNavProps) {
   const { t } = useTranslation();
   const fidget = useFidgetGear();
@@ -416,7 +350,12 @@ export function RailNav({
 
   return (
     <nav className="relative flex w-10 shrink-0 flex-col items-center gap-1 border-r border-border bg-background py-2 [@media(max-height:460px)]:gap-0.5 [@media(max-height:460px)]:py-1">
-      <RailLogo currentPage={currentPage} onNavigate={onNavigate} />
+      <RailLogo
+        currentPage={currentPage}
+        onNavigate={onNavigate}
+        attention={attention}
+        onOpenAttention={onOpenAttention}
+      />
 
       <div className="my-1 h-px w-5 shrink-0 bg-border [@media(max-height:460px)]:my-0.5" />
 
@@ -458,9 +397,11 @@ export function RailNav({
                   {active && <ActivePill />}
                   <Icon className="relative size-3.5" />
                   {page === "cookieBot" && (
-                    <RunningDot running={cookieBotRunning} />
+                    <StatusDot shown={cookieBotRunning} tone="success" />
                   )}
-                  {page === "agent" && <WaitingBadge count={waiting} />}
+                  {page === "agent" && (
+                    <WaitingBadge count={waiting} testId="agent-rail-badge" />
+                  )}
                 </button>
               </TooltipTrigger>
               <TooltipContent side="right">{label}</TooltipContent>

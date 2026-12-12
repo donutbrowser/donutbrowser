@@ -169,6 +169,7 @@ mod api_client;
 mod api_server;
 mod app_auto_updater;
 pub mod app_dirs;
+mod app_icon;
 mod auto_updater;
 mod automation_rate_limiter;
 mod bookmark_import;
@@ -3663,6 +3664,7 @@ pub fn run_with_builder(
       get_app_settings,
       settings_manager::set_interface_zoom,
       main_window::main_window_ready,
+      app_icon::set_app_icon_state,
       save_app_settings,
       read_log_files,
       log_viewer::read_app_log,
