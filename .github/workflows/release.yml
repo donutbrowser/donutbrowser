@@ -28,6 +28,7 @@ jobs:
         --config=osv-scanner.toml
         --lockfile=pnpm-lock.yaml
         --lockfile=src-tauri/Cargo.lock
+        --lockfile=donut-sync/Cargo.lock
         ./
     permissions:
       security-events: write
