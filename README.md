@@ -32,6 +32,8 @@ Websites link accounts that come from the same device, and then one ban can take
 
 ## Install
 
+Donut runs on Apple Silicon Macs, on Windows (x64 and ARM64) and on Linux (x64 and ARM64).
+
 <!-- install-links-start -->
 <p align="center">
   <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_aarch64.dmg"><img alt="Download Donut Browser 0.37.3 for macOS (Apple Silicon, DMG)" src="https://img.shields.io/badge/macOS-Apple_Silicon_.dmg-1f6feb?style=for-the-badge" height="40"></a>
@@ -42,8 +44,8 @@ Websites link accounts that come from the same device, and then one ban can take
 | OS | Package | x64 | ARM64 |
 |---|---|---|---|
 | macOS | DMG | | [Apple Silicon](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_aarch64.dmg) |
-| Windows | Installer | [setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_x64-setup.exe) | |
-| Windows | Portable | [zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_x64-portable.zip) | |
+| Windows | Installer | [setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_x64-setup.exe) | next release |
+| Windows | Portable | [zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_x64-portable.zip) | next release |
 | Linux | deb | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_amd64.deb) | [arm64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_arm64.deb) |
 | Linux | rpm | [x86_64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut-0.37.3-1.x86_64.rpm) | [aarch64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut-0.37.3-1.aarch64.rpm) |
 | Linux | AppImage | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_amd64.AppImage) | [aarch64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_aarch64.AppImage) |
@@ -53,22 +55,95 @@ Websites link accounts that come from the same device, and then one ban can take
 Version 0.37.3. Verify a download with [SHA256SUMS.txt](https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/SHA256SUMS.txt).
 <!-- install-links-end -->
 
-Or use a package manager:
+Each entry below installs Donut and says how it gets updates. Nightly builds of `main` are in the [releases](https://github.com/donutbrowser/donutbrowser/releases).
+
+### macOS
 
 ```bash
-brew install --cask donut                             # macOS
-curl -fsSL https://donutbrowser.com/install.sh | sh   # Linux: apt or dnf repository
-flatpak install --user https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref
-nix run github:donutbrowser/donutbrowser#release-start
+brew install --cask donut
 ```
 
-> [!TIP]
-> Nightly builds of `main` are in the [releases](https://github.com/donutbrowser/donutbrowser/releases).
+Or open the DMG and drag Donut to Applications. Donut looks for a new release every hour, downloads it and asks you to restart. Intel Macs are not supported.
+
+### Windows installer
+
+In PowerShell:
+
+```powershell
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+$assets = (irm https://api.github.com/repos/donutbrowser/donutbrowser/releases/latest).assets
+$setup = @($assets | ? name -like "*_$arch-setup.exe") + @($assets | ? name -like '*_x64-setup.exe') | select -First 1
+curl.exe -fLo "$env:TEMP\$($setup.name)" $setup.browser_download_url; & "$env:TEMP\$($setup.name)"
+```
+
+Donut looks for a new release every hour, downloads it and asks you to restart.
+
+### Windows portable
+
+In PowerShell:
+
+```powershell
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+$assets = (irm https://api.github.com/repos/donutbrowser/donutbrowser/releases/latest).assets
+$zip = @($assets | ? name -like "*_$arch-portable.zip") + @($assets | ? name -like '*_x64-portable.zip') | select -First 1
+curl.exe -fLo "$env:TEMP\$($zip.name)" $zip.browser_download_url; Expand-Archive "$env:TEMP\$($zip.name)" $HOME; & "$HOME\Donut-Portable\Donut.exe"
+```
+
+The `Donut-Portable` folder can go anywhere, also on a USB drive. It keeps profiles, logins and settings in its `data` folder and updates itself like the installed app. An update does not change `data`, `cache` or `logs`.
+
+<details>
+<summary>Update a portable copy of v0.35.5 or older</summary>
+
+These copies cannot update themselves. Quit Donut and run this in PowerShell with the path of your portable folder:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/donutbrowser/donutbrowser/main/scripts/update-portable.ps1))) -Path "D:\Donut-Portable"
+```
+
+Or download [update-portable.ps1](scripts/update-portable.ps1), right-click it and select <kbd>Run with PowerShell</kbd>. It asks for the folder.
+
+</details>
+
+### Linux
+
+`curl -fsSL https://donutbrowser.com/install.sh | sh` selects the right install for your distribution: the apt or dnf repository below, or the AppImage. The deb and rpm packages need glibc 2.34 or later.
+
+#### Debian, Ubuntu and Linux Mint
+
+```bash
+echo "deb [trusted=yes] https://repo.donutbrowser.com/deb stable main" | sudo tee /etc/apt/sources.list.d/donutbrowser.list
+sudo apt update && sudo apt install donut
+```
+
+`sudo apt upgrade` and Software Updater install new releases.
+
+#### Fedora and RHEL
+
+```bash
+sudo tee /etc/yum.repos.d/donutbrowser.repo <<'EOF'
+[donutbrowser]
+name=Donut Browser
+baseurl=https://repo.donutbrowser.com/rpm
+enabled=1
+gpgcheck=0
+EOF
+sudo dnf install donut
+```
+
+`sudo dnf upgrade` and GNOME Software install new releases. RHEL and its rebuilds can need EPEL for the desktop libraries. The apt and dnf repositories use HTTPS but are not GPG-signed.
+
+#### AppImage, any distribution
+
+```bash
+curl -fsSL https://donutbrowser.com/install.sh | sh -s -- --appimage
+```
+
+This installs Donut for the current user, with a menu entry, and needs no root. The AppImage does not update itself: Donut tells you when a release is out, and the same command updates it. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can also update it.
 
 <details>
 <summary>AppImage does not start</summary>
 
-If the AppImage segfaults on launch, install libfuse2 (`sudo apt install libfuse2`, `yay -S libfuse2` or `sudo dnf install fuse-libs`), or run it without FUSE:
+If an AppImage you downloaded segfaults on launch, install libfuse2 (`sudo apt install libfuse2`, `yay -S libfuse2` or `sudo dnf install fuse-libs`), or run it without FUSE:
 
 ```bash
 APPIMAGE_EXTRACT_AND_RUN=1 ./Donut_x.x.x_amd64.AppImage
@@ -78,35 +153,30 @@ If that gives an EGL display error, add `WEBKIT_DISABLE_DMABUF_RENDERER=1` or `G
 
 </details>
 
-<details>
-<summary>Flatpak and Snap</summary>
-
-The Flatpak repository gets every stable release, so `flatpak update` and your software center keep Donut up to date. To install it from GNOME Software or KDE Discover, open [com.donutbrowser.DonutBrowser.flatpakref](https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref). A `.flatpak` file from the releases installs without updates.
-
-Both packages are built from the deb and tested in their sandbox by the [Linux Packages](https://github.com/donutbrowser/donutbrowser/actions/workflows/linux-packages.yml) workflow. To install the Snap from a release:
+#### Flatpak, x64
 
 ```bash
-sudo snap install --dangerous Donut_*_amd64.snap
+flatpak install --user https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref
 ```
 
-The Snap leaves the microphone, the camera, the keyring (used by profile import) and the process list (used to stop its browsers) disconnected until you run `sudo snap connect donutbrowser:audio-record`, `donutbrowser:camera`, `donutbrowser:password-manager-service` or `donutbrowser:system-observe`. The Flatpak cannot change the default browser, so select Donut in your system settings.
+`flatpak update`, GNOME Software and KDE Discover install new releases. To install from GNOME Software or KDE Discover, open [com.donutbrowser.DonutBrowser.flatpakref](https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref). The Flatpak cannot change the default browser, so select Donut in your system settings.
 
-</details>
+#### Snap, x64
 
-<details>
-<summary>Windows portable</summary>
-
-The portable version keeps its profiles, logins and settings in the `data` folder next to `Donut.exe`, and updates itself like the installed app. An update does not change `data`, `cache` or `logs`.
-
-Portable copies of v0.35.5 and older cannot update themselves. To update one, quit Donut and run this in PowerShell with the path of your portable folder:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/donutbrowser/donutbrowser/main/scripts/update-portable.ps1))) -Path "D:\Donut-Portable"
+```bash
+curl -fLo donut.snap "$(curl -fsSL https://api.github.com/repos/donutbrowser/donutbrowser/releases/latest | grep -o 'https://[^"]*_amd64\.snap')"
+sudo snap install --dangerous donut.snap
 ```
 
-Or download [update-portable.ps1](scripts/update-portable.ps1), right-click it and select <kbd>Run with PowerShell</kbd>. It asks for the folder.
+A snap installed from a file does not update itself: Donut tells you when a release is out, and the same commands update it. The Snap Store listing, which updates by itself, waits for store review. The Snap leaves the microphone, the camera, the keyring (used by profile import) and the process list (used to stop its browsers) disconnected until you run `sudo snap connect donutbrowser:audio-record`, `donutbrowser:camera`, `donutbrowser:password-manager-service` or `donutbrowser:system-observe`.
 
-</details>
+#### Nix, x64 and ARM64
+
+```bash
+nix run github:donutbrowser/donutbrowser#release-start
+```
+
+Each run starts the release that the flake on `main` names. Nix looks for a newer flake at most once an hour; add `--refresh` to look now.
 
 ## Features
 

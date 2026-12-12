@@ -443,9 +443,9 @@ impl ApiClient {
 static API_CLIENT: std::sync::LazyLock<ApiClient> = std::sync::LazyLock::new(ApiClient::new);
 
 /// The downloads key of the Wayfern build for one platform: its own key, or windows-x64 on Windows
-/// on Arm, which runs the x64 build through emulation, while no windows-arm64 build is published.
-/// Other platforms have no fallback: an x64 build cannot run on Linux on Arm, and an absent entry
-/// means "not available".
+/// on Arm when the manifest has no windows-arm64 build, since Windows runs x64 builds through
+/// emulation. Other platforms have no fallback: an x64 build cannot run on Linux on Arm, and an
+/// absent entry means "not available".
 pub(crate) fn wayfern_slot_for(
   downloads: &std::collections::HashMap<String, Option<String>>,
   os: &str,
