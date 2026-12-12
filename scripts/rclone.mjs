@@ -15,7 +15,7 @@ import path from "node:path";
 import { windowsExtractionInvocation } from "../src-tauri/download-xray.mjs";
 
 // Pinned so a fresh rclone release cannot change what CI runs underneath us.
-export const RCLONE_VERSION = "v1.76.0";
+export const RCLONE_VERSION = "v1.76.1";
 
 function rcloneAsset() {
   const platform = os.platform();

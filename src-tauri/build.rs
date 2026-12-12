@@ -161,7 +161,7 @@ fn embed_windows_manifest() {
 
 fn generate_tray_icons() {
   use resvg::tiny_skia::{Pixmap, Transform};
-  use resvg::usvg::{Options, Tree};
+  use resvg::usvg::{Options, Resolvers, Tree};
   use std::fs;
   use std::path::PathBuf;
 
@@ -177,7 +177,8 @@ fn generate_tray_icons() {
   }
 
   let svg_data = fs::read(&svg_path).expect("Failed to read tray-icon.svg");
-  let tree = Tree::from_data(&svg_data, &Options::default()).expect("Failed to parse SVG");
+  let tree = Tree::from_data(&svg_data, &Options::default(), &Resolvers::default())
+    .expect("Failed to parse SVG");
 
   // Generate template icons at different sizes for macOS menu bar
   // 22x22 is standard, 44x44 is retina (@2x)

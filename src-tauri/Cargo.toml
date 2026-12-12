@@ -29,7 +29,7 @@ path = "src/bin/proxy_server.rs"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 # The tray icon SVG has no text and no embedded raster images.
-resvg = { version = "0.50", default-features = false }
+resvg = { version = "0.51", default-features = false }
 
 [dependencies]
 serde_json = "1"
@@ -94,7 +94,7 @@ chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
 axum = { version = "0.8.9", features = ["ws"] }
 tower-http = { version = "0.7", features = ["cors"] }
-rand = "0.10.4"
+rand = "0.10.5"
 utoipa = { version = "6", features = ["axum_extras", "chrono"] }
 utoipa-axum = "0.3"
 argon2 = "0.6"
@@ -119,7 +119,7 @@ async-socks5 = "0.6"
 
 # Wayfern CDP integration
 tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 yaml-rust2 = { version = "0.13", default-features = false }
 thiserror = "2.0"
 regex-lite = "0.1"
@@ -200,7 +200,7 @@ windows = { version = "0.101", features = [
 ] }
 # aws-lc (through shadowsocks) assembles its Windows code with NASM. The objects
 # AWS ships in the crate spare every build machine that tool.
-aws-lc-sys = { version = "0.47", features = ["prebuilt-nasm"] }
+aws-lc-sys = { version = "0.48", features = ["prebuilt-nasm"] }
 # WinFsp, for the RAM volume of ephemeral profiles. Donut does not ship the
 # driver; the DLL is delay-loaded and used only when it is installed.
 winfsp = { version = "0.13", default-features = false }
