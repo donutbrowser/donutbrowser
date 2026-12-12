@@ -3866,6 +3866,14 @@
     "konami": {
       "title": "Đã chấp nhận mã bí mật",
       "description": "Đã thêm 30 chiếc bánh donut. Chúng chỉ để trang trí."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "Kỷ lục mới: {{count}}",
+      "jackpot": "Trúng độc đắc!"
+    },
+    "barrelRoll": {
+      "label": "Lộn một vòng"
     }
   },
   "trash": {

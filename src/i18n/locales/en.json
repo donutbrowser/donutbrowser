@@ -3866,6 +3866,14 @@
     "konami": {
       "title": "Cheat code accepted",
       "description": "30 extra donuts added. They are decorative."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "New best: {{count}}",
+      "jackpot": "Jackpot!"
+    },
+    "barrelRoll": {
+      "label": "Do a barrel roll"
     }
   },
   "trash": {

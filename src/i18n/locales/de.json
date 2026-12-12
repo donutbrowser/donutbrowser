@@ -3866,6 +3866,14 @@
     "konami": {
       "title": "Cheatcode akzeptiert",
       "description": "30 zusätzliche Donuts hinzugefügt. Sie dienen nur der Dekoration."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "Neuer Rekord: {{count}}",
+      "jackpot": "Jackpot!"
+    },
+    "barrelRoll": {
+      "label": "Mach eine Fassrolle"
     }
   },
   "trash": {

@@ -32,7 +32,7 @@
     "test:schedules": "node --test src/lib/schedules.test.mjs",
     "test:team-activity": "node --test src/lib/team-activity.test.mjs",
     "test:motion": "node --test src/lib/motion.test.mjs",
-    "test:donut-lab": "node --test src/lib/donut-lab.test.mjs",
+    "test:donut-lab": "node --test src/lib/donut-lab.test.mjs src/lib/donut-physics.test.mjs",
     "test:profile-store": "node --test src/lib/profile-list-store.test.mjs src/components/profile-table/traffic-snapshots.test.mjs src/components/profile-table/agent-activity.test.mjs",
     "test:licenses": "node --test scripts/generate-licenses.test.mjs && node scripts/generate-licenses.mjs --check",
     "test:xray-packaging": "node --test src-tauri/download-xray.test.mjs",

@@ -3907,6 +3907,14 @@
     "konami": {
       "title": "Código secreto aceito",
       "description": "30 donuts extras adicionados. São decorativos."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "Novo recorde: {{count}}",
+      "jackpot": "Jackpot!"
+    },
+    "barrelRoll": {
+      "label": "Faça um tonneau"
     }
   },
   "trash": {
