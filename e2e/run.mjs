@@ -449,7 +449,12 @@ function startFixtureServer(geoIpFixture, geoIpAsnFixture) {
           categories: {
             Analytics: [
               {
-                Stats: { "https://stats.e2e.invalid/": ["stats.e2e.invalid"] },
+                Stats: {
+                  "https://stats.e2e.invalid/": [
+                    "stats.e2e.invalid",
+                    "metrics.e2e.invalid",
+                  ],
+                },
               },
             ],
           },
