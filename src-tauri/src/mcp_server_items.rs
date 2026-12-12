@@ -440,10 +440,19 @@ async fn read_page(
   )
   .await
   .map_err(AgentError::Cdp)?;
-  if reply.get("exceptionDetails").is_some() {
-    return Err(AgentError::Browser(
-      "The page's items could not be read".to_string(),
-    ));
+  if let Some(exception) = reply.get("exceptionDetails") {
+    let reason: String = exception
+      .pointer("/exception/description")
+      .or_else(|| exception.get("text"))
+      .and_then(Value::as_str)
+      .and_then(|text| text.lines().next())
+      .unwrap_or("the script threw")
+      .chars()
+      .take(300)
+      .collect();
+    return Err(AgentError::Browser(format!(
+      "The page's items could not be read: {reason}"
+    )));
   }
   let value = reply
     .pointer("/result/value")
