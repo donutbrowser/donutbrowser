@@ -6,13 +6,15 @@ on:
     types:
       - completed
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   generate-release-notes:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Writes the release body.
+    permissions:
+      contents: write
     if: github.repository == 'donutbrowser/donutbrowser' && github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')
 
     steps:
