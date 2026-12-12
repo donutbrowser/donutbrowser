@@ -491,6 +491,7 @@ impl ProfileManager {
           created_by_id: None,
           created_by_email: None,
           dns_blocklist: None,
+          save_downloads: None,
           dns_server: None,
           status_id: None,
           start_urls: Vec::new(),
@@ -609,6 +610,7 @@ impl ProfileManager {
       created_by_id: None,
       created_by_email: None,
       dns_blocklist,
+      save_downloads: None,
       dns_server,
       status_id: None,
       start_urls: Vec::new(),
@@ -1370,6 +1372,39 @@ impl ProfileManager {
     Ok(profile)
   }
 
+  /// Downloads save without asking, keeping a folder chosen earlier, or ask
+  /// again. A browser running here takes the change at once.
+  pub fn update_profile_save_downloads(
+    &self,
+    profile_id: &str,
+    save: bool,
+  ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
+    let mut profile = self.find_profile(profile_id)?;
+    profile.save_downloads = match (save, profile.save_downloads.take()) {
+      (false, _) => None,
+      (true, kept) => Some(kept.unwrap_or_default()),
+    };
+    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    self.save_profile(&profile)?;
+    crate::sync::queue_profile_sync_if_eligible(&profile);
+    report_team_edit(&profile, "profile.update", &["save_downloads"]);
+    if let Err(e) = events::emit_empty("profiles-changed") {
+      log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
+    }
+    if profile.process_id.is_some() {
+      let running = profile.clone();
+      tokio::spawn(async move {
+        match crate::download_behavior::folder_of(&running) {
+          Some(folder) => {
+            crate::download_behavior::enable(&running, folder).await;
+          }
+          None => crate::download_behavior::disable(&running.id.to_string()),
+        }
+      });
+    }
+    Ok(profile)
+  }
+
   pub fn update_profile_clear_on_close(
     &self,
     _app_handle: &tauri::AppHandle,
@@ -1934,6 +1969,7 @@ impl ProfileManager {
       created_by_id: None,
       created_by_email: None,
       dns_blocklist: source.dns_blocklist,
+      save_downloads: source.save_downloads.clone(),
       dns_server: source.dns_server,
       status_id: source.status_id,
       start_urls: source.start_urls,

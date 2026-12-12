@@ -697,7 +697,12 @@ impl WayfernSession {
       let message: Value = crate::cdp_target::parse_frame(&text).unwrap_or_default();
       if message.get("id") == Some(&Value::from(id)) {
         if let Some(error) = message.get("error") {
-          return Err(self.socket.connection.reply_error(error).into());
+          if !crate::navigation_watch::is_navigation_error(error) {
+            return Err(self.socket.connection.reply_error(error).into());
+          }
+          reply = Some(serde_json::json!({ "navigatedAway": true }));
+          watch.on_navigated_away(tokio::time::Instant::now());
+          continue;
         }
         reply = Some(
           message

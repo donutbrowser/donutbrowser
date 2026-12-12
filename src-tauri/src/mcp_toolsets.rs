@@ -74,6 +74,9 @@ pub const TOOLSETS: &[(&str, &[&str])] = &[
       "secret_from_page",
       "secret_to_page",
       "forget_secret",
+      "evaluate_start",
+      "evaluate_result",
+      "evaluate_cancel",
       "extract_structured",
       "pick_element",
       // The person watching

@@ -78,6 +78,14 @@ pub fn current() -> BridgePolicy {
     .unwrap_or_default()
 }
 
+/// How long a call may wait for something before it must answer, leaving the
+/// rest of the relay's budget for the answer itself.
+pub fn call_budget() -> Option<std::time::Duration> {
+  current()
+    .call_budget_ms
+    .map(std::time::Duration::from_millis)
+}
+
 #[cfg(test)]
 pub fn set_for_test(policy: Option<BridgePolicy>) {
   *POLICY

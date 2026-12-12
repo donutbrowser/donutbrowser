@@ -121,9 +121,36 @@ pub fn set_session_tab(session: &str, profile_id: &str, tab_id: Option<&str>) {
   });
 }
 
+/// The tab the running call has acted on so far.
+pub fn used_tab() -> Option<String> {
+  CALL
+    .try_with(|scope| {
+      scope
+        .used
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+    })
+    .ok()
+    .flatten()
+}
+
 /// The running call's session, if it has one.
 pub fn session() -> Option<String> {
   CALL.try_with(|scope| scope.session.clone()).ok().flatten()
+}
+
+/// The profiles a session has acted on.
+pub fn session_profiles(session: &str) -> Vec<String> {
+  let mut profiles: Vec<String> = with_tabs(|tabs| {
+    tabs
+      .keys()
+      .filter(|(owner, _)| owner == session)
+      .map(|(_, profile)| profile.clone())
+      .collect()
+  });
+  profiles.sort();
+  profiles
 }
 
 pub fn session_ended(session: &str) {

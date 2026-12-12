@@ -60,6 +60,13 @@ impl NavigationWatch {
     self.replied_at.get_or_insert(now);
   }
 
+  /// The command was answered with [`is_navigation_error`]: the page left
+  /// while it ran, so the wait goes on for the new page's load.
+  pub fn on_navigated_away(&mut self, now: Instant) {
+    self.replied_at.get_or_insert(now);
+    self.started = true;
+  }
+
   pub fn on_event(&mut self, method: &str, params: Option<&Value>) {
     let in_main_frame = || match (&self.main_frame, params.and_then(|p| p.get("frameId"))) {
       (Some(main), Some(frame)) => frame.as_str() == Some(main.as_str()),
@@ -101,6 +108,17 @@ impl NavigationWatch {
   }
 }
 
+/// Whether a CDP error reply means the page navigated or reloaded while the
+/// command ran, so the command did its work and the page it ran in is gone.
+pub fn is_navigation_error(error: &Value) -> bool {
+  let message = error
+    .get("message")
+    .and_then(Value::as_str)
+    .unwrap_or_default();
+  message.contains("Inspected target navigated or closed")
+    || message.contains("Execution context was destroyed")
+}
+
 /// Whether a `Page.frameNavigated` brought back the top frame from the
 /// back-forward cache.
 fn restored_from_cache(params: Option<&Value>) -> bool {
@@ -125,6 +143,30 @@ mod tests {
 
   fn watch() -> NavigationWatch {
     NavigationWatch::new(Some("main".to_string()), false)
+  }
+
+  #[test]
+  fn a_command_cut_off_by_navigation_waits_for_the_new_page() {
+    assert!(is_navigation_error(
+      &json!({ "code": -32000, "message": "Inspected target navigated or closed" })
+    ));
+    assert!(is_navigation_error(
+      &json!({ "message": "Execution context was destroyed." })
+    ));
+    assert!(!is_navigation_error(
+      &json!({ "message": "Cannot find node" })
+    ));
+
+    let start = Instant::now();
+    let mut watch = watch();
+    watch.on_navigated_away(start);
+    assert!(
+      !watch.done(start + NAVIGATION_GRACE * 4),
+      "waits past the grace"
+    );
+    watch.on_event("Page.loadEventFired", None);
+    assert!(watch.done(start + NAVIGATION_GRACE * 4));
+    assert!(watch.navigated());
   }
 
   #[test]

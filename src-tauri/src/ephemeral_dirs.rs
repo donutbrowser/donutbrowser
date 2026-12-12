@@ -799,6 +799,7 @@ mod tests {
       created_by_id: None,
       created_by_email: None,
       dns_blocklist: None,
+      save_downloads: None,
       dns_server: None,
       status_id: None,
       start_urls: Vec::new(),

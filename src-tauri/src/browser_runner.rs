@@ -1012,6 +1012,12 @@ impl BrowserRunner {
       // Save the updated profile
       self.save_process_info(&updated_profile)?;
       BROWSER_STARTED.notify_one();
+      if let Some(folder) = crate::download_behavior::folder_of(&updated_profile) {
+        let launched = updated_profile.clone();
+        tokio::spawn(async move {
+          crate::download_behavior::enable(&launched, folder).await;
+        });
+      }
       let _ = crate::tag_manager::TAG_MANAGER.lock().map(|tm| {
         let _ = tm.rebuild_from_profiles(&self.profile_manager.list_profiles().unwrap_or_default());
       });

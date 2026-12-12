@@ -118,6 +118,8 @@ enum Side {
 struct Open {
   session: String,
   side: Side,
+  /// The relay forgets an unused URL at this time without saying so.
+  expires_at_ms: u64,
 }
 
 enum Arrival {
@@ -146,7 +148,39 @@ fn with_state<T>(f: impl FnOnce(&mut State) -> T) -> T {
   let mut guard = STATE
     .lock()
     .unwrap_or_else(std::sync::PoisonError::into_inner);
-  f(guard.get_or_insert_with(State::default))
+  let state = guard.get_or_insert_with(State::default);
+  drop_expired(state, now_ms());
+  f(state)
+}
+
+fn now_ms() -> u64 {
+  std::time::SystemTime::now()
+    .duration_since(std::time::UNIX_EPOCH)
+    .map_or(0, |elapsed| elapsed.as_millis() as u64)
+}
+
+/// Forgets offers past their expiry, and uploads that never came.
+fn drop_expired(state: &mut State, now: u64) {
+  let expired: Vec<String> = state
+    .open
+    .iter()
+    .filter(|(_, open)| open.expires_at_ms > 0 && open.expires_at_ms < now)
+    .map(|(tid, _)| tid.clone())
+    .collect();
+  for tid in expired {
+    if let Some(Open {
+      side: Side::In { reference, .. },
+      ..
+    }) = state.open.remove(&tid)
+    {
+      if matches!(
+        state.received.get(&reference).map(|r| &r.arrival),
+        Some(Arrival::Pending)
+      ) {
+        state.received.remove(&reference);
+      }
+    }
+  }
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -199,6 +233,7 @@ pub async fn offer_out(
       Open {
         session: session.to_string(),
         side: Side::Out { outgoing, bytes },
+        expires_at_ms: offer.expires_at_ms,
       },
     );
   });
@@ -243,6 +278,7 @@ pub async fn offer_in(session: &str, kind: Incoming) -> Result<(Offer, String), 
           kind,
           max_bytes: offer.max_bytes,
         },
+        expires_at_ms: offer.expires_at_ms,
       },
     );
   });
@@ -682,7 +718,7 @@ mod tests {
             "t": "transferOpened",
             "tid": frame["tid"],
             "url": format!("https://relay.test/api/mcp-transfer/{}", frame["tid"].as_str().unwrap()),
-            "expiresAt": 1u64,
+            "expiresAt": now_ms() + 60_000,
             "maxBytes": 1_000u64,
           }));
         }
@@ -810,6 +846,35 @@ mod tests {
       Err(TransferError::Unavailable)
     );
     assert_eq!(read_answer(&json!({})), Err(TransferError::Unavailable));
+  }
+
+  #[test]
+  fn an_expired_offer_and_its_upload_are_forgotten() {
+    let mut state = State::default();
+    state.received.insert(
+      "file_ab".to_string(),
+      Received {
+        session: "s".to_string(),
+        arrival: Arrival::Pending,
+      },
+    );
+    state.open.insert(
+      "t".to_string(),
+      Open {
+        session: "s".to_string(),
+        side: Side::In {
+          reference: "file_ab".to_string(),
+          kind: Incoming::File { name: None },
+          max_bytes: 1,
+        },
+        expires_at_ms: 100,
+      },
+    );
+    drop_expired(&mut state, 99);
+    assert!(state.open.contains_key("t"));
+    drop_expired(&mut state, 101);
+    assert!(state.open.is_empty());
+    assert!(state.received.is_empty());
   }
 
   #[test]

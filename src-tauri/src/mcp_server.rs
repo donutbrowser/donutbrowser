@@ -309,6 +309,9 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "pick_element" => READS,
     "get_dialog" => READS_PAGE,
     "transfer_in" | "transfer_out" | "save_screenshot" | "secret_from_page" => ADDS,
+    "evaluate_result" => READS,
+    "evaluate_start" => ACTS_ON_PAGE,
+    "evaluate_cancel" => STOPS,
     "download_fetch" | "forget_secret" => CHANGES,
     "secret_to_page" => ACTS_ON_PAGE,
     "screenshot"
@@ -496,6 +499,7 @@ fn bind_session_tab(arguments: &serde_json::Value, tab_id: &str) {
 /// transfers.
 fn forget_session_state(session_id: &str) {
   agent_tools::session_ended(session_id);
+  crate::mcp_jobs::session_ended(session_id);
   crate::mcp_tab_scope::session_ended(session_id);
   crate::mcp_secrets::session_ended(session_id);
   crate::mcp_transfer::session_ended(session_id);
@@ -5230,6 +5234,10 @@ impl McpServer {
             "headless": {
               "type": "boolean",
               "description": "Run the browser in headless mode"
+            },
+            "save_downloads": {
+              "type": "boolean",
+              "description": "Downloads save without asking, in Donut's folder for the profile, for as long as this launch runs; fetch them with list_downloads and download_fetch. A profile with its own download setting keeps it (default: true)"
             }
           },
           "required": ["profile_id"]
@@ -5420,6 +5428,10 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "save_downloads": {
+              "type": "boolean",
+              "description": "Downloads save without asking where (in the folder the person chose for the profile, else Donut's own), or ask again with false. A running browser takes it at once"
+            },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the profile to update"
@@ -6541,9 +6553,13 @@ impl McpServer {
               "type": "boolean",
               "description": "Whether to await the result if it's a Promise (default: false)"
             },
+            "wait_for_navigation": {
+              "type": "boolean",
+              "description": "When the script takes the page somewhere (form.submit(), location.href = ...), wait for the new page to load. A script that navigates answers {navigated, url, title} instead of a value (default: false)"
+            },
             "wait_for_load": {
               "type": "boolean",
-              "description": "Wait for page load after execution, use when the script triggers navigation like form.submit() (default: false)"
+              "description": "The same as wait_for_navigation"
             }
           },
           "required": ["profile_id", "expression"]
@@ -7493,7 +7509,7 @@ impl McpServer {
       },
       McpTool {
         name: "get_human_updates".to_string(),
-        description: "Read what the person at this computer wants you to know: their notes to you, the profiles they have taken over, whether agents are paused, and outcomes of your earlier requests. Call it when you start, between steps of a long job, and whenever a tool is refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN.".to_string(),
+        description: "Read what the person at this computer wants you to know: their notes to you, the profiles they have taken over, whether agents are paused, outcomes of your earlier requests, and activity: for each profile this session has acted on, how many seconds ago the person last used it and each tab (keys, clicks, scrolling, mouse movement), and active when that is recent. Before you act in a profile you share with the person, check that they are not active in it. Call it when you start, between steps of a long job, and whenever a tool is refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN.".to_string(),
         input_schema: serde_json::json!({ "type": "object", "properties": {} }),
       },
       McpTool {
@@ -7803,6 +7819,10 @@ impl McpServer {
     }
 
     let page_tool = PAGE_TOOLS.contains(&tool_name);
+    let acting_on = page_tool.then_some(profile_id).filter(|id| *id != "<none>");
+    if let Some(profile) = acting_on {
+      crate::human_activity::agent_started(profile);
+    }
     let requested_tab = arguments
       .get("tab_id")
       .and_then(|v| v.as_str())
@@ -7816,8 +7836,16 @@ impl McpServer {
           .map_err(|error| explain_engine_refusal(error, CLOUD_AUTH.wayfern_device_refusal()))
       })
       .await;
+    if let Some(profile) = acting_on {
+      crate::human_activity::agent_finished(profile);
+    }
     if let (Ok(value), Some(tab), true) = (result.as_mut(), used_tab.as_deref(), page_tool) {
       add_tab_id(value, tab);
+      if let Ok(profile) = self.get_wayfern_profile(profile_id) {
+        if profile.process_id.is_some() {
+          tokio::spawn(async move { crate::human_activity::watch(&profile).await });
+        }
+      }
     }
     match result.as_mut() {
       Ok(value) => crate::mcp_secrets::scrub_json(value),
@@ -7882,7 +7910,13 @@ impl McpServer {
       "request_human_help" => self.handle_request_human_help(caller, arguments).await,
       "wait_for_human" => self.handle_wait_for_human(arguments).await,
       "get_human_updates" => {
-        Self::json_content(&crate::agent_console::human_updates(caller.session))
+        let mut updates = crate::agent_console::human_updates(caller.session);
+        if let Some(session) = caller.session {
+          updates["activity"] = serde_json::json!(crate::human_activity::activity(
+            &crate::mcp_tab_scope::session_profiles(session)
+          ));
+        }
+        Self::json_content(&updates)
       }
       "report_progress" => Self::handle_report_progress(caller, arguments),
       "send_feedback" => self.handle_send_feedback(caller, arguments).await,
@@ -8522,6 +8556,10 @@ impl McpServer {
       .get("headless")
       .and_then(|v| v.as_bool())
       .unwrap_or(false);
+    let save_downloads = arguments
+      .get("save_downloads")
+      .and_then(|v| v.as_bool())
+      .unwrap_or(true);
 
     // Get the profile
     let profiles = ProfileManager::instance()
@@ -8620,12 +8658,16 @@ impl McpServer {
       data: None,
     })?;
 
-    Ok(serde_json::json!({
-      "content": [{
-        "type": "text",
-        "text": format!("Browser profile '{}' launched successfully", profile.name)
-      }]
-    }))
+    let mut text = format!("Browser profile '{}' launched successfully.", profile.name);
+    if save_downloads && profile.save_downloads.is_none() {
+      if let Ok(launched) = self.get_wayfern_profile(profile_id) {
+        let folder = crate::download_behavior::default_folder(profile_id);
+        if crate::download_behavior::enable(&launched, folder).await {
+          text.push_str(" Its downloads save without asking; fetch them with list_downloads and download_fetch.");
+        }
+      }
+    }
+    Ok(serde_json::json!({ "content": [{ "type": "text", "text": text }] }))
   }
 
   async fn handle_kill_profile(
@@ -9185,6 +9227,11 @@ impl McpServer {
       })?;
       pm.update_profile_launch_args(profile_id, args)
         .await
+        .map_err(|e| profile_tools::failed(e.to_string()))?;
+    }
+
+    if let Some(save) = arguments.get("save_downloads").and_then(|v| v.as_bool()) {
+      pm.update_profile_save_downloads(profile_id, save)
         .map_err(|e| profile_tools::failed(e.to_string()))?;
     }
 
@@ -12359,10 +12406,9 @@ impl McpServer {
       .get("await_promise")
       .and_then(|v| v.as_bool())
       .unwrap_or(false);
-    let wait_for_load = arguments
-      .get("wait_for_load")
-      .and_then(|v| v.as_bool())
-      .unwrap_or(false);
+    let wait_for_load = ["wait_for_navigation", "wait_for_load"]
+      .iter()
+      .any(|key| arguments.get(key).and_then(|v| v.as_bool()) == Some(true));
 
     let target = self.resolve_cdp_target(profile_id).await?;
 
@@ -12377,10 +12423,40 @@ impl McpServer {
         .send_cdp_and_wait_for_load(&target, "Runtime.evaluate", cdp_params, 30, false)
         .await?
     } else {
-      self
-        .send_cdp(&target, "Runtime.evaluate", cdp_params)
-        .await?
+      match crate::cdp_target::run_command(&target, "Runtime.evaluate", cdp_params).await {
+        Ok(result) => result,
+        Err(crate::cdp_target::CdpError::Protocol(message))
+          if crate::navigation_watch::is_navigation_error(
+            &serde_json::json!({ "message": message }),
+          ) =>
+        {
+          serde_json::json!({ "navigatedAway": true })
+        }
+        Err(error) => return Err(command_error("Runtime.evaluate", error)),
+      }
     };
+
+    if result.get("navigatedAway").is_some() {
+      // The script took the page somewhere; what it returned went with the
+      // old page.
+      let landed = self
+        .send_cdp(
+          &target,
+          "Runtime.evaluate",
+          serde_json::json!({
+            "expression": "({ url: location.href, title: document.title })",
+            "returnByValue": true,
+          }),
+        )
+        .await
+        .ok()
+        .and_then(|reply| reply.pointer("/result/value").cloned())
+        .filter(serde_json::Value::is_object);
+      let mut answer = landed.unwrap_or_else(|| serde_json::json!({}));
+      answer["navigated"] = serde_json::json!(true);
+      answer["waited_for_load"] = serde_json::json!(wait_for_load);
+      return Self::json_content(&answer);
+    }
 
     let value = if let Some(exception) = result.get("exceptionDetails") {
       let text = exception
@@ -14547,7 +14623,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      136,
+      139,
       "the tool list is a published contract; update this number deliberately"
     );
 

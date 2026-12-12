@@ -265,9 +265,12 @@ mod cookie_bot_exit;
 mod cookie_health;
 mod cookie_manager;
 mod cookie_paste;
+mod download_behavior;
 pub mod events;
+mod human_activity;
 mod local_storage;
 mod mcp_integrations;
+mod mcp_jobs;
 mod mcp_policy;
 mod mcp_remote;
 mod mcp_secrets;
@@ -2117,6 +2120,7 @@ async fn generate_sample_fingerprint(
     created_by_id: None,
     created_by_email: None,
     dns_blocklist: None,
+    save_downloads: None,
     dns_server: None,
     status_id: None,
     start_urls: Vec::new(),

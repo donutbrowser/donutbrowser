@@ -20,6 +20,14 @@ pub enum SyncMode {
   Encrypted,
 }
 
+/// Where downloads go when they save without asking.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SaveDownloads {
+  /// A folder on the computer the browser runs on. `None` is Donut's own.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub folder: Option<String>,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct BrowserProfile {
   pub id: uuid::Uuid,
@@ -75,6 +83,10 @@ pub struct BrowserProfile {
   pub created_by_email: Option<String>,
   #[serde(default)]
   pub dns_blocklist: Option<String>,
+  /// Downloads save without asking where: in `folder`, or in Donut's own
+  /// folder for the profile. `None` asks, as the browser does by default.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub save_downloads: Option<SaveDownloads>,
   /// The DNS server this profile resolves names with, through its own proxy
   /// or VPN (see `profile_dns`). `None` lets the proxy resolve them.
   #[serde(default)]

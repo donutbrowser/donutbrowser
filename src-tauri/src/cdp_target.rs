@@ -1321,6 +1321,11 @@ pub async fn run_command_awaiting_load(
 
     if response.get("id") == Some(&Value::from(command_id)) {
       if let Some(error) = response.get("error") {
+        if crate::navigation_watch::is_navigation_error(error) {
+          command_result = Some(serde_json::json!({ "navigatedAway": true }));
+          watch.on_navigated_away(tokio::time::Instant::now());
+          continue;
+        }
         failure = Some(connection.reply_error(error));
         break;
       }

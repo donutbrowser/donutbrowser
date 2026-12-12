@@ -46,6 +46,10 @@ pub struct ProfilePatch {
   /// nothing: they never keep browsing data in the clear.
   #[serde(default)]
   pub clear_on_close: Option<bool>,
+  /// Downloads save without asking (in the chosen folder, else Donut's own),
+  /// or ask again.
+  #[serde(default)]
+  pub save_downloads: Option<bool>,
   #[serde(default)]
   pub randomize_fingerprint_on_launch: Option<bool>,
   #[serde(default, deserialize_with = "present")]
@@ -205,6 +209,12 @@ impl ProfilePatch {
     }
     if let Some(clear) = self.clear_on_close {
       profile.clear_on_close = clear && !profile.ephemeral && !profile.password_protected;
+    }
+    if let Some(save) = self.save_downloads {
+      profile.save_downloads = match (save, profile.save_downloads.take()) {
+        (false, _) => None,
+        (true, kept) => Some(kept.unwrap_or_default()),
+      };
     }
 
     let touches_device = self.randomize_fingerprint_on_launch.is_some()

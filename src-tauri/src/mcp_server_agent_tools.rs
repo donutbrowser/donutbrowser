@@ -116,6 +116,39 @@ pub(super) fn tools() -> Vec<McpTool> {
       json!({ "type": "object", "properties": to_page, "required": ["profile_id", "secret_ref"] }),
     ),
     tool(
+      "evaluate_start",
+      "Start a long script (many fetches, a slow page) that may take longer than one tool call. Answers a job_id at once; read the outcome with evaluate_result. The script runs as an async function body would: await works, and the value of the last expression (or of the promise) is the result, returned by value. The result is kept in Donut, never in the page.",
+      json!({
+        "type": "object",
+        "properties": {
+          "profile_id": { "type": "string", "description": "The UUID of the running profile" },
+          "script": { "type": "string", "description": "JavaScript expression; a promise is awaited" }
+        },
+        "required": ["profile_id", "script"]
+      }),
+    ),
+    tool(
+      "evaluate_result",
+      "The outcome of an evaluate_start job: status running, done (with value and type, or navigated when the script took the page away) or failed (with error). wait_ms waits for the job to end, up to what one call allows.",
+      json!({
+        "type": "object",
+        "properties": {
+          "job_id": { "type": "string" },
+          "wait_ms": { "type": "integer", "description": "How long to wait for the job to end (default: 0)" }
+        },
+        "required": ["job_id"]
+      }),
+    ),
+    tool(
+      "evaluate_cancel",
+      "Stop an evaluate_start job and forget it.",
+      json!({
+        "type": "object",
+        "properties": { "job_id": { "type": "string" } },
+        "required": ["job_id"]
+      }),
+    ),
+    tool(
       "forget_secret",
       "Drop a held secret now instead of at the end of the session.",
       json!({
@@ -277,6 +310,30 @@ impl McpServer {
       "save_screenshot" => self.handle_save_screenshot(caller, arguments).await,
       "secret_from_page" => self.handle_secret_from_page(caller, arguments).await,
       "secret_to_page" => self.handle_secret_to_page(caller, arguments).await,
+      "evaluate_start" => self.handle_evaluate_start(caller, arguments).await,
+      "evaluate_result" => {
+        async {
+          let session = require_session(caller)?;
+          let job_id = Self::require_str(arguments, "job_id")?;
+          let budget = crate::mcp_policy::call_budget().unwrap_or_default();
+          let wait = arguments
+            .get("wait_ms")
+            .and_then(Value::as_u64)
+            .map_or(std::time::Duration::ZERO, std::time::Duration::from_millis)
+            .min(budget);
+          let answer = crate::mcp_jobs::result(session, job_id, wait)
+            .await
+            .map_err(|e| failed(e.code()))?;
+          Self::json_content(&answer)
+        }
+        .await
+      }
+      "evaluate_cancel" => (|| {
+        let session = require_session(caller)?;
+        let job_id = Self::require_str(arguments, "job_id")?;
+        crate::mcp_jobs::cancel(session, job_id).map_err(|e| failed(e.code()))?;
+        Self::json_content(&json!({ "cancelled": job_id }))
+      })(),
       "forget_secret" => (|| {
         let session = require_session(caller)?;
         let reference = Self::require_str(arguments, "secret_ref")?;
@@ -286,6 +343,26 @@ impl McpServer {
       })(),
       _ => return None,
     })
+  }
+
+  async fn handle_evaluate_start(
+    &self,
+    caller: McpCaller<'_>,
+    arguments: &Value,
+  ) -> Result<Value, McpError> {
+    let session = require_session(caller)?;
+    let profile_id = Self::require_str(arguments, "profile_id")?;
+    let script = Self::require_str(arguments, "script")?;
+    let target = self.resolve_cdp_target(profile_id).await?;
+    let job_id = crate::mcp_jobs::start(
+      session,
+      profile_id,
+      crate::mcp_tab_scope::used_tab(),
+      target,
+      script.to_string(),
+    )
+    .map_err(|e| failed(e.code()))?;
+    Self::json_content(&json!({ "job_id": job_id, "status": "running" }))
   }
 
   async fn handle_transfer_in(

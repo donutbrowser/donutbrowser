@@ -310,6 +310,7 @@ pub async fn stop_live_view(profile_id: String) -> Result<(), String> {
 /// the profile runs.
 #[tauri::command]
 pub async fn live_view_input(profile_id: String, input: LiveInput) -> Result<bool, String> {
+  crate::human_activity::note_view_input(&profile_id);
   Ok(
     streams()
       .get(&profile_id)
