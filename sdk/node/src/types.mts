@@ -801,9 +801,10 @@ export interface AgentTyping {
   engine: Engine;
   match: LocatorCandidate;
   /**
-   * The field was read back and holds the text. False only for a field whose
-   * value is not the typed text (a date or colour picker); a field that does
-   * not hold the text fails with `TYPE_NOT_APPLIED`.
+   * The field was read back and holds the text. False for a field whose value
+   * is not the typed text (a date or colour picker), and when the page
+   * navigated; a field that does not hold the text fails with
+   * `TYPE_NOT_APPLIED`.
    */
   verified: boolean;
   /**
@@ -811,6 +812,11 @@ export interface AgentTyping {
    * (after that keyboard did not reach a background tab), or all at once.
    */
   typed_with: "browser_keyboard" | "key_events" | "inserted";
+  /**
+   * The page navigated or reloaded once the keys were sent (a submit on
+   * Enter), so the field was not read back.
+   */
+  navigated: boolean;
 }
 
 /** What a press and hold did. Note the snake_case body and the `match` key. */
