@@ -2,10 +2,12 @@
 //! newest app logs and proxy worker logs, redacted. Profiles, proxies, VPNs
 //! and groups appear by alias (`profile-3`), the same alias in the facts and
 //! in every log line, so one profile's lines can be followed without its name
-//! or id. Feedback attaches it, `read_diagnostics` hands it to an agent, and
-//! the log export copies it. An agent's copy says nothing about the account.
+//! or id; any other id gets an alias of its own (`id-2`). Feedback attaches
+//! it, `read_diagnostics` hands it to an agent, and the log export copies it.
+//! An agent's copy says nothing about the account.
 
 use regex_lite::Regex;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -19,6 +21,11 @@ const MAX_LISTED_PROFILES: usize = 40;
 static ANY_UUID_RE: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
     .expect("valid UUID regex")
+});
+
+/// A line that quotes a browser's own log output, as earlier versions wrote.
+static BROWSER_LINE_RE: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(r"\[\d+:\d+:\d{4}/\d{6}\.\d+:[A-Z]+:").expect("valid browser line regex")
 });
 
 /// Log keys whose values describe the account.
@@ -118,7 +125,7 @@ fn build(
   );
 
   let prepare = |raw: &str| {
-    let line = crate::log_redaction::text(&aliases.apply(raw));
+    let line = crate::log_redaction::text(&aliases.apply(&without_browser_lines(raw)));
     if account.is_some() {
       line
     } else {
@@ -159,6 +166,14 @@ fn account_line(account: Option<&Account>, sync: &str) -> String {
     ),
     None => format!("sync={sync}"),
   }
+}
+
+/// `text` without the lines that quote a browser's own output.
+fn without_browser_lines(text: &str) -> String {
+  text
+    .split_inclusive('\n')
+    .filter(|line| !BROWSER_LINE_RE.is_match(line))
+    .collect()
 }
 
 /// `line` with the value of every account key replaced.
@@ -214,6 +229,7 @@ fn facts(
     crate::app_auto_updater::AppAutoUpdater::install_kind(),
     if auto_updates_disabled { "off" } else { "on" },
   );
+  let _ = writeln!(out, "{}", system_line());
   let _ = writeln!(out, "{}", account_line(account, sync));
   let _ = writeln!(out, "wayfern_installed=[{}]", wayfern.join(" "));
   let _ = writeln!(
@@ -275,15 +291,50 @@ fn facts(
   out
 }
 
-/// Ids by alias. An id the table does not know is left for the redaction.
+/// The OS release, CPU threads, memory and, on Linux, the session type.
+fn system_line() -> String {
+  let gib = sysinfo::System::new().map_or(0.0, |mut system| {
+    system.refresh_memory();
+    (system.total_memory() as f64 / (1024.0 * 1024.0 * 1024.0)).round()
+  });
+  let cpus = std::thread::available_parallelism().map_or(0, std::num::NonZeroUsize::get);
+  let mut line = format!(
+    "os_version=\"{}\" kernel={} cpus={cpus} memory_gb={gib}",
+    crate::log_redaction::Plain(&sysinfo::System::long_os_version().unwrap_or_default()),
+    crate::log_redaction::Plain(
+      &sysinfo::System::kernel_version()
+        .unwrap_or_default()
+        .replace(char::is_whitespace, "_")
+    ),
+  );
+  if cfg!(target_os = "linux") {
+    let session = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();
+    let _ = write!(
+      line,
+      " session={}",
+      if session.is_empty() {
+        "-".to_string()
+      } else {
+        crate::log_redaction::Plain(&session).to_string()
+      }
+    );
+  }
+  line
+}
+
+/// Ids by alias. An id the table does not know gets `id-N`, numbered in the
+/// order the excerpt meets it.
 #[derive(Default)]
-struct Aliases(HashMap<String, String>);
+struct Aliases {
+  known: HashMap<String, String>,
+  other: RefCell<HashMap<String, String>>,
+}
 
 impl Aliases {
   fn add_all(&mut self, kind: &str, ids: Vec<String>) {
     for (index, id) in ids.into_iter().enumerate() {
       self
-        .0
+        .known
         .insert(id.to_ascii_lowercase(), format!("{kind}-{}", index + 1));
     }
   }
@@ -291,12 +342,16 @@ impl Aliases {
   fn apply(&self, text: &str) -> String {
     ANY_UUID_RE
       .replace_all(text, |caps: &regex_lite::Captures<'_>| {
-        let id = &caps[0];
-        self
-          .0
-          .get(&id.to_ascii_lowercase())
-          .cloned()
-          .unwrap_or_else(|| id.to_string())
+        let id = caps[0].to_ascii_lowercase();
+        if let Some(alias) = self.known.get(&id) {
+          return alias.clone();
+        }
+        let mut other = self.other.borrow_mut();
+        let next = other.len() + 1;
+        other
+          .entry(id)
+          .or_insert_with(|| format!("id-{next}"))
+          .clone()
       })
       .into_owned()
   }
@@ -307,7 +362,7 @@ mod tests {
   use super::*;
 
   #[test]
-  fn an_id_gets_the_same_alias_everywhere_and_unknown_ids_stay_for_redaction() {
+  fn an_id_gets_the_same_alias_everywhere_and_unknown_ids_get_their_own() {
     let mut aliases = Aliases::default();
     aliases.add_all(
       "profile",
@@ -319,15 +374,43 @@ mod tests {
     let line = "Browser launched profile=22222222-2222-4222-8222-222222222222 \
                 proxy=33333333-3333-4333-8333-333333333333 \
                 again=22222222-2222-4222-8222-222222222222";
-    let aliased = aliases.apply(line);
     assert_eq!(
-      aliased,
-      "Browser launched profile=profile-2 proxy=33333333-3333-4333-8333-333333333333 again=profile-2"
+      aliases.apply(line),
+      "Browser launched profile=profile-2 proxy=id-1 again=profile-2"
     );
     assert_eq!(
-      crate::log_redaction::text(&aliased),
-      "Browser launched profile=profile-2 proxy=<redacted-identifier> again=profile-2"
+      aliases.apply(
+        "next=44444444-4444-4444-8444-444444444444 \
+         same=33333333-3333-4333-8333-333333333333"
+      ),
+      "next=id-2 same=id-1"
     );
+  }
+
+  #[test]
+  fn lines_that_quote_browser_output_are_left_out() {
+    let text = "[2026-11-20 09:18:25.441][wayfern_manager][INFO] Browser said profile=p line=\"[23220:58392:1120/091825.441:INFO:a\\b.cc:1031] x\"\n\
+                [2026-11-20 09:18:26.000][browser_runner][INFO] Browser launched profile=p\n";
+    assert_eq!(
+      without_browser_lines(text),
+      "[2026-11-20 09:18:26.000][browser_runner][INFO] Browser launched profile=p\n"
+    );
+  }
+
+  #[test]
+  fn the_system_line_names_no_host() {
+    let line = system_line();
+    assert!(line.starts_with("os_version=\""), "{line}");
+    assert!(
+      line.contains(" cpus=") && line.contains(" memory_gb="),
+      "{line}"
+    );
+    if let Some(host) = sysinfo::System::host_name()
+      .ok()
+      .filter(|host| host.len() > 3)
+    {
+      assert!(!line.contains(&host), "{line}");
+    }
   }
 
   #[test]

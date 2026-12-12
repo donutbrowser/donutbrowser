@@ -32,8 +32,17 @@ static WINDOWS_HOME_RE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"(?i)\b[A-Z]:\\Users\\[^\\\s]+").expect("valid Windows home regex"));
 static IPV4_RE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"\b([0-9]{1,3}\.){3}[0-9]{1,3}\b").expect("valid IPv4 regex"));
+/// Candidates only: `ipv6` keeps a match that parses as an address.
+static IPV6_RE: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(r"(?i)[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}").expect("valid IPv6 regex")
+});
 static DOMAIN_RE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"(?i)\b([a-z0-9-]+\.)+[a-z]{2,}\b").expect("valid domain regex"));
+/// File extensions that are no top-level domain, so `metadata.json` stays.
+const FILE_EXTENSIONS: &[&str] = &[
+  "bak", "crx", "css", "dat", "dll", "dmg", "dylib", "exe", "html", "ini", "js", "json", "ldb",
+  "lock", "log", "mjs", "msi", "pak", "plist", "sqlite", "tmp", "toml", "txt", "yaml", "yml",
+];
 static UUID_RE: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b")
     .expect("valid UUID regex")
@@ -93,10 +102,46 @@ pub fn text(value: &str) -> String {
   let redacted = UNIX_HOME_RE.replace_all(&redacted, "/<redacted-home>");
   let redacted = WINDOWS_HOME_RE.replace_all(&redacted, "<redacted-home>");
   let redacted = IPV4_RE.replace_all(&redacted, "<redacted-ip>");
-  let redacted = DOMAIN_RE.replace_all(&redacted, "<redacted-domain>");
+  let redacted = ipv6(&redacted);
+  let redacted = DOMAIN_RE.replace_all(&redacted, |caps: &regex_lite::Captures<'_>| {
+    let name = &caps[0];
+    let extension = name.rsplit('.').next().unwrap_or_default();
+    if FILE_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str()) {
+      name.to_string()
+    } else {
+      "<redacted-domain>".to_string()
+    }
+  });
   UUID_RE
     .replace_all(&redacted, "<redacted-identifier>")
     .into_owned()
+}
+
+/// `value` with every IPv6 address but loopback and unspecified replaced. A
+/// candidate inside a word (`sync::dead`) or without a digit is no address.
+fn ipv6(value: &str) -> String {
+  let mut out = String::with_capacity(value.len());
+  let mut last = 0;
+  for found in IPV6_RE.find_iter(value) {
+    let candidate = found.as_str();
+    let inside_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':' | '.');
+    let joined = value[..found.start()]
+      .chars()
+      .next_back()
+      .is_some_and(inside_word)
+      || value[found.end()..].chars().next().is_some_and(inside_word);
+    let address = (!joined && candidate.chars().any(|c| c.is_ascii_digit()))
+      .then(|| candidate.parse::<std::net::Ipv6Addr>().ok())
+      .flatten()
+      .filter(|ip| !ip.is_loopback() && !ip.is_unspecified());
+    if address.is_some() {
+      out.push_str(&value[last..found.start()]);
+      out.push_str("<redacted-ip>");
+      last = found.end();
+    }
+  }
+  out.push_str(&value[last..]);
+  out
 }
 
 #[cfg(test)]
@@ -167,6 +212,37 @@ mod tests {
     // The scheme survives wherever the header name is not itself redacted, so a
     // log still says which kind of authentication was in play.
     assert!(text("WWW-Authenticate: NTLM TlRMTVNTUAAB").contains("NTLM"));
+  }
+
+  #[test]
+  fn redacts_ipv6_addresses_but_not_times_paths_or_loopback() {
+    for (input, expected) in [
+      (
+        "exit 2001:db8:85a3::8a2e:370:7334 ok",
+        "exit <redacted-ip> ok",
+      ),
+      ("peer=fe80::1ff:fe23:4567:890a", "peer=<redacted-ip>"),
+      (
+        "[2026-10-08 17:53:49.362][sync::engine][INFO]",
+        "[2026-10-08 17:53:49.362][sync::engine][INFO]",
+      ),
+      ("page_dialog::dead and a::b", "page_dialog::dead and a::b"),
+      ("listen [::1]:8080 and ::", "listen [::1]:8080 and ::"),
+    ] {
+      assert_eq!(text(input), expected, "{input}");
+    }
+  }
+
+  #[test]
+  fn file_names_are_not_taken_for_domains() {
+    assert_eq!(
+      text("Profile skipped: invalid metadata.json, see DonutBrowser.log"),
+      "Profile skipped: invalid metadata.json, see DonutBrowser.log"
+    );
+    assert_eq!(
+      text("fetch api.example.com and files.example.app"),
+      "fetch <redacted-domain> and <redacted-domain>"
+    );
   }
 
   #[test]
