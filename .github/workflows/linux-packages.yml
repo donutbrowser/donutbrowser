@@ -4,21 +4,15 @@
 # The release workflows call it with `release-tag`: it then repackages the
 # amd64 .deb already attached to that release instead of building one, and
 # uploads the Flatpak and the Snap that passed their tests to the release.
+#
+# Pushes to main reach this through rolling-release.yml, which tests the
+# packages of each nightly. A push trigger of its own built a second .deb and
+# ran the same tests again.
 
 name: Linux Packages
 
 on:
   pull_request:
-    paths:
-      - "packaging/**"
-      - "snap/**"
-      - ".github/workflows/linux-packages.yml"
-      - "src-tauri/tauri.conf.json"
-      - "src-tauri/Cargo.toml"
-      - "src-tauri/donutbrowser.desktop"
-  push:
-    branches:
-      - main
     paths:
       - "packaging/**"
       - "snap/**"
