@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Do not include passwords, access tokens, proxy credentials, personal information, or other secrets. Automated triage sends the title and body to an AI model. It removes the logs field and redacts common secret patterns first.
+        Do not include passwords, access tokens, proxy credentials, personal information, or other secrets. Automated triage sends the title, the body, the comments, your other issues here and the warning and error lines of the logs to an AI model. It redacts common secret patterns first.
 
   - type: textarea
     id: description
