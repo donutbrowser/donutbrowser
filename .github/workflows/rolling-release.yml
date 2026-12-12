@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - main
+    # A push of only these files builds the same app as the nightly before it.
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/triage/**"
+      - ".github/prompts/**"
 
 # Serialize runs: the rolling `nightly` release is deleted and recreated at the
 # end of each run, and overlapping runs could interleave those steps (or leave

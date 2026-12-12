@@ -58,6 +58,14 @@ jobs:
           js=false; rust=false; deps=false; ci=false; sdk=false
           while IFS= read -r file; do
             case "$file" in
+              # Data that a test of another suite reads: the issue triage
+              # tests, the API examples test and the AppImage metainfo test.
+              .github/triage/*)
+                ci=true ;;
+              sdk/api-paths.json)
+                sdk=true; rust=true ;;
+              packaging/linux/*.metainfo.xml)
+                rust=true ;;
               # Text and tooling the lint and test jobs never read.
               *.md|LICENSE|.github/ISSUE_TEMPLATE/*|\
               .github/prompts/*|.github/codeql/*|.github/actions/*|_typos.toml|assets/*|\
@@ -74,6 +82,9 @@ jobs:
                 case "$file" in
                   .github/workflows/pr-checks.yml|.github/workflows/lint-js.yml|.github/workflows/lint-rs.yml)
                     js=true; rust=true ;;
+                  # src-tauri/download-xray.test.mjs reads them.
+                  .github/workflows/release.yml|.github/workflows/rolling-release.yml)
+                    rust=true ;;
                   .github/workflows/test-sdk.yml)
                     sdk=true ;;
                 esac

@@ -1,11 +1,13 @@
 # Security vulnerability scanning for Donut Browser.
 # Scans dependencies in package managers (npm/pnpm, Cargo) for known
-# vulnerabilities on a weekly schedule and when dependencies change on main.
+# vulnerabilities on a weekly schedule, so a new advisory shows up even when
+# nothing is pushed.
 # https://google.github.io/osv-scanner/github-action/
 #
 # Pull requests and merge groups are scanned by the security-scan job in
-# pr-checks.yml, which runs the same PR scan whenever a manifest or lockfile
-# changes. This workflow used to run it a second time for the same PR.
+# pr-checks.yml, pushes to main by the one in rolling-release.yml and tags by
+# the one in release.yml. A push trigger of its own scanned each dependency
+# change on main twice.
 
 name: Security Vulnerability Scan
 
@@ -13,17 +15,6 @@ on:
   schedule:
     # Run weekly on Tuesdays at 2:20 PM UTC
     - cron: "20 14 * * 2"
-  push:
-    branches: ["main"]
-    paths:
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "donut-sync/Cargo.toml"
-      - "donut-sync/Cargo.lock"
-      - "src-tauri/Cargo.toml"
-      - "src-tauri/Cargo.lock"
-      - "osv-scanner.toml"
-      - ".github/workflows/osv.yml"
 
 permissions:
   security-events: write
