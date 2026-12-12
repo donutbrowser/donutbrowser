@@ -5390,6 +5390,11 @@ impl McpServer {
               "type": "string",
               "description": "Name for the new profile"
             },
+            "os": {
+              "type": "string",
+              "enum": ["windows", "macos", "linux"],
+              "description": "The operating system the profile's fingerprint shows (default: this computer's)"
+            },
             "browser": {
               "type": "string",
               "enum": ["wayfern"],
@@ -9173,6 +9178,20 @@ impl McpServer {
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
 
+    let wayfern_config = match arguments.get("os").and_then(|v| v.as_str()) {
+      Some(os @ ("windows" | "macos" | "linux")) => Some(crate::wayfern_manager::WayfernConfig {
+        os: Some(os.to_string()),
+        ..Default::default()
+      }),
+      Some(other) => {
+        return Err(McpError {
+          code: -32602,
+          message: format!("Unknown os: {other}. Use windows, macos or linux"),
+          data: None,
+        })
+      }
+      None => None,
+    };
     let mut profile = ProfileManager::instance()
       .create_profile_with_group(
         &app_handle,
@@ -9182,7 +9201,7 @@ impl McpServer {
         "stable",
         proxy_id,
         vpn_id,
-        None,
+        wayfern_config,
         group_id,
         ephemeral,
         None,
