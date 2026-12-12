@@ -100,7 +100,8 @@ pub(super) fn tools() -> Vec<McpTool> {
           "full_page": { "type": "boolean", "description": "The whole page, not only the visible part (default: false)" },
           "format": { "type": "string", "enum": ["png", "jpeg", "webp"], "description": "Default: png" },
           "quality": { "type": "integer", "description": "jpeg and webp quality, 0 to 100" },
-          "max_width": { "type": "integer", "description": "The widest the image may be, in pixels (default: 1280)" }
+          "max_width": { "type": "integer", "description": "The widest the image may be, in pixels (default: 1280)" },
+          "redact": { "type": "boolean", "description": "Black out password fields and text that matches the patterns of things that should stay private or a secret this session holds (default: false)" }
         },
         "required": ["profile_id"]
       }),
@@ -146,6 +147,66 @@ pub(super) fn tools() -> Vec<McpTool> {
         "type": "object",
         "properties": { "job_id": { "type": "string" } },
         "required": ["job_id"]
+      }),
+    ),
+    tool(
+      "get_exit_info",
+      "Where the profile's traffic comes out, measured by Donut outside the browser, without loading any page in the profile: public IP, country and city of the exit, through the profile's own route (its running browser's proxy or VPN, else its stored proxy, else this computer's connection), and the timezone and language its identity shows pages.",
+      json!({
+        "type": "object",
+        "properties": { "profile_id": { "type": "string", "description": "The UUID of the profile" } },
+        "required": ["profile_id"]
+      }),
+    ),
+    tool(
+      "open_scratch_browser",
+      "Open a temporary browser in the cloud for this session: a new profile is made, synced, and run remotely. It is stopped and deleted for good when you close it, when its time is up, or when this MCP session ends, and it uses remote hours like any cloud session. Answers scratch_id, state (creating, syncing, starting, live or failed) and profile_id; the page tools act on it by that profile_id once state is live. Waits as long as one call allows; when not yet live, call get_scratch_browser with wait true.",
+      json!({
+        "type": "object",
+        "properties": {
+          "os": { "type": "string", "enum": ["windows", "macos", "linux"], "description": "The operating system its identity shows" },
+          "proxy_id": { "type": "string", "description": "A stored proxy to route it through" }
+        }
+      }),
+    ),
+    tool(
+      "get_scratch_browser",
+      "The state of a temporary cloud browser from open_scratch_browser. wait waits, as long as one call allows, until it is live or failed.",
+      json!({
+        "type": "object",
+        "properties": {
+          "scratch_id": { "type": "string" },
+          "wait": { "type": "boolean", "description": "Default: false" }
+        },
+        "required": ["scratch_id"]
+      }),
+    ),
+    tool(
+      "close_scratch_browser",
+      "Stop a temporary cloud browser and delete its profile for good.",
+      json!({
+        "type": "object",
+        "properties": { "scratch_id": { "type": "string" } },
+        "required": ["scratch_id"]
+      }),
+    ),
+    tool(
+      "fetch_page",
+      "Load a URL in this session's temporary cloud browser (one is opened, or the live one reused) and answer what it shows: format text (the visible text), html, or json (the body parsed as JSON). method, headers and body go with the request through the browser's own network stack, as the site's own pages would send them, so a site's JSON API can be called as that browser. Answers url, title, http_status and content; when the browser is still starting, answers its state and scratch_id to call again with. Uses remote hours.",
+      json!({
+        "type": "object",
+        "properties": {
+          "url": { "type": "string" },
+          "format": { "type": "string", "enum": ["text", "html", "json"], "description": "Default: text" },
+          "method": { "type": "string", "description": "Default: GET" },
+          "headers": { "type": "object", "description": "Request headers by name", "additionalProperties": { "type": "string" } },
+          "body": { "type": "string", "description": "The request body" },
+          "scratch_id": { "type": "string", "description": "A temporary cloud browser of this session to use" },
+          "os": { "type": "string", "enum": ["windows", "macos", "linux"], "description": "For a new temporary browser" },
+          "proxy_id": { "type": "string", "description": "For a new temporary browser" },
+          "max_chars": { "type": "integer", "description": "The most characters of content answered (default: 20000)" }
+        },
+        "required": ["url"]
       }),
     ),
     tool(
@@ -311,6 +372,17 @@ impl McpServer {
       "secret_from_page" => self.handle_secret_from_page(caller, arguments).await,
       "secret_to_page" => self.handle_secret_to_page(caller, arguments).await,
       "evaluate_start" => self.handle_evaluate_start(caller, arguments).await,
+      "open_scratch_browser" | "get_scratch_browser" | "close_scratch_browser" | "fetch_page" => {
+        match require_session(caller) {
+          Ok(session) => {
+            McpServer::instance()
+              .handle_scratch_tool(session, name, arguments)
+              .await
+          }
+          Err(error) => Err(error),
+        }
+      }
+      "get_exit_info" => self.handle_get_exit_info(arguments).await,
       "evaluate_result" => {
         async {
           let session = require_session(caller)?;
@@ -343,6 +415,49 @@ impl McpServer {
       })(),
       _ => return None,
     })
+  }
+
+  async fn handle_get_exit_info(&self, arguments: &Value) -> Result<Value, McpError> {
+    let profile_id = Self::require_str(arguments, "profile_id")?;
+    let profile = self.get_wayfern_profile(profile_id)?;
+    let running = crate::proxy_manager::PROXY_MANAGER.local_url_for_profile(profile_id);
+    let stored = profile.proxy_id.as_deref().and_then(|proxy_id| {
+      crate::proxy_manager::PROXY_MANAGER.resolve_proxy_for_profile(proxy_id, profile_id)
+    });
+    let (via, route) = match (running, stored) {
+      (Some(url), _) => (Some(url), "running_browser"),
+      (None, Some(settings)) => (
+        Some(
+          crate::fingerprint_consistency::probe_url_of(&settings)
+            .ok_or_else(|| failed("EXIT_PROBE_UNSUPPORTED"))?,
+        ),
+        "stored_proxy",
+      ),
+      (None, None) if profile.vpn_id.is_some() => return Err(failed("EXIT_NEEDS_RUNNING_BROWSER")),
+      (None, None) => (None, "direct"),
+    };
+    let ip = tokio::time::timeout(
+      std::time::Duration::from_secs(20),
+      crate::ip_utils::fetch_public_ip(via.as_deref()),
+    )
+    .await
+    .map_err(|_| failed("EXIT_PROBE_FAILED"))?
+    .map_err(|_| failed("EXIT_PROBE_FAILED"))?;
+    let (city, country, country_code) = crate::geolocation::lookup_place(&ip);
+    let exit_timezone = crate::geolocation::get_geolocation(&ip)
+      .ok()
+      .map(|geo| geo.timezone);
+    let (timezone, language) = crate::fingerprint_consistency::identity_locale(&profile);
+    Self::json_content(&json!({
+      "profile_id": profile_id,
+      "route": route,
+      "ip": ip,
+      "country": country,
+      "country_code": country_code,
+      "city": city,
+      "exit_timezone": exit_timezone,
+      "identity": { "timezone": timezone, "language": language },
+    }))
   }
 
   async fn handle_evaluate_start(

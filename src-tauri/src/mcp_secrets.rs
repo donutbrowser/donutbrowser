@@ -239,6 +239,21 @@ fn scrub_json_with(value: &mut serde_json::Value, pairs: &[(String, String)]) {
   }
 }
 
+/// The values `session` holds, as text, to find them on a page.
+pub fn values_of(session: &str) -> Vec<String> {
+  with_held(|held| {
+    held
+      .values()
+      .filter(|secret| secret.session == session)
+      .filter_map(|secret| {
+        std::str::from_utf8(&secret.value.0)
+          .ok()
+          .map(str::to_string)
+      })
+      .collect()
+  })
+}
+
 /// Whether any secret is held, for the log formatter's fast path.
 pub fn any_held() -> bool {
   HELD_COUNT.load(Ordering::SeqCst) > 0

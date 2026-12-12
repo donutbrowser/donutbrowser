@@ -272,6 +272,7 @@ mod local_storage;
 mod mcp_integrations;
 mod mcp_jobs;
 mod mcp_policy;
+mod mcp_redact;
 mod mcp_remote;
 mod mcp_secrets;
 mod mcp_server;
@@ -3161,6 +3162,13 @@ pub fn run_with_builder(
       // Files staged for an agent's upload are kept until the browser stops.
       crate::agent_uploads::clear_all();
       crate::mcp_transfer::sweep_received();
+      tauri::async_runtime::spawn(async {
+        // After sign-in and sync settings load, as other startup sync work.
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        crate::mcp_server::McpServer::instance()
+          .sweep_scratch_profiles()
+          .await;
+      });
 
       // A temporary profile is destroyed when its browser stops. One that
       // outlived a crash has nothing left to stop it, so startup does.

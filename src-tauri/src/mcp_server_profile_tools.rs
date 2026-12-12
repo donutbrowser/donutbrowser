@@ -292,7 +292,7 @@ impl McpServer {
     })
   }
 
-  async fn app(&self) -> Result<tauri::AppHandle, McpError> {
+  pub(super) async fn app(&self) -> Result<tauri::AppHandle, McpError> {
     self
       .inner
       .lock()

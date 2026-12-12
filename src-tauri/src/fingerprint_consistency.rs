@@ -244,6 +244,16 @@ pub(crate) fn fingerprint_timezone(profile: &BrowserProfile) -> Option<String> {
   fingerprint_locale(profile).0
 }
 
+/// The timezone and language the profile's identity shows pages.
+pub(crate) fn identity_locale(profile: &BrowserProfile) -> (Option<String>, Option<String>) {
+  fingerprint_locale(profile)
+}
+
+/// The proxy URL a probe of `settings` goes through, when it can carry one.
+pub(crate) fn probe_url_of(settings: &crate::browser::ProxySettings) -> Option<String> {
+  probe_url(settings)
+}
+
 /// A mutex whose poison is not fatal.
 ///
 /// A panic anywhere under this lock used to brick the check process-wide.

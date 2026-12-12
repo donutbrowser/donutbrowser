@@ -1,5 +1,6 @@
-//! Network capture for agents: what the pages of a profile running on this
-//! computer request and receive, kept in memory while an agent asks for it.
+//! Network capture for agents: what the pages of a running profile (on this
+//! computer or in a cloud session) request and receive, kept in memory here
+//! while an agent asks for it.
 //!
 //! One browser-level socket attaches to every tab, and to every frame that runs
 //! in a process of its own, and turns the Network domain on there. Nothing the
@@ -713,9 +714,10 @@ pub(crate) async fn start(profile: &BrowserProfile) -> Result<Value, StartError>
       "kept": capture.log.entries.len(),
     }));
   }
-  let connection = crate::cdp_target::connect_local_browser(profile)
-    .await
-    .ok_or(StartError::NotLocal)?;
+  let connection = match crate::cdp_target::connect_local_browser(profile).await {
+    Some(connection) => connection,
+    None => remote_browser(profile).await.ok_or(StartError::NotLocal)?,
+  };
   let generation = GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
   let (go, wait_for_go) = tokio::sync::oneshot::channel::<()>();
   let (ready, attached) = tokio::sync::oneshot::channel::<Result<(), String>>();
@@ -759,6 +761,12 @@ pub(crate) async fn start(profile: &BrowserProfile) -> Result<Value, StartError>
   log::info!("Network capture started profile={profile_id}");
   let tabs = with_log(&profile_id, generation, |log| log.tabs()).unwrap_or_default();
   Ok(json!({ "capturing": true, "already_running": false, "tabs": tabs }))
+}
+
+/// A browser-level socket on the cloud session that runs `profile`.
+async fn remote_browser(profile: &BrowserProfile) -> Option<CdpConnection> {
+  let target = crate::cdp_target::remote_target(profile).await.ok()??;
+  target.connect_browser().await.ok()
 }
 
 /// Remove capture `generation` and stop its pump.

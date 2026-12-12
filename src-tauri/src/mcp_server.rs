@@ -309,7 +309,9 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "pick_element" => READS,
     "get_dialog" => READS_PAGE,
     "transfer_in" | "transfer_out" | "save_screenshot" | "secret_from_page" => ADDS,
-    "evaluate_result" => READS,
+    "evaluate_result" | "get_exit_info" | "get_scratch_browser" => READS,
+    "open_scratch_browser" | "fetch_page" => BROWSES,
+    "close_scratch_browser" => STOPS,
     "evaluate_start" => ACTS_ON_PAGE,
     "evaluate_cancel" => STOPS,
     "download_fetch" | "forget_secret" => CHANGES,
@@ -484,6 +486,17 @@ fn add_tab_id(result: &mut serde_json::Value, tab_id: &str) {
   }
 }
 
+fn redaction_failed() -> McpError {
+  McpError {
+    code: -32000,
+    message: crate::backend_error("REDACTION_FAILED"),
+    data: Some(serde_json::json!({ "code": "REDACTION_FAILED" })),
+  }
+}
+
+/// How often a remote launch with `wait` looks again.
+const REMOTE_WAIT_POLL: std::time::Duration = std::time::Duration::from_secs(3);
+
 /// The calling session acts on `tab_id` of the profile `arguments` name from
 /// now on.
 fn bind_session_tab(arguments: &serde_json::Value, tab_id: &str) {
@@ -499,6 +512,7 @@ fn bind_session_tab(arguments: &serde_json::Value, tab_id: &str) {
 /// transfers.
 fn forget_session_state(session_id: &str) {
   agent_tools::session_ended(session_id);
+  McpServer::instance().scratch_session_ended(session_id);
   crate::mcp_jobs::session_ended(session_id);
   crate::mcp_tab_scope::session_ended(session_id);
   crate::mcp_secrets::session_ended(session_id);
@@ -6340,6 +6354,10 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "redact": {
+              "type": "boolean",
+              "description": "Black out password fields and any text or field that matches the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
+            },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the running profile"
@@ -6541,6 +6559,10 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "redact": {
+              "type": "boolean",
+              "description": "Mask strings in the result that match the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
+            },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the running profile"
@@ -6625,6 +6647,10 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "redact": {
+              "type": "boolean",
+              "description": "Mask text that matches the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
+            },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the running profile"
@@ -6784,6 +6810,7 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "wait": { "type": "boolean", "description": "Wait, as long as one call allows, for an upload still running and then for the browser to be live, instead of answering at once. The answer says live; when it is false, call get_remote_session with wait true (default: false)" },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the profile to run remotely"
@@ -6828,6 +6855,7 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "wait": { "type": "boolean", "description": "Wait, as long as one call allows, until the session is live, closed or failed (default: false)" },
             "session_id": {
               "type": "string",
               "description": "Session id returned when the remote session was started"
@@ -7321,7 +7349,7 @@ impl McpServer {
       },
       McpTool {
         name: "start_network_capture".to_string(),
-        description: "Start recording the requests that every tab of a running profile makes, for list_network_requests and get_network_request. Nothing the page can see changes. The record is in memory only: at most 2,000 requests and text response bodies up to 2 MB each and 32 MB in all, the oldest dropped first. Cookie, Set-Cookie, Authorization and Proxy-Authorization values read [redacted]. Requests made while the person has paused agents or taken over the profile are not recorded. The capture and its record end when the browser stops, or with stop_network_capture. Only for profiles running on this computer; a capture already running is kept.".to_string(),
+        description: "Start recording the requests that every tab of a running profile makes, for list_network_requests and get_network_request. Nothing the page can see changes. The record is in memory only: at most 2,000 requests and text response bodies up to 2 MB each and 32 MB in all, the oldest dropped first. Cookie, Set-Cookie, Authorization and Proxy-Authorization values read [redacted]. Requests made while the person has paused agents or taken over the profile are not recorded. The capture and its record end when the browser stops, or with stop_network_capture. Works for a profile running on this computer or in a cloud session; a capture already running is kept.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -12326,11 +12354,21 @@ impl McpServer {
         message: "Missing profile_id".to_string(),
         data: None,
       })?;
+    let redact = arguments
+      .get("redact")
+      .and_then(|v| v.as_bool())
+      .unwrap_or(false);
     let format = arguments
       .get("format")
       .and_then(|v| v.as_str())
       .filter(|format| matches!(*format, "png" | "jpeg" | "webp"))
       .unwrap_or(default_format);
+    // A redacted image is drawn on here, which takes PNG or JPEG.
+    let format = if redact && format == "webp" {
+      "png"
+    } else {
+      format
+    };
     let quality = arguments
       .get("quality")
       .and_then(|v| v.as_i64())
@@ -12370,6 +12408,11 @@ impl McpServer {
       params["captureBeyondViewport"] = serde_json::json!(true);
     }
 
+    let boxes = if redact {
+      Some(self.redaction_boxes(&target).await?)
+    } else {
+      None
+    };
     let result = self
       .send_cdp(&target, "Page.captureScreenshot", params)
       .await?;
@@ -12379,7 +12422,58 @@ impl McpServer {
       .and_then(|v| v.as_str())
       .unwrap_or_default()
       .to_string();
-    Ok((data, format.to_string()))
+    let Some(boxes) = boxes.filter(|boxes| !boxes.is_empty()) else {
+      return Ok((data, format.to_string()));
+    };
+    use base64::{engine::general_purpose, Engine as _};
+    let image = general_purpose::STANDARD
+      .decode(data.as_bytes())
+      .map_err(|_| redaction_failed())?;
+    let clip = crate::mcp_redact::Clip { x, y, width };
+    let masked =
+      crate::mcp_redact::black_out(&image, format, clip, &boxes).map_err(|_| redaction_failed())?;
+    Ok((general_purpose::STANDARD.encode(masked), format.to_string()))
+  }
+
+  /// The boxes a redacted screenshot blacks out, in page coordinates, found
+  /// in a world of its own so page scripts see nothing.
+  async fn redaction_boxes(&self, target: &CdpTarget) -> Result<Vec<[f64; 4]>, McpError> {
+    let tree = self
+      .send_cdp(target, "Page.getFrameTree", serde_json::json!({}))
+      .await?;
+    let frame = crate::navigation_watch::main_frame_of(&tree).ok_or_else(redaction_failed)?;
+    let world = self
+      .send_cdp(
+        target,
+        "Page.createIsolatedWorld",
+        serde_json::json!({ "frameId": frame, "worldName": "redact" }),
+      )
+      .await?;
+    let context = world
+      .get("executionContextId")
+      .and_then(|v| v.as_i64())
+      .ok_or_else(redaction_failed)?;
+    let secrets = crate::mcp_tab_scope::session()
+      .map(|session| crate::mcp_secrets::values_of(&session))
+      .unwrap_or_default();
+    let expression = format!(
+      "({})({}, {})",
+      crate::mcp_redact::BOXES_SCRIPT,
+      serde_json::json!(crate::mcp_redact::pattern_sources()),
+      serde_json::json!(secrets)
+    );
+    let reply = self
+      .send_cdp(
+        target,
+        "Runtime.evaluate",
+        serde_json::json!({ "expression": expression, "contextId": context, "returnByValue": true }),
+      )
+      .await?;
+    let boxes = reply
+      .pointer("/result/value")
+      .and_then(|v| serde_json::from_value::<Vec<[f64; 4]>>(v.clone()).ok())
+      .ok_or_else(redaction_failed)?;
+    Ok(boxes)
   }
 
   async fn handle_evaluate_javascript(
@@ -12470,7 +12564,10 @@ impl McpServer {
         .unwrap_or("Unknown error");
       serde_json::json!({ "error": text })
     } else if let Some(r) = result.get("result") {
-      let val = r.get("value").cloned().unwrap_or(serde_json::json!(null));
+      let mut val = r.get("value").cloned().unwrap_or(serde_json::json!(null));
+      if arguments.get("redact").and_then(|v| v.as_bool()) == Some(true) {
+        crate::mcp_redact::json(&mut val);
+      }
       serde_json::json!({ "value": val, "type": r.get("type") })
     } else {
       serde_json::json!({ "value": null })
@@ -12660,6 +12757,11 @@ impl McpServer {
       (content.to_string(), false)
     };
 
+    let text = if arguments.get("redact").and_then(|v| v.as_bool()) == Some(true) {
+      crate::mcp_redact::text(&text)
+    } else {
+      text
+    };
     let payload = if truncated {
       format!(
         "{text}\n\n[truncated: showing {max_chars} of {total_chars} chars — call with a larger max_chars or use get_interactive_elements for an indexed view]"
@@ -13186,8 +13288,9 @@ impl McpServer {
       Ok(answer) => Self::json_content(&answer),
       Err(StartError::NotLocal) => Err(McpError {
         code: -32000,
-        message: "No browser of this profile runs on this computer. Network capture works for a profile launched here with run_profile, not on the remote fleet.".to_string(),
-        data: Some(serde_json::json!({ "code": "NETWORK_CAPTURE_LOCAL_ONLY" })),
+        message: "No browser of this profile is running, on this computer or in a cloud session."
+          .to_string(),
+        data: Some(serde_json::json!({ "code": "NETWORK_CAPTURE_NOT_RUNNING" })),
       }),
       Err(StartError::Refused(reason)) => Err(McpError {
         code: -32000,
@@ -14093,17 +14196,36 @@ impl McpServer {
       validate_navigable_url(url)?;
     }
     let profile = self.get_wayfern_profile(profile_id)?;
+    let wait = arguments
+      .get("wait")
+      .and_then(|v| v.as_bool())
+      .unwrap_or(false);
+    let deadline = crate::mcp_policy::call_budget()
+      .filter(|_| wait)
+      .map(|budget| tokio::time::Instant::now() + budget);
 
     // The host pulls the profile from cloud storage, so one that has never
     // synced would launch an empty browser and push that emptiness back over
     // the real one. Same rule the REST route applies, from the same place.
-    crate::api_server::remote_launch_precondition(&profile)
-      .await
-      .map_err(|message| McpError {
-        code: -32000,
-        message,
-        data: None,
-      })?;
+    // With wait, an upload still running is waited out.
+    loop {
+      match crate::api_server::remote_launch_precondition(&profile).await {
+        Ok(()) => break,
+        Err(message)
+          if message.contains("REMOTE_SYNC_IN_PROGRESS")
+            && deadline.is_some_and(|deadline| tokio::time::Instant::now() < deadline) =>
+        {
+          tokio::time::sleep(REMOTE_WAIT_POLL).await;
+        }
+        Err(message) => {
+          return Err(McpError {
+            code: -32000,
+            message,
+            data: None,
+          })
+        }
+      }
+    }
 
     let app = {
       let inner = self.inner.lock().await;
@@ -14117,7 +14239,37 @@ impl McpServer {
     let outcome = crate::remote_session::start_remote_session(app, &profile, url)
       .await
       .map_err(|e| Self::cloud_failure(e.to_error_json()))?;
-    Self::json_content(&outcome)
+    let Some(deadline) = deadline else {
+      return Self::json_content(&outcome);
+    };
+    let state = Self::await_live(&outcome.session_id, deadline).await?;
+    Self::json_content(&serde_json::json!({
+      "session_id": outcome.session_id,
+      "platform": outcome.platform,
+      "state": state.state,
+      "live": state.state == "live" && state.cdp_ready,
+      "hint": (state.state != "live" || !state.cdp_ready).then_some(
+        "Still starting: call get_remote_session with wait true until live is true"
+      ),
+    }))
+  }
+
+  /// The session's state once it is live, or what it is at `deadline`.
+  async fn await_live(
+    session_id: &str,
+    deadline: tokio::time::Instant,
+  ) -> Result<crate::remote_session::RemoteSessionState, McpError> {
+    loop {
+      let state = crate::remote_session::get_remote_session(session_id)
+        .await
+        .map_err(|e| Self::cloud_failure(e.to_error_json()))?;
+      let settled = (state.state == "live" && state.cdp_ready)
+        || matches!(state.state.as_str(), "closed" | "error");
+      if settled || tokio::time::Instant::now() + REMOTE_WAIT_POLL >= deadline {
+        return Ok(state);
+      }
+      tokio::time::sleep(REMOTE_WAIT_POLL).await;
+    }
   }
 
   /// Stop a remote session and settle what it cost.
@@ -14142,9 +14294,16 @@ impl McpServer {
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
     let session_id = Self::require_str(arguments, "session_id")?;
-    let state = crate::remote_session::get_remote_session(session_id)
-      .await
-      .map_err(|e| Self::cloud_failure(e.to_error_json()))?;
+    let wait = arguments
+      .get("wait")
+      .and_then(|v| v.as_bool())
+      .unwrap_or(false);
+    let state = match crate::mcp_policy::call_budget().filter(|_| wait) {
+      Some(budget) => Self::await_live(session_id, tokio::time::Instant::now() + budget).await?,
+      None => crate::remote_session::get_remote_session(session_id)
+        .await
+        .map_err(|e| Self::cloud_failure(e.to_error_json()))?,
+    };
     Self::json_content(&state)
   }
 
@@ -14367,6 +14526,12 @@ mod profile_tools;
 
 #[path = "mcp_server_agent_tools.rs"]
 mod agent_tools;
+
+#[path = "mcp_server_scratch.rs"]
+mod scratch;
+
+#[path = "mcp_server_fetch_page.rs"]
+mod fetch_page;
 
 #[cfg(test)]
 #[path = "mcp_server_browser_tests.rs"]
@@ -14623,7 +14788,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      139,
+      144,
       "the tool list is a published contract; update this number deliberately"
     );
 

@@ -1013,6 +1013,17 @@ impl ProxyManager {
     format!("{}-sid-{}-ttl-1440m", base_geo_username, sid)
   }
 
+  /// The local URL of the worker that carries `profile_id`'s running browser.
+  pub fn local_url_for_profile(&self, profile_id: &str) -> Option<String> {
+    self
+      .active_proxies
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner)
+      .values()
+      .find(|info| info.profile_id.as_deref() == Some(profile_id))
+      .map(|info| info.local_url.clone())
+  }
+
   /// Resolve proxy settings for a specific profile, injecting profile-specific sid
   /// for cloud-derived proxies with geo targeting.
   pub fn resolve_proxy_for_profile(

@@ -13,6 +13,7 @@ pub struct BridgePolicy {
   pub secrets: Option<SecretPolicy>,
   pub redact: Option<RedactPolicy>,
   pub jobs: Option<JobPolicy>,
+  pub scratch: Option<ScratchPolicy>,
   /// Input newer than this means the person is at the profile now.
   pub human_active_seconds: Option<u64>,
 }
@@ -42,6 +43,13 @@ pub struct RedactPolicy {
 pub struct RedactPattern {
   pub name: String,
   pub regex: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScratchPolicy {
+  /// A temporary cloud browser is stopped and deleted after this long.
+  pub ttl_seconds: u64,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]

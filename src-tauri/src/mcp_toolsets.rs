@@ -77,6 +77,11 @@ pub const TOOLSETS: &[(&str, &[&str])] = &[
       "evaluate_start",
       "evaluate_result",
       "evaluate_cancel",
+      "get_exit_info",
+      "open_scratch_browser",
+      "get_scratch_browser",
+      "close_scratch_browser",
+      "fetch_page",
       "extract_structured",
       "pick_element",
       // The person watching

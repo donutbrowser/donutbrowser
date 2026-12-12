@@ -190,15 +190,20 @@ pub fn local_launch_refusal(
   }
   if profile.is_sync_enabled() && profile.last_sync.is_none() {
     // The plan's profile limit stops the first upload for good, so it is
-    // named instead of a wait that never ends.
-    let limit =
-      crate::sync::scheduler::last_failure("profile", &profile.id.to_string()).filter(|failure| {
-        serde_json::from_str::<serde_json::Value>(failure)
-          .is_ok_and(|failure| failure["code"] == "SYNC_PROFILE_LIMIT_REACHED")
-      });
-    return Some(RemoteSessionError::Other(limit.unwrap_or_else(|| {
-      serde_json::json!({ "code": "REMOTE_PROFILE_NOT_SYNCED" }).to_string()
-    })));
+    // named instead of a wait that never ends; any other failure of the
+    // first upload is named beside it.
+    let failure = crate::sync::scheduler::last_failure("profile", &profile.id.to_string())
+      .and_then(|failure| serde_json::from_str::<serde_json::Value>(&failure).ok());
+    let refusal = match failure {
+      Some(failure) if failure["code"] == "SYNC_PROFILE_LIMIT_REACHED" => failure.to_string(),
+      Some(failure) => serde_json::json!({
+        "code": "REMOTE_PROFILE_NOT_SYNCED",
+        "params": { "sync_error": failure["code"] },
+      })
+      .to_string(),
+      None => serde_json::json!({ "code": "REMOTE_PROFILE_NOT_SYNCED" }).to_string(),
+    };
+    return Some(RemoteSessionError::Other(refusal));
   }
   None
 }
