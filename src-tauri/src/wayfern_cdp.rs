@@ -694,7 +694,7 @@ impl WayfernSession {
           Err(_) => continue,
         };
 
-      let message: Value = serde_json::from_str(&text).unwrap_or_default();
+      let message: Value = crate::cdp_target::parse_frame(&text).unwrap_or_default();
       if message.get("id") == Some(&Value::from(id)) {
         if let Some(error) = message.get("error") {
           return Err(self.socket.connection.reply_error(error).into());
@@ -749,7 +749,7 @@ impl WayfernSession {
         }
         Err(_) => return Ok(None),
       };
-      let message: Value = serde_json::from_str(&text).unwrap_or_default();
+      let message: Value = crate::cdp_target::parse_frame(&text).unwrap_or_default();
       let Some(method) = message.get("method").and_then(Value::as_str) else {
         continue;
       };

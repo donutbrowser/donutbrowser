@@ -268,9 +268,13 @@ mod cookie_paste;
 pub mod events;
 mod local_storage;
 mod mcp_integrations;
+mod mcp_policy;
 mod mcp_remote;
+mod mcp_secrets;
 mod mcp_server;
+mod mcp_tab_scope;
 mod mcp_toolsets;
+mod mcp_transfer;
 mod mcp_views;
 mod navigation_watch;
 mod network_capture;
@@ -2562,6 +2566,16 @@ pub fn run_with_builder(
           now.format("%Y-%m-%d %H:%M:%S"),
           now.timestamp_subsec_millis()
         );
+        if crate::mcp_secrets::any_held() {
+          let message = message.to_string();
+          return out.finish(format_args!(
+            "[{}][{}][{}] {}",
+            timestamp,
+            short_log_target(record.target()),
+            record.level(),
+            crate::mcp_secrets::scrub_text(&message)
+          ));
+        }
         out.finish(format_args!(
           "[{}][{}][{}] {}",
           timestamp,
@@ -3142,6 +3156,7 @@ pub fn run_with_builder(
 
       // Files staged for an agent's upload are kept until the browser stops.
       crate::agent_uploads::clear_all();
+      crate::mcp_transfer::sweep_received();
 
       // A temporary profile is destroyed when its browser stops. One that
       // outlived a crash has nothing left to stop it, so startup does.

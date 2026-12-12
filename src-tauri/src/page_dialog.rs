@@ -465,7 +465,7 @@ fn open_link(stream: crate::cdp_target::RelaySocket) -> Arc<Link> {
     while let Some(frame) = stream.next().await {
       match frame {
         Ok(Message::Text(text)) => {
-          if let Ok(message) = serde_json::from_str::<Value>(&text) {
+          if let Ok(message) = crate::cdp_target::parse_frame(&text) {
             take(&reader, &message);
           }
         }

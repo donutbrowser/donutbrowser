@@ -163,12 +163,15 @@ pub enum ResolveError {
   NotRunning(String),
   /// A remote session exists but its endpoint could not be read.
   Endpoint(String),
+  /// The tab the call is bound to is closed.
+  TabGone(String),
 }
 
 impl std::fmt::Display for ResolveError {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
     match self {
       Self::Unsupported(m) | Self::NotRunning(m) | Self::Endpoint(m) => write!(f, "{m}"),
+      Self::TabGone(tab) => write!(f, "{}", crate::mcp_tab_scope::gone_error(tab)),
     }
   }
 }
@@ -214,17 +217,18 @@ pub async fn resolve(profile: &BrowserProfile) -> Result<CdpTarget, ResolveError
   let has_local_process = profile.process_id.is_some();
 
   if has_local_process {
-    if let Some(ws_url) = local_page_ws_url(profile, Patience::Immediate).await {
+    if let Some(ws_url) = local_page_ws_url(profile, Patience::Immediate).await? {
       return Ok(CdpTarget::Local { ws_url });
     }
   }
 
   if let Some(target) = remote_target(profile).await? {
+    bind_remote_tab(&profile.id.to_string(), &target).await?;
     return Ok(target);
   }
 
   if has_local_process {
-    return match local_page_ws_url(profile, Patience::WaitForLaunch).await {
+    return match local_page_ws_url(profile, Patience::WaitForLaunch).await? {
       Some(ws_url) => Ok(CdpTarget::Local { ws_url }),
       None => Err(ResolveError::NotRunning(format!(
         "No CDP connection available for profile '{}'. Make sure the browser is running.",
@@ -237,6 +241,27 @@ pub async fn resolve(profile: &BrowserProfile) -> Result<CdpTarget, ResolveError
     "Profile '{}' is not running",
     profile.name
   )))
+}
+
+/// Points the cloud session's tools at the tab the running call is bound to.
+async fn bind_remote_tab(profile_id: &str, target: &CdpTarget) -> Result<(), ResolveError> {
+  use crate::mcp_tab_scope::{note_used, wanted, Wanted};
+  match wanted(profile_id) {
+    Wanted::Tab(tab) => {
+      if crate::page_dialog::remote_page(target).as_deref() != Some(tab.as_str()) {
+        crate::page_dialog::pin_remote_page(target, &tab)
+          .await
+          .map_err(|_| ResolveError::TabGone(tab.clone()))?;
+      }
+      note_used(profile_id, &tab);
+    }
+    Wanted::Any => {
+      if let Some(tab) = crate::page_dialog::remote_page(target) {
+        note_used(profile_id, &tab);
+      }
+    }
+  }
+  Ok(())
 }
 
 /// The relay to the live cloud session that holds `profile`, if one does.
@@ -308,8 +333,13 @@ pub async fn connect_local_browser(profile: &BrowserProfile) -> Option<CdpConnec
 /// Returns `None` rather than an error: a miss is how the resolver decides the
 /// browser is not local, and a port whose process has since died answers
 /// nothing, which is exactly the signal that decision needs.
-async fn local_page_ws_url(profile: &BrowserProfile, patience: Patience) -> Option<String> {
-  let port = local_cdp_port(profile, patience).await?;
+async fn local_page_ws_url(
+  profile: &BrowserProfile,
+  patience: Patience,
+) -> Result<Option<String>, ResolveError> {
+  let Some(port) = local_cdp_port(profile, patience).await else {
+    return Ok(None);
+  };
   let listing = format!("http://127.0.0.1:{port}/json");
   let client = reqwest::Client::new();
 
@@ -326,12 +356,8 @@ async fn local_page_ws_url(profile: &BrowserProfile, patience: Patience) -> Opti
     {
       Ok(response) => match response.json::<Vec<Value>>().await {
         Ok(targets) => {
-          // The tab an agent picked comes first; then any drivable page.
-          if let Some(ws_url) =
-            crate::browser_tabs::selected_socket(&profile.id.to_string(), &targets)
-              .or_else(|| pick_local_page_socket(&targets))
-          {
-            return Some(ws_url);
+          if let Some(ws_url) = choose_local_page(&profile.id.to_string(), &targets)? {
+            return Ok(Some(ws_url));
           }
           last_err = "no page target found in browser".to_string();
         }
@@ -344,7 +370,45 @@ async fn local_page_ws_url(profile: &BrowserProfile, patience: Patience) -> Opti
   if patience == Patience::WaitForLaunch {
     log::warn!("Local CDP discovery gave up cdp_port={port} err=\"{last_err}\"");
   }
-  None
+  Ok(None)
+}
+
+/// The page socket the running call acts on: the tab it is bound to, or else
+/// the tab an agent picked, then any drivable page.
+fn choose_local_page(profile_id: &str, targets: &[Value]) -> Result<Option<String>, ResolveError> {
+  use crate::mcp_tab_scope::{note_used, wanted, Wanted};
+  let socket_of = |target: &Value| {
+    target
+      .get("webSocketDebuggerUrl")
+      .and_then(Value::as_str)
+      .map(str::to_string)
+  };
+  let id_of = |target: &Value| target.get("id").and_then(Value::as_str).map(str::to_string);
+  match wanted(profile_id) {
+    Wanted::Tab(tab) => {
+      let found = targets.iter().find(|target| {
+        target.get("type").and_then(Value::as_str) == Some("page")
+          && id_of(target).as_deref() == Some(tab.as_str())
+      });
+      match found.and_then(socket_of) {
+        Some(socket) => {
+          note_used(profile_id, &tab);
+          Ok(Some(socket))
+        }
+        None => Err(ResolveError::TabGone(tab)),
+      }
+    }
+    Wanted::Any => {
+      let picked = crate::browser_tabs::selected_target(profile_id, targets)
+        .or_else(|| pick_local_page(targets));
+      Ok(picked.and_then(|target| {
+        if let Some(id) = id_of(target) {
+          note_used(profile_id, &id);
+        }
+        socket_of(target)
+      }))
+    }
+  }
 }
 
 /// Pick a drivable page from what `/json` lists on a local browser.
@@ -361,7 +425,14 @@ async fn local_page_ws_url(profile: &BrowserProfile, patience: Patience) -> Opti
 /// excludes it: attaching there drives the inspector rather than the site, which
 /// reports success and moves nothing. The two functions answer the same question
 /// off different payload shapes, so they must not disagree about what counts.
-pub fn pick_local_page_socket(targets: &[Value]) -> Option<String> {
+#[cfg(test)]
+fn pick_local_page_socket(targets: &[Value]) -> Option<String> {
+  pick_local_page(targets)
+    .and_then(|t| t.get("webSocketDebuggerUrl").and_then(Value::as_str))
+    .map(str::to_string)
+}
+
+fn pick_local_page(targets: &[Value]) -> Option<&Value> {
   targets
     .iter()
     .filter(|t| t.get("type").and_then(Value::as_str) == Some("page"))
@@ -371,8 +442,11 @@ pub fn pick_local_page_socket(targets: &[Value]) -> Option<String> {
         .unwrap_or_default()
         .starts_with("devtools://")
     })
-    .find_map(|t| t.get("webSocketDebuggerUrl").and_then(Value::as_str))
-    .map(str::to_string)
+    .find(|t| {
+      t.get("webSocketDebuggerUrl")
+        .and_then(Value::as_str)
+        .is_some()
+    })
 }
 
 /// Pick a drivable page from a `Target.getTargets` reply.
@@ -405,6 +479,75 @@ pub fn cdp_frame(session: Option<&str>, id: u64, method: &str, params: Value) ->
     message["sessionId"] = Value::String(session.to_string());
   }
   message
+}
+
+/// A CDP message. A browser can send a string that holds half of a surrogate
+/// pair (a script cut an emoji in two), which JSON parsers refuse; each such
+/// half becomes U+FFFD instead of failing the whole message.
+pub fn parse_frame(text: &str) -> Result<Value, serde_json::Error> {
+  match serde_json::from_str(text) {
+    Ok(value) => Ok(value),
+    Err(error) => match repair_lone_surrogates(text) {
+      Some(repaired) => serde_json::from_str(&repaired),
+      None => Err(error),
+    },
+  }
+}
+
+/// `text` with every `\uD800`-`\uDFFF` escape that is not half of a valid
+/// pair replaced by `\uFFFD`; `None` when there is none.
+fn repair_lone_surrogates(text: &str) -> Option<String> {
+  fn unit(bytes: &[u8]) -> Option<u16> {
+    std::str::from_utf8(bytes)
+      .ok()
+      .and_then(|hex| u16::from_str_radix(hex, 16).ok())
+  }
+  let bytes = text.as_bytes();
+  let mut out = String::new();
+  let mut copied = 0;
+  let mut i = 0;
+  let mut changed = false;
+  while i < bytes.len() {
+    if bytes[i] != b'\\' || i + 1 >= bytes.len() {
+      i += 1;
+      continue;
+    }
+    if bytes[i + 1] != b'u' || i + 6 > bytes.len() {
+      i += 2;
+      continue;
+    }
+    let Some(code) = unit(&bytes[i + 2..i + 6]) else {
+      i += 2;
+      continue;
+    };
+    let lone = match code {
+      0xD800..=0xDBFF => {
+        let pairs = i + 12 <= bytes.len()
+          && bytes[i + 6] == b'\\'
+          && bytes[i + 7] == b'u'
+          && unit(&bytes[i + 8..i + 12]).is_some_and(|low| (0xDC00..=0xDFFF).contains(&low));
+        if pairs {
+          i += 12;
+          continue;
+        }
+        true
+      }
+      0xDC00..=0xDFFF => true,
+      _ => false,
+    };
+    if lone {
+      out.push_str(&text[copied..i]);
+      out.push_str("\\ufffd");
+      changed = true;
+      copied = i + 6;
+    }
+    i += 6;
+  }
+  if !changed {
+    return None;
+  }
+  out.push_str(&text[copied..]);
+  Some(out)
 }
 
 /// Why the peer hung up.
@@ -696,7 +839,7 @@ impl CdpConnection {
         Ok(Some(result)) => result?,
       };
 
-      let response: Value = serde_json::from_str(&text)
+      let response: Value = parse_frame(&text)
         .map_err(|e| CdpError::Protocol(format!("failed to parse CDP response: {e}")))?;
       if response.get("id") != Some(&Value::from(id)) {
         continue;
@@ -1174,7 +1317,7 @@ pub async fn run_command_awaiting_load(
       Err(_) => continue,
     };
 
-    let response: Value = serde_json::from_str(&text).unwrap_or_default();
+    let response: Value = parse_frame(&text).unwrap_or_default();
 
     if response.get("id") == Some(&Value::from(command_id)) {
       if let Some(error) = response.get("error") {
@@ -1483,6 +1626,49 @@ pub fn classify_handshake_status(status: u16) -> CdpError {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_reply_with_emoji_and_lone_surrogates_still_parses() {
+    let pair = r#"{"id":1,"result":{"result":{"type":"string","value":"ok 😀 😀"}}}"#;
+    assert_eq!(
+      parse_frame(pair).unwrap()["result"]["result"]["value"],
+      "ok 😀 😀"
+    );
+
+    let lone_high = r#"{"id":2,"result":{"result":{"value":"cut \ud83d here"}}}"#;
+    assert!(serde_json::from_str::<Value>(lone_high).is_err());
+    assert_eq!(
+      parse_frame(lone_high).unwrap()["result"]["result"]["value"],
+      "cut \u{fffd} here"
+    );
+
+    let lone_low = r#"{"id":3,"result":{"value":"\ude00x"}}"#;
+    assert_eq!(
+      parse_frame(lone_low).unwrap()["result"]["value"],
+      "\u{fffd}x"
+    );
+
+    let high_then_letter = r#"{"id":4,"result":{"value":"\ud83dA"}}"#;
+    assert_eq!(
+      parse_frame(high_then_letter).unwrap()["result"]["value"],
+      "\u{fffd}A"
+    );
+
+    let at_end = r#"{"id":5,"result":{"value":"end\ud83d"}}"#;
+    assert_eq!(
+      parse_frame(at_end).unwrap()["result"]["value"],
+      "end\u{fffd}"
+    );
+
+    let escaped_backslash = r#"{"id":6,"result":{"value":"\\ud83d is text"}}"#;
+    assert_eq!(
+      parse_frame(escaped_backslash).unwrap()["result"]["value"],
+      "\\ud83d is text"
+    );
+    assert_eq!(repair_lone_surrogates(escaped_backslash), None);
+
+    assert!(parse_frame("{not json").is_err());
+  }
 
   #[test]
   fn a_kept_socket_whose_page_closed_sends_again_on_a_new_one() {

@@ -67,6 +67,13 @@ pub const TOOLSETS: &[(&str, &[&str])] = &[
       "file_upload",
       "list_downloads",
       "confirm_download",
+      "download_fetch",
+      "save_screenshot",
+      "transfer_in",
+      "transfer_out",
+      "secret_from_page",
+      "secret_to_page",
+      "forget_secret",
       "extract_structured",
       "pick_element",
       // The person watching

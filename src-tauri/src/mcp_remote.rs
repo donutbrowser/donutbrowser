@@ -121,6 +121,21 @@ static BRIDGE_ANNOUNCED: AtomicBool = AtomicBool::new(false);
 static BRIDGE_LINK: crate::log_streak::Streak =
   crate::log_streak::Streak::new(module_path!(), "Remote control bridge");
 static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
+/// The open socket's writer, for frames this app starts: transfer offers.
+static WRITER: Mutex<Option<mpsc::Sender<Message>>> = Mutex::new(None);
+
+/// Sends `frame` up the open socket. False when no socket is open.
+#[cfg_attr(test, allow(dead_code))]
+pub(crate) async fn send_json(frame: &serde_json::Value) -> bool {
+  let writer = WRITER
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .clone();
+  match writer {
+    Some(writer) => writer.send(encode(frame)).await.is_ok(),
+    None => false,
+  }
+}
 
 /// What the Integrations page shows about remote control.
 #[derive(Debug, Clone, Serialize)]
@@ -710,6 +725,9 @@ async fn pump(stream: BridgeStream, greeted: Arc<AtomicBool>) -> Result<(), Brid
   let (mut sink, mut source) = stream.split();
   let (tx, mut rx) = mpsc::channel::<Message>(MAX_IN_FLIGHT * 2 + 8);
   let permits = Arc::clone(&BRIDGE_PERMITS);
+  *WRITER
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(tx.clone());
 
   let writer = tokio::spawn(async move {
     while let Some(message) = rx.recv().await {
@@ -781,6 +799,10 @@ async fn pump(stream: BridgeStream, greeted: Arc<AtomicBool>) -> Result<(), Brid
   // aborted. Their answers have nowhere to go, but half of them are launching
   // browsers, and cancelling one mid-launch leaves a profile in a worse state
   // than letting it finish into a closed channel.
+  *WRITER
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+  crate::mcp_transfer::bridge_closed();
   drop(tx);
   drain_writer(writer, WRITER_DRAIN_TIMEOUT).await;
   result
@@ -806,6 +828,7 @@ async fn drain_writer(writer: tokio::task::JoinHandle<()>, budget: Duration) {
 enum BridgeFrame {
   Hello {
     protocol: String,
+    greeting: serde_json::Value,
   },
   Rpc {
     cid: String,
@@ -818,6 +841,8 @@ enum BridgeFrame {
   EndSession {
     session_id: String,
   },
+  /// An answer to a transfer offer, or the agent fetching one.
+  Transfer(serde_json::Value),
   /// The cloud fired a scheduled agent routine. Answered only when `cid` is set.
   RunRoutine {
     cid: Option<String>,
@@ -851,7 +876,9 @@ fn parse_frame(text: &str) -> Option<BridgeFrame> {
         .and_then(serde_json::Value::as_str)
         .unwrap_or_default()
         .to_string(),
+      greeting: value.clone(),
     }),
+    "transferOpened" | "transferStart" => Some(BridgeFrame::Transfer(value)),
     "rpc" => {
       // Non-empty, not merely present. A relayed call is correlated ONLY by
       // `cid`, so an empty one is as unanswerable as a missing one: the reply
@@ -907,7 +934,8 @@ fn dispatch(
   greeted: &AtomicBool,
 ) {
   match frame {
-    BridgeFrame::Hello { protocol } => {
+    BridgeFrame::Hello { protocol, greeting } => {
+      crate::mcp_policy::set_from_greeting(&greeting);
       // The relay sends this only once it has accepted the credential, which
       // is what makes it the signal `run` uses to allow another refresh and to
       // tell the screen the bridge is actually up.
@@ -925,6 +953,7 @@ fn dispatch(
         );
       }
     }
+    BridgeFrame::Transfer(frame) => crate::mcp_transfer::on_frame(frame),
     BridgeFrame::EndSession { session_id } => {
       tokio::spawn(async move {
         McpServer::instance().end_session(&session_id).await;
@@ -1235,7 +1264,7 @@ mod tests {
       "exactly one place may announce a connection; found {announcements:?}"
     );
     let hello = production
-      .split("BridgeFrame::Hello { protocol } => {")
+      .split("BridgeFrame::Hello { protocol, greeting } => {")
       .nth(1)
       .expect("the hello branch must exist");
     assert!(

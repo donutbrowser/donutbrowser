@@ -308,6 +308,9 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "export_profile_storage_state"
     | "pick_element" => READS,
     "get_dialog" => READS_PAGE,
+    "transfer_in" | "transfer_out" | "save_screenshot" | "secret_from_page" => ADDS,
+    "download_fetch" | "forget_secret" => CHANGES,
+    "secret_to_page" => ACTS_ON_PAGE,
     "screenshot"
     | "get_page_content"
     | "get_page_info"
@@ -391,6 +394,111 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "disconnect_vpn" => STOPS,
     _ => return None,
   })
+}
+
+/// Tools that act on one page. Each takes an optional `tab_id` and answers
+/// the `tab_id` it acted on; see [`crate::mcp_tab_scope`].
+const PAGE_TOOLS: &[&str] = &[
+  "navigate",
+  "run_actions",
+  "scroll",
+  "press_key",
+  "go_back",
+  "wait_for",
+  "screenshot",
+  "save_screenshot",
+  "evaluate_javascript",
+  "evaluate_start",
+  "click_element",
+  "type_text",
+  "get_page_content",
+  "get_page_info",
+  "get_dialog",
+  "handle_dialog",
+  "get_interactive_elements",
+  "click_by_index",
+  "type_by_index",
+  "perceive_page",
+  "resolve_locator",
+  "click_locator",
+  "click_at",
+  "press_and_hold",
+  "type_locator",
+  "select_option",
+  "file_upload",
+  "extract_structured",
+  "pick_element",
+  "secret_from_page",
+  "secret_to_page",
+];
+
+const TAB_ID_DESCRIPTION: &str = "The tab to act on, as list_tabs and open_tab name it. Without it the session acts on the tab it acted on last in this profile; when that tab is closed the call fails with TAB_GONE instead of acting on another tab. The answer names the tab_id it acted on.";
+
+/// `tab_id` in a page tool's input schema.
+fn with_tab_argument(mut schema: serde_json::Value) -> serde_json::Value {
+  if let Some(properties) = schema
+    .get_mut("properties")
+    .and_then(serde_json::Value::as_object_mut)
+  {
+    properties.entry("tab_id").or_insert_with(
+      || serde_json::json!({ "type": "string", "description": TAB_ID_DESCRIPTION }),
+    );
+  }
+  schema
+}
+
+/// `tab_id` added to a tool's answer: to its structured content, and to its
+/// JSON text, or as a text part of its own.
+fn add_tab_id(result: &mut serde_json::Value, tab_id: &str) {
+  if let Some(structured) = result
+    .get_mut("structuredContent")
+    .and_then(serde_json::Value::as_object_mut)
+  {
+    structured.insert("tab_id".to_string(), serde_json::json!(tab_id));
+  }
+  let Some(content) = result
+    .get_mut("content")
+    .and_then(serde_json::Value::as_array_mut)
+  else {
+    return;
+  };
+  let first_json = content.iter_mut().find_map(|part| {
+    let text = part.get("text")?.as_str()?;
+    let object = serde_json::from_str::<serde_json::Value>(text)
+      .ok()
+      .filter(serde_json::Value::is_object)?;
+    Some((part, object))
+  });
+  match first_json {
+    Some((part, mut object)) => {
+      object["tab_id"] = serde_json::json!(tab_id);
+      part["text"] = serde_json::json!(object.to_string());
+    }
+    None => content.push(serde_json::json!({
+      "type": "text",
+      "text": serde_json::json!({ "tab_id": tab_id }).to_string(),
+    })),
+  }
+}
+
+/// The calling session acts on `tab_id` of the profile `arguments` name from
+/// now on.
+fn bind_session_tab(arguments: &serde_json::Value, tab_id: &str) {
+  if let (Some(session), Some(profile_id)) = (
+    crate::mcp_tab_scope::session(),
+    arguments.get("profile_id").and_then(|v| v.as_str()),
+  ) {
+    crate::mcp_tab_scope::set_session_tab(&session, profile_id, Some(tab_id));
+  }
+}
+
+/// Drops what a session held outside the engine: its tabs, secrets and
+/// transfers.
+fn forget_session_state(session_id: &str) {
+  agent_tools::session_ended(session_id);
+  crate::mcp_tab_scope::session_ended(session_id);
+  crate::mcp_secrets::session_ended(session_id);
+  crate::mcp_transfer::session_ended(session_id);
 }
 
 /// `list_profiles` as a person reads it: "List profiles".
@@ -3610,6 +3718,33 @@ pub(crate) async fn agent_type_locator(
   })
 }
 
+/// Type a held secret into `element` as a person types, without typos. The
+/// answer never carries the text.
+async fn agent_type_secret(
+  ctx: &AgentContext,
+  element: &ElementRef,
+  text: &str,
+  clear_first: bool,
+) -> Result<serde_json::Value, AgentError> {
+  let vellum_timeout = vellum_typing_budget(text, MAX_BRIDGE_TYPING_SECONDS)
+    .map_err(|error| AgentError::InvalidArgument(error.message))?;
+  let (typed, located) = type_element(
+    &ctx.target,
+    element,
+    text,
+    clear_first,
+    TypingMethod::chosen(Some(vellum_timeout), false),
+  )
+  .await?;
+  Ok(serde_json::json!({
+    "typed": true,
+    "characters": text.chars().count(),
+    "verified": typed.verified,
+    "typed_with": typed.typed_with,
+    "match": located.map(|located| located.matched),
+  }))
+}
+
 /// Read rows off the page.
 pub(crate) async fn agent_extract(
   ctx: &AgentContext,
@@ -3919,6 +4054,34 @@ fn upload_files(
   let mut files: Vec<UploadFile> = Vec::with_capacity(listed.len());
   let mut total = 0usize;
   for file in listed {
+    if let Some(reference) = file.get("ref").and_then(|v| v.as_str()) {
+      let received = crate::mcp_tab_scope::session()
+        .ok_or_else(|| AgentError::InvalidArgument("ref needs an MCP session".into()))
+        .and_then(|session| {
+          crate::mcp_transfer::received_file(&session, reference)
+            .map_err(|e| AgentError::InvalidArgument(e.code().to_string()))
+        })?;
+      let named = file
+        .get("name")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .or(received.name.clone())
+        .and_then(|name| clean_name(&name))
+        .ok_or_else(|| {
+          AgentError::InvalidArgument(format!(
+            "Give the file of {reference} a name like report.pdf"
+          ))
+        })?;
+      if files.iter().any(|f| f.name.eq_ignore_ascii_case(&named)) {
+        return Err(AgentError::InvalidArgument(format!(
+          "Two files are named {named}; give each its own name"
+        )));
+      }
+      let bytes = std::fs::read(&received.path)
+        .map_err(|_| AgentError::InvalidArgument("TRANSFER_NOT_FOUND".to_string()))?;
+      files.push(UploadFile { name: named, bytes });
+      continue;
+    }
     let raw_name = file
       .get("name")
       .and_then(|v| v.as_str())
@@ -3957,7 +4120,7 @@ fn upload_files(
       }
       _ => {
         return Err(AgentError::InvalidArgument(format!(
-          "Give {name} exactly one of text or content_base64"
+          "Give {name} exactly one of text, content_base64 or ref"
         )))
       }
     };
@@ -4703,6 +4866,7 @@ impl McpServer {
         Some(session) => {
           log::info!("MCP session ended session={}", ShortId(session_id));
           crate::agent_console::session_ended(session_id);
+          forget_session_state(session_id);
           session.cached_pages
         }
         None => return,
@@ -6229,19 +6393,23 @@ impl McpServer {
       },
       McpTool {
         name: "open_tab".to_string(),
-        description: "Open a URL in a new tab of a running profile and make it the tab the browser tools act on.".to_string(),
+        description: "Open a URL in a new tab of a running profile and make it the tab this session's browser tools act on. Answers the tab's id.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
             "profile_id": { "type": "string", "description": "The UUID of the running profile" },
-            "url": { "type": "string", "description": "The URL to open" }
+            "url": { "type": "string", "description": "The URL to open" },
+            "new_window": {
+              "type": "boolean",
+              "description": "Open it in a new window of the profile, apart from the tabs a person may be using (default: false)"
+            }
           },
           "required": ["profile_id", "url"]
         }),
       },
       McpTool {
         name: "switch_tab".to_string(),
-        description: "Bring a tab to the front and make it the tab the browser tools act on. Take the id from list_tabs.".to_string(),
+        description: "Bring a tab to the front and make it the tab this session's browser tools act on. Take the id from list_tabs.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -7069,7 +7237,7 @@ impl McpServer {
       },
       McpTool {
         name: "file_upload".to_string(),
-        description: "Put files into a file input (<input type=file>), named by selector, locator, or index; a label or a container that holds one file input also works, and the input may be hidden. Send each file's content: text for a text file, content_base64 for any file, at most 10 files and 700 KB in all per call. Donut writes them to a private folder on this computer and sets them on the input the way the file chooser does, so the page sees a trusted change; they are deleted when the browser stops. Setting files replaces what the input held. Only for profiles running on this computer.".to_string(),
+        description: "Put files into a file input (<input type=file>), named by selector, locator, or index; a label or a container that holds one file input also works, and the input may be hidden. Send each file's content: text for a text file, content_base64 for any file (at most 10 files and 700 KB in all per call), or ref for a file you uploaded with transfer_in, of any size up to its limit. Donut writes them to a private folder on this computer and sets them on the input the way the file chooser does, so the page sees a trusted change; they are deleted when the browser stops. Setting files replaces what the input held. Only for profiles running on this computer.".to_string(),
         input_schema: form_tool_schema(
           "file input",
           serde_json::json!({
@@ -7091,9 +7259,12 @@ impl McpServer {
                   "content_base64": {
                     "type": "string",
                     "description": "Instead of text: the content as base64 (a data: URL works too)"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "description": "Instead of text: a file uploaded with transfer_in (kind file); name defaults to its file_name"
                   }
-                },
-                "required": ["name"]
+                }
               }
             }
           }),
@@ -7369,6 +7540,7 @@ impl McpServer {
       },
     ];
     tools.extend(profile_tools::tools());
+    tools.extend(agent_tools::tools());
     tools
   }
 
@@ -7454,6 +7626,7 @@ impl McpServer {
     crate::agent_console::session_started(&session_id, client_name, client_version);
     for oldest in evicted {
       crate::agent_console::session_ended(&oldest);
+      forget_session_state(&oldest);
     }
 
     let mut instructions = INITIALIZE_INSTRUCTIONS.to_string();
@@ -7544,7 +7717,11 @@ impl McpServer {
       .map(|tool| {
         let output_schema = crate::mcp_views::output_schema_for(&tool.name);
         let annotations = tool_annotations(&tool.name);
+        let page_tool = PAGE_TOOLS.contains(&tool.name.as_str());
         let mut value = serde_json::to_value(tool).unwrap_or_default();
+        if page_tool {
+          value["inputSchema"] = with_tab_argument(value["inputSchema"].take());
+        }
         if let Some(schema) = output_schema {
           value["outputSchema"] = schema;
         }
@@ -7625,10 +7802,32 @@ impl McpServer {
       return Err(error);
     }
 
-    let mut result = self
-      .dispatch_tool_call(caller, tool_name, &arguments)
-      .await
-      .map_err(|error| explain_engine_refusal(error, CLOUD_AUTH.wayfern_device_refusal()));
+    let page_tool = PAGE_TOOLS.contains(&tool_name);
+    let requested_tab = arguments
+      .get("tab_id")
+      .and_then(|v| v.as_str())
+      .filter(|_| page_tool);
+    let (mut result, used_tab) =
+      crate::mcp_tab_scope::run(caller.session, requested_tab, page_tool, async {
+        // Boxed: the dispatch future is large, and the scope around it would
+        // otherwise put both on the caller's stack.
+        Box::pin(self.dispatch_tool_call(caller, tool_name, &arguments))
+          .await
+          .map_err(|error| explain_engine_refusal(error, CLOUD_AUTH.wayfern_device_refusal()))
+      })
+      .await;
+    if let (Ok(value), Some(tab), true) = (result.as_mut(), used_tab.as_deref(), page_tool) {
+      add_tab_id(value, tab);
+    }
+    match result.as_mut() {
+      Ok(value) => crate::mcp_secrets::scrub_json(value),
+      Err(error) => {
+        error.message = crate::mcp_secrets::scrub_text(&error.message).into_owned();
+        if let Some(data) = error.data.as_mut() {
+          crate::mcp_secrets::scrub_json(data);
+        }
+      }
+    }
     if let Err(error) = &mut result {
       if error.message.contains("requires a paid Donut Browser plan") {
         let profile = arguments.get("profile_id").and_then(|v| v.as_str());
@@ -8197,6 +8396,20 @@ impl McpServer {
       "cancel_cookie_bot_run" => Self::handle_cancel_cookie_bot_run(arguments).await,
       "list_cookie_bot_presets" => Self::handle_list_cookie_bot_presets().await,
       "get_cookie_bot_usage" => Self::handle_get_cookie_bot_usage(arguments).await,
+      _ if agent_tools::tools()
+        .iter()
+        .any(|tool| tool.name == tool_name) =>
+      {
+        Self::require_capability(
+          "Browser automation",
+          CLOUD_AUTH.can_use_browser_automation().await,
+        )
+        .await?;
+        match self.dispatch_agent_tool(caller, tool_name, arguments).await {
+          Some(result) => result,
+          None => unreachable!("every listed agent tool has a handler"),
+        }
+      }
       _ => match self.dispatch_profile_tool(tool_name, arguments).await {
         Some(result) => result,
         None => Err(McpError {
@@ -11536,12 +11749,17 @@ impl McpServer {
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
     let url = Self::require_navigable_url(arguments, "url")?;
+    let new_window = arguments
+      .get("new_window")
+      .and_then(serde_json::Value::as_bool)
+      .unwrap_or(false);
     let tab = self
       .tab_browser(arguments)
       .await?
-      .open(url)
+      .open(url, new_window)
       .await
       .map_err(tab_error)?;
+    bind_session_tab(arguments, &tab.id);
     Self::json_content(&tab)
   }
 
@@ -11556,6 +11774,7 @@ impl McpServer {
       .switch(tab_id)
       .await
       .map_err(tab_error)?;
+    bind_session_tab(arguments, &tab.id);
     Self::json_content(&tab)
   }
 
@@ -12034,6 +12253,24 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
+    // JPEG by default: an agent reads a screenshot, it does not archive one,
+    // and a JPEG is a fraction of the PNG's size in the context it fills.
+    let (data, format) = self.capture_screenshot(arguments, "jpeg").await?;
+    Ok(serde_json::json!({
+      "content": [{
+        "type": "image",
+        "data": data,
+        "mimeType": format!("image/{format}")
+      }]
+    }))
+  }
+
+  /// The page as `arguments` asks, base64, and its format.
+  async fn capture_screenshot(
+    &self,
+    arguments: &serde_json::Value,
+    default_format: &str,
+  ) -> Result<(String, String), McpError> {
     let profile_id = arguments
       .get("profile_id")
       .and_then(|v| v.as_str())
@@ -12042,12 +12279,11 @@ impl McpServer {
         message: "Missing profile_id".to_string(),
         data: None,
       })?;
-    // JPEG by default: an agent reads a screenshot, it does not archive one,
-    // and a JPEG is a fraction of the PNG's size in the context it fills.
     let format = arguments
       .get("format")
       .and_then(|v| v.as_str())
-      .unwrap_or("jpeg");
+      .filter(|format| matches!(*format, "png" | "jpeg" | "webp"))
+      .unwrap_or(default_format);
     let quality = arguments
       .get("quality")
       .and_then(|v| v.as_i64())
@@ -12094,15 +12330,9 @@ impl McpServer {
     let data = result
       .get("data")
       .and_then(|v| v.as_str())
-      .unwrap_or_default();
-
-    Ok(serde_json::json!({
-      "content": [{
-        "type": "image",
-        "data": data,
-        "mimeType": format!("image/{format}")
-      }]
-    }))
+      .unwrap_or_default()
+      .to_string();
+    Ok((data, format.to_string()))
   }
 
   async fn handle_evaluate_javascript(
@@ -14059,6 +14289,9 @@ fn cloud_failure_sentence(code: &str) -> Option<&'static str> {
 #[path = "mcp_server_profile_tools.rs"]
 mod profile_tools;
 
+#[path = "mcp_server_agent_tools.rs"]
+mod agent_tools;
+
 #[cfg(test)]
 #[path = "mcp_server_browser_tests.rs"]
 mod browser_tests;
@@ -14314,7 +14547,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      129,
+      136,
       "the tool list is a published contract; update this number deliberately"
     );
 

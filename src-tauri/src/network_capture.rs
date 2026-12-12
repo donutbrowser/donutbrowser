@@ -820,7 +820,7 @@ async fn pump(
         Some(Err(e)) => break e.to_string(),
         None => break "browser closed".to_string(),
       };
-      let Ok(message) = serde_json::from_str::<Value>(&text) else {
+      let Ok(message) = crate::cdp_target::parse_frame(&text) else {
         continue;
       };
       if let Some(id) = message.get("id").and_then(Value::as_u64) {

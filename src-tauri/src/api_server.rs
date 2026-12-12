@@ -5563,6 +5563,7 @@ fn resolve_error_response(error: crate::cdp_target::ResolveError) -> (StatusCode
     ResolveError::Unsupported(m) => (StatusCode::BAD_REQUEST, m),
     ResolveError::NotRunning(m) => (StatusCode::CONFLICT, m),
     ResolveError::Endpoint(m) => (StatusCode::BAD_GATEWAY, m),
+    gone @ ResolveError::TabGone(_) => (StatusCode::CONFLICT, gone.to_string()),
   }
 }
 

@@ -1,0 +1,614 @@
+//! Tools that move bytes and secrets without passing them through the model:
+//! one-time transfer URLs, downloads and screenshots as files, and secrets
+//! held by reference.
+
+use super::{form_element, ElementRef, McpCaller, McpError, McpServer, McpTool, FORM_GROUP};
+use crate::mcp_transfer::{Incoming, Outgoing, TransferError};
+use crate::wayfern_cdp::WayfernSession;
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+const SECRET_READ_FN: &str = "function () { const value = (typeof this.value === 'string') ? this.value : this.textContent; return value == null ? '' : String(value); }";
+const SECRET_ASSIGN_FN: &str = "function (name, value) { globalThis[name] = value; return true; }";
+
+/// One saved screenshot: its reference, bytes and format.
+type Shot = (String, Vec<u8>, String);
+
+/// Screenshots a session saved, by session, newest last.
+static SCREENSHOTS: Mutex<Option<HashMap<String, Vec<Shot>>>> = Mutex::new(None);
+
+fn element_properties() -> Value {
+  json!({
+    "selector": { "type": "string", "description": "CSS selector of the element" },
+    "locator": crate::mcp_server::locator_schema("The element, as resolve_locator describes it"),
+    "index": { "type": "integer", "description": "Index from get_interactive_elements" },
+    "element_id": { "type": "string", "description": "An element id from perceive_page" }
+  })
+}
+
+pub(super) fn tools() -> Vec<McpTool> {
+  let tool = |name: &str, description: &str, input_schema: Value| McpTool {
+    name: name.to_string(),
+    description: description.to_string(),
+    input_schema,
+  };
+  let mut from_page = element_properties();
+  from_page["profile_id"] =
+    json!({ "type": "string", "description": "The UUID of the running profile" });
+  from_page["expression"] = json!({
+    "type": "string",
+    "description": "JavaScript whose value (a string, or a promise of one) is the secret. Give this or one element."
+  });
+  let mut to_page = element_properties();
+  to_page["profile_id"] =
+    json!({ "type": "string", "description": "The UUID of the running profile" });
+  to_page["secret_ref"] = json!({ "type": "string", "description": "The secret, as secret_from_page or transfer_in named it" });
+  to_page["js_variable"] = json!({
+    "type": "string",
+    "description": "Set this global variable of the page to the secret instead of typing it into an element"
+  });
+  to_page["clear_first"] =
+    json!({ "type": "boolean", "description": "Clear the field before typing (default: true)" });
+  vec![
+    tool(
+      "transfer_in",
+      "Get a one-time URL to upload a file from your own shell to Donut, so its bytes never pass through a tool call: run `curl -fsS -T <path> '<url>'`. kind file: then give the ref to file_upload as {\"ref\": ...}. kind secret: the content becomes a held secret, for secret_to_page or transfer_out; it never appears in any answer. The URL works once and expires at expires_at.",
+      json!({
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["file", "secret"] },
+          "file_name": { "type": "string", "description": "kind file: the name the file has when uploaded to a page (report.pdf)" }
+        },
+        "required": ["kind"]
+      }),
+    ),
+    tool(
+      "transfer_out",
+      "Get a one-time URL to fetch something from Donut into your own shell, so its bytes never pass through a tool call: run `curl -fsS -o <path> '<url>'` (for a secret, then chmod 600 the file). kind download: a finished download of a profile running on this computer (ref is its id from list_downloads; profile_id required). kind screenshot: a ref from save_screenshot. kind file: a ref from transfer_in. kind secret: a held secret ref. The URL works once and expires at expires_at.",
+      json!({
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["download", "screenshot", "file", "secret"] },
+          "ref": { "type": "string", "description": "What to fetch, by its id or reference" },
+          "profile_id": { "type": "string", "description": "kind download: the profile whose download it is" },
+          "delete_after": { "type": "boolean", "description": "kind download: delete the file from the browser's computer once you have fetched it (default: false)" }
+        },
+        "required": ["kind", "ref"]
+      }),
+    ),
+    tool(
+      "download_fetch",
+      "Fetch a finished download of a profile running on this computer into your own shell: answers a one-time URL for `curl -fsS -o <path> '<url>'`, and by default deletes the browser's copy once you have it. Take the id from list_downloads.",
+      json!({
+        "type": "object",
+        "properties": {
+          "profile_id": { "type": "string", "description": "The UUID of the running profile" },
+          "id": { "type": "string", "description": "The download's id from list_downloads" },
+          "delete_after": { "type": "boolean", "description": "Delete the browser's copy once you have fetched it (default: true)" }
+        },
+        "required": ["profile_id", "id"]
+      }),
+    ),
+    tool(
+      "save_screenshot",
+      "Take a screenshot as a file: answers a one-time URL for `curl -fsS -o <path> '<url>'` and a ref that transfer_out offers again while this session lasts. The image never passes through a tool call.",
+      json!({
+        "type": "object",
+        "properties": {
+          "profile_id": { "type": "string", "description": "The UUID of the running profile" },
+          "full_page": { "type": "boolean", "description": "The whole page, not only the visible part (default: false)" },
+          "format": { "type": "string", "enum": ["png", "jpeg", "webp"], "description": "Default: png" },
+          "quality": { "type": "integer", "description": "jpeg and webp quality, 0 to 100" },
+          "max_width": { "type": "integer", "description": "The widest the image may be, in pixels (default: 1280)" }
+        },
+        "required": ["profile_id"]
+      }),
+    ),
+    tool(
+      "secret_from_page",
+      "Read a secret (a password, token or one-time code) from the page and hold it in Donut for this session. Answers only a secret_ref and its length; the value never appears in any answer, error or log. Use the ref with secret_to_page or transfer_out.",
+      json!({ "type": "object", "properties": from_page, "required": ["profile_id"] }),
+    ),
+    tool(
+      "secret_to_page",
+      "Type a held secret into an element as a person types, or set a page variable to it. The value never appears in the answer.",
+      json!({ "type": "object", "properties": to_page, "required": ["profile_id", "secret_ref"] }),
+    ),
+    tool(
+      "forget_secret",
+      "Drop a held secret now instead of at the end of the session.",
+      json!({
+        "type": "object",
+        "properties": { "secret_ref": { "type": "string" } },
+        "required": ["secret_ref"]
+      }),
+    ),
+  ]
+}
+
+fn failed(code: &str) -> McpError {
+  McpError {
+    code: -32000,
+    message: crate::backend_error(code),
+    data: Some(json!({ "code": code })),
+  }
+}
+
+fn transfer_failed(error: TransferError) -> McpError {
+  failed(error.code())
+}
+
+fn secret_failed(error: crate::mcp_secrets::SecretError) -> McpError {
+  failed(error.code())
+}
+
+fn require_session<'a>(caller: McpCaller<'a>) -> Result<&'a str, McpError> {
+  caller.session.ok_or_else(|| failed("MCP_SESSION_REQUIRED"))
+}
+
+fn expires_at(ms: u64) -> String {
+  chrono::DateTime::from_timestamp_millis(ms as i64)
+    .map(|time| time.to_rfc3339())
+    .unwrap_or_default()
+}
+
+fn out_answer(offer: &crate::mcp_transfer::Offer, bytes: u64, sha256: Option<String>) -> Value {
+  let mut answer = json!({
+    "url": offer.url,
+    "expires_at": expires_at(offer.expires_at_ms),
+    "bytes": bytes,
+    "fetch": format!("curl -fsS -o <path> '{}'", offer.url),
+  });
+  if let Some(sha256) = sha256 {
+    answer["sha256"] = json!(sha256);
+  }
+  answer
+}
+
+fn keep_screenshot(session: &str, bytes: Vec<u8>, format: &str) -> String {
+  let random: [u8; 8] = rand::random();
+  let reference = format!(
+    "screenshot_{}",
+    random
+      .iter()
+      .map(|b| format!("{b:02x}"))
+      .collect::<String>()
+  );
+  let keep = crate::mcp_policy::current()
+    .transfer
+    .map_or(1, |policy| policy.max_open.max(1));
+  let mut guard = SCREENSHOTS
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner);
+  let kept = guard
+    .get_or_insert_with(HashMap::new)
+    .entry(session.to_string())
+    .or_default();
+  kept.push((reference.clone(), bytes, format.to_string()));
+  while kept.len() > keep {
+    kept.remove(0);
+  }
+  reference
+}
+
+fn kept_screenshot(session: &str, reference: &str) -> Option<Vec<u8>> {
+  SCREENSHOTS
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .as_ref()?
+    .get(session)?
+    .iter()
+    .find(|(kept, _, _)| kept == reference)
+    .map(|(_, bytes, _)| bytes.clone())
+}
+
+pub(super) fn session_ended(session: &str) {
+  if let Some(kept) = SCREENSHOTS
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .as_mut()
+  {
+    kept.remove(session);
+  }
+}
+
+/// The finished download `id` in a `Wayfern.getDownloads` reply: its file
+/// and size.
+fn finished_download(reply: &Value, id: &str) -> Result<(std::path::PathBuf, u64), &'static str> {
+  let entry = reply
+    .get("downloads")
+    .and_then(Value::as_array)
+    .and_then(|list| {
+      list
+        .iter()
+        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(id))
+    })
+    .ok_or("DOWNLOAD_NOT_FOUND")?;
+  if entry.get("state").and_then(Value::as_str) != Some("completed") {
+    return Err("DOWNLOAD_NOT_FINISHED");
+  }
+  let path = entry
+    .get("filePath")
+    .and_then(Value::as_str)
+    .filter(|path| !path.is_empty())
+    .ok_or("DOWNLOAD_NOT_FOUND")?;
+  let path = std::path::PathBuf::from(path);
+  let bytes = std::fs::metadata(&path)
+    .map_err(|_| "DOWNLOAD_FILE_GONE")?
+    .len();
+  Ok((path, bytes))
+}
+
+fn file_sha256(path: &std::path::Path) -> Option<String> {
+  use sha2::{Digest, Sha256};
+  use std::io::Read;
+  let mut file = std::fs::File::open(path).ok()?;
+  let mut hasher = Sha256::new();
+  let mut buffer = vec![0u8; 64 * 1024];
+  loop {
+    let read = file.read(&mut buffer).ok()?;
+    if read == 0 {
+      break;
+    }
+    hasher.update(&buffer[..read]);
+  }
+  Some(
+    hasher
+      .finalize()
+      .iter()
+      .map(|b| format!("{b:02x}"))
+      .collect(),
+  )
+}
+
+impl McpServer {
+  /// Runs one of [`tools`], or `None` for any other name.
+  pub(super) async fn dispatch_agent_tool(
+    &self,
+    caller: McpCaller<'_>,
+    name: &str,
+    arguments: &Value,
+  ) -> Option<Result<Value, McpError>> {
+    Some(match name {
+      "transfer_in" => self.handle_transfer_in(caller, arguments).await,
+      "transfer_out" => self.handle_transfer_out(caller, arguments, false).await,
+      "download_fetch" => self.handle_transfer_out(caller, arguments, true).await,
+      "save_screenshot" => self.handle_save_screenshot(caller, arguments).await,
+      "secret_from_page" => self.handle_secret_from_page(caller, arguments).await,
+      "secret_to_page" => self.handle_secret_to_page(caller, arguments).await,
+      "forget_secret" => (|| {
+        let session = require_session(caller)?;
+        let reference = Self::require_str(arguments, "secret_ref")?;
+        Self::json_content(&json!({
+          "forgotten": crate::mcp_secrets::forget(session, reference)
+        }))
+      })(),
+      _ => return None,
+    })
+  }
+
+  async fn handle_transfer_in(
+    &self,
+    caller: McpCaller<'_>,
+    arguments: &Value,
+  ) -> Result<Value, McpError> {
+    let session = require_session(caller)?;
+    let kind = match Self::require_str(arguments, "kind")? {
+      "file" => Incoming::File {
+        name: arguments
+          .get("file_name")
+          .and_then(Value::as_str)
+          .and_then(crate::agent_uploads::clean_name),
+      },
+      "secret" => Incoming::Secret,
+      _ => return Err(failed("TRANSFER_BAD_REQUEST")),
+    };
+    let (offer, reference) = crate::mcp_transfer::offer_in(session, kind)
+      .await
+      .map_err(transfer_failed)?;
+    Self::json_content(&json!({
+      "url": offer.url,
+      "ref": reference,
+      "expires_at": expires_at(offer.expires_at_ms),
+      "max_bytes": offer.max_bytes,
+      "upload": format!("curl -fsS -T <path> '{}'", offer.url),
+    }))
+  }
+
+  async fn handle_transfer_out(
+    &self,
+    caller: McpCaller<'_>,
+    arguments: &Value,
+    fetch_download: bool,
+  ) -> Result<Value, McpError> {
+    let session = require_session(caller)?;
+    let (kind, reference) = if fetch_download {
+      ("download", Self::require_str(arguments, "id")?)
+    } else {
+      (
+        Self::require_str(arguments, "kind")?,
+        Self::require_str(arguments, "ref")?,
+      )
+    };
+    let (outgoing, bytes, sha256) = match kind {
+      "secret" => {
+        let bytes = crate::mcp_secrets::length(session, reference).map_err(secret_failed)? as u64;
+        (
+          Outgoing::Secret {
+            reference: reference.to_string(),
+          },
+          bytes,
+          None,
+        )
+      }
+      "file" => {
+        let received =
+          crate::mcp_transfer::received_file(session, reference).map_err(transfer_failed)?;
+        (
+          Outgoing::File {
+            path: received.path,
+            delete_after: false,
+          },
+          received.bytes,
+          Some(received.sha256),
+        )
+      }
+      "screenshot" => {
+        let bytes = kept_screenshot(session, reference)
+          .ok_or_else(|| transfer_failed(TransferError::NotFound))?;
+        let sha256 = crate::mcp_transfer::sha256_hex(&bytes);
+        let length = bytes.len() as u64;
+        (Outgoing::Bytes(bytes), length, Some(sha256))
+      }
+      "download" => {
+        let profile_id = Self::require_str(arguments, "profile_id")?;
+        let delete_after = arguments
+          .get("delete_after")
+          .and_then(Value::as_bool)
+          .unwrap_or(fetch_download);
+        let target = self.resolve_cdp_target(profile_id).await?;
+        if target.is_remote() {
+          return Err(failed("DOWNLOAD_FETCH_LOCAL_ONLY"));
+        }
+        let listed = self
+          .send_cdp(&target, "Wayfern.getDownloads", json!({}))
+          .await?;
+        let (path, bytes) = finished_download(&listed, reference).map_err(failed)?;
+        let sha256 = file_sha256(&path);
+        (Outgoing::File { path, delete_after }, bytes, sha256)
+      }
+      _ => return Err(failed("TRANSFER_BAD_REQUEST")),
+    };
+    let offer = crate::mcp_transfer::offer_out(session, outgoing, bytes)
+      .await
+      .map_err(transfer_failed)?;
+    Self::json_content(&out_answer(&offer, bytes, sha256))
+  }
+
+  async fn handle_save_screenshot(
+    &self,
+    caller: McpCaller<'_>,
+    arguments: &Value,
+  ) -> Result<Value, McpError> {
+    use base64::{engine::general_purpose, Engine as _};
+    let session = require_session(caller)?;
+    let (data, format) = self.capture_screenshot(arguments, "png").await?;
+    let bytes = general_purpose::STANDARD
+      .decode(data.as_bytes())
+      .map_err(|_| failed("SCREENSHOT_FAILED"))?;
+    let sha256 = crate::mcp_transfer::sha256_hex(&bytes);
+    let length = bytes.len() as u64;
+    let reference = keep_screenshot(session, bytes.clone(), &format);
+    let offer = crate::mcp_transfer::offer_out(session, Outgoing::Bytes(bytes), length)
+      .await
+      .map_err(transfer_failed)?;
+    let mut answer = out_answer(&offer, length, Some(sha256));
+    answer["ref"] = json!(reference);
+    answer["format"] = json!(format);
+    Self::json_content(&answer)
+  }
+
+  /// The element `arguments` names, when they name one.
+  async fn named_element(
+    &self,
+    caller: McpCaller<'_>,
+    profile_id: &str,
+    arguments: &Value,
+  ) -> Result<Option<ElementRef>, McpError> {
+    let named = ["selector", "locator", "index", "element_id"]
+      .iter()
+      .any(|key| arguments.get(key).is_some_and(|v| !v.is_null()));
+    if !named {
+      return Ok(None);
+    }
+    self
+      .form_element_ref(caller, profile_id, arguments)
+      .await
+      .map(Some)
+  }
+
+  async fn handle_secret_from_page(
+    &self,
+    caller: McpCaller<'_>,
+    arguments: &Value,
+  ) -> Result<Value, McpError> {
+    let session = require_session(caller)?;
+    let profile_id = Self::require_str(arguments, "profile_id")?;
+    let expression = arguments
+      .get("expression")
+      .and_then(Value::as_str)
+      .filter(|e| !e.trim().is_empty());
+    let element = self.named_element(caller, profile_id, arguments).await?;
+    let ctx = self.agent_context(profile_id).await?;
+    let mut page = WayfernSession::open(&ctx.target)
+      .await
+      .map_err(|e| super::AgentError::from(e).into_mcp())?;
+    let outcome = async {
+      let reply = match (expression, &element) {
+        (Some(expression), None) => page
+          .call(
+            "Runtime.evaluate",
+            json!({ "expression": expression, "returnByValue": true, "awaitPromise": true }),
+          )
+          .await
+          .map_err(super::AgentError::from)?,
+        (None, Some(element)) => {
+          let (object, _) = form_element(&mut page, element).await?;
+          page
+            .call(
+              "Runtime.callFunctionOn",
+              json!({ "objectId": object, "functionDeclaration": SECRET_READ_FN, "returnByValue": true }),
+            )
+            .await
+            .map_err(super::AgentError::from)?
+        }
+        _ => {
+          return Err(super::AgentError::InvalidArgument(
+            "Give either expression or one element (selector, locator, index or element_id)"
+              .to_string(),
+          ))
+        }
+      };
+      if reply.get("exceptionDetails").is_some() {
+        return Err(super::AgentError::InvalidArgument(
+          "The expression threw; the secret was not read".to_string(),
+        ));
+      }
+      let value = match reply.pointer("/result/value") {
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Number(number)) => number.to_string(),
+        _ => {
+          return Err(super::AgentError::InvalidArgument(
+            "The expression did not give a string".to_string(),
+          ))
+        }
+      };
+      Ok(value)
+    }
+    .await;
+    let _ = page
+      .call(
+        "Runtime.releaseObjectGroup",
+        json!({ "objectGroup": FORM_GROUP }),
+      )
+      .await;
+    page.close().await;
+    let value = outcome.map_err(super::AgentError::into_mcp)?;
+    let length = value.chars().count();
+    let reference =
+      crate::mcp_secrets::store(session, value.into_bytes()).map_err(secret_failed)?;
+    Self::json_content(&json!({ "secret_ref": reference, "length": length }))
+  }
+
+  async fn handle_secret_to_page(
+    &self,
+    caller: McpCaller<'_>,
+    arguments: &Value,
+  ) -> Result<Value, McpError> {
+    let session = require_session(caller)?;
+    let profile_id = Self::require_str(arguments, "profile_id")?;
+    let reference = Self::require_str(arguments, "secret_ref")?;
+    let value = crate::mcp_secrets::with_value(session, reference, |bytes| {
+      String::from_utf8(bytes.to_vec())
+    })
+    .map_err(secret_failed)?
+    .map_err(|_| failed("SECRET_NOT_TEXT"))?;
+    let variable = arguments
+      .get("js_variable")
+      .and_then(Value::as_str)
+      .filter(|name| !name.trim().is_empty());
+    let element = self.named_element(caller, profile_id, arguments).await?;
+    let ctx = self.agent_context(profile_id).await?;
+    match (variable, element) {
+      (Some(name), None) => {
+        let mut page = WayfernSession::open(&ctx.target)
+          .await
+          .map_err(|e| super::AgentError::from(e).into_mcp())?;
+        let global = page
+          .call(
+            "Runtime.evaluate",
+            json!({ "expression": "globalThis", "returnByValue": false }),
+          )
+          .await;
+        let outcome = match global.ok().and_then(|reply| {
+          reply
+            .pointer("/result/objectId")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+        }) {
+          Some(object) => page
+            .call(
+              "Runtime.callFunctionOn",
+              json!({
+                "objectId": object,
+                "functionDeclaration": SECRET_ASSIGN_FN,
+                "arguments": [{ "value": name }, { "value": value }],
+                "returnByValue": true,
+              }),
+            )
+            .await
+            .map(|_| ())
+            .map_err(|_| failed("SECRET_NOT_SET")),
+          None => Err(failed("SECRET_NOT_SET")),
+        };
+        page.close().await;
+        outcome?;
+        Self::json_content(&json!({ "set": name, "secret_ref": reference }))
+      }
+      (None, Some(element)) => {
+        let clear_first = arguments
+          .get("clear_first")
+          .and_then(Value::as_bool)
+          .unwrap_or(true);
+        let typed = super::agent_type_secret(&ctx, &element, &value, clear_first)
+          .await
+          .map_err(super::AgentError::into_mcp)?;
+        Self::json_content(&typed)
+      }
+      _ => Err(McpError {
+        code: -32602,
+        message: "Give either js_variable or one element (selector, locator, index or element_id)"
+          .to_string(),
+        data: None,
+      }),
+    }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn a_download_is_fetched_only_when_finished_and_on_disk() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let file = dir.path().join("report.pdf");
+    std::fs::write(&file, b"pdf").unwrap();
+    let reply = json!({ "downloads": [
+      { "id": "1", "state": "completed", "filePath": file.to_string_lossy() },
+      { "id": "2", "state": "in_progress", "filePath": "/nowhere/x" },
+      { "id": "3", "state": "completed", "filePath": dir.path().join("gone").to_string_lossy() }
+    ]});
+    assert_eq!(finished_download(&reply, "1"), Ok((file, 3)));
+    assert_eq!(finished_download(&reply, "2"), Err("DOWNLOAD_NOT_FINISHED"));
+    assert_eq!(finished_download(&reply, "3"), Err("DOWNLOAD_FILE_GONE"));
+    assert_eq!(finished_download(&reply, "4"), Err("DOWNLOAD_NOT_FOUND"));
+  }
+
+  #[test]
+  fn a_session_keeps_its_own_newest_screenshots() {
+    crate::mcp_policy::set_for_test(None);
+    let first = keep_screenshot("s-shots", vec![1], "png");
+    let second = keep_screenshot("s-shots", vec![2], "png");
+    assert_eq!(
+      kept_screenshot("s-shots", &first),
+      None,
+      "one kept without a policy"
+    );
+    assert_eq!(kept_screenshot("s-shots", &second), Some(vec![2]));
+    assert_eq!(kept_screenshot("other", &second), None);
+    session_ended("s-shots");
+    assert_eq!(kept_screenshot("s-shots", &second), None);
+  }
+}

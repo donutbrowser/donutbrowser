@@ -112,14 +112,18 @@ fn select(profile_id: &str, tab_id: Option<&str>) {
   }
 }
 
-/// The page socket of the tab picked for `profile_id`, when it is still open.
-pub fn selected_socket(profile_id: &str, targets: &[Value]) -> Option<String> {
+/// The listed target of the tab picked for `profile_id`, when it is still
+/// open and drivable.
+pub fn selected_target<'a>(profile_id: &str, targets: &'a [Value]) -> Option<&'a Value> {
   let selected = selected_for(profile_id)?;
   targets
     .iter()
     .find(|t| t.get("id").and_then(Value::as_str) == Some(selected.as_str()))
-    .and_then(|t| t.get("webSocketDebuggerUrl").and_then(Value::as_str))
-    .map(str::to_string)
+    .filter(|t| {
+      t.get("webSocketDebuggerUrl")
+        .and_then(Value::as_str)
+        .is_some()
+    })
 }
 
 async fn port_of(profile: &BrowserProfile) -> Result<u16, String> {
@@ -172,6 +176,35 @@ pub async fn open(profile: &BrowserProfile, url: &str) -> Result<BrowserTab, Str
     .to_string();
   select(&profile.id.to_string(), Some(&id));
   log::info!("Tab opened profile={}", profile.id);
+  Ok(BrowserTab {
+    id,
+    title: String::new(),
+    url: url.to_string(),
+    selected: true,
+  })
+}
+
+/// Open `url` in a new window of `profile`'s browser and pick its tab.
+async fn open_in_window(profile: &BrowserProfile, url: &str) -> Result<BrowserTab, String> {
+  let mut browser = crate::cdp_target::connect_local_browser(profile)
+    .await
+    .ok_or_else(|| code("BROWSER_NOT_RUNNING"))?;
+  let created = browser
+    .call(
+      1,
+      "Target.createTarget",
+      serde_json::json!({ "url": url, "newWindow": true }),
+    )
+    .await;
+  browser.close().await;
+  let created = created.map_err(unreachable)?;
+  let id = created
+    .get("targetId")
+    .and_then(Value::as_str)
+    .ok_or_else(|| code("BROWSER_TABS_UNAVAILABLE"))?
+    .to_string();
+  select(&profile.id.to_string(), Some(&id));
+  log::info!("Tab opened profile={} window=new", profile.id);
   Ok(BrowserTab {
     id,
     title: String::new(),
@@ -276,10 +309,13 @@ impl TabBrowser {
     }
   }
 
-  pub async fn open(&self, url: &str) -> Result<BrowserTab, String> {
+  /// `new_window` opens it in a window of its own, apart from the tabs a
+  /// person may be using.
+  pub async fn open(&self, url: &str, new_window: bool) -> Result<BrowserTab, String> {
     match self {
+      Self::Here(profile) if new_window => open_in_window(profile, url).await,
       Self::Here(profile) => open(profile, url).await,
-      Self::Cloud { profile_id, target } => cloud_open(profile_id, target, url).await,
+      Self::Cloud { profile_id, target } => cloud_open(profile_id, target, url, new_window).await,
     }
   }
 
@@ -324,11 +360,16 @@ async fn cloud_list(target: &CdpTarget) -> Result<Vec<BrowserTab>, String> {
 }
 
 /// Open `url` in a new tab of a cloud session, in front, and pin it.
-async fn cloud_open(profile_id: &str, target: &CdpTarget, url: &str) -> Result<BrowserTab, String> {
+async fn cloud_open(
+  profile_id: &str,
+  target: &CdpTarget,
+  url: &str,
+  new_window: bool,
+) -> Result<BrowserTab, String> {
   let created = crate::page_dialog::session_call(
     target,
     "Target.createTarget",
-    serde_json::json!({ "url": url }),
+    serde_json::json!({ "url": url, "newWindow": new_window }),
   )
   .await
   .map_err(cloud_error)?;
@@ -421,11 +462,11 @@ mod tests {
   fn the_picked_tab_is_the_one_the_tools_drive() {
     select("p-tabs-test", Some("B"));
     assert_eq!(
-      selected_socket("p-tabs-test", &listing()).as_deref(),
+      selected_target("p-tabs-test", &listing()).and_then(|t| t["webSocketDebuggerUrl"].as_str()),
       Some("ws://b")
     );
     select("p-tabs-test", Some("gone"));
-    assert_eq!(selected_socket("p-tabs-test", &listing()), None);
+    assert_eq!(selected_target("p-tabs-test", &listing()), None);
     select("p-tabs-test", None);
   }
 }
