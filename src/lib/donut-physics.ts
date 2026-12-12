@@ -56,8 +56,8 @@ export interface Impact {
   ny: number;
 }
 
-export const GRAVITY = 2600;
-export const MAX_SPEED = 3600;
+const GRAVITY = 2600;
+const MAX_SPEED = 3600;
 const SUBSTEP = 1 / 240;
 const RESTITUTION: Record<Edge, number> = {
   left: 0.72,
@@ -298,13 +298,13 @@ export function bop(body: DonutBody, hitX: number, hitY: number) {
   kickSquash(body, 900, 0, -below);
 }
 
-export interface Spring {
+interface Spring {
   /** Radians per second. */
   frequency: number;
   damping: number;
 }
 
-export const HOME_SPRING: Spring = { frequency: 13, damping: 0.8 };
+const HOME_SPRING: Spring = { frequency: 13, damping: 0.8 };
 
 /** The multiple of a full turn nearest to `angle`. */
 export function nearestTurn(angle: number): number {
