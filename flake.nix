@@ -103,17 +103,17 @@
           (lib.makeSearchPath "lib/pkgconfig" (pkgConfigClosure ++ map lib.getDev pkgConfigClosure))
           (lib.makeSearchPath "share/pkgconfig" pkgConfigClosure)
         ];
-        releaseVersion = "0.37.3";
+        releaseVersion = "0.38.0";
         releaseAppImage =
           if system == "x86_64-linux" then
             pkgs.fetchurl {
-              url = "https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_amd64.AppImage";
-              hash = "sha256-Osnxt6OwUICg2ZRbaqK7AlwiSf0fcjDpPGAS5dRSTK4=";
+              url = "https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.AppImage";
+              hash = "sha256-myvk2wRxgrmFuwwEnWZpjv48VH51Wlfe5sy3ifI5VcU=";
             }
           else if system == "aarch64-linux" then
             pkgs.fetchurl {
-              url = "https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.3/Donut_0.37.3_aarch64.AppImage";
-              hash = "sha256-CjEAxSXNCEFK12/2zop9m5ogzRDZLZobC2W4+2E5LY0=";
+              url = "https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.AppImage";
+              hash = "sha256-dDoR/ef/U4LYkZ3dd+UReCa3UKWKFTB3fotPo1FHbgM=";
             }
           else
             null;
