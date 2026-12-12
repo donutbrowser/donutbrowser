@@ -142,5 +142,8 @@ jobs:
           push: true
           tags: ${{ steps.tags.outputs.tags }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Only main writes: a cache saved under a release tag is readable by
+          # that tag alone, and its gigabyte pushed Rust caches out of the
+          # repository's 10 GB.
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
           platforms: linux/amd64,linux/arm64
