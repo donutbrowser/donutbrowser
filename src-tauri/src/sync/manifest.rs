@@ -614,6 +614,17 @@ pub fn compute_diff(local: &SyncManifest, remote: Option<&SyncManifest>) -> Mani
   compute_diff_with_bias(local, remote, DiffBias::Auto)
 }
 
+/// The paths `manifest`'s writer left out of it. A path it excluded is
+/// missing from it because that app never syncs it, not because it was
+/// deleted, so a diff never deletes such a path on the other side. A pattern
+/// that does not compile excludes nothing.
+fn excluded_by(manifest: &SyncManifest) -> GlobSet {
+  build_exclude_globset(&manifest.exclude_globs).unwrap_or_else(|e| {
+    log::warn!("Manifest exclude patterns unreadable err=\"{e}\"");
+    GlobSet::empty()
+  })
+}
+
 pub fn compute_diff_with_bias(
   local: &SyncManifest,
   remote: Option<&SyncManifest>,
@@ -677,8 +688,9 @@ pub fn compute_diff_with_bias(
       }
     }
 
+    let local_excludes = excluded_by(local);
     for path in remote_files.keys() {
-      if !local_files.contains_key(path) {
+      if !local_files.contains_key(path) && !local_excludes.is_match(path) {
         diff.files_to_delete_remote.push(path.to_string());
       }
     }
@@ -696,8 +708,17 @@ pub fn compute_diff_with_bias(
       }
     }
 
-    for path in local_files.keys() {
-      if !remote_files.contains_key(path) {
+    // A file the remote's writer never syncs is kept and sent up: an app
+    // that syncs more than the one that wrote the remote copy would else
+    // delete every file it newly syncs on its first pull.
+    let remote_excludes = excluded_by(remote);
+    for (path, local_entry) in &local_files {
+      if remote_files.contains_key(path) {
+        continue;
+      }
+      if remote_excludes.is_match(path) {
+        diff.files_to_upload.push((*local_entry).clone());
+      } else {
         diff.files_to_delete_local.push(path.to_string());
       }
     }
@@ -967,6 +988,80 @@ mod tests {
     assert!(diff.files_to_download.is_empty());
     assert!(diff.files_to_delete_local.is_empty());
     assert!(diff.files_to_delete_remote.is_empty());
+  }
+
+  /// The service worker and preference paths an app before 0.35 left out.
+  fn older_excludes() -> Vec<String> {
+    [
+      "**/Cache/**",
+      "**/Service Worker/CacheStorage/**",
+      "**/Service Worker/ScriptCache/**",
+      "**/Secure Preferences",
+    ]
+    .iter()
+    .map(|p| p.to_string())
+    .collect()
+  }
+
+  #[test]
+  fn a_pull_keeps_and_uploads_files_the_remote_app_never_synced() {
+    let local = manifest_at(
+      "2026-01-01T00:00:00Z",
+      &[
+        ("profile/Default/Cookies", "c1"),
+        ("profile/Default/Secure Preferences", "sp"),
+        ("profile/Default/Service Worker/ScriptCache/abc_0", "s0"),
+        ("profile/Default/Service Worker/CacheStorage/x/index", "cs"),
+        ("profile/Default/Bookmarks", "b1"),
+      ],
+    );
+    // Written later by an app that excluded the service worker files.
+    let mut remote = manifest_at("2026-02-01T00:00:00Z", &[("profile/Default/Cookies", "c2")]);
+    remote.exclude_globs = older_excludes();
+
+    for bias in [DiffBias::Auto, DiffBias::PreferRemote, DiffBias::Restore] {
+      let diff = compute_diff_with_bias(&local, Some(&remote), bias);
+      assert_eq!(
+        diff.files_to_delete_local,
+        vec!["profile/Default/Bookmarks".to_string()],
+        "{bias:?}: only a file the remote app syncs and lacks is deleted"
+      );
+      let mut uploads: Vec<&str> = diff
+        .files_to_upload
+        .iter()
+        .map(|f| f.path.as_str())
+        .collect();
+      uploads.sort_unstable();
+      assert_eq!(
+        uploads,
+        vec![
+          "profile/Default/Secure Preferences",
+          "profile/Default/Service Worker/CacheStorage/x/index",
+          "profile/Default/Service Worker/ScriptCache/abc_0",
+        ],
+        "{bias:?}"
+      );
+      assert_eq!(diff.files_to_download.len(), 1, "{bias:?}");
+    }
+  }
+
+  #[test]
+  fn a_push_never_deletes_remote_files_this_app_does_not_sync() {
+    let mut local = manifest_at("2026-02-01T00:00:00Z", &[("profile/Default/Cookies", "c2")]);
+    local.exclude_globs = older_excludes();
+    let remote = manifest_at(
+      "2026-01-01T00:00:00Z",
+      &[
+        ("profile/Default/Cookies", "c1"),
+        ("profile/Default/Service Worker/ScriptCache/abc_0", "s0"),
+        ("profile/Default/Bookmarks", "b1"),
+      ],
+    );
+    let diff = compute_diff_with_bias(&local, Some(&remote), DiffBias::Auto);
+    assert_eq!(
+      diff.files_to_delete_remote,
+      vec!["profile/Default/Bookmarks".to_string()]
+    );
   }
 
   /// A manifest with one file, at a stated time.
