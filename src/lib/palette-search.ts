@@ -86,6 +86,30 @@ export function matchRanges(
   return merged;
 }
 
+/** Typed in any language, these also call up the barrel roll. */
+const BARREL_ROLL_PHRASES = ["do a barrel roll", "barrel roll"];
+
+function phrase(text: string) {
+  return text
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Whether the search asks for the barrel roll: the whole phrase, in the
+ * palette's language (`label`) or in English. A part of it never does, so
+ * the command stays out of sight until it is called by name.
+ */
+export function asksForBarrelRoll(search: string, label: string): boolean {
+  const query = phrase(search);
+  return (
+    query.length > 0 &&
+    [label, ...BARREL_ROLL_PHRASES].some((name) => phrase(name) === query)
+  );
+}
+
 /** Puts `id` first, without duplicates, keeping at most `RECENT_STORED`. */
 export function rememberRecent(list: readonly string[], id: string): string[] {
   return [id, ...list.filter((entry) => entry !== id)].slice(0, RECENT_STORED);

@@ -3876,6 +3876,14 @@
     "konami": {
       "title": "치트 코드가 적용되었습니다",
       "description": "도넛 30개가 추가되었습니다. 장식용입니다."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "새 기록: {{count}}",
+      "jackpot": "잭팟!"
+    },
+    "barrelRoll": {
+      "label": "배럴 롤 하기"
     }
   },
   "trash": {

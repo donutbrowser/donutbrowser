@@ -3876,6 +3876,14 @@
     "konami": {
       "title": "作弊码已生效",
       "description": "已额外添加 30 个甜甜圈。仅供观赏。"
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "新纪录：{{count}}",
+      "jackpot": "大奖！"
+    },
+    "barrelRoll": {
+      "label": "来个桶滚"
     }
   },
   "trash": {

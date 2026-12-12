@@ -3876,6 +3876,14 @@
     "konami": {
       "title": "Hile kodu kabul edildi",
       "description": "30 ekstra donut eklendi. Sadece süs."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "Yeni rekor: {{count}}",
+      "jackpot": "Büyük ikramiye!"
+    },
+    "barrelRoll": {
+      "label": "Fıçı tonoz yap"
     }
   },
   "trash": {

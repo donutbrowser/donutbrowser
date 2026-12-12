@@ -3876,6 +3876,14 @@
     "konami": {
       "title": "隠しコマンドを受け付けました",
       "description": "ドーナツを30個追加しました。飾りです。"
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "新記録: {{count}}",
+      "jackpot": "大当たり!"
+    },
+    "barrelRoll": {
+      "label": "バレルロールする"
     }
   },
   "trash": {

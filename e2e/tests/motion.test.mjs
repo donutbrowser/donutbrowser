@@ -2183,6 +2183,63 @@ test("About shows diagnostics and hides a donut lab that takes bites inside the 
   });
 });
 
+test("the rail logo pops out as a toy and always comes home", async () => {
+  await withApp("motion-rail-logo-toy", async (app) => {
+    await resize(app, 900, 620);
+    await waitForSelector(app, slot("rail-logo"));
+    // Pointer clicks (detail 1): Enter on the logo never feeds the streak.
+    const clickLogo = (times, alt = false) =>
+      app.execute(
+        `
+          const logo = document.querySelector('[data-slot="rail-logo"]');
+          for (let i = 0; i < arguments[0]; i += 1) {
+            logo.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1, altKey: arguments[1] }));
+          }
+        `,
+        [times, alt],
+      );
+    const logoShown = () =>
+      app.execute(
+        `return getComputedStyle(document.querySelector('[data-slot="rail-logo"] > span:nth-child(2)')).visibility === "visible";`,
+      );
+    const reduced = await app.execute(
+      `return matchMedia("(prefers-reduced-motion: reduce)").matches;`,
+    );
+
+    await clickLogo(4);
+    assert.equal(
+      await app.execute(
+        `return Boolean(document.querySelector('[data-slot="donut-toy"]'));`,
+      ),
+      false,
+      "four clicks only swell the logo",
+    );
+    await clickLogo(1);
+    if (reduced) {
+      await waitForSelector(app, slot("donut-toy"), false);
+    } else {
+      await waitForSelector(app, slot("donut-toy-donut"));
+      assert.equal(await logoShown(), false, "the logo left the rail");
+      await app.capture("rail-logo-toy");
+      // Escape calls it home; the layer goes once the last sprinkle fades.
+      await app.pressShortcut({ key: "Escape" });
+      await waitForSelector(app, slot("donut-toy"), false);
+    }
+    assert.equal(await logoShown(), true, "the logo is back in the rail");
+
+    await clickLogo(1, true);
+    await waitForSelector(app, slot("donut-disguise"));
+    await clickLogo(1, true);
+    await waitForSelector(app, slot("donut-disguise"), false);
+
+    assert.deepEqual(
+      await app.invoke("list_browser_profiles"),
+      [],
+      "the toy never touches profiles",
+    );
+  });
+});
+
 test("the Wayfern terms gate lifts when the backend announces acceptance", async () => {
   // The stand-in Wayfern takes the acceptance the backend sends, as REST and
   // automation sessions do. The dialog must close on the backend's
