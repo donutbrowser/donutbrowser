@@ -1442,6 +1442,11 @@ pub(crate) mod test_support {
     KeysRefused,
     /// The field never takes the focus.
     FieldUnfocusable,
+    /// The page navigates away once the keys are typed: the field's context
+    /// is gone when it is read back.
+    PageLeavesAfterKeys,
+    /// The page navigates away between finding the field and focusing it.
+    PageLeavesBeforeKeys,
     /// The node has no box: the page aims at nothing and the DOM has no quads.
     HiddenControl,
     /// The node is in a frame: the page leaves its position to the DOM.
@@ -1692,6 +1697,14 @@ pub(crate) mod test_support {
               "DOM.resolveNode" => ok(serde_json::json!({
                 "object": { "type": "object", "objectId": "obj-7" }
               })),
+              "Runtime.callFunctionOn"
+                if (behaviour == Fake::PageLeavesAfterKeys
+                  && params["arguments"][0]["value"] == "read")
+                  || (behaviour == Fake::PageLeavesBeforeKeys
+                    && params["arguments"][0]["value"] == "focus") =>
+              {
+                error("Cannot find context with specified id")
+              }
               "Runtime.callFunctionOn" if params["arguments"][0]["value"] == "field" => {
                 ok(serde_json::json!({
                   "result": { "type": "object", "subtype": "node", "objectId": "field-7" }

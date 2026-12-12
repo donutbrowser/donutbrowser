@@ -1250,6 +1250,33 @@ pub(crate) enum AgentError {
 }
 
 impl AgentError {
+  /// The page the call ran in is gone: it navigated or reloaded, and its
+  /// elements went with it.
+  fn page_left(&self) -> bool {
+    match self {
+      Self::Browser(message) | Self::BadRequest(message) => {
+        message.contains("Cannot find context with specified id")
+          || crate::navigation_watch::is_navigation_error(
+            &serde_json::json!({ "message": message }),
+          )
+      }
+      _ => false,
+    }
+  }
+
+  /// A step before the first key failed because the page left: nothing was
+  /// typed, and the element named is not on the page any more.
+  fn before_typing(self) -> Self {
+    if !self.page_left() {
+      return self;
+    }
+    Self::TypeNotApplied {
+      reason: "page_changed",
+      value: None,
+      message: "The page navigated or reloaded before the text was typed, so nothing was typed. Find the field on the page as it is now, then type again.".to_string(),
+    }
+  }
+
   /// A stable code an agent can branch on.
   pub(crate) fn code(&self) -> &'static str {
     match self {
@@ -1569,13 +1596,17 @@ pub(crate) struct AgentTyping {
   pub engine: Engine,
   #[serde(rename = "match")]
   pub matched: LocatorCandidate,
-  /// The field was read back and holds the text. False only for a field whose
-  /// value is not the typed text (a date or colour picker): a field that does
-  /// not hold the text is refused with `TYPE_NOT_APPLIED`.
+  /// The field was read back and holds the text. False for a field whose
+  /// value is not the typed text (a date or colour picker), and when the page
+  /// navigated: a field that does not hold the text is refused with
+  /// `TYPE_NOT_APPLIED`.
   pub verified: bool,
   /// How the text reached the field: `key_events` after the browser's own
   /// keyboard did not reach the page.
   pub typed_with: TypedWith,
+  /// The page navigated or reloaded once the keys were sent (a submit on
+  /// Enter, a field that submits itself), so the field was not read back.
+  pub navigated: bool,
 }
 
 /// The body of `pick_element`.
@@ -2965,6 +2996,9 @@ struct FieldTyping {
   typed_with: TypedWith,
   /// How long the key events of a fallback took to send.
   fallback_ms: Option<f64>,
+  /// The page navigated or reloaded once the keys were sent (a submit on
+  /// Enter, a field that submits itself), so the field could not be read back.
+  navigated: bool,
 }
 
 /// The start of the browser's error when the keys of an inscription did not
@@ -3126,8 +3160,12 @@ async fn type_into(
   clear: bool,
   method: TypingMethod,
 ) -> Result<FieldTyping, AgentError> {
-  let field = typing_field(session, element).await?;
-  let point = typing_point(session, &field, backend_node_id).await?;
+  let field = typing_field(session, element)
+    .await
+    .map_err(AgentError::before_typing)?;
+  let point = typing_point(session, &field, backend_node_id)
+    .await
+    .map_err(AgentError::before_typing)?;
   let (before, inscription) = if let TypingMethod::Vellum { typos, timeout } = method {
     let viewport = wayfern_cdp::layout_viewport(session).await?;
     let point = point.map(|p| clamp_to_viewport(p, viewport));
@@ -3146,7 +3184,9 @@ async fn type_into(
           vellum::glide(s, p, point.x, point.y, Some(point.width.min(point.height))).await?;
           vellum::strike(s, p, None, None).await?;
         }
-        let before = focus_and_prepare(s, &field, clear).await?;
+        let before = focus_and_prepare(s, &field, clear)
+          .await
+          .map_err(AgentError::before_typing)?;
         let inscription = match vellum::inscribe(s, p, &text, typos, timeout).await {
           Ok(inscription) => Some(inscription),
           // The browser says no key reached the page: typed below as key
@@ -3159,18 +3199,37 @@ async fn type_into(
     })
     .await?
   } else {
-    let focus: FieldFocus = typing_step(session, &field, "focus", true.into()).await?;
+    let focus: FieldFocus = typing_step(session, &field, "focus", true.into())
+      .await
+      .map_err(AgentError::before_typing)?;
     if let (false, Some(point)) = (focus.focused, point) {
       dispatch_click(session, point).await?;
     }
-    let before = focus_and_prepare(session, &field, clear).await?;
+    let before = focus_and_prepare(session, &field, clear)
+      .await
+      .map_err(AgentError::before_typing)?;
     session
       .call("Input.insertText", serde_json::json!({ "text": text }))
       .await?;
     (before, None)
   };
   tokio::time::sleep(TYPING_SETTLE).await;
-  let mut after: FieldValue = typing_step(session, &field, "read", serde_json::Value::Null).await?;
+  let mut after: FieldValue =
+    match typing_step(session, &field, "read", serde_json::Value::Null).await {
+      Ok(after) => after,
+      // The keys went in and the page moved on: typing it again would type
+      // into the next page, or submit twice.
+      Err(error) if error.page_left() => {
+        return Ok(FieldTyping {
+          inscription,
+          verified: false,
+          typed_with: method.typed_with(),
+          fallback_ms: None,
+          navigated: true,
+        })
+      }
+      Err(error) => return Err(error),
+    };
   let mut typed_with = method.typed_with();
   let mut fallback_ms = None;
   if let TypingMethod::Vellum { timeout, .. } = method {
@@ -3195,6 +3254,7 @@ async fn type_into(
     verified,
     typed_with,
     fallback_ms,
+    navigated: false,
   })
 }
 
@@ -3733,6 +3793,7 @@ pub(crate) async fn agent_type_locator(
     matched,
     verified: typed.verified,
     typed_with: typed.typed_with,
+    navigated: typed.navigated,
   })
 }
 
@@ -3759,6 +3820,7 @@ async fn agent_type_secret(
     "characters": text.chars().count(),
     "verified": typed.verified,
     "typed_with": typed.typed_with,
+    "navigated": typed.navigated,
     "match": located.map(|located| located.matched),
   }))
 }
@@ -4799,6 +4861,9 @@ fn typing_report(prefix: &str, typed: &FieldTyping) -> String {
   }
   if typed.verified {
     report.push_str("; the field holds the text");
+  }
+  if typed.navigated {
+    report.push_str("; the page navigated right after, so the field was not read back");
   }
   report
 }
@@ -6613,7 +6678,7 @@ impl McpServer {
       },
       McpTool {
         name: "type_text".to_string(),
-        description: "Focus an element by CSS selector and type text into it. By default uses realistic human-like typing with variable speed, natural errors, and self-corrections. A label, or a container with one field in it, types into that field. The field is read back after typing: when it does not hold the text (the page reset it, a mask or length limit refused it, or it never took the focus) the call fails with TYPE_NOT_APPLIED and says what the field holds. Only set instant=true when you are certain the target does not have bot detection (e.g. browser address bars, developer tools, internal apps) — using instant on public websites risks the profile being flagged as a bot.".to_string(),
+        description: "Focus an element by CSS selector and type text into it. By default uses realistic human-like typing with variable speed, natural errors, and self-corrections. A label, or a container with one field in it, types into that field. The field is read back after typing: when it does not hold the text (the page reset it, a mask or length limit refused it, or it never took the focus) the call fails with TYPE_NOT_APPLIED and says what the field holds. When the page navigates right after the keys (a submit on Enter), the answer says so and the field is not read back. Only set instant=true when you are certain the target does not have bot detection (e.g. browser address bars, developer tools, internal apps) — using instant on public websites risks the profile being flagged as a bot.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -7237,7 +7302,7 @@ impl McpServer {
       },
       McpTool {
         name: "type_locator".to_string(),
-        description: "Resolve a locator to exactly one field, focus it with a real click and type text into it one key at a time. On Wayfern 152 the keys are paced by the profile's own typing rhythm, with a few seed-determined typos corrected along the way when typos is on; on older builds the same human-typing model as type_text is used. The typed text replaces what the field holds unless clear_first is false. The field is read back afterwards: a field that does not hold the text fails with TYPE_NOT_APPLIED (data.reason not_focused, focus_moved or value, data.value what it holds), never a success. An autocomplete keeps the typed text only until you pick an option.".to_string(),
+        description: "Resolve a locator to exactly one field, focus it with a real click and type text into it one key at a time. On Wayfern 152 the keys are paced by the profile's own typing rhythm, with a few seed-determined typos corrected along the way when typos is on; on older builds the same human-typing model as type_text is used. The typed text replaces what the field holds unless clear_first is false. The field is read back afterwards: a field that does not hold the text fails with TYPE_NOT_APPLIED (data.reason not_focused, focus_moved, value, or page_changed when the page navigated before a key was typed; data.value what it holds), never a success. When the page navigates right after the keys (a submit on Enter), the answer has navigated true and the field is not read back. An autocomplete keeps the typed text only until you pick an option.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -17115,6 +17180,59 @@ mod tests {
   }
 
   #[tokio::test]
+  async fn typing_whose_page_navigates_after_the_keys_is_typed_once() {
+    use crate::wayfern_cdp::test_support::{fake_browser, Fake};
+
+    let request: AgentTypeRequest = serde_json::from_value(serde_json::json!({
+      "locator": { "role": "textbox", "name": "Email" },
+      "text": "hi",
+    }))
+    .unwrap();
+    let (target, frames) = fake_browser(Fake::PageLeavesAfterKeys).await;
+    let ctx = agent_context_for(target);
+    let typed = agent_type_locator(&ctx, &request, 300.0).await.unwrap();
+    assert!(typed.typed);
+    assert!(typed.navigated, "the answer says the page moved on");
+    assert!(
+      !typed.verified,
+      "a field on a page that left is not read back"
+    );
+    let steps = typing_steps(&frames);
+    assert_eq!(
+      steps.iter().filter(|s| *s == "Vellum.inscribe").count(),
+      1,
+      "{steps:?}"
+    );
+    assert!(
+      !steps.iter().any(|s| s == "Input.dispatchKeyEvent"),
+      "the text is never typed again: {steps:?}"
+    );
+  }
+
+  #[tokio::test]
+  async fn typing_whose_page_left_before_the_keys_types_nothing() {
+    use crate::wayfern_cdp::test_support::{fake_browser, Fake};
+
+    let request: AgentTypeRequest = serde_json::from_value(serde_json::json!({
+      "locator": { "role": "textbox", "name": "Email" },
+      "text": "hi",
+    }))
+    .unwrap();
+    let (target, frames) = fake_browser(Fake::PageLeavesBeforeKeys).await;
+    let ctx = agent_context_for(target);
+    let refused = agent_type_locator(&ctx, &request, 300.0).await.unwrap_err();
+    assert_eq!(refused.code(), "TYPE_NOT_APPLIED");
+    let error = refused.into_mcp();
+    assert!(
+      error.message.contains("nothing was typed"),
+      "{}",
+      error.message
+    );
+    assert_eq!(error.data.unwrap()["reason"], "page_changed");
+    assert!(!typing_steps(&frames).iter().any(|s| s == "Vellum.inscribe"));
+  }
+
+  #[tokio::test]
   async fn typing_goes_through_inscribe() {
     use crate::wayfern_cdp::test_support::{fake_browser, Fake};
 
@@ -17221,6 +17339,7 @@ mod tests {
         verified: true,
         typed_with: TypedWith::KeyEvents,
         fallback_ms: Some(120.0),
+        navigated: false,
       },
     );
     assert!(report.contains("typed as key events"), "{report}");

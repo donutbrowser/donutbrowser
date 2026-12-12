@@ -920,6 +920,7 @@ class _AgentTypingRequired(TypedDict):
     match: LocatorCandidate
     verified: bool
     typed_with: str
+    navigated: bool
 
 
 class AgentTyping(_AgentTypingRequired, total=False):
@@ -927,11 +928,13 @@ class AgentTyping(_AgentTypingRequired, total=False):
 
     ``corrections`` is absent on the fallback engine, which does not count its
     own mistypes. ``verified`` is true when the field was read back and holds
-    the text; it is false only for a field whose value is not the typed text
-    (a date or colour picker). A field that does not hold the text fails with
-    ``TYPE_NOT_APPLIED``. ``typed_with`` is ``browser_keyboard``, ``key_events``
-    (after the browser's keyboard did not reach a background tab) or
-    ``inserted``.
+    the text; it is false for a field whose value is not the typed text (a
+    date or colour picker), and when the page navigated. A field that does not
+    hold the text fails with ``TYPE_NOT_APPLIED``. ``typed_with`` is
+    ``browser_keyboard``, ``key_events`` (after the browser's keyboard did not
+    reach a background tab) or ``inserted``. ``navigated`` is true when the
+    page navigated or reloaded once the keys were sent (a submit on Enter), so
+    the field was not read back.
     """
 
     corrections: int
