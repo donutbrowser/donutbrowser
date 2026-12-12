@@ -16,14 +16,6 @@
     "license": "MIT"
   },
   {
-    "name": "@radix-ui/number",
-    "license": "MIT"
-  },
-  {
-    "name": "@radix-ui/primitive",
-    "license": "MIT"
-  },
-  {
     "name": "@radix-ui/react-accessible-icon",
     "license": "MIT"
   },
@@ -240,10 +232,6 @@
     "license": "MIT"
   },
   {
-    "name": "@radix-ui/react-use-rect",
-    "license": "MIT"
-  },
-  {
     "name": "@radix-ui/react-use-size",
     "license": "MIT"
   },
@@ -252,7 +240,7 @@
     "license": "MIT"
   },
   {
-    "name": "@radix-ui/rect",
+    "name": "@radix-ui/utils",
     "license": "MIT"
   },
   {
