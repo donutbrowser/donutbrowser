@@ -208,6 +208,15 @@ pub fn local_launch_refusal(
   None
 }
 
+/// Whether `profile` waits for its first upload: sync is on, no upload has
+/// finished, and none has failed. A launch that waits for it then gets past
+/// [`local_launch_refusal`].
+pub fn awaits_first_upload(profile: &BrowserProfile) -> bool {
+  profile.is_sync_enabled()
+    && profile.last_sync.is_none()
+    && crate::sync::scheduler::last_failure("profile", &profile.id.to_string()).is_none()
+}
+
 fn local_exit_refusal(verdict: &ExitReachability) -> Option<RemoteSessionError> {
   match verdict {
     // An address anyone can dial, so the leased host can dial it too.

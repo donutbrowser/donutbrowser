@@ -14250,7 +14250,6 @@ impl McpServer {
     if let Some(url) = url.as_deref() {
       validate_navigable_url(url)?;
     }
-    let profile = self.get_wayfern_profile(profile_id)?;
     let wait = arguments
       .get("wait")
       .and_then(|v| v.as_bool())
@@ -14259,28 +14258,7 @@ impl McpServer {
       .filter(|_| wait)
       .map(|budget| tokio::time::Instant::now() + budget);
 
-    // The host pulls the profile from cloud storage, so one that has never
-    // synced would launch an empty browser and push that emptiness back over
-    // the real one. Same rule the REST route applies, from the same place.
-    // With wait, an upload still running is waited out.
-    loop {
-      match crate::api_server::remote_launch_precondition(&profile).await {
-        Ok(()) => break,
-        Err(message)
-          if message.contains("REMOTE_SYNC_IN_PROGRESS")
-            && deadline.is_some_and(|deadline| tokio::time::Instant::now() < deadline) =>
-        {
-          tokio::time::sleep(REMOTE_WAIT_POLL).await;
-        }
-        Err(message) => {
-          return Err(McpError {
-            code: -32000,
-            message,
-            data: None,
-          })
-        }
-      }
-    }
+    let profile = self.remote_launchable(profile_id, deadline).await?;
 
     let app = {
       let inner = self.inner.lock().await;
@@ -14307,6 +14285,48 @@ impl McpServer {
         "Still starting: call get_remote_session with wait true until live is true"
       ),
     }))
+  }
+
+  /// The profile as a remote launch may take it.
+  ///
+  /// The host pulls the profile from cloud storage, so one that has never
+  /// synced would launch an empty browser and push that emptiness back over
+  /// the real one. Same rule the REST route applies, from the same place.
+  /// Until `deadline`, an upload still running, or the first one still to
+  /// come, is waited out, and the profile is read again after it: the copy
+  /// read before the wait still says it never synced.
+  async fn remote_launchable(
+    &self,
+    profile_id: &str,
+    deadline: Option<tokio::time::Instant>,
+  ) -> Result<BrowserProfile, McpError> {
+    loop {
+      let profile = self.get_wayfern_profile(profile_id)?;
+      let waiting = match crate::api_server::remote_launch_precondition(&profile).await {
+        Ok(()) if !crate::remote_session::awaits_first_upload(&profile) => return Ok(profile),
+        Ok(()) => None,
+        Err(message) if message.contains("REMOTE_SYNC_IN_PROGRESS") => Some(message),
+        Err(message) => {
+          return Err(McpError {
+            code: -32000,
+            message,
+            data: None,
+          })
+        }
+      };
+      if !deadline.is_some_and(|deadline| tokio::time::Instant::now() < deadline) {
+        return match waiting {
+          // The launch answers REMOTE_PROFILE_NOT_SYNCED.
+          None => Ok(profile),
+          Some(message) => Err(McpError {
+            code: -32000,
+            message,
+            data: None,
+          }),
+        };
+      }
+      tokio::time::sleep(REMOTE_WAIT_POLL).await;
+    }
   }
 
   /// The session's state once it is live, or what it is at `deadline`.
@@ -18853,5 +18873,55 @@ mod tests {
 
     pinned_profiles::unpin(&profile_id);
     forget(&target);
+  }
+
+  #[tokio::test]
+  async fn a_remote_launch_that_waits_reads_the_profile_its_first_upload_left() {
+    use crate::profile::types::SyncMode;
+
+    let data = tempfile::TempDir::new().unwrap();
+    let _data = crate::app_dirs::set_test_data_dir(data.path().to_path_buf());
+    let target = CdpTarget::Local {
+      ws_url: "ws://127.0.0.1:9/devtools/page/none".to_string(),
+    };
+    let profile = BrowserProfile {
+      id: uuid::Uuid::new_v4(),
+      name: "first upload".to_string(),
+      browser: "wayfern".to_string(),
+      version: "1.0".to_string(),
+      sync_mode: SyncMode::Regular,
+      host_os: Some("macos".to_string()),
+      ..Default::default()
+    };
+    let profile_id = profile.id.to_string();
+    pinned_profiles::pin(profile.clone(), target.clone());
+    let server = McpServer::new();
+
+    let unsynced = server.remote_launchable(&profile_id, None).await.unwrap();
+    assert_eq!(
+      unsynced.last_sync, None,
+      "without wait the launch refuses it as not synced"
+    );
+
+    let uploaded = BrowserProfile {
+      last_sync: Some(1),
+      ..profile
+    };
+    let finish = tokio::spawn(async move {
+      tokio::time::sleep(Duration::from_millis(200)).await;
+      pinned_profiles::pin(uploaded, target);
+    });
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+    let launchable = server
+      .remote_launchable(&profile_id, Some(deadline))
+      .await
+      .unwrap();
+    finish.await.unwrap();
+    pinned_profiles::unpin(&profile_id);
+    assert_eq!(
+      launchable.last_sync,
+      Some(1),
+      "the launch reads the profile after its first upload"
+    );
   }
 }
