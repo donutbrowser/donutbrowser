@@ -141,6 +141,51 @@ fn live_profile_of(owner: &str, id: Option<&str>) -> Option<(String, String)> {
   })
 }
 
+/// The `create_profile` arguments of a scratch browser's profile.
+fn create_request(id: &str, os: Option<&str>, proxy_id: Option<&str>) -> Value {
+  let mut create = json!({
+    "name": format!("Agent browser {}", &id[8..14]),
+    "browser": "wayfern",
+  });
+  if let Some(os) = os {
+    create["os"] = json!(os);
+  }
+  if let Some(proxy_id) = proxy_id {
+    create["proxy_id"] = json!(proxy_id);
+  }
+  create
+}
+
+/// The refusal for a scratch browser that failed or was closed: what went
+/// wrong, never a hint to wait for it.
+fn ended(state: &Value) -> McpError {
+  let id = state["scratch_id"].as_str().unwrap_or_default();
+  let message = match state["error"].as_str() {
+    Some(error) => format!(
+      "The temporary cloud browser {id} failed: {error}. Call fetch_page without scratch_id, or open_scratch_browser, to start a new one."
+    ),
+    None => format!(
+      "The temporary cloud browser {id} is closed. Call fetch_page without scratch_id, or open_scratch_browser, to start a new one."
+    ),
+  };
+  McpError {
+    code: -32000,
+    message,
+    data: Some(json!({ "code": "SCRATCH_FAILED", "scratch_id": id, "error": state["error"] })),
+  }
+}
+
+/// A scratch browser of `owner` that failed or was closed, as `snapshot`
+/// answers it.
+fn ended_of(owner: &str, id: &str) -> Option<Value> {
+  let owned = with_scratch(|all| {
+    all.get(id).is_some_and(|scratch| {
+      scratch.owner == owner && matches!(scratch.stage, Stage::Failed(_) | Stage::Closed)
+    })
+  });
+  owned.then(|| snapshot(id)).flatten()
+}
+
 impl McpServer {
   /// Opens a scratch browser for `owner` and waits up to `budget` for it.
   pub(super) async fn open_scratch(
@@ -166,13 +211,7 @@ impl McpServer {
         },
       )
     });
-    let mut create = json!({ "name": format!("Agent browser {}", &id[8..14]) });
-    if let Some(os) = os {
-      create["os"] = json!(os);
-    }
-    if let Some(proxy_id) = proxy_id {
-      create["proxy_id"] = json!(proxy_id);
-    }
+    let create = create_request(&id, os, proxy_id);
     let task_id = id.clone();
     tokio::spawn(async move {
       if let Err(code) = self.bring_up_scratch(&task_id, &create).await {
@@ -419,7 +458,13 @@ impl McpServer {
     let wanted = arguments.get("scratch_id").and_then(Value::as_str);
     let (scratch_id, profile_id) = match live_profile_of(owner, wanted) {
       Some(found) => found,
-      None if wanted.is_some() => return Err(failed("SCRATCH_NOT_FOUND")),
+      None if wanted.is_some() => {
+        return Err(
+          wanted
+            .and_then(|id| ended_of(owner, id))
+            .map_or_else(|| failed("SCRATCH_NOT_FOUND"), |state| ended(&state)),
+        )
+      }
       None => {
         let opened = self
           .open_scratch(
@@ -444,6 +489,9 @@ impl McpServer {
     };
     let remaining = budget.saturating_sub(started.elapsed());
     let state = self.await_scratch(&scratch_id, remaining).await?;
+    if matches!(state["state"].as_str(), Some("failed" | "closed")) {
+      return Err(ended(&state));
+    }
     if state["state"] != "live" {
       return Self::json_content(&json!({
         "status": state["state"],
@@ -501,5 +549,69 @@ impl McpServer {
     }
     page["scratch_id"] = json!(scratch_id);
     Self::json_content(&page)
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn forget(owner: &str) {
+    with_scratch(|all| all.retain(|_, scratch| scratch.owner != owner));
+  }
+
+  #[tokio::test]
+  async fn a_scratch_browser_asks_for_a_profile_create_profile_accepts() {
+    let owner = "scratch-test-create";
+    let opened = McpServer::instance()
+      .open_scratch(owner, None, None, Duration::from_secs(20))
+      .await
+      .unwrap();
+    forget(owner);
+    // A unit test has no app and no browser, so it cannot come up; but its
+    // profile request gets past create_profile's own argument checks.
+    assert_eq!(opened["state"], "failed");
+    let error = opened["error"].as_str().unwrap_or_default();
+    assert!(!error.starts_with("Missing "), "{error}");
+  }
+
+  #[tokio::test]
+  async fn fetch_page_answers_why_its_scratch_browser_failed() {
+    let owner = "scratch-test-fetch";
+    let id = "scratch_failedfetch1";
+    with_scratch(|all| {
+      all.insert(
+        id.to_string(),
+        Scratch {
+          owner: owner.to_string(),
+          stage: Stage::Failed("SCRATCH_SYNC_TIMEOUT".to_string()),
+          profile_id: None,
+          remote_session: None,
+          opened: Instant::now(),
+        },
+      )
+    });
+    let args = json!({ "url": "https://example.com/", "scratch_id": id });
+    let server = McpServer::instance();
+    let refused = server
+      .handle_scratch_tool(owner, "fetch_page", &args)
+      .await
+      .unwrap_err();
+    let other = server
+      .handle_scratch_tool("scratch-test-other", "fetch_page", &args)
+      .await
+      .unwrap_err();
+    forget(owner);
+    assert_eq!(refused.data.unwrap()["code"], "SCRATCH_FAILED");
+    assert!(
+      refused.message.contains("SCRATCH_SYNC_TIMEOUT"),
+      "{}",
+      refused.message
+    );
+    assert_eq!(
+      other.data.unwrap()["code"],
+      "SCRATCH_NOT_FOUND",
+      "another session's scratch browser stays unknown"
+    );
   }
 }
