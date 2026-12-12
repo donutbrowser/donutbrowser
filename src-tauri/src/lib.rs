@@ -1689,6 +1689,7 @@ async fn import_vpn_config(
           });
         }
       }
+      let _ = events::emit("vpn-configs-changed", ());
       Ok(vpn::VpnImportResult {
         success: true,
         vpn_id: Some(config.id),
@@ -1820,6 +1821,7 @@ async fn create_vpn_config_manual(
     }
   }
 
+  let _ = events::emit("vpn-configs-changed", ());
   Ok(config)
 }
 
@@ -1849,6 +1851,7 @@ async fn update_vpn_config(
     }
   }
 
+  let _ = events::emit("vpn-configs-changed", ());
   Ok(config)
 }
 
