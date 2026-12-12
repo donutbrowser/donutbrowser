@@ -1945,6 +1945,29 @@ test("MCP locators and typing act on the field a person sees", async () => {
     );
     assert.equal(await valueOf("#sb_form_q"), "by index");
 
+    // A schema alone finds the repeated cards past the menu, reads each key,
+    // and follows a Next button that swaps the cards in place.
+    await tool("navigate", { url: `${fixtureUrl}/mcp-items` });
+    const items = await toolJson("extract_structured", {
+      schema: { title: "", price: { type: "number" }, href: "" },
+      next_page: { role: "button", name: "Next" },
+      max_pages: 2,
+      time_budget_ms: 20_000,
+    });
+    assert.equal(items.stopReason, "page-cap", JSON.stringify(items));
+    assert.equal(items.rowCount, 6, JSON.stringify(items));
+    assert.deepEqual(items.rows[0].values, {
+      title: "Blue Mug",
+      price: 12.99,
+      href: `${fixtureUrl}/p/1`,
+    });
+    assert.equal(items.rows[1].values.price, 8.5);
+    assert.equal(items.rows[2].values.price, 1299);
+    assert.equal(items.rows[5].page, 1);
+    assert.equal(items.rows[5].values.title, "Black Pot");
+    assert.equal(items.container.count, 3);
+    assert.equal(items.fields.href, "link");
+
     await request(`${base}/v1/profiles/${profile.id}/kill`, {
       method: "POST",
       token: saved.api_token,

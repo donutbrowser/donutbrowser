@@ -32,6 +32,7 @@ import {
   extensionCrx3,
   mcpDialogsPage,
   mcpFormsPage,
+  mcpItemsPage,
 } from "./lib/fixtures.mjs";
 import { DRIVER_COMMAND_TIMEOUT_SECONDS } from "./lib/limits.mjs";
 
@@ -496,6 +497,14 @@ function startFixtureServer(geoIpFixture, geoIpAsnFixture) {
         "cache-control": "no-store",
       });
       response.end(mcpFormsPage());
+      return;
+    }
+    if (url.pathname === "/mcp-items") {
+      response.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+      });
+      response.end(mcpItemsPage());
       return;
     }
     if (url.pathname === "/mcp-dialogs") {

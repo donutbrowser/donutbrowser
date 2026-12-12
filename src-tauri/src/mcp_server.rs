@@ -7441,13 +7441,25 @@ impl McpServer {
       },
       McpTool {
         name: "extract_structured".to_string(),
-        description: "Read rows off the live page natively, with no script injected: a container locator matches every row, each field locator is evaluated inside a row, and an optional next-page locator is clicked to advance. A missing container is a result (stopReason \"no-container\"), not an error. Every bound is reported through stopReason and truncated. Requires Wayfern 152.".to_string(),
+        description: "Read rows off the live page natively, with no script injected: a container locator matches every row, each field locator is evaluated inside a row, and an optional next-page locator is clicked to advance. Or pass schema alone, such as {\"title\": \"\", \"price\": \"\", \"href\": \"\"}: the page's repeated items (cards, results, table rows) are found and each key is read from each item; the answer names the container found and how each key was read. A missing container is a result (stopReason \"no-container\"), not an error. Every bound is reported through stopReason and truncated. Requires Wayfern 152.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
             "profile_id": {
               "type": "string",
               "description": "The UUID of the running profile"
+            },
+            "schema": {
+              "type": "object",
+              "description": "The keys to read from each repeated item, as {key: hint}, where a hint is a few words or empty, or a JSON Schema with properties (type number, integer or boolean converts the text; format uri reads a link). Leave out container and field_map with it"
+            },
+            "item_contains": {
+              "type": "string",
+              "description": "With schema: text one of the wanted items shows, to pick the right list when the page has several"
+            },
+            "redact": {
+              "type": "boolean",
+              "description": "Mask values that match the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
             },
             "container": locator_schema("Matches every row container; several matches are the expected case"),
             "field_map": {
@@ -7469,9 +7481,9 @@ impl McpServer {
             "max_rows": { "type": "integer", "description": "Default 1000, ceiling 100000" },
             "max_bytes": { "type": "integer", "description": "Default 262144, ceiling 8388608" },
             "max_nodes": { "type": "integer", "description": "Node cap for each snapshot (default: 20000, ceiling: 200000)" },
-            "time_budget_ms": { "type": "integer", "description": "Default 8000, ceiling 120000" }
+            "time_budget_ms": { "type": "integer", "description": "Default 8000, ceiling 80000" }
           },
-          "required": ["profile_id", "container", "field_map"]
+          "required": ["profile_id"]
         }),
       },
       McpTool {
@@ -13402,19 +13414,62 @@ impl McpServer {
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
     let profile_id = Self::require_str(arguments, "profile_id")?;
-    let mut request: ExtractionRequest = Self::agent_arguments(arguments)?;
-    // Clamped to what the transport can carry, like the picker's wait.
-    request.time_budget_ms = Some(
-      request
-        .time_budget_ms
-        .unwrap_or(8_000)
-        .min(MAX_BRIDGE_PICK_TIMEOUT_MS),
-    );
-    let ctx = self.agent_context(profile_id).await?;
-    let extraction = agent_extract(&ctx, &request)
-      .await
-      .map_err(AgentError::into_mcp)?;
-    Self::json_content(&extraction)
+    let redact = arguments.get("redact").and_then(|v| v.as_bool()) == Some(true);
+    let mut answer = match arguments.get("schema").filter(|v| !v.is_null()) {
+      Some(schema) => {
+        if arguments.get("container").is_some() || arguments.get("field_map").is_some() {
+          return Err(Self::invalid_argument(
+            "Pass schema alone, or container with field_map",
+          ));
+        }
+        let keys = items::parse_schema(schema).map_err(Self::invalid_argument)?;
+        let next_page = match arguments.get("next_page").filter(|v| !v.is_null()) {
+          Some(locator) => {
+            let locator: LocatorDescription = serde_json::from_value(locator.clone())
+              .map_err(|e| Self::invalid_argument(format!("next_page: {e}")))?;
+            validate_locator(&locator).map_err(AgentError::into_mcp)?;
+            Some(canonical_locator(&locator))
+          }
+          None => None,
+        };
+        let request = items::Request {
+          keys,
+          item_contains: arguments
+            .get("item_contains")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string),
+          next_page,
+          bounds: items::Bounds::from_arguments(arguments, MAX_BRIDGE_PICK_TIMEOUT_MS),
+        };
+        let ctx = self.agent_context(profile_id).await?;
+        items::extract(&ctx, &request)
+          .await
+          .map_err(AgentError::into_mcp)?
+      }
+      None => {
+        let mut request: ExtractionRequest = Self::agent_arguments(arguments)?;
+        // Clamped to what the transport can carry, like the picker's wait.
+        request.time_budget_ms = Some(
+          request
+            .time_budget_ms
+            .unwrap_or(8_000)
+            .min(MAX_BRIDGE_PICK_TIMEOUT_MS),
+        );
+        let ctx = self.agent_context(profile_id).await?;
+        let extraction = agent_extract(&ctx, &request)
+          .await
+          .map_err(AgentError::into_mcp)?;
+        serde_json::to_value(&extraction).map_err(|e| Self::invalid_argument(e.to_string()))?
+      }
+    };
+    if redact {
+      if let Some(rows) = answer.get_mut("rows") {
+        crate::mcp_redact::json(rows);
+      }
+    }
+    Self::json_content(&answer)
   }
 
   /// Reads and the human channel keep working while agents are paused.
@@ -14532,6 +14587,9 @@ mod scratch;
 
 #[path = "mcp_server_fetch_page.rs"]
 mod fetch_page;
+
+#[path = "mcp_server_items.rs"]
+mod items;
 
 #[cfg(test)]
 #[path = "mcp_server_browser_tests.rs"]

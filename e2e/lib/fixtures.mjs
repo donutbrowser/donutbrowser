@@ -926,6 +926,49 @@ export function mcpFormsPage() {
  * background tab. An Actions menu closes when the page loses focus, as many
  * sites' menus do. `?alert-on-load` opens an alert while the page loads.
  */
+export function mcpItemsPage() {
+  return `<!doctype html>
+<html>
+  <head><title>MCP items</title></head>
+  <body>
+    <nav><ul class="menu">
+      <li><a href="/">Home</a></li><li><a href="/deals">Deals</a></li>
+      <li><a href="/new">New arrivals</a></li><li><a href="/help">Help</a></li>
+    </ul></nav>
+    <main>
+      <h1>Results</h1>
+      <div class="grid" id="grid"></div>
+      <button id="next" type="button">Next</button>
+    </main>
+    <script>
+      (() => {
+        const pages = [
+          [["1", "Blue Mug", "$12.99"], ["2", "Red Cup", "€8,50"], ["3", "Green Plate", "1,299.00 USD"]],
+          [["4", "White Bowl", "£5"], ["5", "Steel Pan", "$20"], ["6", "Black Pot", "$3.10"]],
+        ];
+        const grid = document.getElementById("grid");
+        const show = (index) => {
+          grid.replaceChildren(
+            ...pages[index].map(([id, title, price]) => {
+              const card = document.createElement("article");
+              card.className = "card";
+              card.innerHTML =
+                '<a href="/p/' + id + '"><h3>' + title + '</h3></a><div class="price">' + price + "</div>";
+              return card;
+            }),
+          );
+        };
+        show(0);
+        document.getElementById("next").addEventListener("click", () => {
+          setTimeout(() => show(1), 150);
+        });
+        window.__itemsReady = true;
+      })();
+    </script>
+  </body>
+</html>`;
+}
+
 export function mcpDialogsPage() {
   return `<!doctype html>
 <html>
