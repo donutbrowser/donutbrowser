@@ -4731,17 +4731,23 @@ fn key_stroke(name: &str) -> Option<KeyStroke> {
   })
 }
 
-/// The `modifiers` bit field `Input.dispatchKeyEvent` takes.
+/// The `modifiers` bit field `Input.dispatchKeyEvent` takes. Agents name the
+/// keys as the DOM does (`Meta`, `Shift`, `Control`) as often as the schema
+/// does, so case and the usual synonyms do not matter.
 fn modifier_bits(modifiers: &[&str]) -> Result<u32, String> {
   modifiers.iter().try_fold(0, |bits, modifier| {
     Ok(
       bits
-        | match *modifier {
-          "alt" => 1,
-          "ctrl" => 2,
-          "meta" => 4,
+        | match modifier.to_ascii_lowercase().as_str() {
+          "alt" | "option" => 1,
+          "ctrl" | "control" => 2,
+          "meta" | "cmd" | "command" => 4,
           "shift" => 8,
-          other => return Err(format!("Unknown modifier: {other}")),
+          _ => {
+            return Err(format!(
+              "Unknown modifier: {modifier}. Use alt, ctrl, meta or shift."
+            ))
+          }
         },
     )
   })
@@ -14819,6 +14825,14 @@ mod tests {
     assert!(key_stroke("").is_none());
     assert_eq!(modifier_bits(&["ctrl", "shift"]), Ok(10));
     assert!(modifier_bits(&["hyper"]).is_err());
+  }
+
+  #[test]
+  fn a_modifier_named_as_the_dom_names_it_is_held() {
+    assert_eq!(modifier_bits(&["Meta"]), Ok(4));
+    assert_eq!(modifier_bits(&["Shift"]), Ok(8));
+    assert_eq!(modifier_bits(&["Control", "Alt"]), Ok(3));
+    assert_eq!(modifier_bits(&["Cmd", "Option"]), Ok(5));
   }
 
   #[test]
