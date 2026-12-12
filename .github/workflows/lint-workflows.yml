@@ -10,6 +10,8 @@ on:
     paths:
       - ".github/workflows/**"
       - ".github/scripts/**"
+      # The issue triage tests read the knowledge file.
+      - ".github/triage/**"
       - ".github/zizmor.yml"
       - "scripts/redact-sensitive-text.mjs"
 
