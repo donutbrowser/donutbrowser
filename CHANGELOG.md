@@ -1,6 +1,28 @@
 # Changelog
 
 
+## v0.38.0 (2026-12-12)
+
+### Features
+
+- extract items by schema
+- save downloads, DNS
+- agent redact, fetch
+- agent jobs, activity
+- agent transfers, tabs
+
+### Bug Fixes
+
+- say why items failed
+
+### Maintenance
+
+- chore: version bump
+- test: two analytics domains
+- test: UDP and DNS counts
+- chore: update flake.nix for v0.37.3 [skip ci] (#734)
+
+
 ## v0.37.3 (2026-12-10)
 
 ### Features
