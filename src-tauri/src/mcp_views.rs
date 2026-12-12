@@ -149,7 +149,7 @@ fn summary(profile: &BrowserProfile, names: &Names) -> Value {
     (None, Some(vpn)) => json!({ "kind": "vpn", "id": vpn, "name": names.vpns.get(vpn) }),
     (None, None) => json!({ "kind": "direct" }),
   };
-  json!({
+  let mut row = json!({
     "id": id,
     "name": profile.name,
     "group": named(&names.groups, &profile.group_id),
@@ -159,7 +159,17 @@ fn summary(profile: &BrowserProfile, names: &Names) -> Value {
     "running": running_state(profile, names),
     "last_launch": profile.last_launch,
     "note": profile.note.as_deref().map(short_note),
-  })
+  });
+  // Only when set: most profiles have neither, and every byte is paid for.
+  for (key, value) in [
+    ("note_icon", &profile.note_icon),
+    ("note_color", &profile.note_color),
+  ] {
+    if let Some(value) = value {
+      row[key] = json!(value);
+    }
+  }
+  row
 }
 
 fn matches(profile: &BrowserProfile, names: &Names, query: &ProfileQuery) -> bool {
@@ -381,7 +391,9 @@ pub fn output_schema_for(tool: &str) -> Option<Value> {
               },
               "running": { "type": "string", "enum": ["local", "remote", "stopped"] },
               "last_launch": { "type": ["integer", "null"] },
-              "note": { "type": ["string", "null"] }
+              "note": { "type": ["string", "null"] },
+              "note_icon": { "type": "string" },
+              "note_color": { "type": "string" }
             },
             "required": ["id", "name", "tags", "route", "running"]
           }
@@ -442,6 +454,7 @@ mod tests {
     assert_eq!(row["status"], "Warming");
     assert_eq!(row["running"], "stopped");
     assert_eq!(row["note"].as_str().unwrap().chars().count(), 201);
+    assert!(row.get("note_icon").is_none(), "no icon, so no key for one");
     let text = serde_json::to_string(row).unwrap();
     assert!(text.len() < 700, "summary is {} bytes", text.len());
     assert!(!text.contains("secret") && !text.contains("zzzz"));
@@ -453,6 +466,22 @@ mod tests {
       "device internals are a separate tool"
     );
     assert!(detail.contains("\"has_launch_hook\":true"));
+  }
+
+  #[test]
+  fn a_note_icon_and_color_show_in_the_summary_and_the_detail() {
+    let mut shop = profile("Shop");
+    shop.note = Some("**Paid**".into());
+    shop.note_icon = Some("dollar".into());
+    shop.note_color = Some("success".into());
+    let names = Names::default();
+    let answer = list_profiles(&[shop.clone()], &names, &query(json!({})));
+    let row = &answer["profiles"][0];
+    assert_eq!(row["note_icon"], "dollar");
+    assert_eq!(row["note_color"], "success");
+    let detail = profile_detail(&shop, &names);
+    assert_eq!(detail["note_icon"], "dollar");
+    assert_eq!(detail["note_color"], "success");
   }
 
   #[test]

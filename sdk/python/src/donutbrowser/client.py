@@ -358,6 +358,9 @@ class DonutClient:
         release_type: Optional[str] = None,
         group_id: Optional[str] = None,
         tags: Optional[Sequence[str]] = None,
+        note: Optional[str] = None,
+        note_icon: Optional[str] = None,
+        note_color: Optional[str] = None,
         extension_group_id: Optional[str] = None,
         proxy_bypass_rules: Optional[Sequence[str]] = None,
         sync_mode: Optional[str] = None,
@@ -372,9 +375,10 @@ class DonutClient:
         A profile's browser engine is fixed at creation, so there is no
         ``browser`` argument. Pass ``proxy_id=""`` or ``vpn_id=""`` to detach
         one; leaving either unset changes nothing. ``dns_server=""`` lets the
-        proxy resolve names again, ``status_id=""`` clears the status,
-        ``start_urls=[]`` removes the start pages, and ``launch_args=[]``
-        removes the Wayfern launch arguments.
+        proxy resolve names again, ``note=""``, ``note_icon=""`` and
+        ``note_color=""`` clear that part of the note, ``status_id=""``
+        clears the status, ``start_urls=[]`` removes the start pages, and
+        ``launch_args=[]`` removes the Wayfern launch arguments.
         """
         return self._request(
             "PUT",
@@ -388,6 +392,9 @@ class DonutClient:
                 release_type=release_type,
                 group_id=group_id,
                 tags=list(tags) if tags is not None else None,
+                note=note,
+                note_icon=note_icon,
+                note_color=note_color,
                 extension_group_id=extension_group_id,
                 proxy_bypass_rules=(
                     list(proxy_bypass_rules) if proxy_bypass_rules is not None else None

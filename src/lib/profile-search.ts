@@ -17,11 +17,17 @@
  * the matcher needs (a group's name for its id, which profiles are running)
  * arrives in the `ProfileSearchContext` the caller builds.
  *
- * Kept free of runtime imports so `profile-search.test.mjs` can load it
- * directly, the way `proxy-string.ts` is.
+ * Kept free of runtime imports outside `./note-format` (itself free of them)
+ * so `profile-search.test.mjs` can load it directly.
  */
 
 import type { BrowserProfile } from "@/types";
+import {
+  NOTE_COLORS,
+  NOTE_ICONS,
+  noteMatches,
+  notePlainText,
+} from "./note-format";
 
 export type ProfileSearchFieldKind =
   | "text"
@@ -62,6 +68,20 @@ export const PROFILE_SEARCH_FIELDS: readonly ProfileSearchField[] = [
     aliases: ["notes"],
     kind: "text",
     labelKey: "search.fields.note",
+  },
+  {
+    key: "noteicon",
+    aliases: [],
+    kind: "enum",
+    labelKey: "search.fields.noteicon",
+    values: NOTE_ICONS,
+  },
+  {
+    key: "notecolor",
+    aliases: [],
+    kind: "enum",
+    labelKey: "search.fields.notecolor",
+    values: NOTE_COLORS,
   },
   { key: "id", aliases: [], kind: "id", labelKey: "search.fields.id" },
   {
@@ -660,8 +680,18 @@ export function profileSearchFieldValue(
   switch (field.key) {
     case "name":
       return one(profile.name);
-    case "note":
-      return one(profile.note);
+    case "note": {
+      if (!profile.note) return one(null);
+      const plain = notePlainText(profile.note);
+      return {
+        present: true,
+        candidates: plain === profile.note ? [plain] : [profile.note, plain],
+      };
+    }
+    case "noteicon":
+      return one(profile.note_icon);
+    case "notecolor":
+      return one(profile.note_color);
     case "browser":
       return one(profile.browser);
     case "version":
@@ -776,7 +806,7 @@ function matchesFieldTerm(
  */
 function matchesFreeText(profile: BrowserProfile, value: string): boolean {
   if (profile.name.toLowerCase().includes(value)) return true;
-  if (profile.note?.toLowerCase().includes(value)) return true;
+  if (profile.note && noteMatches(profile.note, value)) return true;
   if (profile.tags?.some((tag) => tag.toLowerCase().includes(value))) {
     return true;
   }

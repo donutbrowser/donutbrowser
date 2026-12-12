@@ -347,7 +347,9 @@
       "created": "Date de création",
       "launched": "Date du dernier lancement",
       "state": "Statut du profil",
-      "country": "Pays du proxy"
+      "country": "Pays du proxy",
+      "noteicon": "Icône de la note",
+      "notecolor": "Couleur de la note"
     },
     "operators": {
       "negate": "Exclut ce qui correspond",
@@ -2029,7 +2031,9 @@
     "apply_other": "Appliquer à {{count}} profils",
     "applied_one": "{{count}} profil modifié",
     "applied_many": "{{count}} profils modifiés",
-    "applied_other": "{{count}} profils modifiés"
+    "applied_other": "{{count}} profils modifiés",
+    "noteIcon": "Icône de la note",
+    "noteColor": "Couleur de la note"
   },
   "templates": {
     "label": "Modèle",
@@ -3014,7 +3018,9 @@
     "agentHookNotFound": "Cette routine n’a pas de webhook.",
     "agentHookBusy": "Trop d’appels de webhook attendent cette routine.",
     "agentRoutineDisabled": "La routine est désactivée.",
-    "agentActionCap": "La limite quotidienne d’actions est atteinte."
+    "agentActionCap": "La limite quotidienne d’actions est atteinte.",
+    "noteIconInvalid": "Cette icône de note n'est pas disponible.",
+    "noteColorInvalid": "Cette couleur de note n'est pas disponible."
   },
   "rail": {
     "profiles": "Profils",
@@ -5556,6 +5562,54 @@
       "stoppedLateDeleted": "{{name}} était déjà créé, il a donc été supprimé",
       "stoppedLateKept": "{{name}} était déjà créé et n'a pas pu être supprimé",
       "downloadFailed": "Le téléchargement de Wayfern s'est arrêté, donc {{name}} n'a pas été créé"
+    }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Mise en forme",
+      "bold": "Gras",
+      "italic": "Italique",
+      "link": "Lien",
+      "list": "Liste à puces"
+    },
+    "style": "Icône et couleur",
+    "icon": "Icône",
+    "color": "Couleur",
+    "noIcon": "Aucune icône",
+    "noColor": "Aucune couleur",
+    "hint": "Entrée enregistre. Maj+Entrée ajoute une ligne.",
+    "icons": {
+      "star": "Étoile",
+      "flag": "Drapeau",
+      "alert": "Alerte",
+      "check": "Fait",
+      "clock": "Horloge",
+      "dollar": "Argent",
+      "lock": "Cadenas",
+      "user": "Personne",
+      "bug": "Bug",
+      "heart": "Cœur",
+      "fire": "Feu",
+      "pin": "Épingle",
+      "bookmark": "Signet",
+      "key": "Clé",
+      "mail": "E-mail",
+      "phone": "Téléphone",
+      "cart": "Panier",
+      "ban": "Bloqué",
+      "zap": "Éclair",
+      "info": "Info"
+    },
+    "colors": {
+      "primary": "Accent",
+      "success": "Succès",
+      "warning": "Avertissement",
+      "destructive": "Danger",
+      "chart-1": "Couleur 1",
+      "chart-2": "Couleur 2",
+      "chart-3": "Couleur 3",
+      "chart-4": "Couleur 4",
+      "chart-5": "Couleur 5"
     }
   }
 }

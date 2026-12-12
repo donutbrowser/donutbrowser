@@ -347,7 +347,9 @@
       "created": "Fecha de creación",
       "launched": "Fecha del último inicio",
       "state": "Estado del perfil",
-      "country": "País del proxy"
+      "country": "País del proxy",
+      "noteicon": "Icono de la nota",
+      "notecolor": "Color de la nota"
     },
     "operators": {
       "negate": "Excluye lo que coincide",
@@ -2029,7 +2031,9 @@
     "apply_other": "Aplicar a {{count}} perfiles",
     "applied_one": "{{count}} perfil cambiado",
     "applied_many": "{{count}} perfiles cambiados",
-    "applied_other": "{{count}} perfiles cambiados"
+    "applied_other": "{{count}} perfiles cambiados",
+    "noteIcon": "Icono de la nota",
+    "noteColor": "Color de la nota"
   },
   "templates": {
     "label": "Plantilla",
@@ -3014,7 +3018,9 @@
     "agentHookNotFound": "Esta rutina no tiene webhook.",
     "agentHookBusy": "Demasiadas llamadas de webhook esperan a esta rutina.",
     "agentRoutineDisabled": "La rutina está desactivada.",
-    "agentActionCap": "Se alcanzó el límite diario de acciones."
+    "agentActionCap": "Se alcanzó el límite diario de acciones.",
+    "noteIconInvalid": "Este icono de nota no está disponible.",
+    "noteColorInvalid": "Este color de nota no está disponible."
   },
   "rail": {
     "profiles": "Perfiles",
@@ -5556,6 +5562,54 @@
       "stoppedLateDeleted": "{{name}} ya estaba creado, así que se eliminó",
       "stoppedLateKept": "{{name}} ya estaba creado y no se pudo eliminar",
       "downloadFailed": "La descarga de Wayfern se detuvo, así que {{name}} no se creó"
+    }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Formato",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "link": "Enlace",
+      "list": "Lista con viñetas"
+    },
+    "style": "Icono y color",
+    "icon": "Icono",
+    "color": "Color",
+    "noIcon": "Sin icono",
+    "noColor": "Sin color",
+    "hint": "Intro guarda. Mayús+Intro añade una línea.",
+    "icons": {
+      "star": "Estrella",
+      "flag": "Bandera",
+      "alert": "Aviso",
+      "check": "Hecho",
+      "clock": "Reloj",
+      "dollar": "Dinero",
+      "lock": "Candado",
+      "user": "Persona",
+      "bug": "Error",
+      "heart": "Corazón",
+      "fire": "Fuego",
+      "pin": "Chincheta",
+      "bookmark": "Marcador",
+      "key": "Llave",
+      "mail": "Correo",
+      "phone": "Teléfono",
+      "cart": "Carrito",
+      "ban": "Bloqueado",
+      "zap": "Rayo",
+      "info": "Información"
+    },
+    "colors": {
+      "primary": "Acento",
+      "success": "Éxito",
+      "warning": "Aviso",
+      "destructive": "Peligro",
+      "chart-1": "Color 1",
+      "chart-2": "Color 2",
+      "chart-3": "Color 3",
+      "chart-4": "Color 4",
+      "chart-5": "Color 5"
     }
   }
 }

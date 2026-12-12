@@ -347,6 +347,10 @@ export class DonutClient {
       release_type?: string;
       group_id?: string;
       tags?: string[];
+      /** `""` clears the note's text; the same for its icon and color. */
+      note?: string;
+      note_icon?: string;
+      note_color?: string;
       extension_group_id?: string;
       proxy_bypass_rules?: string[];
       /** `"Disabled"`, `"Regular"` or `"Encrypted"`. */

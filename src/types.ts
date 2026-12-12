@@ -24,7 +24,12 @@ export interface BrowserProfile {
   wayfern_config?: WayfernConfig; // Wayfern configuration
   group_id?: string; // Reference to profile group
   tags?: string[];
-  note?: string; // User note
+  /** Markdown subset: bold, italic, links, line breaks, bullet lists. */
+  note?: string;
+  /** One of `NOTE_ICONS` in `lib/note-format.ts`. */
+  note_icon?: string | null;
+  /** One of `NOTE_COLORS` in `lib/note-format.ts`. */
+  note_color?: string | null;
   window_color?: string; // Per-profile window frame color "#RRGGBB"; auto-derived from the id when unset
   sync_mode?: SyncMode;
   encryption_salt?: string;

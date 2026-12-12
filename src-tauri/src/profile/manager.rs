@@ -479,6 +479,8 @@ impl ProfileManager {
           group_id: group_id.clone(),
           tags: Vec::new(),
           note: None,
+          note_icon: None,
+          note_color: None,
           window_color: None,
           sync_mode: SyncMode::Disabled,
           encryption_salt: None,
@@ -596,6 +598,8 @@ impl ProfileManager {
       group_id: group_id.clone(),
       tags: Vec::new(),
       note: None,
+      note_icon: None,
+      note_color: None,
       // A random-looking pastel derived from the (random) profile id, so every
       // new profile gets a distinct, stable window color it can later override.
       window_color: Some(crate::wayfern_manager::derive_profile_color(&profile_id)),
@@ -1346,16 +1350,17 @@ impl ProfileManager {
     Ok(profile)
   }
 
+  /// Sets the note's text, icon and color together. Saving the same note
+  /// again is no edit.
   pub fn update_profile_note(
     &self,
-    _app_handle: &tauri::AppHandle,
     profile_id: &str,
-    note: Option<String>,
+    note: super::note::ProfileNote,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
     let mut profile = self.find_profile(profile_id)?;
-
-    // Update note (trim whitespace, set to None if empty)
-    profile.note = note.map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
+    if !note.apply_to(&mut profile) {
+      return Ok(profile);
+    }
     profile.updated_at = Some(crate::proxy_manager::now_secs());
 
     // Save profile
@@ -1966,6 +1971,8 @@ impl ProfileManager {
       group_id: source.group_id,
       tags: source.tags,
       note: source.note,
+      note_icon: source.note_icon,
+      note_color: source.note_color,
       window_color: source.window_color,
       sync_mode: SyncMode::Disabled,
       encryption_salt: None,
@@ -3196,16 +3203,19 @@ pub async fn update_profile_tags(
   .await
 }
 
+/// The whole note: what is left out or empty is cleared.
 #[tauri::command]
 pub async fn update_profile_note(
-  app_handle: tauri::AppHandle,
   profile_id: String,
   note: Option<String>,
+  note_icon: Option<String>,
+  note_color: Option<String>,
 ) -> Result<BrowserProfile, String> {
+  let note = super::note::ProfileNote::checked(note, note_icon, note_color)?;
   edit_off_main_thread(move || {
     ProfileManager::instance()
-      .update_profile_note(&app_handle, &profile_id, note)
-      .map_err(|e| format!("Failed to update profile note: {e}"))
+      .update_profile_note(&profile_id, note)
+      .map_err(|e| crate::wrap_backend_error(e, "Failed to update profile note"))
   })
   .await
 }

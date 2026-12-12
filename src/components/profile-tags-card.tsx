@@ -8,30 +8,26 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Textarea } from "@/components/ui/textarea";
 import { translateBackendError } from "@/lib/backend-errors";
 import type { BrowserProfile } from "@/types";
 
-export function ProfileMetadataCard({
+export function ProfileTagsCard({
   profile,
-  field,
   disabled,
 }: {
   profile: BrowserProfile;
-  field: "tags" | "note";
   disabled: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState(profile.note ?? "");
   const [tags, setTags] = useState<Option[]>(
     (profile.tags ?? []).map((value) => ({ value, label: value })),
   );
   const [options, setOptions] = useState<Option[]>(tags);
   useEffect(() => {
-    if (!open || field !== "tags") return;
+    if (!open) return;
     let active = true;
     void invoke<string[]>("get_all_tags")
       .then((values) => {
@@ -42,22 +38,16 @@ export function ProfileMetadataCard({
     return () => {
       active = false;
     };
-  }, [open, field]);
+  }, [open]);
   const save = async () => {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      if (field === "tags")
-        await invoke("update_profile_tags", {
-          profileId: profile.id,
-          tags: [...new Set(tags.map((tag) => tag.value))],
-        });
-      else
-        await invoke("update_profile_note", {
-          profileId: profile.id,
-          note: note.trim() || null,
-        });
+      await invoke("update_profile_tags", {
+        profileId: profile.id,
+        tags: [...new Set(tags.map((tag) => tag.value))],
+      });
       setOpen(false);
     } catch (err) {
       setError(translateBackendError(t, err));
@@ -65,16 +55,14 @@ export function ProfileMetadataCard({
       setBusy(false);
     }
   };
-  const value =
-    field === "tags" ? (profile.tags ?? []).join(", ") : profile.note;
-  const label = t(`profileInfo.fields.${field}`);
+  const value = (profile.tags ?? []).join(", ");
+  const label = t("profileInfo.fields.tags");
   return (
     <Popover
       open={open}
       onOpenChange={(next) => {
         if (busy) return;
         if (next) {
-          setNote(profile.note ?? "");
           setTags(
             (profile.tags ?? []).map((tag) => ({ value: tag, label: tag })),
           );
@@ -87,7 +75,7 @@ export function ProfileMetadataCard({
         <button
           type="button"
           disabled={disabled}
-          data-slot={`profile-edit-${field}`}
+          data-slot="profile-edit-tags"
           className="min-w-0 rounded-lg bg-foreground/5 px-3 py-2.5 text-left transition-colors hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
         >
           <span className="block text-xs text-muted-foreground">{label}</span>
@@ -101,25 +89,15 @@ export function ProfileMetadataCard({
         align="start"
       >
         <h3 className="text-sm font-medium">{label}</h3>
-        {field === "tags" ? (
-          <MultipleSelector
-            value={tags}
-            options={options}
-            creatable
-            onChange={setTags}
-            disabled={busy}
-            inputProps={{ "aria-label": label }}
-            placeholder={t("profileTable.addTagsPlaceholder")}
-          />
-        ) : (
-          <Textarea
-            aria-label={label}
-            value={note}
-            disabled={busy}
-            onChange={(event) => setNote(event.target.value)}
-            className="max-h-60 min-h-28"
-          />
-        )}
+        <MultipleSelector
+          value={tags}
+          options={options}
+          creatable
+          onChange={setTags}
+          disabled={busy}
+          inputProps={{ "aria-label": label }}
+          placeholder={t("profileTable.addTagsPlaceholder")}
+        />
         {error && (
           <p role="alert" className="break-words text-xs text-destructive-text">
             {error}

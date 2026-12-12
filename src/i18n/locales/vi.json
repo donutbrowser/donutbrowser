@@ -346,7 +346,9 @@
       "created": "Ngày tạo",
       "launched": "Ngày khởi chạy gần nhất",
       "state": "Trạng thái profile",
-      "country": "Quốc gia proxy"
+      "country": "Quốc gia proxy",
+      "noteicon": "Biểu tượng ghi chú",
+      "notecolor": "Màu ghi chú"
     },
     "operators": {
       "negate": "Loại trừ những gì khớp",
@@ -2016,7 +2018,9 @@
     "apply_one": "Áp dụng cho {{count}} profile",
     "apply_other": "Áp dụng cho {{count}} profile",
     "applied_one": "Đã thay đổi {{count}} profile",
-    "applied_other": "Đã thay đổi {{count}} profile"
+    "applied_other": "Đã thay đổi {{count}} profile",
+    "noteIcon": "Biểu tượng ghi chú",
+    "noteColor": "Màu ghi chú"
   },
   "templates": {
     "label": "Mẫu",
@@ -2994,7 +2998,9 @@
     "agentHookNotFound": "Quy trình này không có webhook.",
     "agentHookBusy": "Có quá nhiều lệnh gọi webhook đang chờ quy trình này.",
     "agentRoutineDisabled": "Quy trình đang tắt.",
-    "agentActionCap": "Đã đạt giới hạn thao tác hằng ngày."
+    "agentActionCap": "Đã đạt giới hạn thao tác hằng ngày.",
+    "noteIconInvalid": "Biểu tượng ghi chú này không có sẵn.",
+    "noteColorInvalid": "Màu ghi chú này không có sẵn."
   },
   "rail": {
     "profiles": "Profile",
@@ -5500,6 +5506,54 @@
       "stoppedLateDeleted": "{{name}} đã được tạo, nên đã bị xóa",
       "stoppedLateKept": "{{name}} đã được tạo và không thể xóa",
       "downloadFailed": "Quá trình tải Wayfern đã dừng, nên {{name}} chưa được tạo"
+    }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Định dạng",
+      "bold": "In đậm",
+      "italic": "In nghiêng",
+      "link": "Liên kết",
+      "list": "Danh sách dấu đầu dòng"
+    },
+    "style": "Biểu tượng và màu",
+    "icon": "Biểu tượng",
+    "color": "Màu",
+    "noIcon": "Không có biểu tượng",
+    "noColor": "Không có màu",
+    "hint": "Enter để lưu. Shift+Enter để thêm dòng.",
+    "icons": {
+      "star": "Ngôi sao",
+      "flag": "Cờ",
+      "alert": "Cảnh báo",
+      "check": "Xong",
+      "clock": "Đồng hồ",
+      "dollar": "Tiền",
+      "lock": "Khóa",
+      "user": "Người",
+      "bug": "Lỗi",
+      "heart": "Trái tim",
+      "fire": "Lửa",
+      "pin": "Ghim",
+      "bookmark": "Dấu trang",
+      "key": "Chìa khóa",
+      "mail": "Thư",
+      "phone": "Điện thoại",
+      "cart": "Giỏ hàng",
+      "ban": "Bị chặn",
+      "zap": "Tia chớp",
+      "info": "Thông tin"
+    },
+    "colors": {
+      "primary": "Nhấn",
+      "success": "Thành công",
+      "warning": "Cảnh báo",
+      "destructive": "Nguy hiểm",
+      "chart-1": "Màu 1",
+      "chart-2": "Màu 2",
+      "chart-3": "Màu 3",
+      "chart-4": "Màu 4",
+      "chart-5": "Màu 5"
     }
   }
 }

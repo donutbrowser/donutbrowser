@@ -43,6 +43,16 @@ pub struct ApiProfile {
   pub release_type: String,
   pub group_id: Option<String>,
   pub tags: Vec<String>,
+  /// The profile's note: a small Markdown subset (bold, italic, links, line
+  /// breaks, bullet lists).
+  pub note: Option<String>,
+  /// The icon drawn before the note: star, flag, alert, check, clock,
+  /// dollar, lock, user, bug, heart, fire, pin, bookmark, key, mail, phone,
+  /// cart, ban, zap or info.
+  pub note_icon: Option<String>,
+  /// The theme color of the note's icon: primary, success, warning,
+  /// destructive or chart-1 to chart-5.
+  pub note_color: Option<String>,
   pub is_running: bool,
   pub proxy_bypass_rules: Vec<String>,
   pub vpn_id: Option<String>,
@@ -103,6 +113,9 @@ impl From<&crate::profile::types::BrowserProfile> for ApiProfile {
       release_type: profile.release_type.clone(),
       group_id: profile.group_id.clone(),
       tags: profile.tags.clone(),
+      note: profile.note.clone(),
+      note_icon: profile.note_icon.clone(),
+      note_color: profile.note_color.clone(),
       is_running: profile.process_id.is_some(),
       proxy_bypass_rules: profile.proxy_bypass_rules.clone(),
       vpn_id: profile.vpn_id.clone(),
@@ -208,6 +221,16 @@ pub struct UpdateProfileRequest {
   pub release_type: Option<String>,
   pub group_id: Option<String>,
   pub tags: Option<Vec<String>>,
+  /// Omitted or `null` leaves the note's text unchanged; an empty string
+  /// clears it. Markdown: `**bold**`, `*italic*`, `[text](https://...)`,
+  /// line breaks and `- ` bullet lists.
+  pub note: Option<String>,
+  /// Omitted or `null` leaves the icon unchanged; an empty string clears it.
+  /// One of the names `note_icon` lists on the profile.
+  pub note_icon: Option<String>,
+  /// Omitted or `null` leaves the color unchanged; an empty string clears it.
+  /// One of the names `note_color` lists on the profile.
+  pub note_color: Option<String>,
   pub extension_group_id: Option<String>,
   /// Hosts that connect directly, replacing the current rules: a domain (its
   /// subdomains match too), `*.domain` (subdomains only), an IP address, an IP
@@ -2066,6 +2089,9 @@ async fn update_profile(
       .await
       .map_err(manager_error_response)?;
   }
+  crate::profile::note::checked_icon(request.note_icon.clone()).map_err(manager_error_response)?;
+  crate::profile::note::checked_color(request.note_color.clone())
+    .map_err(manager_error_response)?;
 
   // Update profile fields
   if let Some(new_name) = request.name {
@@ -2129,6 +2155,18 @@ async fn update_profile(
         .lock()
         .map(|manager| manager.rebuild_from_profiles(&profiles));
     }
+  }
+
+  if request.note.is_some() || request.note_icon.is_some() || request.note_color.is_some() {
+    let profile = profile_manager
+      .find_profile(&id)
+      .map_err(manager_error_response)?;
+    let note = crate::profile::note::ProfileNote::of(&profile)
+      .with(request.note, request.note_icon, request.note_color)
+      .map_err(manager_error_response)?;
+    profile_manager
+      .update_profile_note(&id, note)
+      .map_err(manager_error_response)?;
   }
 
   if let Some(extension_group_id) = request.extension_group_id {
@@ -6829,6 +6867,31 @@ mod tests {
           .iter()
           .any(|f| f == "status_id"),
         "{schema}.status_id must be optional"
+      );
+    }
+  }
+
+  #[test]
+  fn openapi_documents_the_profile_note() {
+    let spec = serde_json::to_value(ApiDoc::openapi()).expect("spec serializes");
+    for schema in ["UpdateProfileRequest", "ApiProfile", "ProfilePatch"] {
+      for field in ["note", "note_icon", "note_color"] {
+        assert_eq!(
+          spec["components"]["schemas"][schema]["properties"][field]["type"],
+          serde_json::json!(["string", "null"]),
+          "{schema}.{field} must be a nullable string"
+        );
+        assert!(
+          !schema_required(&spec, schema).iter().any(|f| f == field),
+          "{schema}.{field} must be optional"
+        );
+      }
+    }
+    let note = &spec["components"]["schemas"]["ApiProfile"]["properties"]["note_icon"];
+    for icon in crate::profile::note::NOTE_ICONS {
+      assert!(
+        note["description"].as_str().unwrap_or("").contains(icon),
+        "the spec names the {icon} icon"
       );
     }
   }
