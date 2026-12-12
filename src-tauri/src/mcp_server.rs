@@ -5475,6 +5475,20 @@ impl McpServer {
               "items": { "type": "string" },
               "description": "Tags for the profile (replaces existing tags)"
             },
+            "note": {
+              "type": "string",
+              "description": "The profile's note, shown in the profile list (empty string to remove). Markdown: **bold**, *italic*, [text](https://...), line breaks and '- ' bullet lists"
+            },
+            "note_icon": {
+              "type": "string",
+              "enum": crate::profile::note::NOTE_ICONS.iter().copied().chain([""]).collect::<Vec<_>>(),
+              "description": "Icon drawn before the note (empty string to remove)"
+            },
+            "note_color": {
+              "type": "string",
+              "enum": crate::profile::note::NOTE_COLORS.iter().copied().chain([""]).collect::<Vec<_>>(),
+              "description": "Theme color of the note's icon (empty string to remove)"
+            },
             "extension_group_id": {
               "type": "string",
               "description": "Extension group UUID to assign (empty string to remove)"
@@ -5583,7 +5597,7 @@ impl McpServer {
             },
             "patch": {
               "type": "object",
-              "description": "The change. Keys: status_id, tags_add, tags_remove, note, group_id, extension_group_id, dns_blocklist, dns_server, proxy_bypass_rules, start_urls, launch_hook, clear_on_close, randomize_fingerprint_on_launch, webrtc_mode (auto|tcp_only|block), block_images, block_webgl, restore_session, new_device (true makes the next launch generate a new device)."
+              "description": "The change. Keys: status_id, tags_add, tags_remove, note, note_icon, note_color, group_id, extension_group_id, dns_blocklist, dns_server, proxy_bypass_rules, start_urls, launch_hook, clear_on_close, randomize_fingerprint_on_launch, webrtc_mode (auto|tcp_only|block), block_images, block_webgl, restore_session, new_device (true makes the next launch generate a new device)."
             }
           },
           "required": ["profile_ids", "patch"]
@@ -9370,6 +9384,32 @@ impl McpServer {
           .lock()
           .map(|manager| manager.rebuild_from_profiles(&profiles));
       }
+    }
+
+    let text =
+      |value: Option<&serde_json::Value>| value.and_then(|v| v.as_str()).map(str::to_string);
+    let (note, note_icon, note_color) = (
+      text(arguments.get("note")),
+      text(arguments.get("note_icon")),
+      text(arguments.get("note_color")),
+    );
+    if note.is_some() || note_icon.is_some() || note_color.is_some() {
+      let profile = pm
+        .find_profile(profile_id)
+        .map_err(|e| profile_tools::failed(e.to_string()))?;
+      let changed = crate::profile::note::ProfileNote::of(&profile)
+        .with(note, note_icon, note_color)
+        .map_err(|_| McpError {
+          code: -32602,
+          message: format!(
+            "note_icon must be one of {}, and note_color one of {}, or an empty string",
+            crate::profile::note::NOTE_ICONS.join(", "),
+            crate::profile::note::NOTE_COLORS.join(", ")
+          ),
+          data: None,
+        })?;
+      pm.update_profile_note(profile_id, changed)
+        .map_err(|e| profile_tools::failed(e.to_string()))?;
     }
 
     if let Some(ext_group_id) = arguments.get("extension_group_id").and_then(|v| v.as_str()) {

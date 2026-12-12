@@ -346,7 +346,9 @@
       "created": "Oluşturulma tarihi",
       "launched": "Son başlatma tarihi",
       "state": "Profil durumu",
-      "country": "Proxy ülkesi"
+      "country": "Proxy ülkesi",
+      "noteicon": "Not simgesi",
+      "notecolor": "Not rengi"
     },
     "operators": {
       "negate": "Eşleşenleri hariç tutar",
@@ -2016,7 +2018,9 @@
     "apply_one": "{{count}} profile uygula",
     "apply_other": "{{count}} profile uygula",
     "applied_one": "{{count}} profil değiştirildi",
-    "applied_other": "{{count}} profil değiştirildi"
+    "applied_other": "{{count}} profil değiştirildi",
+    "noteIcon": "Not simgesi",
+    "noteColor": "Not rengi"
   },
   "templates": {
     "label": "Şablon",
@@ -2994,7 +2998,9 @@
     "agentHookNotFound": "Bu rutinin webhook’u yok.",
     "agentHookBusy": "Bu rutini bekleyen çok fazla webhook çağrısı var.",
     "agentRoutineDisabled": "Rutin kapalı.",
-    "agentActionCap": "Günlük eylem sınırına ulaşıldı."
+    "agentActionCap": "Günlük eylem sınırına ulaşıldı.",
+    "noteIconInvalid": "Bu not simgesi kullanılamıyor.",
+    "noteColorInvalid": "Bu not rengi kullanılamıyor."
   },
   "rail": {
     "profiles": "Profiller",
@@ -5500,6 +5506,54 @@
       "stoppedLateDeleted": "{{name}} zaten oluşturulmuştu, bu yüzden silindi",
       "stoppedLateKept": "{{name}} zaten oluşturulmuştu ve silinemedi",
       "downloadFailed": "Wayfern indirmesi durdu, bu yüzden {{name}} oluşturulmadı"
+    }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Biçimlendirme",
+      "bold": "Kalın",
+      "italic": "İtalik",
+      "link": "Bağlantı",
+      "list": "Madde işaretli liste"
+    },
+    "style": "Simge ve renk",
+    "icon": "Simge",
+    "color": "Renk",
+    "noIcon": "Simge yok",
+    "noColor": "Renk yok",
+    "hint": "Enter kaydeder. Shift+Enter satır ekler.",
+    "icons": {
+      "star": "Yıldız",
+      "flag": "Bayrak",
+      "alert": "Uyarı",
+      "check": "Tamam",
+      "clock": "Saat",
+      "dollar": "Para",
+      "lock": "Kilit",
+      "user": "Kişi",
+      "bug": "Hata",
+      "heart": "Kalp",
+      "fire": "Ateş",
+      "pin": "Raptiye",
+      "bookmark": "Yer imi",
+      "key": "Anahtar",
+      "mail": "Posta",
+      "phone": "Telefon",
+      "cart": "Sepet",
+      "ban": "Engelli",
+      "zap": "Şimşek",
+      "info": "Bilgi"
+    },
+    "colors": {
+      "primary": "Vurgu",
+      "success": "Başarı",
+      "warning": "Uyarı",
+      "destructive": "Tehlike",
+      "chart-1": "Renk 1",
+      "chart-2": "Renk 2",
+      "chart-3": "Renk 3",
+      "chart-4": "Renk 4",
+      "chart-5": "Renk 5"
     }
   }
 }

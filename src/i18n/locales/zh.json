@@ -346,7 +346,9 @@
       "created": "创建日期",
       "launched": "上次启动日期",
       "state": "配置文件状态",
-      "country": "代理国家/地区"
+      "country": "代理国家/地区",
+      "noteicon": "备注图标",
+      "notecolor": "备注颜色"
     },
     "operators": {
       "negate": "排除匹配的结果",
@@ -2016,7 +2018,9 @@
     "apply_one": "应用到 {{count}} 个配置文件",
     "apply_other": "应用到 {{count}} 个配置文件",
     "applied_one": "已更改 {{count}} 个配置文件",
-    "applied_other": "已更改 {{count}} 个配置文件"
+    "applied_other": "已更改 {{count}} 个配置文件",
+    "noteIcon": "备注图标",
+    "noteColor": "备注颜色"
   },
   "templates": {
     "label": "模板",
@@ -2994,7 +2998,9 @@
     "agentHookNotFound": "此例程没有 Webhook。",
     "agentHookBusy": "等待此例程的 Webhook 调用过多。",
     "agentRoutineDisabled": "例程已关闭。",
-    "agentActionCap": "已达到每日操作上限。"
+    "agentActionCap": "已达到每日操作上限。",
+    "noteIconInvalid": "此备注图标不可用。",
+    "noteColorInvalid": "此备注颜色不可用。"
   },
   "rail": {
     "profiles": "配置文件",
@@ -5500,6 +5506,54 @@
       "stoppedLateDeleted": "{{name}} 已创建，因此已删除",
       "stoppedLateKept": "{{name}} 已创建，且无法删除",
       "downloadFailed": "Wayfern 下载已停止，因此 {{name}} 未创建"
+    }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "格式",
+      "bold": "粗体",
+      "italic": "斜体",
+      "link": "链接",
+      "list": "项目符号列表"
+    },
+    "style": "图标和颜色",
+    "icon": "图标",
+    "color": "颜色",
+    "noIcon": "无图标",
+    "noColor": "无颜色",
+    "hint": "按 Enter 保存。按 Shift+Enter 换行。",
+    "icons": {
+      "star": "星标",
+      "flag": "旗帜",
+      "alert": "警告",
+      "check": "完成",
+      "clock": "时钟",
+      "dollar": "金钱",
+      "lock": "锁",
+      "user": "人员",
+      "bug": "缺陷",
+      "heart": "爱心",
+      "fire": "火焰",
+      "pin": "图钉",
+      "bookmark": "书签",
+      "key": "钥匙",
+      "mail": "邮件",
+      "phone": "电话",
+      "cart": "购物车",
+      "ban": "已封禁",
+      "zap": "闪电",
+      "info": "信息"
+    },
+    "colors": {
+      "primary": "强调色",
+      "success": "成功",
+      "warning": "警告",
+      "destructive": "危险",
+      "chart-1": "颜色 1",
+      "chart-2": "颜色 2",
+      "chart-3": "颜色 3",
+      "chart-4": "颜色 4",
+      "chart-5": "颜色 5"
     }
   }
 }

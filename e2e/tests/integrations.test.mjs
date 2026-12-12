@@ -1032,6 +1032,102 @@ test("MCP update_profile stores launch arguments and refuses arguments it does n
   );
 });
 
+test("MCP and REST set a note's text, icon and color and keep the parts they leave out", async () => {
+  await withTermsApp("integrations-profile-note", async (app) => {
+    const settings = await app.invoke("get_app_settings");
+    const saved = await app.invoke("save_app_settings", {
+      settings: {
+        ...settings,
+        api_enabled: true,
+        api_port: 0,
+        api_token: null,
+        onboarding_completed: true,
+      },
+    });
+    const port = await app.invoke("start_api_server", { port: 0 });
+    const profile = await app.invoke("create_browser_profile_new", {
+      name: "Noted",
+      browserStr: "wayfern",
+      version: TEST_BROWSER_VERSION,
+      releaseType: "stable",
+      proxyId: null,
+      vpnId: null,
+      wayfernConfig: { identity_id: TEST_IDENTITY_ID },
+      groupId: null,
+      ephemeral: false,
+      dnsBlocklist: null,
+      launchHook: null,
+    });
+    const { tool, toolJson, toolError } = await mcpClient(
+      `http://127.0.0.1:${port}`,
+      saved.api_token,
+      profile.id,
+    );
+    const stored = async () =>
+      (await app.invoke("list_browser_profiles")).find(
+        (item) => item.id === profile.id,
+      );
+
+    await tool("update_profile", {
+      note: "**Paid** till May\n- renew card",
+      note_icon: "dollar",
+      note_color: "success",
+    });
+    let noted = await stored();
+    assert.equal(noted.note, "**Paid** till May\n- renew card");
+    assert.equal(noted.note_icon, "dollar");
+    assert.equal(noted.note_color, "success");
+    const detail = await toolJson("get_profile");
+    assert.equal(detail.note_icon, "dollar");
+    assert.equal(detail.note_color, "success");
+
+    const bad = await toolError("update_profile", { note_icon: "rocket" });
+    assert.equal(bad.code, -32602);
+    assert.match(bad.message, /note_icon/);
+    assert.equal((await stored()).note_icon, "dollar");
+
+    await tool("update_profile", { note_color: "" });
+    noted = await stored();
+    assert.equal(noted.note_color ?? null, null);
+    assert.equal(noted.note_icon, "dollar", "left out, so kept");
+    assert.equal(noted.note, "**Paid** till May\n- renew card");
+
+    const url = `http://127.0.0.1:${port}/v1/profiles/${profile.id}`;
+    const put = await jsonRequest(url, {
+      method: "PUT",
+      token: saved.api_token,
+      body: { note_icon: "flag", note_color: "destructive" },
+    });
+    assert.equal(put.response.status, 200);
+    assert.equal(put.value.profile.note_icon, "flag");
+    assert.equal(put.value.profile.note_color, "destructive");
+    assert.equal(put.value.profile.note, "**Paid** till May\n- renew card");
+
+    const refused = await jsonRequest(url, {
+      method: "PUT",
+      token: saved.api_token,
+      body: { name: "Renamed", note_color: "plaid" },
+    });
+    assert.equal(refused.response.status, 400);
+    assert.match(JSON.stringify(refused.value), /NOTE_COLOR_INVALID/);
+    assert.equal(
+      (await stored()).name,
+      "Noted",
+      "a refused change changes nothing",
+    );
+
+    const cleared = await jsonRequest(url, {
+      method: "PUT",
+      token: saved.api_token,
+      body: { note: "", note_icon: "" },
+    });
+    assert.equal(cleared.response.status, 200);
+    assert.equal(cleared.value.profile.note, null);
+    assert.equal(cleared.value.profile.note_icon, null);
+    assert.equal(cleared.value.profile.note_color, "destructive");
+  });
+});
+
 test("MCP update_profile puts a VPN on a profile in place of its proxy", async () => {
   await withTermsApp("integrations-mcp-profile-vpn", async (app) => {
     const settings = await app.invoke("get_app_settings");

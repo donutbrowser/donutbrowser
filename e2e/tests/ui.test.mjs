@@ -5554,6 +5554,10 @@ test("bulk edit opens from the action bar and changes only the ticked rows", asy
       await app.clickSelector("#bulk-edit-tagsAdd");
       await app.fillSelector('[data-field="tagsAdd"] input', "ui-bulk, shop");
       assert.equal(await applyDisabled(), false);
+      await app.clickSelector("#bulk-edit-noteIcon");
+      await app.clickSelector(
+        `[data-field="noteIcon"] [role="radio"][aria-label="${en.profileNote.icons.star}"]`,
+      );
       await app.clickSelector("#bulk-edit-bypassRules");
       await app.fillSelector(
         '[data-field="bypassRules"] textarea',
@@ -5587,6 +5591,153 @@ test("bulk edit opens from the action bar and changes only the ticked rows", asy
         (profile) => profile.note ?? null,
       );
       assert.ok(notes.includes("Keep me"), "an unticked field stays as it is");
+      assert.ok(
+        (await app.invoke("list_browser_profiles")).every(
+          (profile) => profile.note_icon === "star",
+        ),
+        "the note icon on every selected profile",
+      );
+    },
+    { seedDownloadedBrowser: true },
+  );
+});
+
+test("a note edits in place in its cell with marks, an icon and a color, and search finds it", async () => {
+  await withApp(
+    "ui-profile-note",
+    async (app) => {
+      const profile = await createUiProfile(app, "Noted Row");
+      await createUiProfile(app, "Plain Row");
+      await app.session.command("POST", "/window/rect", {
+        width: 1600,
+        height: 900,
+      });
+      const cell = `[data-table-row="${profile.id}"] [data-slot="note-cell"]`;
+      const editor = '[data-slot="note-editor"]';
+      const textarea = `${editor} textarea`;
+      const value = () =>
+        app.execute("return document.querySelector(arguments[0])?.value;", [
+          textarea,
+        ]);
+      const editorOpen = () =>
+        app.execute("return Boolean(document.querySelector(arguments[0]));", [
+          editor,
+        ]);
+      const stored = async () =>
+        (await app.invoke("list_browser_profiles")).find(
+          (item) => item.id === profile.id,
+        );
+      await app.waitFor(
+        () =>
+          app.execute("return Boolean(document.querySelector(arguments[0]));", [
+            cell,
+          ]),
+        { description: "the Note column" },
+      );
+
+      await app.clickSelector(cell);
+      await app.fillSelector(textarea, "Paid till May");
+      await app.execute(
+        "const t = document.querySelector(arguments[0]); t.focus(); t.setSelectionRange(0, 4);",
+        [textarea],
+      );
+      await app.clickSelector(
+        `${editor} [aria-label="${en.profileNote.toolbar.bold}"]`,
+      );
+      await app.waitFor(async () => (await value()) === "**Paid** till May", {
+        description: "bold marks around the selection",
+      });
+      const panelOpen = await app.execute(
+        "return Boolean(document.querySelector(arguments[0]));",
+        [`${editor} [role="radiogroup"]`],
+      );
+      if (!panelOpen) {
+        await app.clickTextIn(editor, en.profileNote.style, {
+          roles: ["button"],
+        });
+      }
+      await app.clickSelector(
+        `${editor} [role="radio"][aria-label="${en.profileNote.icons.flag}"]`,
+      );
+      await app.clickSelector(
+        `${editor} [role="radio"][aria-label="${en.profileNote.colors.destructive}"]`,
+      );
+      await app.capture("profile-note-editor");
+      await app.execute("document.querySelector(arguments[0]).focus();", [
+        textarea,
+      ]);
+      await app.pressShortcut({ key: "\uE007" });
+      await app.waitFor(
+        async () => {
+          const saved = await stored();
+          return (
+            saved.note === "**Paid** till May" &&
+            saved.note_icon === "flag" &&
+            saved.note_color === "destructive"
+          );
+        },
+        { description: "Enter saves text, icon and color" },
+      );
+      await app.waitFor(
+        async () =>
+          (await app.execute(
+            "return document.querySelector(arguments[0])?.querySelector('strong')?.textContent ?? null;",
+            [cell],
+          )) === "Paid",
+        { description: "the cell draws the bold word" },
+      );
+      assert.equal(
+        await app.execute(
+          "return document.querySelector(arguments[0]).innerText.includes('**');",
+          [cell],
+        ),
+        false,
+        "the marks do not show",
+      );
+
+      await app.clickSelector(cell);
+      await app.fillSelector(textarea, "dropped");
+      await app.pressShortcut({ key: "Escape" });
+      await app.waitFor(async () => !(await editorOpen()), {
+        description: "Escape closes the editor",
+      });
+      assert.equal((await stored()).note, "**Paid** till May");
+
+      await app.clickSelector(cell);
+      await app.fillSelector(textarea, "**Paid** till June");
+      await app.clickSelector('[data-slot="profile-search"] input');
+      await app.waitFor(
+        async () => (await stored()).note === "**Paid** till June",
+        { description: "a click outside saves" },
+      );
+
+      const rowShown = (id) =>
+        app.execute(
+          'return Boolean(document.querySelector(`[data-table-row="${arguments[0]}"]`));',
+          [id],
+        );
+      await app.fillSelector(
+        '[data-slot="profile-search"] input',
+        "noteicon:flag",
+      );
+      await app.waitFor(
+        async () => !(await app.visibleTextIncludes("Plain Row")),
+        {
+          description: "noteicon:flag hides the profile without one",
+        },
+      );
+      assert.equal(await rowShown(profile.id), true);
+      await app.fillSelector(
+        '[data-slot="profile-search"] input',
+        '"paid till june"',
+      );
+      await app.waitFor(
+        async () => !(await app.visibleTextIncludes("Plain Row")),
+        {
+          description: "the words of a note are found without its marks",
+        },
+      );
+      assert.equal(await rowShown(profile.id), true);
     },
     { seedDownloadedBrowser: true },
   );

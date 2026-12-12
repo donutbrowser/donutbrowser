@@ -1,10 +1,20 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
-import {
-  matchesProfile,
-  PROFILE_SEARCH_FIELDS,
-  parseProfileSearch,
-} from "./profile-search.ts";
+
+// The search module imports `./note-format` the way the bundler resolves it,
+// without an extension; node needs the `.ts` spelled out.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith(".") && !/\.[cm]?[jt]s$/.test(specifier)) {
+      return nextResolve(`${specifier}.ts`, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { matchesProfile, PROFILE_SEARCH_FIELDS, parseProfileSearch } =
+  await import("./profile-search.ts");
 
 /**
  * What is pinned here is the promise the table depends on: the box behaves
@@ -67,6 +77,24 @@ test("plain text still searches name, note and tags", () => {
   assert.equal(hit("amazon", profile()), false);
   assert.equal(hit("renew", profile({ note: "Renew the card" })), true);
   assert.equal(hit("ads", profile({ tags: ["paid-ads", "eu"] })), true);
+});
+
+test("a note is found by what it says, not by its marks", () => {
+  const note = profile({ note: "**Paid** till [May](https://shop.example)" });
+  assert.equal(hit('"paid till may"', note), true);
+  assert.equal(hit("shop.example", note), true);
+  assert.equal(hit('note:"paid till"', note), true);
+});
+
+test("noteicon and notecolor match the note's icon and color", () => {
+  const flagged = profile({ note_icon: "flag", note_color: "destructive" });
+  const plain = profile({ note: "x" });
+  assert.equal(hit("noteicon:flag", flagged), true);
+  assert.equal(hit("noteicon:fl", flagged), true, "a prefix narrows");
+  assert.equal(hit("noteicon:star", flagged), false);
+  assert.equal(hit("notecolor:destructive", flagged), true);
+  assert.equal(hit("notecolor:none", plain), true);
+  assert.equal(hit("noteicon:any", plain), false);
 });
 
 test("plain text also matches the id by prefix, so the table's short id works", () => {

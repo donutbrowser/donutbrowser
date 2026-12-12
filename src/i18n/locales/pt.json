@@ -347,7 +347,9 @@
       "created": "Data de criação",
       "launched": "Data da última execução",
       "state": "Status do perfil",
-      "country": "País do proxy"
+      "country": "País do proxy",
+      "noteicon": "Ícone da nota",
+      "notecolor": "Cor da nota"
     },
     "operators": {
       "negate": "Exclui o que corresponde",
@@ -2029,7 +2031,9 @@
     "apply_other": "Aplicar a {{count}} perfis",
     "applied_one": "{{count}} perfil alterado",
     "applied_many": "{{count}} perfis alterados",
-    "applied_other": "{{count}} perfis alterados"
+    "applied_other": "{{count}} perfis alterados",
+    "noteIcon": "Ícone da nota",
+    "noteColor": "Cor da nota"
   },
   "templates": {
     "label": "Modelo",
@@ -3014,7 +3018,9 @@
     "agentHookNotFound": "Esta rotina não tem webhook.",
     "agentHookBusy": "Muitas chamadas de webhook esperam por esta rotina.",
     "agentRoutineDisabled": "A rotina está desligada.",
-    "agentActionCap": "O limite diário de ações foi atingido."
+    "agentActionCap": "O limite diário de ações foi atingido.",
+    "noteIconInvalid": "Este ícone de nota não está disponível.",
+    "noteColorInvalid": "Esta cor de nota não está disponível."
   },
   "rail": {
     "profiles": "Perfis",
@@ -5556,6 +5562,54 @@
       "stoppedLateDeleted": "{{name}} já estava criado, então foi excluído",
       "stoppedLateKept": "{{name}} já estava criado e não pôde ser excluído",
       "downloadFailed": "O download do Wayfern parou, então {{name}} não foi criado"
+    }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Formatação",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "link": "Link",
+      "list": "Lista com marcadores"
+    },
+    "style": "Ícone e cor",
+    "icon": "Ícone",
+    "color": "Cor",
+    "noIcon": "Sem ícone",
+    "noColor": "Sem cor",
+    "hint": "Enter salva. Shift+Enter adiciona uma linha.",
+    "icons": {
+      "star": "Estrela",
+      "flag": "Bandeira",
+      "alert": "Alerta",
+      "check": "Feito",
+      "clock": "Relógio",
+      "dollar": "Dinheiro",
+      "lock": "Cadeado",
+      "user": "Pessoa",
+      "bug": "Bug",
+      "heart": "Coração",
+      "fire": "Fogo",
+      "pin": "Alfinete",
+      "bookmark": "Marcador",
+      "key": "Chave",
+      "mail": "E-mail",
+      "phone": "Telefone",
+      "cart": "Carrinho",
+      "ban": "Bloqueado",
+      "zap": "Raio",
+      "info": "Info"
+    },
+    "colors": {
+      "primary": "Destaque",
+      "success": "Sucesso",
+      "warning": "Aviso",
+      "destructive": "Perigo",
+      "chart-1": "Cor 1",
+      "chart-2": "Cor 2",
+      "chart-3": "Cor 3",
+      "chart-4": "Cor 4",
+      "chart-5": "Cor 5"
     }
   }
 }

@@ -128,6 +128,17 @@ class _ApiProfileRequired(TypedDict):
 
 
 class ApiProfile(_ApiProfileRequired, total=False):
+    #: Markdown subset: ``**bold**``, ``*italic*``, links, line breaks and
+    #: ``- `` bullet lists.
+    note: Optional[str]
+    #: ``star``, ``flag``, ``alert``, ``check``, ``clock``, ``dollar``,
+    #: ``lock``, ``user``, ``bug``, ``heart``, ``fire``, ``pin``,
+    #: ``bookmark``, ``key``, ``mail``, ``phone``, ``cart``, ``ban``, ``zap``
+    #: or ``info``.
+    note_icon: Optional[str]
+    #: ``primary``, ``success``, ``warning``, ``destructive`` or ``chart-1``
+    #: to ``chart-5``.
+    note_color: Optional[str]
     proxy_id: str
     launch_hook: str
     process_id: int
@@ -183,6 +194,8 @@ class ProfilePatch(TypedDict, total=False):
     tags_add: List[str]
     tags_remove: List[str]
     note: Optional[str]
+    note_icon: Optional[str]
+    note_color: Optional[str]
     group_id: Optional[str]
     extension_group_id: Optional[str]
     dns_blocklist: Optional[str]

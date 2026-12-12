@@ -332,6 +332,41 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         profileId: profile.id,
         tags: ["alpha", "automation"],
       });
+      assert.match(
+        await app.invokeError("update_profile_note", {
+          profileId: profile.id,
+          note: "kept?",
+          noteIcon: "rocket",
+          noteColor: null,
+        }),
+        /NOTE_ICON_INVALID/,
+      );
+      assert.match(
+        await app.invokeError("update_profile_note", {
+          profileId: profile.id,
+          note: "kept?",
+          noteIcon: null,
+          noteColor: "#ff0000",
+        }),
+        /NOTE_COLOR_INVALID/,
+      );
+      const noted = await app.invoke("update_profile_note", {
+        profileId: profile.id,
+        note: "  **Extensive** E2E metadata\n- one  ",
+        noteIcon: "Flag",
+        noteColor: "destructive",
+      });
+      assert.equal(noted.note, "**Extensive** E2E metadata\n- one");
+      assert.equal(noted.note_icon, "flag");
+      assert.equal(noted.note_color, "destructive");
+      const notedAt = noted.updated_at;
+      const again = await app.invoke("update_profile_note", {
+        profileId: profile.id,
+        note: "**Extensive** E2E metadata\n- one",
+        noteIcon: "flag",
+        noteColor: "destructive",
+      });
+      assert.equal(again.updated_at, notedAt, "the same note is no edit");
       await app.invoke("update_profile_note", {
         profileId: profile.id,
         note: "Extensive E2E metadata",
@@ -526,6 +561,11 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
       const changed = profiles.find((item) => item.id === profile.id);
       assert.deepEqual(changed.tags, ["alpha", "automation"]);
       assert.equal(changed.note, "Extensive E2E metadata");
+      assert.equal(
+        changed.note_icon ?? null,
+        null,
+        "the whole note is set at once",
+      );
       assert.equal(changed.window_color, "#123456");
       assert.equal(changed.group_id, group.id);
       assert.deepEqual(changed.proxy_bypass_rules, [
@@ -1854,6 +1894,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       [{ dns_blocklist: "everything" }, /DNS_BLOCKLIST_INVALID/],
       [{ start_urls: ["file:///etc/passwd"] }, /START_URL_INVALID/],
       [{ note: "kept?", nickname: "unknown field" }, /nickname/],
+      [{ note_icon: "rocket" }, /NOTE_ICON_INVALID/],
+      [{ note_color: "plaid" }, /NOTE_COLOR_INVALID/],
     ]) {
       assert.match(
         await app.invokeError("bulk_update_profiles", {
@@ -1881,6 +1923,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
           status_id: status.id,
           tags_add: ["bulk", "shop"],
           note: "  Bulk note  ",
+          note_icon: "star",
+          note_color: "chart-2",
           group_id: group.id,
           start_urls: ["shop.example"],
           dns_blocklist: "light",
@@ -1896,6 +1940,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       assert.equal(profile.status_id, status.id);
       assert.deepEqual(profile.tags, ["bulk", "shop"]);
       assert.equal(profile.note, "Bulk note");
+      assert.equal(profile.note_icon, "star");
+      assert.equal(profile.note_color, "chart-2");
       assert.equal(profile.group_id, group.id);
       assert.deepEqual(profile.start_urls, ["https://shop.example/"]);
       assert.equal(profile.dns_blocklist, "light");
@@ -1927,6 +1973,7 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
         patch: {
           tags_remove: ["shop"],
           note: null,
+          note_icon: null,
           group_id: null,
           new_device: true,
         },
@@ -1938,6 +1985,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       const profile = profiles.get(id);
       assert.deepEqual(profile.tags, ["bulk"]);
       assert.equal(profile.note ?? null, null);
+      assert.equal(profile.note_icon ?? null, null);
+      assert.equal(profile.note_color, "chart-2", "left out means kept");
       assert.equal(profile.group_id ?? null, null);
       assert.equal(profile.status_id, status.id, "left out means kept");
       assert.equal(profile.wayfern_config.identity_id ?? null, null);

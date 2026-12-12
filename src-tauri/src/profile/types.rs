@@ -52,8 +52,16 @@ pub struct BrowserProfile {
   pub group_id: Option<String>, // Reference to profile group
   #[serde(default)]
   pub tags: Vec<String>, // Free-form tags
+  /// The person's note: a small Markdown subset (bold, italic, links, line
+  /// breaks, bullet lists) that reads as plain text where it is not drawn.
   #[serde(default)]
-  pub note: Option<String>, // User note
+  pub note: Option<String>,
+  /// One of `profile::note::NOTE_ICONS`, drawn before the note.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub note_icon: Option<String>,
+  /// One of `profile::note::NOTE_COLORS`, a theme color for the icon.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub note_color: Option<String>,
   #[serde(default)]
   pub window_color: Option<String>, // Per-profile window frame color "#RRGGBB"; auto-derived from the id when unset
   #[serde(default)]

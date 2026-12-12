@@ -2,6 +2,10 @@ import { invoke } from "@tauri-apps/api/core";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { DnsServerField } from "@/components/dns-server-field";
+import {
+  NoteColorPicker,
+  NoteIconPicker,
+} from "@/components/profile-note/note-style";
 import { ProfileStatusChip } from "@/components/profile-statuses-dialog";
 import { AnimatedSwitch } from "@/components/ui/animated-switch";
 import { Button } from "@/components/ui/button";
@@ -26,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { translateBackendError } from "@/lib/backend-errors";
 import { DNS_BLOCKLIST_LEVELS } from "@/lib/dns-blocklist-levels";
 import { linesFromText } from "@/lib/lines";
+import type { NoteColor, NoteIcon } from "@/lib/note-format";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 import type { ProfileStatus } from "@/types";
@@ -35,6 +40,8 @@ type Field =
   | "tagsAdd"
   | "tagsRemove"
   | "note"
+  | "noteIcon"
+  | "noteColor"
   | "dnsBlocklist"
   | "dnsServer"
   | "bypassRules"
@@ -125,6 +132,8 @@ export function BulkEditDialog({
   const [tagsAdd, setTagsAdd] = React.useState("");
   const [tagsRemove, setTagsRemove] = React.useState("");
   const [note, setNote] = React.useState("");
+  const [noteIcon, setNoteIcon] = React.useState<NoteIcon | null>(null);
+  const [noteColor, setNoteColor] = React.useState<NoteColor | null>(null);
   const [dnsBlocklist, setDnsBlocklist] = React.useState<string>(NONE);
   const [dnsServer, setDnsServer] = React.useState("");
   const [dnsServerValid, setDnsServerValid] = React.useState(true);
@@ -145,6 +154,8 @@ export function BulkEditDialog({
     setTagsAdd("");
     setTagsRemove("");
     setNote("");
+    setNoteIcon(null);
+    setNoteColor(null);
     setDnsBlocklist(NONE);
     setDnsServer("");
     setBypassRules("");
@@ -173,6 +184,8 @@ export function BulkEditDialog({
     if (has("tagsAdd")) patch.tags_add = tagsFrom(tagsAdd);
     if (has("tagsRemove")) patch.tags_remove = tagsFrom(tagsRemove);
     if (has("note")) patch.note = note.trim() || null;
+    if (has("noteIcon")) patch.note_icon = noteIcon;
+    if (has("noteColor")) patch.note_color = noteColor;
     if (has("dnsBlocklist"))
       patch.dns_blocklist = dnsBlocklist === NONE ? null : dnsBlocklist;
     if (has("dnsServer")) patch.dns_server = dnsServer.trim() || null;
@@ -279,6 +292,26 @@ export function BulkEditDialog({
               placeholder={t("bulkEdit.notePlaceholder")}
               rows={2}
             />
+          </Row>
+          <Row
+            field="noteIcon"
+            label={t("bulkEdit.noteIcon")}
+            enabled={has("noteIcon")}
+            onToggle={toggle}
+          >
+            <NoteIconPicker
+              value={noteIcon}
+              color={noteColor}
+              onChange={setNoteIcon}
+            />
+          </Row>
+          <Row
+            field="noteColor"
+            label={t("bulkEdit.noteColor")}
+            enabled={has("noteColor")}
+            onToggle={toggle}
+          >
+            <NoteColorPicker value={noteColor} onChange={setNoteColor} />
           </Row>
           <Row
             field="dnsBlocklist"

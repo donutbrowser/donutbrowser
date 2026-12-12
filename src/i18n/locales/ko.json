@@ -346,7 +346,9 @@
       "created": "생성 날짜",
       "launched": "마지막 실행 날짜",
       "state": "프로필 상태",
-      "country": "프록시 국가"
+      "country": "프록시 국가",
+      "noteicon": "메모 아이콘",
+      "notecolor": "메모 색상"
     },
     "operators": {
       "negate": "일치하는 항목을 제외합니다",
@@ -2016,7 +2018,9 @@
     "apply_one": "프로필 {{count}}개에 적용",
     "apply_other": "프로필 {{count}}개에 적용",
     "applied_one": "프로필 {{count}}개를 변경했습니다",
-    "applied_other": "프로필 {{count}}개를 변경했습니다"
+    "applied_other": "프로필 {{count}}개를 변경했습니다",
+    "noteIcon": "메모 아이콘",
+    "noteColor": "메모 색상"
   },
   "templates": {
     "label": "템플릿",
@@ -2994,7 +2998,9 @@
     "agentHookNotFound": "이 루틴에는 웹훅이 없습니다.",
     "agentHookBusy": "이 루틴을 기다리는 웹훅 호출이 너무 많습니다.",
     "agentRoutineDisabled": "루틴이 꺼져 있습니다.",
-    "agentActionCap": "하루 작업 한도에 도달했습니다."
+    "agentActionCap": "하루 작업 한도에 도달했습니다.",
+    "noteIconInvalid": "이 메모 아이콘은 사용할 수 없습니다.",
+    "noteColorInvalid": "이 메모 색상은 사용할 수 없습니다."
   },
   "rail": {
     "profiles": "프로필",
@@ -5500,6 +5506,54 @@
       "stoppedLateDeleted": "{{name}}이(가) 이미 만들어져 삭제했습니다",
       "stoppedLateKept": "{{name}}이(가) 이미 만들어졌고 삭제할 수 없었습니다",
       "downloadFailed": "Wayfern 다운로드가 중지되어 {{name}}이(가) 만들어지지 않았습니다"
+    }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "서식",
+      "bold": "굵게",
+      "italic": "기울임꼴",
+      "link": "링크",
+      "list": "글머리 기호 목록"
+    },
+    "style": "아이콘과 색상",
+    "icon": "아이콘",
+    "color": "색상",
+    "noIcon": "아이콘 없음",
+    "noColor": "색상 없음",
+    "hint": "Enter로 저장합니다. Shift+Enter로 줄을 추가합니다.",
+    "icons": {
+      "star": "별",
+      "flag": "깃발",
+      "alert": "경고",
+      "check": "완료",
+      "clock": "시계",
+      "dollar": "돈",
+      "lock": "자물쇠",
+      "user": "사람",
+      "bug": "버그",
+      "heart": "하트",
+      "fire": "불",
+      "pin": "핀",
+      "bookmark": "북마크",
+      "key": "열쇠",
+      "mail": "메일",
+      "phone": "전화",
+      "cart": "장바구니",
+      "ban": "차단됨",
+      "zap": "번개",
+      "info": "정보"
+    },
+    "colors": {
+      "primary": "강조",
+      "success": "성공",
+      "warning": "경고",
+      "destructive": "위험",
+      "chart-1": "색상 1",
+      "chart-2": "색상 2",
+      "chart-3": "색상 3",
+      "chart-4": "색상 4",
+      "chart-5": "색상 5"
     }
   }
 }

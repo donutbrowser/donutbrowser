@@ -346,7 +346,9 @@
       "created": "Creation date",
       "launched": "Last launch date",
       "state": "Profile status",
-      "country": "Proxy country"
+      "country": "Proxy country",
+      "noteicon": "Note icon",
+      "notecolor": "Note color"
     },
     "operators": {
       "negate": "Excludes what matches",
@@ -2016,7 +2018,9 @@
     "apply_one": "Apply to {{count}} profile",
     "apply_other": "Apply to {{count}} profiles",
     "applied_one": "Changed {{count}} profile",
-    "applied_other": "Changed {{count}} profiles"
+    "applied_other": "Changed {{count}} profiles",
+    "noteIcon": "Note icon",
+    "noteColor": "Note color"
   },
   "templates": {
     "label": "Template",
@@ -2994,7 +2998,9 @@
     "agentHookNotFound": "This routine has no webhook.",
     "agentHookBusy": "Too many webhook calls wait for this routine.",
     "agentRoutineDisabled": "The routine is off.",
-    "agentActionCap": "The daily action cap was reached."
+    "agentActionCap": "The daily action cap was reached.",
+    "noteIconInvalid": "This note icon is not available.",
+    "noteColorInvalid": "This note color is not available."
   },
   "rail": {
     "profiles": "Profiles",
@@ -5500,6 +5506,54 @@
       "stoppedLateDeleted": "{{name}} was already made, so it was deleted",
       "stoppedLateKept": "{{name}} was already made and could not be deleted",
       "downloadFailed": "The Wayfern download stopped, so {{name}} was not created"
+    }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "link": "Link",
+      "list": "Bulleted list"
+    },
+    "style": "Icon and color",
+    "icon": "Icon",
+    "color": "Color",
+    "noIcon": "No icon",
+    "noColor": "No color",
+    "hint": "Enter saves. Shift+Enter adds a line.",
+    "icons": {
+      "star": "Star",
+      "flag": "Flag",
+      "alert": "Warning",
+      "check": "Done",
+      "clock": "Clock",
+      "dollar": "Money",
+      "lock": "Lock",
+      "user": "Person",
+      "bug": "Bug",
+      "heart": "Heart",
+      "fire": "Fire",
+      "pin": "Pin",
+      "bookmark": "Bookmark",
+      "key": "Key",
+      "mail": "Mail",
+      "phone": "Phone",
+      "cart": "Cart",
+      "ban": "Blocked",
+      "zap": "Lightning",
+      "info": "Info"
+    },
+    "colors": {
+      "primary": "Accent",
+      "success": "Success",
+      "warning": "Warning",
+      "destructive": "Danger",
+      "chart-1": "Color 1",
+      "chart-2": "Color 2",
+      "chart-3": "Color 3",
+      "chart-4": "Color 4",
+      "chart-5": "Color 5"
     }
   }
 }

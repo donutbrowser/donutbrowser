@@ -61,7 +61,8 @@ import {
 } from "@/components/profile-info/header-actions";
 import { SiteStoragePanel } from "@/components/profile-info/site-storage";
 import { ProfileLaunchActivity } from "@/components/profile-launch-activity";
-import { ProfileMetadataCard } from "@/components/profile-metadata-card";
+import { ProfileNoteCard } from "@/components/profile-note/note-card";
+import { ProfileTagsCard } from "@/components/profile-tags-card";
 import { ExportProfileSection } from "@/components/profile-transfer";
 import { RestorePoints } from "@/components/restore-points";
 import { SharedFingerprintConfigForm } from "@/components/shared-fingerprint-config-form";
@@ -1487,16 +1488,14 @@ function ProfileInfoLayout({
                     value={networkLabel}
                     onClick={() => onSectionChange("network")}
                   />
-                  <ProfileMetadataCard
+                  <ProfileTagsCard
                     key={`${profile.id}:tags`}
                     profile={profile}
-                    field="tags"
                     disabled={isDisabled}
                   />
-                  <ProfileMetadataCard
+                  <ProfileNoteCard
                     key={`${profile.id}:note`}
                     profile={profile}
-                    field="note"
                     disabled={isDisabled}
                   />
                 </div>

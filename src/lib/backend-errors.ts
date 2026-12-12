@@ -48,6 +48,8 @@ export type BackendErrorCode =
   | "TOTP_ENTRY_NOT_FOUND"
   | "DNS_BLOCKLIST_INVALID"
   | "WEBRTC_MODE_INVALID"
+  | "NOTE_ICON_INVALID"
+  | "NOTE_COLOR_INVALID"
   | "TEMPLATE_NOT_FOUND"
   | "TEMPLATE_EXISTS"
   | "TEMPLATE_NAME_TOO_LONG"
@@ -616,6 +618,10 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.dnsBlocklistInvalid");
     case "WEBRTC_MODE_INVALID":
       return t("backendErrors.webrtcModeInvalid");
+    case "NOTE_ICON_INVALID":
+      return t("backendErrors.noteIconInvalid");
+    case "NOTE_COLOR_INVALID":
+      return t("backendErrors.noteColorInvalid");
     case "TEMPLATE_NOT_FOUND":
       return t("backendErrors.templateNotFound");
     case "TEMPLATE_EXISTS":
