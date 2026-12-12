@@ -448,6 +448,11 @@ export const commandCoverage = {
     level: "integration",
     commands: ["feedback::send_feedback", "feedback::preview_feedback_logs"],
   },
+  appIcon: {
+    suite: "ui",
+    level: "integration",
+    commands: ["app_icon::set_app_icon_state"],
+  },
   agentConsole: {
     suite: "integrations",
     level: "integration",

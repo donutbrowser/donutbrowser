@@ -1,5 +1,4 @@
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow, UserAttentionType } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -70,9 +69,9 @@ export interface AgentConsole extends ConsoleData {
 }
 
 /**
- * The person's side of connected agents. A new request plays a sound, posts a
- * system notification and asks for the window's attention; the page shows it
- * in `AgentAlerts` until it is settled.
+ * The person's side of connected agents. A new request plays a sound and
+ * posts a system notification (`useAppAttention` asks for the window's
+ * attention); the page shows it in `AgentAlerts` until it is settled.
  */
 export function useAgentConsole(): AgentConsole {
   const { t } = useTranslation();
@@ -132,11 +131,6 @@ export function useAgentConsole(): AgentConsole {
     );
     // The window may be hidden behind the tray, where the page reaches no one.
     void notifySystem({ title, body: item.text });
-    if (typeof document !== "undefined" && !document.hasFocus()) {
-      void getCurrentWindow()
-        .requestUserAttention(UserAttentionType.Informational)
-        .catch(() => undefined);
-    }
   }, []);
 
   useEffect(() => {

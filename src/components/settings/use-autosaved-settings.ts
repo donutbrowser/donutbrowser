@@ -27,6 +27,7 @@ export interface AppSettings extends SoundFields {
   bulk_launch_delay_ms?: number;
   bulk_launch_concurrency?: number;
   system_notifications?: boolean;
+  app_icon_badges?: boolean;
   launch_at_login?: boolean;
   reopen_running_profiles?: boolean;
 }

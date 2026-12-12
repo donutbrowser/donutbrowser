@@ -285,7 +285,9 @@
       "reopenRunning": "Mở lại các hồ sơ đang chạy khi khởi động",
       "reopenRunningDescription": "Các hồ sơ đang chạy khi Donut đóng sẽ khởi động lại khi Donut mở.",
       "notifications": "Thông báo hệ thống",
-      "notificationsDescription": "Khi Donut chạy nền, hệ điều hành báo cho bạn các sự kiện như khởi chạy thất bại hoặc câu hỏi từ một agent."
+      "notificationsDescription": "Khi Donut chạy nền, hệ điều hành báo cho bạn các sự kiện như khởi chạy thất bại hoặc câu hỏi từ một agent.",
+      "iconBadges": "Huy hiệu trên biểu tượng ứng dụng",
+      "iconBadgesDescription": "Biểu tượng trên Dock, thanh tác vụ hoặc trình khởi chạy hiển thị câu hỏi từ agent, đồng bộ bị dừng và tiến độ tải xuống."
     },
     "launches": {
       "title": "Khởi chạy",
@@ -5501,5 +5503,11 @@
       "stoppedLateKept": "{{name}} đã được tạo và không thể xóa",
       "downloadFailed": "Quá trình tải Wayfern đã dừng, nên {{name}} chưa được tạo"
     }
+  },
+  "appAttention": {
+    "waiting": "Đang chờ bạn: {{count}}",
+    "syncStopped": "Đồng bộ đã dừng",
+    "browserQuit": "Một trình duyệt đã đóng ngay sau khi khởi chạy",
+    "logoLabel": "Logo Donut Browser: {{what}}"
   }
 }

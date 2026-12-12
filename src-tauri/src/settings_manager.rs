@@ -432,6 +432,10 @@ pub struct AppSettings {
   /// front: an agent asking for help, a bulk job, a failed sync.
   #[serde(default = "default_system_notifications")]
   pub system_notifications: bool,
+  /// The Dock, taskbar or launcher icon shows waiting agents, a stopped sync
+  /// and download progress (`app_icon.rs`).
+  #[serde(default = "default_app_icon_badges")]
+  pub app_icon_badges: bool,
   /// Start Donut when the user logs in.
   #[serde(default)]
   pub launch_at_login: bool,
@@ -564,6 +568,10 @@ fn default_system_notifications() -> bool {
   true
 }
 
+fn default_app_icon_badges() -> bool {
+  true
+}
+
 pub const DEFAULT_TRASH_RETENTION_DAYS: u32 = 30;
 /// The longest retention the Settings page offers.
 pub const MAX_TRASH_RETENTION_DAYS: u32 = 90;
@@ -656,6 +664,7 @@ impl Default for AppSettings {
       bulk_launch_delay_ms: DEFAULT_BULK_LAUNCH_DELAY_MS,
       bulk_launch_concurrency: DEFAULT_BULK_LAUNCH_CONCURRENCY,
       system_notifications: true,
+      app_icon_badges: true,
       launch_at_login: false,
       reopen_running_profiles: false,
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
@@ -1084,6 +1093,8 @@ pub async fn save_app_settings(
     .save_settings(&persist_settings)
     .map_err(|e| format!("Failed to save settings: {e}"))?;
   drop(tips_serial);
+
+  crate::app_icon::set_enabled(&app_handle, settings.app_icon_badges);
 
   {
     let handle = app_handle.clone();
@@ -2332,6 +2343,7 @@ mod tests {
       bulk_launch_delay_ms: 800,
       bulk_launch_concurrency: 3,
       system_notifications: true,
+      app_icon_badges: true,
       launch_at_login: false,
       reopen_running_profiles: false,
       interface_zoom: DEFAULT_INTERFACE_ZOOM,

@@ -285,7 +285,9 @@
       "reopenRunning": "起動時に実行中だったプロファイルを再度開く",
       "reopenRunningDescription": "Donut を閉じたときに実行中だったプロファイルが、次に開いたときに再び起動します。",
       "notifications": "システム通知",
-      "notificationsDescription": "Donut がバックグラウンドにある間、起動の失敗やエージェントからの質問などを OS が通知します。"
+      "notificationsDescription": "Donut がバックグラウンドにある間、起動の失敗やエージェントからの質問などを OS が通知します。",
+      "iconBadges": "アプリアイコンのバッジ",
+      "iconBadgesDescription": "Dock、タスクバー、ランチャーのアイコンに、エージェントからの質問、停止した同期、ダウンロードの進行状況を表示します。"
     },
     "launches": {
       "title": "起動",
@@ -5501,5 +5503,11 @@
       "stoppedLateKept": "{{name}} はすでに作成されており、削除できませんでした",
       "downloadFailed": "Wayfern のダウンロードが停止したため、{{name}} は作成されませんでした"
     }
+  },
+  "appAttention": {
+    "waiting": "対応待ち: {{count}}",
+    "syncStopped": "同期が停止しました",
+    "browserQuit": "ブラウザが起動直後に終了しました",
+    "logoLabel": "Donut Browser ロゴ: {{what}}"
   }
 }

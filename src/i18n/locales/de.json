@@ -285,7 +285,9 @@
       "reopenRunning": "Laufende Profile beim Start wieder öffnen",
       "reopenRunningDescription": "Profile, die beim Schließen von Donut liefen, starten beim nächsten Öffnen erneut.",
       "notifications": "Systembenachrichtigungen",
-      "notificationsDescription": "Während Donut im Hintergrund ist, meldet dein Betriebssystem Ereignisse wie einen fehlgeschlagenen Start oder eine Frage eines Agenten."
+      "notificationsDescription": "Während Donut im Hintergrund ist, meldet dein Betriebssystem Ereignisse wie einen fehlgeschlagenen Start oder eine Frage eines Agenten.",
+      "iconBadges": "Hinweise am App-Symbol",
+      "iconBadgesDescription": "Das Symbol im Dock, in der Taskleiste oder im Starter zeigt Fragen von Agenten, eine angehaltene Synchronisierung und den Download-Fortschritt."
     },
     "launches": {
       "title": "Starts",
@@ -5501,5 +5503,11 @@
       "stoppedLateKept": "{{name}} war schon erstellt und konnte nicht gelöscht werden",
       "downloadFailed": "Der Wayfern-Download wurde beendet, daher wurde {{name}} nicht erstellt"
     }
+  },
+  "appAttention": {
+    "waiting": "Wartet auf dich: {{count}}",
+    "syncStopped": "Synchronisierung angehalten",
+    "browserQuit": "Ein Browser wurde kurz nach dem Start beendet",
+    "logoLabel": "Logo von Donut Browser: {{what}}"
   }
 }

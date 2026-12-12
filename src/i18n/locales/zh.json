@@ -285,7 +285,9 @@
       "reopenRunning": "启动时重新打开运行中的配置文件",
       "reopenRunningDescription": "Donut 关闭时正在运行的配置文件会在它打开时再次启动。",
       "notifications": "系统通知",
-      "notificationsDescription": "Donut 在后台时，操作系统会通知你启动失败或代理提问等事件。"
+      "notificationsDescription": "Donut 在后台时，操作系统会通知你启动失败或代理提问等事件。",
+      "iconBadges": "应用图标徽章",
+      "iconBadgesDescription": "程序坞、任务栏或启动器图标会显示代理的提问、已停止的同步和下载进度。"
     },
     "launches": {
       "title": "启动",
@@ -5501,5 +5503,11 @@
       "stoppedLateKept": "{{name}} 已创建，且无法删除",
       "downloadFailed": "Wayfern 下载已停止，因此 {{name}} 未创建"
     }
+  },
+  "appAttention": {
+    "waiting": "等待你处理：{{count}}",
+    "syncStopped": "同步已停止",
+    "browserQuit": "浏览器启动后不久就关闭了",
+    "logoLabel": "Donut Browser 标识：{{what}}"
   }
 }

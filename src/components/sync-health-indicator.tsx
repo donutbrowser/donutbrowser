@@ -2,9 +2,9 @@ import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCloud, LuCloudAlert, LuCloudOff, LuRefreshCw } from "react-icons/lu";
 import {
+  type SyncHealth,
   type SyncHealthState,
   syncHealthReason,
-  useSyncHealth,
 } from "@/hooks/use-sync-health";
 import { MOTION_DURATION, MOTION_EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -32,9 +32,8 @@ const TONES: Record<SyncHealthState, string> = {
  * Where sync stands, as one small icon in the header. Hidden when sync is
  * not set up. Spins only while a sync runs; a change of state crossfades.
  */
-export function SyncHealthIndicator() {
+export function SyncHealthIndicator({ health }: { health: SyncHealth | null }) {
   const { t } = useTranslation();
-  const health = useSyncHealth();
   if (!health) return null;
 
   const Icon = ICONS[health.state];

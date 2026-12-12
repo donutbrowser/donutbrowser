@@ -6,13 +6,16 @@ import {
   DonutToy,
   SprinkleHalo,
 } from "@/components/donut-toy";
+import { type AttentionState, targetPage } from "@/lib/app-attention";
 import { tether } from "@/lib/donut-physics";
 import { MOTION_EASE_OUT } from "@/lib/motion";
 import { playUiSound } from "@/lib/ui-sounds";
 import { cn } from "@/lib/utils";
 import { Logo } from "./icons/logo";
+import { StatusDot, WaitingBadge } from "./rail-badges";
 import type { AppPage } from "./rail-nav";
 import { FOCUS_RING } from "./ui/focus-ring";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 const CLICK_THRESHOLD = 5;
 const CLICK_WINDOW_MS = 2000;
@@ -137,15 +140,23 @@ function DonutDisguise({ still = false }: { still?: boolean }) {
  * Out of the rail it is a toy (`DonutToy`); a click on its empty spot calls
  * it back. Under reduced motion the fifth click only rings it with
  * sprinkles. Option- or Alt-click puts it in disguise for a few seconds.
+ *
+ * What needs the person (`useAppAttention`) sits on its corner: a count of
+ * waiting agents, or a dot for a problem not seen yet. A click then goes
+ * there instead, unless the person is on that page already.
  */
 export function RailLogo({
   currentPage,
   onNavigate,
+  attention,
+  onOpenAttention,
 }: {
   currentPage: AppPage;
   onNavigate: (page: AppPage) => void;
+  attention: AttentionState;
+  onOpenAttention: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const reduceMotion = useReducedMotion() ?? false;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const tetherRef = useRef<HTMLSpanElement>(null);
@@ -176,6 +187,7 @@ export function RailLogo({
   const [recall, setRecall] = useState(0);
   const [halo, setHalo] = useState(0);
   const [disguised, setDisguised] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
   const out = launch !== null && !landed;
 
   const resetStreak = useCallback(() => {
@@ -265,6 +277,11 @@ export function RailLogo({
         setRecall((n) => n + 1);
         return;
       }
+      if (attention.target && targetPage(attention.target) !== currentPage) {
+        onOpenAttention();
+        resetStreak();
+        return;
+      }
       // Any click from elsewhere in the app goes back to Profiles. The donut
       // only plays at home, so normal navigation never feeds the streak.
       if (currentPage !== "profiles") {
@@ -295,7 +312,17 @@ export function RailLogo({
       if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
       resetTimer.current = window.setTimeout(resetStreak, CLICK_WINDOW_MS);
     },
-    [currentPage, launch, onNavigate, out, popOut, reduceMotion, resetStreak],
+    [
+      attention.target,
+      currentPage,
+      launch,
+      onNavigate,
+      onOpenAttention,
+      out,
+      popOut,
+      reduceMotion,
+      resetStreak,
+    ],
   );
 
   const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -416,67 +443,98 @@ export function RailLogo({
   );
 
   const grow = 1 + growStep * 0.25;
+  const needs = [
+    ...(attention.count > 0
+      ? [t("appAttention.waiting", { count: attention.count })]
+      : []),
+    ...[...new Set(attention.marks.map((mark) => mark.kind))].map((kind) =>
+      t(`appAttention.${kind}`),
+    ),
+  ];
+  const needsText =
+    needs.length > 0
+      ? new Intl.ListFormat(i18n.language, { type: "unit" }).format(needs)
+      : null;
   return (
     <>
-      <button
-        ref={buttonRef}
-        type="button"
-        data-slot="rail-logo"
-        aria-label={t("header.donutLogo")}
-        className={cn(
-          "relative grid size-7 shrink-0 cursor-pointer touch-none place-items-center rounded-md bg-transparent text-foreground select-none [@media(max-height:460px)]:size-6",
-          FOCUS_RING,
-        )}
-        onClick={handleClick}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onPointerLeave={() => setIsPressed(false)}
+      <Tooltip
+        delayDuration={300}
+        open={needsText !== null && tipOpen}
+        onOpenChange={setTipOpen}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute inset-1 rounded-full bg-foreground/5 transition-opacity duration-200",
-            out ? "opacity-100" : "opacity-0",
-          )}
-        />
-        <span
-          ref={tetherRef}
-          className="inline-grid place-items-center"
-          style={{ visibility: out ? "hidden" : undefined }}
-        >
-          {/* Survives clicks (no `key`), so the growth animates smoothly
-              across the wiggle layer's remounts. */}
-          <span
-            style={{
-              transform: reduceMotion
-                ? "none"
-                : `scale(${isPressed ? grow * 0.9 : grow})`,
-            }}
-            className="inline-grid place-items-center transition-transform duration-300 ease-out motion-reduce:transition-none"
+        <TooltipTrigger asChild>
+          <button
+            ref={buttonRef}
+            type="button"
+            data-slot="rail-logo"
+            aria-label={
+              needsText
+                ? t("appAttention.logoLabel", { what: needsText })
+                : t("header.donutLogo")
+            }
+            className={cn(
+              "relative grid size-7 shrink-0 cursor-pointer touch-none place-items-center rounded-md bg-transparent text-foreground select-none [@media(max-height:460px)]:size-6",
+              FOCUS_RING,
+            )}
+            onClick={handleClick}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onPointerLeave={() => setIsPressed(false)}
           >
             <span
-              ref={logoRef}
-              key={`${wobbleKey}:${cheerKey}`}
+              aria-hidden="true"
               className={cn(
-                "relative inline-grid place-items-center",
-                !isPressed &&
-                  (wobbleKey > 0 || cheerKey > 0) &&
-                  "animate-[wiggle_0.3s_ease-in-out]",
+                "pointer-events-none absolute inset-1 rounded-full bg-foreground/5 transition-opacity duration-200",
+                out ? "opacity-100" : "opacity-0",
               )}
+            />
+            <span
+              ref={tetherRef}
+              className="inline-grid place-items-center"
+              style={{ visibility: out ? "hidden" : undefined }}
             >
-              <Logo className="size-5 will-change-transform" />
-              <AnimatePresence>
-                {disguised ? <DonutDisguise key="disguise" /> : null}
-              </AnimatePresence>
+              {/* Survives clicks (no `key`), so the growth animates smoothly
+              across the wiggle layer's remounts. */}
+              <span
+                style={{
+                  transform: reduceMotion
+                    ? "none"
+                    : `scale(${isPressed ? grow * 0.9 : grow})`,
+                }}
+                className="inline-grid place-items-center transition-transform duration-300 ease-out motion-reduce:transition-none"
+              >
+                <span
+                  ref={logoRef}
+                  key={`${wobbleKey}:${cheerKey}`}
+                  className={cn(
+                    "relative inline-grid place-items-center",
+                    !isPressed &&
+                      (wobbleKey > 0 || cheerKey > 0) &&
+                      "animate-[wiggle_0.3s_ease-in-out]",
+                  )}
+                >
+                  <Logo className="size-5 will-change-transform" />
+                  <AnimatePresence>
+                    {disguised ? <DonutDisguise key="disguise" /> : null}
+                  </AnimatePresence>
+                </span>
+              </span>
             </span>
-          </span>
-        </span>
-        {halo > 0 ? (
-          <SprinkleHalo key={halo} onDone={() => setHalo(0)} />
-        ) : null}
-      </button>
+            {halo > 0 ? (
+              <SprinkleHalo key={halo} onDone={() => setHalo(0)} />
+            ) : null}
+            <WaitingBadge count={attention.count} testId="rail-logo-badge" />
+            <StatusDot
+              shown={attention.count === 0 && attention.marks.length > 0}
+              tone="destructive"
+              testId="rail-logo-mark"
+            />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">{needsText}</TooltipContent>
+      </Tooltip>
       {launch ? (
         <DonutToy
           launch={launch}

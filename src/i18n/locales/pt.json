@@ -286,7 +286,9 @@
       "reopenRunning": "Reabrir perfis em execução ao iniciar",
       "reopenRunningDescription": "Os perfis que estavam em execução quando o Donut fechou iniciam de novo quando ele abre.",
       "notifications": "Notificações do sistema",
-      "notificationsDescription": "Enquanto o Donut está em segundo plano, o sistema operacional avisa sobre eventos como uma inicialização com falha ou uma pergunta de um agente."
+      "notificationsDescription": "Enquanto o Donut está em segundo plano, o sistema operacional avisa sobre eventos como uma inicialização com falha ou uma pergunta de um agente.",
+      "iconBadges": "Selos no ícone do app",
+      "iconBadgesDescription": "O ícone no Dock, na barra de tarefas ou no lançador mostra perguntas de agentes, uma sincronização parada e o progresso dos downloads."
     },
     "launches": {
       "title": "Inicializações",
@@ -5557,5 +5559,11 @@
       "stoppedLateKept": "{{name}} já estava criado e não pôde ser excluído",
       "downloadFailed": "O download do Wayfern parou, então {{name}} não foi criado"
     }
+  },
+  "appAttention": {
+    "waiting": "À sua espera: {{count}}",
+    "syncStopped": "Sincronização parada",
+    "browserQuit": "Um navegador fechou logo após iniciar",
+    "logoLabel": "Logotipo do Donut Browser: {{what}}"
   }
 }

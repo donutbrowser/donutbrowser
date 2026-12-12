@@ -286,7 +286,9 @@
       "reopenRunning": "Rouvrir les profils actifs au démarrage",
       "reopenRunningDescription": "Les profils actifs à la fermeture de Donut redémarrent à son ouverture.",
       "notifications": "Notifications système",
-      "notificationsDescription": "Quand Donut est en arrière-plan, votre système d'exploitation vous signale des événements comme un lancement échoué ou une question d'un agent."
+      "notificationsDescription": "Quand Donut est en arrière-plan, votre système d'exploitation vous signale des événements comme un lancement échoué ou une question d'un agent.",
+      "iconBadges": "Badges sur l'icône de l'app",
+      "iconBadgesDescription": "L'icône du Dock, de la barre des tâches ou du lanceur indique les questions des agents, une synchronisation arrêtée et la progression des téléchargements."
     },
     "launches": {
       "title": "Lancements",
@@ -5557,5 +5559,11 @@
       "stoppedLateKept": "{{name}} était déjà créé et n'a pas pu être supprimé",
       "downloadFailed": "Le téléchargement de Wayfern s'est arrêté, donc {{name}} n'a pas été créé"
     }
+  },
+  "appAttention": {
+    "waiting": "En attente de vous : {{count}}",
+    "syncStopped": "Synchronisation arrêtée",
+    "browserQuit": "Un navigateur s'est fermé peu après le lancement",
+    "logoLabel": "Logo de Donut Browser : {{what}}"
   }
 }

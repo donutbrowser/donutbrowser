@@ -285,7 +285,9 @@
       "reopenRunning": "시작할 때 실행 중이던 프로필 다시 열기",
       "reopenRunningDescription": "Donut을 닫을 때 실행 중이던 프로필이 다시 열 때 다시 시작됩니다.",
       "notifications": "시스템 알림",
-      "notificationsDescription": "Donut이 백그라운드에 있는 동안 실행 실패나 에이전트의 질문 같은 이벤트를 운영 체제가 알려 줍니다."
+      "notificationsDescription": "Donut이 백그라운드에 있는 동안 실행 실패나 에이전트의 질문 같은 이벤트를 운영 체제가 알려 줍니다.",
+      "iconBadges": "앱 아이콘 배지",
+      "iconBadgesDescription": "Dock, 작업 표시줄 또는 런처 아이콘에 에이전트의 질문, 멈춘 동기화, 다운로드 진행률이 표시됩니다."
     },
     "launches": {
       "title": "실행",
@@ -5501,5 +5503,11 @@
       "stoppedLateKept": "{{name}}이(가) 이미 만들어졌고 삭제할 수 없었습니다",
       "downloadFailed": "Wayfern 다운로드가 중지되어 {{name}}이(가) 만들어지지 않았습니다"
     }
+  },
+  "appAttention": {
+    "waiting": "기다리는 항목: {{count}}",
+    "syncStopped": "동기화가 멈췄습니다",
+    "browserQuit": "브라우저가 실행 직후 종료되었습니다",
+    "logoLabel": "Donut Browser 로고: {{what}}"
   }
 }
