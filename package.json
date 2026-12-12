@@ -2,7 +2,7 @@
   "name": "donutbrowser",
   "private": true,
   "license": "AGPL-3.0",
-  "version": "0.37.3",
+  "version": "0.38.0",
   "type": "module",
   "scripts": {
     "predev": "pnpm licenses:generate",
