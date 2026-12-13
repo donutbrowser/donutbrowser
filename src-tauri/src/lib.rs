@@ -2714,6 +2714,9 @@ pub fn run_with_builder(
       // Recover ephemeral dir mappings from RAM-backed storage (tmpfs/ramdisk)
       ephemeral_dirs::recover_ephemeral_dirs();
 
+      // Agents' open requests and the profiles held for them survive a restart.
+      agent_console::restore();
+
       // Create the main window programmatically, on the saved theme's colors.
       // On macOS and Windows it is built hidden and unfocused: `main_window`
       // shows it once the page has drawn itself, so the restored size and the

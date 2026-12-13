@@ -17,7 +17,6 @@ use super::{attach, ensure_entitled, error_code, load_profile, now_ms, stop_engi
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 
@@ -357,24 +356,9 @@ fn chat_path(dir: &Path, id: &str) -> Option<PathBuf> {
   crate::app_dirs::is_plain_path_part(id).then(|| dir.join(format!("{id}.json")))
 }
 
-fn write_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
-  let parent = path
-    .parent()
-    .ok_or_else(|| std::io::Error::other("chat path has no parent"))?;
-  std::fs::create_dir_all(parent)?;
-  let mut temporary = tempfile::Builder::new()
-    .prefix(".chat-")
-    .tempfile_in(parent)?;
-  crate::app_dirs::restrict_to_owner(temporary.path());
-  temporary.write_all(content)?;
-  temporary.as_file().sync_all()?;
-  temporary.persist(path).map_err(|e| e.error)?;
-  Ok(())
-}
-
 fn save_to(dir: &Path, chat: &Chat) -> std::io::Result<()> {
   let path = chat_path(dir, &chat.id).ok_or_else(|| std::io::Error::other("bad chat id"))?;
-  write_atomic(&path, &serde_json::to_vec(chat)?)
+  crate::app_dirs::write_private(&path, &serde_json::to_vec(chat)?)
 }
 
 /// The chats in `dir`, and the engine tasks of turns stopped on reading

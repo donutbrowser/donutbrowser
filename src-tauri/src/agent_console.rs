@@ -2,7 +2,7 @@
 //! questions and help requests, notes, profile take-overs and a global pause.
 //! Memory only; nothing here is persisted.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
@@ -80,7 +80,7 @@ pub struct AgentActivity {
   pub detail: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ThreadKind {
   Question,
@@ -92,7 +92,7 @@ pub enum ThreadKind {
   Feedback,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ThreadState {
   Open,
@@ -103,7 +103,7 @@ pub enum ThreadState {
   None,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentThreadItem {
   pub id: u64,
   pub at: u64,
@@ -124,13 +124,13 @@ pub struct AgentThreadItem {
   outcome_seen: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ThreadFeedback {
   pub kind: String,
   pub logs: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentHold {
   pub profile_id: String,
   pub since: u64,
@@ -142,7 +142,7 @@ pub struct AgentHold {
   window_seen: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentsPause {
   pub since: u64,
   pub note: Option<String>,
@@ -314,6 +314,159 @@ fn now_ms() -> u64 {
 
 fn notify_waiters() {
   CHANGES.send_modify(|version| *version = version.wrapping_add(1));
+  save();
+}
+
+/// A settled request is kept this long after a restart, so an agent that
+/// waits across it still reads the answer.
+const KEEP_SETTLED_MS: u64 = 24 * 60 * 60 * 1000;
+
+/// What outlives a restart of the app: the agents' requests, the profiles
+/// held for them or taken over, the pause, and the next request id, so an id
+/// an agent holds never names another request.
+#[derive(Default, Serialize, Deserialize)]
+struct Saved {
+  next_id: u64,
+  requests: Vec<AgentThreadItem>,
+  holds: Vec<AgentHold>,
+  paused: Option<AgentsPause>,
+}
+
+#[cfg(test)]
+static STORE_FOR_TEST: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+fn store_path() -> Option<std::path::PathBuf> {
+  #[cfg(test)]
+  return STORE_FOR_TEST
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .clone();
+  #[cfg(not(test))]
+  Some(crate::app_dirs::data_dir().join("agent_requests.json"))
+}
+
+fn is_request(item: &AgentThreadItem) -> bool {
+  matches!(item.kind, ThreadKind::Question | ThreadKind::Help)
+}
+
+fn saved_of(state: &Console, now: u64) -> Saved {
+  Saved {
+    next_id: state.next_id,
+    requests: state
+      .thread
+      .iter()
+      .filter(|item| {
+        is_request(item)
+          && (item.state == ThreadState::Open
+            || item
+              .answered_at
+              .is_some_and(|at| now.saturating_sub(at) < KEEP_SETTLED_MS))
+      })
+      .cloned()
+      .collect(),
+    holds: state.holds_sorted(),
+    paused: state.paused.clone(),
+  }
+}
+
+/// Writes what outlives a restart. A failure only costs that after a restart.
+fn save() {
+  let Some(path) = store_path() else {
+    return;
+  };
+  let bytes = {
+    let state = console();
+    serde_json::to_vec(&saved_of(&state, now_ms()))
+  };
+  let written = bytes
+    .map_err(std::io::Error::other)
+    .and_then(|bytes| crate::app_dirs::write_private(&path, &bytes));
+  if let Err(e) = written {
+    log::warn!("Agent requests not saved err=\"{e}\"");
+  }
+}
+
+fn restore_into(state: &mut Console, saved: Saved, now: u64) {
+  let requests: Vec<AgentThreadItem> = saved
+    .requests
+    .into_iter()
+    .filter(|item| {
+      is_request(item)
+        && (item.state == ThreadState::Open
+          || item
+            .answered_at
+            .is_some_and(|at| now.saturating_sub(at) < KEEP_SETTLED_MS))
+    })
+    .collect();
+  let open: Vec<u64> = requests
+    .iter()
+    .filter(|item| item.state == ThreadState::Open)
+    .map(|item| item.id)
+    .collect();
+  state.next_id = requests
+    .iter()
+    .map(|item| item.id)
+    .max()
+    .unwrap_or(0)
+    .max(saved.next_id)
+    .max(state.next_id);
+  for item in requests {
+    if !state.thread.iter().any(|entry| entry.id == item.id) {
+      state.thread.push_back(item);
+    }
+  }
+  for hold in saved.holds {
+    if hold.request_id.is_none_or(|id| open.contains(&id)) {
+      state.holds.entry(hold.profile_id.clone()).or_insert(hold);
+    }
+  }
+  if state.paused.is_none() {
+    state.paused = saved.paused;
+  }
+}
+
+/// Brings back what the app held before it stopped: open requests can still
+/// be answered, and an agent waiting on one gets the answer.
+pub fn restore() {
+  let Some(path) = store_path() else {
+    return;
+  };
+  let saved: Saved = match std::fs::read(&path) {
+    Ok(bytes) => match serde_json::from_slice(&bytes) {
+      Ok(saved) => saved,
+      Err(e) => {
+        log::warn!("Agent requests unreadable err=\"{e}\"");
+        return;
+      }
+    },
+    Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+    Err(e) => {
+      log::warn!("Agent requests unreadable err=\"{e}\"");
+      return;
+    }
+  };
+  let (open, holds) = {
+    let mut state = console();
+    restore_into(&mut state, saved, now_ms());
+    (
+      state
+        .thread
+        .iter()
+        .filter(|item| is_request(item) && item.state == ThreadState::Open)
+        .count(),
+      state.holds.len(),
+    )
+  };
+  if open > 0 || holds > 0 {
+    log::info!("Agent requests restored open={open} holds={holds}");
+  }
+  if !state_has_no_help_holds() {
+    watch_windows();
+  }
+}
+
+fn state_has_no_help_holds() -> bool {
+  console().help_holds().is_empty()
 }
 
 fn emit<S: Serialize>(event: &str, payload: &S) {
@@ -706,6 +859,7 @@ pub async fn open_request(request: NewRequest) -> u64 {
     }
     state.push_thread(item)
   };
+  save();
   emit(EVENT_THREAD, &item);
   if request.kind == ThreadKind::Help {
     emit_state(true).await;
@@ -1312,6 +1466,105 @@ mod tests {
       "follower_profile_ids": ["e"],
     }));
     assert_eq!(targets, vec!["a", "d", "b", "c", "e"]);
+  }
+
+  fn request(
+    id: u64,
+    kind: ThreadKind,
+    state: ThreadState,
+    answered_at: Option<u64>,
+  ) -> AgentThreadItem {
+    let mut item = thread_item(kind, 1_000);
+    item.id = id;
+    item.state = state;
+    item.answered_at = answered_at;
+    item.profile_id = Some("p1".to_string());
+    item.text = format!("request {id}");
+    item
+  }
+
+  #[test]
+  fn open_requests_holds_and_the_pause_outlive_a_restart() {
+    let now = 10 * KEEP_SETTLED_MS;
+    let mut before = Console {
+      next_id: 41,
+      ..Console::default()
+    };
+    before
+      .thread
+      .push_back(request(7, ThreadKind::Help, ThreadState::Open, None));
+    before.thread.push_back(request(
+      8,
+      ThreadKind::Question,
+      ThreadState::Answered,
+      Some(now - 1_000),
+    ));
+    before.thread.push_back(request(
+      9,
+      ThreadKind::Question,
+      ThreadState::Answered,
+      Some(now - KEEP_SETTLED_MS - 1),
+    ));
+    before
+      .thread
+      .push_back(request(10, ThreadKind::Note, ThreadState::Pending, None));
+    before.holds.insert(
+      "p1".to_string(),
+      AgentHold {
+        profile_id: "p1".to_string(),
+        since: 1_000,
+        note: None,
+        request_id: Some(7),
+        window_seen: true,
+      },
+    );
+    before.holds.insert(
+      "p2".to_string(),
+      AgentHold {
+        profile_id: "p2".to_string(),
+        since: 1_000,
+        note: None,
+        request_id: Some(9),
+        window_seen: false,
+      },
+    );
+    before.paused = Some(AgentsPause {
+      since: 5,
+      note: Some("lunch".to_string()),
+    });
+
+    let bytes = serde_json::to_vec(&saved_of(&before, now)).unwrap();
+    let mut after = Console::default();
+    restore_into(&mut after, serde_json::from_slice(&bytes).unwrap(), now);
+
+    let ids: Vec<u64> = after.thread.iter().map(|item| item.id).collect();
+    assert_eq!(ids, vec![7, 8], "open and recently answered requests only");
+    assert_eq!(after.next_id, 41, "a new request never reuses an id");
+    assert_eq!(
+      outcome_of(after.thread.iter().find(|item| item.id == 8).unwrap()),
+      RequestOutcome::Answered(String::new())
+    );
+    assert!(
+      after.holds.contains_key("p1"),
+      "the help request still holds its profile"
+    );
+    assert!(
+      !after.holds.contains_key("p2"),
+      "a hold for a settled request ends"
+    );
+    assert!(!after.holds["p1"].window_seen);
+    assert_eq!(after.paused.unwrap().note.as_deref(), Some("lunch"));
+  }
+
+  #[test]
+  fn a_restore_without_a_saved_file_changes_nothing() {
+    let mut state = Console {
+      next_id: 3,
+      ..Console::default()
+    };
+    restore_into(&mut state, Saved::default(), 1);
+    assert_eq!(state.next_id, 3);
+    assert!(state.thread.is_empty() && state.holds.is_empty() && state.paused.is_none());
   }
 
   #[test]

@@ -335,6 +335,23 @@ pub fn set_test_cache_dir(dir: PathBuf) -> TestDirGuard {
   }
 }
 
+/// Writes `content` to `path` whole or not at all, readable by this user only.
+pub fn write_private(path: &std::path::Path, content: &[u8]) -> std::io::Result<()> {
+  use std::io::Write;
+  let parent = path
+    .parent()
+    .ok_or_else(|| std::io::Error::other("path has no parent"))?;
+  std::fs::create_dir_all(parent)?;
+  let mut temporary = tempfile::Builder::new()
+    .prefix(".write-")
+    .tempfile_in(parent)?;
+  restrict_to_owner(temporary.path());
+  temporary.write_all(content)?;
+  temporary.as_file().sync_all()?;
+  temporary.persist(path).map_err(|e| e.error)?;
+  Ok(())
+}
+
 /// Restrict a just-written file to owner-only read/write (`0600`) on Unix so
 /// other local users/processes can't read secret material (tokens, E2E
 /// password, encrypted vault files). Best-effort: the write already succeeded,
