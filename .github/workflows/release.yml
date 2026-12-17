@@ -274,6 +274,18 @@ jobs:
           fi
           gh release upload "$TAG" "${ZSYNCS[0]}" --clobber --repo "$GITHUB_REPOSITORY"
 
+      # The cloud lists these tools to MCP clients that have not signed in.
+      - name: Upload the MCP tool list
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          "src-tauri/target/${{ matrix.target }}/release/donutbrowser" --mcp-tools > mcp-tools.json
+          jq -e '.tools | length > 0' mcp-tools.json > /dev/null
+          gh release upload "$TAG" mcp-tools.json --clobber --repo "$GITHUB_REPOSITORY"
+
       # Tauri's DMG has no layout in CI: its Finder script needs a desktop
       # session. Rebuild the DMG from the notarized app with a layout written
       # directly, sign it, and replace the asset that tauri-action uploaded.

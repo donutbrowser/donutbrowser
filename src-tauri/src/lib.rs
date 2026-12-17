@@ -2529,8 +2529,12 @@ fn install_runtime() {
 pub fn run_with_builder(
   configure_builder: impl FnOnce(tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry>,
 ) {
-  install_runtime();
   let args: Vec<String> = env::args().collect();
+  if args.get(1).is_some_and(|arg| arg == "--mcp-tools") {
+    println!("{}", mcp_server::public_tool_list());
+    return;
+  }
+  install_runtime();
   let startup_url = urls_from_args(args.iter()).into_iter().next();
 
   if let Some(url) = startup_url.clone() {

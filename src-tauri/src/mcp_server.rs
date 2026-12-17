@@ -7827,7 +7827,7 @@ impl McpServer {
 
     let result = match request.method.as_str() {
       "ping" => Ok(serde_json::json!({})),
-      "tools/list" => self.handle_tools_list(caller.toolsets).await,
+      "tools/list" => Ok(self.tools_list(caller.toolsets)),
       "tools/call" => self.handle_tool_call(caller, request.params).await,
       _ => Err(McpError {
         code: -32601,
@@ -7852,10 +7852,7 @@ impl McpServer {
     }
   }
 
-  async fn handle_tools_list(
-    &self,
-    toolsets: Option<&crate::mcp_toolsets::Selection>,
-  ) -> Result<serde_json::Value, McpError> {
+  fn tools_list(&self, toolsets: Option<&crate::mcp_toolsets::Selection>) -> serde_json::Value {
     let tools: Vec<serde_json::Value> = self
       .get_tools()
       .into_iter()
@@ -7876,7 +7873,7 @@ impl McpServer {
         value
       })
       .collect();
-    Ok(serde_json::json!({ "tools": tools }))
+    serde_json::json!({ "tools": tools })
   }
 
   async fn handle_tool_call(
@@ -14716,6 +14713,17 @@ impl McpServer {
 
 static MCP_SERVER: std::sync::LazyLock<McpServer> = std::sync::LazyLock::new(McpServer::new);
 
+/// What `--mcp-tools` prints: the tools and instructions this release gives a
+/// client on a plan with browser automation. The release workflow attaches it
+/// to each stable release, and the cloud lists it to MCP clients that have not
+/// signed in.
+pub fn public_tool_list() -> serde_json::Value {
+  let mut list = McpServer::instance().tools_list(None);
+  list["version"] = SERVER_VERSION.into();
+  list["instructions"] = INITIALIZE_INSTRUCTIONS.into();
+  list
+}
+
 /// What an agent reads for a cloud code it should relay to the person.
 fn cloud_failure_sentence(code: &str) -> Option<&'static str> {
   match code {
@@ -14851,10 +14859,10 @@ mod tests {
     assert_eq!(tool_title("list_profiles"), "List profiles");
   }
 
-  #[tokio::test]
-  async fn tools_list_carries_titles_and_annotations() {
+  #[test]
+  fn tools_list_carries_titles_and_annotations() {
     let server = McpServer::new();
-    let listed = server.handle_tools_list(None).await.unwrap();
+    let listed = server.tools_list(None);
     let tools = listed["tools"].as_array().unwrap();
     let navigate = tools.iter().find(|t| t["name"] == "navigate").unwrap();
     assert_eq!(navigate["title"], "Navigate");
@@ -16668,8 +16676,8 @@ mod tests {
     );
   }
 
-  #[tokio::test]
-  async fn every_tool_is_in_a_toolset_and_a_selection_lists_only_its_toolsets() {
+  #[test]
+  fn every_tool_is_in_a_toolset_and_a_selection_lists_only_its_toolsets() {
     let server = McpServer::new();
     let advertised: std::collections::HashSet<String> = server
       .get_tools()
@@ -16692,10 +16700,7 @@ mod tests {
     }
 
     let selection = crate::mcp_toolsets::parse(Some("network")).unwrap();
-    let listed = server
-      .handle_tools_list(Some(&selection))
-      .await
-      .expect("tools list");
+    let listed = server.tools_list(Some(&selection));
     let names: Vec<&str> = listed["tools"]
       .as_array()
       .unwrap()
@@ -16714,10 +16719,10 @@ mod tests {
     assert_eq!(list["outputSchema"]["type"], "object");
   }
 
-  #[tokio::test]
-  async fn the_launch_settings_an_agent_can_set_are_the_ones_it_can_read() {
+  #[test]
+  fn the_launch_settings_an_agent_can_set_are_the_ones_it_can_read() {
     let server = McpServer::new();
-    let tools = server.handle_tools_list(None).await.expect("tools list");
+    let tools = server.tools_list(None);
     let update = tools["tools"]
       .as_array()
       .expect("tools array")
