@@ -424,9 +424,11 @@ jobs:
         with:
           subject-checksums: ${{ runner.temp }}/SHA256SUMS.txt
 
+  # Waits for the Linux packages, so the README links every file of the
+  # release. A failed Flatpak or Snap only leaves its link out.
   changelog:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release]
+    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.release.result == 'success' }}
+    needs: [release, checksums, linux-packages]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -519,45 +521,9 @@ jobs:
 
       - name: Update README download links
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
-        run: |
-          VERSION="${TAG#v}"
-          BASE="https://github.com/donutbrowser/donutbrowser/releases/download/${TAG}"
-          BADGE="https://img.shields.io/badge"
-
-          # Generate the new install section between markers
-          cat > /tmp/install-links.md << LINKS
-          <p align="center">
-            <a href="${BASE}/Donut_${VERSION}_aarch64.dmg"><img alt="Download Donut Browser ${VERSION} for macOS (Apple Silicon, DMG)" src="${BADGE}/macOS-Apple_Silicon_.dmg-1f6feb?style=for-the-badge" height="40"></a>
-            <a href="${BASE}/Donut_${VERSION}_x64-setup.exe"><img alt="Download Donut Browser ${VERSION} for Windows (x64 installer)" src="${BADGE}/Windows-x64_installer-1f6feb?style=for-the-badge" height="40"></a>
-            <a href="${BASE}/Donut_${VERSION}_amd64.deb"><img alt="Download Donut Browser ${VERSION} for Linux (x64, deb)" src="${BADGE}/Linux-x64_.deb-1f6feb?style=for-the-badge" height="40"></a>
-          </p>
-
-          | OS | Package | x64 | ARM64 |
-          |---|---|---|---|
-          | macOS | DMG | | [Apple Silicon](${BASE}/Donut_${VERSION}_aarch64.dmg) |
-          | Windows | Installer | [setup.exe](${BASE}/Donut_${VERSION}_x64-setup.exe) | [setup.exe](${BASE}/Donut_${VERSION}_arm64-setup.exe) |
-          | Windows | Portable | [zip](${BASE}/Donut_${VERSION}_x64-portable.zip) | [zip](${BASE}/Donut_${VERSION}_arm64-portable.zip) |
-          | Linux | deb | [amd64](${BASE}/Donut_${VERSION}_amd64.deb) | [arm64](${BASE}/Donut_${VERSION}_arm64.deb) |
-          | Linux | rpm | [x86_64](${BASE}/Donut-${VERSION}-1.x86_64.rpm) | [aarch64](${BASE}/Donut-${VERSION}-1.aarch64.rpm) |
-          | Linux | AppImage | [amd64](${BASE}/Donut_${VERSION}_amd64.AppImage) | [aarch64](${BASE}/Donut_${VERSION}_aarch64.AppImage) |
-          | Linux | Flatpak | [x86_64](${BASE}/Donut_${VERSION}_x86_64.flatpak) | |
-          | Linux | Snap | [amd64](${BASE}/Donut_${VERSION}_amd64.snap) | |
-
-          Version ${VERSION}. Verify a download with [SHA256SUMS.txt](${BASE}/SHA256SUMS.txt).
-          LINKS
-
-          # Strip leading whitespace from heredoc
-          sed -i 's/^          //' /tmp/install-links.md
-
-          # Replace content between markers in README
-          sed -i '/<!-- install-links-start -->/,/<!-- install-links-end -->/{
-            /<!-- install-links-start -->/{
-              p
-              r /tmp/install-links.md
-            }
-            /<!-- install-links-end -->/!d
-          }' README.md
+        run: node .github/scripts/readme-downloads.mjs "$TAG"
 
       - name: Create release docs PR
         env:

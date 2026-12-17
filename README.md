@@ -28,46 +28,48 @@
 </picture>
 </p>
 
-Websites link accounts that come from the same device, and then one ban can take all of them. In Donut Browser, each account runs in its own profile, and each profile shows websites a different device. The fingerprints come from [Wayfern](https://wayfern.com), a Chromium fork that sets them in the engine, with no scripts on the page.
+Websites link accounts that come from the same device, and then one ban can take all of them. In Donut Browser, each account runs in its own profile, and each profile looks like a different device to websites. The fingerprints come from [Wayfern](https://wayfern.com), a Chromium fork that sets them in the engine, with no scripts on the page.
 
 ## Install
 
-Donut runs on Apple Silicon Macs, on Windows (x64 and ARM64) and on Linux (x64 and ARM64).
+Donut runs on Apple Silicon Macs, on Windows and on Linux. Open your system for its downloads and install commands. Nightly builds of `main` are in the [releases](https://github.com/donutbrowser/donutbrowser/releases).
 
-<!-- install-links-start -->
-<p align="center">
-  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.dmg"><img alt="Download Donut Browser 0.38.0 for macOS (Apple Silicon, DMG)" src="https://img.shields.io/badge/macOS-Apple_Silicon_.dmg-1f6feb?style=for-the-badge" height="40"></a>
-  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x64-setup.exe"><img alt="Download Donut Browser 0.38.0 for Windows (x64 installer)" src="https://img.shields.io/badge/Windows-x64_installer-1f6feb?style=for-the-badge" height="40"></a>
-  <a href="https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.deb"><img alt="Download Donut Browser 0.38.0 for Linux (x64, deb)" src="https://img.shields.io/badge/Linux-x64_.deb-1f6feb?style=for-the-badge" height="40"></a>
-</p>
+<!-- downloads-version-start -->
+Version 0.38.0. Check a download against [SHA256SUMS.txt](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/SHA256SUMS.txt).
+<!-- downloads-version-end -->
 
-| OS | Package | x64 | ARM64 |
-|---|---|---|---|
-| macOS | DMG | | [Apple Silicon](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.dmg) |
-| Windows | Installer | [setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x64-setup.exe) | next release |
-| Windows | Portable | [zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x64-portable.zip) | next release |
-| Linux | deb | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.deb) | [arm64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_arm64.deb) |
-| Linux | rpm | [x86_64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut-0.38.0-1.x86_64.rpm) | [aarch64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut-0.38.0-1.aarch64.rpm) |
-| Linux | AppImage | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.AppImage) | [aarch64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.AppImage) |
-| Linux | Flatpak | [x86_64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x86_64.flatpak) | |
-| Linux | Snap | [amd64](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.snap) | |
+<details>
+<summary><b>macOS</b> (Apple Silicon)</summary>
 
-Version 0.38.0. Verify a download with [SHA256SUMS.txt](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/SHA256SUMS.txt).
-<!-- install-links-end -->
+<!-- downloads-macos-start -->
+| Package | Apple Silicon |
+|---|---|
+| DMG | [Donut_0.38.0_aarch64.dmg](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.dmg) |
+<!-- downloads-macos-end -->
 
-Each entry below installs Donut and says how it gets updates. Nightly builds of `main` are in the [releases](https://github.com/donutbrowser/donutbrowser/releases).
-
-### macOS
+Open the DMG and drag Donut to Applications, or install it with Homebrew:
 
 ```bash
 brew install --cask donut
 ```
 
-Or open the DMG and drag Donut to Applications. Donut looks for a new release every hour, downloads it and asks you to restart. Intel Macs are not supported.
+Donut looks for a new release every hour, downloads it and asks you to restart. Intel Macs are not supported.
 
-### Windows installer
+</details>
 
-In PowerShell:
+<details>
+<summary><b>Windows</b> (installer or portable)</summary>
+
+<!-- downloads-windows-start -->
+| Package | x64 |
+|---|---|
+| Installer | [Donut_0.38.0_x64-setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x64-setup.exe) |
+| Portable | [Donut_0.38.0_x64-portable.zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x64-portable.zip) |
+<!-- downloads-windows-end -->
+
+#### Installer
+
+Download and start the installer in PowerShell:
 
 ```powershell
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
@@ -78,9 +80,9 @@ curl.exe -fLo "$env:TEMP\$($setup.name)" $setup.browser_download_url; & "$env:TE
 
 Donut looks for a new release every hour, downloads it and asks you to restart.
 
-### Windows portable
+#### Portable
 
-In PowerShell:
+Download, unpack and start the portable copy in PowerShell:
 
 ```powershell
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
@@ -104,20 +106,43 @@ Or download [update-portable.ps1](scripts/update-portable.ps1), right-click it a
 
 </details>
 
-### Linux
+</details>
 
-`curl -fsSL https://donutbrowser.com/install.sh | sh` selects the right install for your distribution: the apt or dnf repository below, or the AppImage. The deb and rpm packages need glibc 2.34 or later.
+<details>
+<summary><b>Linux</b> (apt, dnf, AppImage, Flatpak, Snap or Nix)</summary>
 
-#### Debian, Ubuntu and Linux Mint
+<!-- downloads-linux-start -->
+| Package | x64 | ARM64 |
+|---|---|---|
+| deb | [Donut_0.38.0_amd64.deb](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.deb) | [Donut_0.38.0_arm64.deb](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_arm64.deb) |
+| rpm | [Donut-0.38.0-1.x86_64.rpm](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut-0.38.0-1.x86_64.rpm) | [Donut-0.38.0-1.aarch64.rpm](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut-0.38.0-1.aarch64.rpm) |
+| AppImage | [Donut_0.38.0_amd64.AppImage](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.AppImage) | [Donut_0.38.0_aarch64.AppImage](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.AppImage) |
+| Flatpak | [Donut_0.38.0_x86_64.flatpak](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x86_64.flatpak) |  |
+| Snap | [Donut_0.38.0_amd64.snap](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.snap) |  |
+<!-- downloads-linux-end -->
+
+This command selects the right install for your distribution: the apt or dnf repository, or the AppImage.
+
+```bash
+curl -fsSL https://donutbrowser.com/install.sh | sh
+```
+
+To select the install yourself, open one below. The deb and rpm packages need glibc 2.34 or later.
+
+<details>
+<summary>Debian, Ubuntu and Linux Mint</summary>
 
 ```bash
 echo "deb [trusted=yes] https://repo.donutbrowser.com/deb stable main" | sudo tee /etc/apt/sources.list.d/donutbrowser.list
 sudo apt update && sudo apt install donut
 ```
 
-`sudo apt upgrade` and Software Updater install new releases.
+`sudo apt upgrade` and Software Updater install new releases. The repository uses HTTPS but is not GPG-signed.
 
-#### Fedora and RHEL
+</details>
+
+<details>
+<summary>Fedora and RHEL</summary>
 
 ```bash
 sudo tee /etc/yum.repos.d/donutbrowser.repo <<'EOF'
@@ -130,18 +155,18 @@ EOF
 sudo dnf install donut
 ```
 
-`sudo dnf upgrade` and GNOME Software install new releases. RHEL and its rebuilds can need EPEL for the desktop libraries. The apt and dnf repositories use HTTPS but are not GPG-signed.
+`sudo dnf upgrade` and GNOME Software install new releases. RHEL and its rebuilds can need EPEL for the desktop libraries. The repository uses HTTPS but is not GPG-signed.
 
-#### AppImage, any distribution
+</details>
+
+<details>
+<summary>AppImage, any distribution</summary>
 
 ```bash
 curl -fsSL https://donutbrowser.com/install.sh | sh -s -- --appimage
 ```
 
 This installs Donut for the current user, with a menu entry, and needs no root. The AppImage does not update itself: Donut tells you when a release is out, and the same command updates it. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can also update it.
-
-<details>
-<summary>AppImage does not start</summary>
 
 If an AppImage you downloaded segfaults on launch, install libfuse2 (`sudo apt install libfuse2`, `yay -S libfuse2` or `sudo dnf install fuse-libs`), or run it without FUSE:
 
@@ -153,7 +178,8 @@ If that gives an EGL display error, add `WEBKIT_DISABLE_DMABUF_RENDERER=1` or `G
 
 </details>
 
-#### Flatpak, x64
+<details>
+<summary>Flatpak (x64)</summary>
 
 ```bash
 flatpak install --user https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref
@@ -161,26 +187,43 @@ flatpak install --user https://repo.donutbrowser.com/flatpak/com.donutbrowser.Do
 
 `flatpak update`, GNOME Software and KDE Discover install new releases. To install from GNOME Software or KDE Discover, open [com.donutbrowser.DonutBrowser.flatpakref](https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref). The Flatpak cannot change the default browser, so select Donut in your system settings.
 
-#### Snap, x64
+</details>
+
+<details>
+<summary>Snap (x64)</summary>
 
 ```bash
 curl -fLo donut.snap "$(curl -fsSL https://api.github.com/repos/donutbrowser/donutbrowser/releases/latest | grep -o 'https://[^"]*_amd64\.snap')"
 sudo snap install --dangerous donut.snap
 ```
 
-A snap installed from a file does not update itself: Donut tells you when a release is out, and the same commands update it. The Snap Store listing, which updates by itself, waits for store review. The Snap leaves the microphone, the camera, the keyring (used by profile import) and the process list (used to stop its browsers) disconnected until you run `sudo snap connect donutbrowser:audio-record`, `donutbrowser:camera`, `donutbrowser:password-manager-service` or `donutbrowser:system-observe`.
+A snap installed from a file does not update itself: Donut tells you when a release is out, and the same commands update it. The Snap Store listing, which updates by itself, waits for store review.
 
-#### Nix, x64 and ARM64
+The microphone, the camera, the keyring and the process list stay disconnected until you connect them:
+
+```bash
+sudo snap connect donutbrowser:audio-record              # microphone
+sudo snap connect donutbrowser:camera                    # camera
+sudo snap connect donutbrowser:password-manager-service  # keyring, used by profile import
+sudo snap connect donutbrowser:system-observe            # process list, used to stop its browsers
+```
+
+</details>
+
+<details>
+<summary>Nix (x64 and ARM64)</summary>
 
 ```bash
 nix run github:donutbrowser/donutbrowser#release-start
 ```
 
-Each run starts the release that the flake on `main` names. Nix looks for a newer flake at most once an hour; add `--refresh` to look now.
+Each run starts the release that the flake on `main` names. Nix looks for a newer flake at most once an hour. Add `--refresh` to look now.
+
+</details>
+
+</details>
 
 ## Features
-
-Each recording below shows the app itself.
 
 <table>
 <tr>
@@ -192,7 +235,7 @@ Each recording below shows the app itself.
 <br>
 <b>A fingerprint for each profile</b>
 <br>
-Each profile shows websites a different device. A profile can report macOS, Windows or Linux on any computer.
+Each profile looks like a different device to websites. A profile can report macOS, Windows or Linux on any computer.
 </td>
 <td width="50%" valign="top">
 <picture>
