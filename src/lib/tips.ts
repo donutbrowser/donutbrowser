@@ -35,12 +35,7 @@ export type TipAction =
  * `agent` the tips shown only to an account with the agent.
  */
 export type TipSection =
-  | "agent"
-  | "everyday"
-  | "network"
-  | "privacy"
-  | "connect"
-  | "plan";
+  "agent" | "everyday" | "network" | "privacy" | "connect" | "plan";
 
 export const TIP_SECTIONS: readonly TipSection[] = [
   "agent",

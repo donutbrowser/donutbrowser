@@ -404,7 +404,7 @@ jobs:
           persist-credentials: false
 
       - name: Run opencode
-        uses: anomalyco/opencode/github@d98c6c183c72d0f9aa66108721b2a27c04936df2 # v2.5.1
+        uses: anomalyco/opencode/github@a448ad5c1c124f63b3395a2099a9f19269282247 # v2.6.4
         env:
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}

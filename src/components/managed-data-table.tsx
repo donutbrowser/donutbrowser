@@ -71,11 +71,7 @@ import type {
 } from "@/types";
 
 type Entity =
-  | Extension
-  | ExtensionGroup
-  | GroupWithCount
-  | StoredProxy
-  | VpnConfig;
+  Extension | ExtensionGroup | GroupWithCount | StoredProxy | VpnConfig;
 type EntityTableId = Exclude<TableId, "profiles" | "trash">;
 const LABELS: Record<EntityTableId, Record<string, string>> = {
   proxies: {

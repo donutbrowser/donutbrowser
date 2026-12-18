@@ -8,11 +8,7 @@
 import { isMacOS } from "@/lib/platform";
 
 export type ShortcutGroup =
-  | "navigation"
-  | "actions"
-  | "view"
-  | "profiles"
-  | "groups";
+  "navigation" | "actions" | "view" | "profiles" | "groups";
 
 export interface ShortcutDef {
   /** Stable identifier — used by the global listener to dispatch to handlers. */
@@ -284,14 +280,7 @@ function isMac(): boolean {
 
 /** A key with its own name, drawn as a glyph on macOS. */
 export type KeyName =
-  | "mod"
-  | "shift"
-  | "alt"
-  | "enter"
-  | "escape"
-  | "backspace"
-  | "up"
-  | "down";
+  "mod" | "shift" | "alt" | "enter" | "escape" | "backspace" | "up" | "down";
 
 /** One key of a chord: what the keycap shows, and its name when it has one. */
 export interface KeyToken {

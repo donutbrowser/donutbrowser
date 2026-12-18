@@ -2168,10 +2168,6 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
-    "name": "paste",
-    "license": "Apache-2.0 OR MIT"
-  },
-  {
     "name": "pastey",
     "license": "Apache-2.0 OR MIT"
   },
@@ -3245,11 +3241,11 @@
   },
   {
     "name": "winfsp",
-    "license": "GPL-3.0"
+    "license": "LGPL-3.0-only"
   },
   {
     "name": "winfsp-sys",
-    "license": "GPL-3.0"
+    "license": "LGPL-3.0-only"
   },
   {
     "name": "winnow",

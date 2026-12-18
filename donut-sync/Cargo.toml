@@ -26,7 +26,7 @@ futures-util = "0.3.34"
 hex = "0.4.3"
 hmac = "0.13.0"
 http-body-util = "0.1.5"
-httpdate = "1.0.3"
+httpdate = "1.0.4"
 hyper = { version = "1.13.1", features = ["server", "http1"] }
 hyper-util = { version = "0.1.22", features = ["tokio", "server", "http1", "server-graceful"] }
 md-5 = "0.11.0"

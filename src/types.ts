@@ -1026,11 +1026,7 @@ export type VpnExtensionConfidence = "confirmed" | "likely" | "capability";
 
 /** How much of a profile's extension set could be read. */
 export type ExtensionScanState =
-  | "scanned"
-  | "partial"
-  | "encrypted"
-  | "ephemeral"
-  | "missing";
+  "scanned" | "partial" | "encrypted" | "ephemeral" | "missing";
 
 /** An extension found in a profile that could change where the browser connects. */
 export interface DetectedVpnExtension {
@@ -1079,8 +1075,7 @@ export interface RouteUnreachable {
  * change that had not happened.
  */
 export type SetDefaultBrowserOutcome =
-  | { status: "set" }
-  | { status: "awaitingSystemSettings" };
+  { status: "set" } | { status: "awaitingSystemSettings" };
 
 /** One deleted profile waiting in the trash, as `list_trashed_profiles` reports it. */
 export interface TrashedProfileSummary {
@@ -1101,12 +1096,7 @@ export interface TrashedProfileSummary {
 
 /** What else can go to the trash, as `trash_entity` names it. */
 export type TrashEntityKind =
-  | "proxy"
-  | "vpn"
-  | "group"
-  | "extension"
-  | "extension_group"
-  | "template";
+  "proxy" | "vpn" | "group" | "extension" | "extension_group" | "template";
 
 /** What `trash_entities` did: the ids that left, and each one that stayed. */
 export interface TrashBatchOutcome {

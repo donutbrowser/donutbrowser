@@ -9,8 +9,7 @@ import type { AgentBatch, AgentTaskStatus } from "@/lib/agent-tasks";
 
 /** Where a row's state comes from: a chat in the profile, or a run on many. */
 export type AgentSource =
-  | { kind: "chat"; id: string }
-  | { kind: "run"; id: string };
+  { kind: "chat"; id: string } | { kind: "run"; id: string };
 
 export interface AgentRowState {
   source: AgentSource;

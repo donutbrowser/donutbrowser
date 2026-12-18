@@ -11,12 +11,7 @@ export const REQUEST_LANGUAGES: readonly RequestLanguage[] = [
 export const PROFILE_ID_PLACEHOLDER = "PROFILE_ID";
 
 type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export interface RequestSpec {
   method: "GET" | "POST" | "PUT" | "DELETE";

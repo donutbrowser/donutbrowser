@@ -199,9 +199,9 @@
         # hash here, the launcher falls back to the binary in node_modules.
         tsrsVersion = (builtins.fromJSON (builtins.readFile ./package.json)).devDependencies.tsrs;
         tsrsHashes = {
-          "7.1.0-rc.3" = {
-            x86_64-linux = "sha512-ffVLT9SI7EkO1j5MbvvLodDEQ6LuIH8e7sIysXUxW6TjBRPbeXJXilUm8wv1eNjhvQJgjGXB5SP8WyUl1Lnr1g==";
-            aarch64-linux = "sha512-yZx6LYjx60/Zzsv8q6PWN+AQsmljziHKqak8Z4jqY0pzeuaBr4sy4ln4zxOg8gvlDcyoLAEhG8k2UfDRP/+Rbg==";
+          "7.1.0-rc.5" = {
+            x86_64-linux = "sha512-RnbnCuO5l+/lXbqGpmcEyDYfEd91PQ/jPg3XwE1KCHTFCHBgAXe1rzaXuxmfTh4eLQcKbAuWSHhoi0IncI4fFA==";
+            aarch64-linux = "sha512-4j7dMK2+y2wHBZ8uWSpK3I1EZKJ6oUcOgg1lCYTTSv7kgoOyFeD9ZA88JRu+Jplr27D9PvUbvNwFTWDZXJvmiA==";
           };
         };
         tsrsHash = (tsrsHashes.${tsrsVersion} or { }).${system} or null;

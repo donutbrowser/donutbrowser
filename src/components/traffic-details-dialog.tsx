@@ -50,16 +50,7 @@ import { DeleteConfirmationDialog } from "./delete-confirmation-dialog";
 import { RippleButton } from "./ui/ripple";
 
 type TimePeriod =
-  | "1m"
-  | "5m"
-  | "30m"
-  | "1h"
-  | "2h"
-  | "4h"
-  | "1d"
-  | "7d"
-  | "30d"
-  | "all";
+  "1m" | "5m" | "30m" | "1h" | "2h" | "4h" | "1d" | "7d" | "30d" | "all";
 
 interface TrafficDetailsDialogProps {
   isOpen: boolean;

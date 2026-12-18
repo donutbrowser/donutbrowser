@@ -40,21 +40,10 @@ export interface AgentActivity {
 }
 
 export type AgentThreadKind =
-  | "question"
-  | "help"
-  | "note"
-  | "progress"
-  | "joined"
-  | "left"
-  | "feedback";
+  "question" | "help" | "note" | "progress" | "joined" | "left" | "feedback";
 
 export type AgentThreadState =
-  | "open"
-  | "answered"
-  | "dismissed"
-  | "pending"
-  | "delivered"
-  | "none";
+  "open" | "answered" | "dismissed" | "pending" | "delivered" | "none";
 
 export interface AgentThreadItem {
   id: number;

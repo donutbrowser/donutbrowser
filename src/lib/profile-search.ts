@@ -30,14 +30,7 @@ import {
 } from "./note-format";
 
 export type ProfileSearchFieldKind =
-  | "text"
-  | "tags"
-  | "id"
-  | "lookup"
-  | "enum"
-  | "boolean"
-  | "date"
-  | "version";
+  "text" | "tags" | "id" | "lookup" | "enum" | "boolean" | "date" | "version";
 
 export interface ProfileSearchField {
   /** Canonical token; the one the help panel teaches. */

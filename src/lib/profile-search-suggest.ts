@@ -510,12 +510,7 @@ export function buildProfileSearchVocabulary(
 }
 
 export type ProfileSearchSuggestionKind =
-  | "field"
-  | "value"
-  | "match"
-  | "operator"
-  | "recent"
-  | "example";
+  "field" | "value" | "match" | "operator" | "recent" | "example";
 
 export interface ProfileSearchSuggestion {
   readonly id: string;

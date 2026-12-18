@@ -28,8 +28,7 @@ export type AttentionTarget =
   | { kind: "page"; page: AppPage };
 
 export type IconProgress =
-  | { kind: "percent"; value: number }
-  | { kind: "unknown" };
+  { kind: "percent"; value: number } | { kind: "unknown" };
 
 /** A download or a sync, in bytes; `total` 0 when the share done is unknown. */
 export interface Transfer {

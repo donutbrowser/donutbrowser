@@ -2,10 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { TFunction } from "i18next";
 
 export type SiteStorageKind =
-  | "indexed_db"
-  | "cache_storage"
-  | "file_system"
-  | "storage_bucket";
+  "indexed_db" | "cache_storage" | "file_system" | "storage_bucket";
 
 /** The folders of one site in one kind of storage. */
 export interface SiteStorage {

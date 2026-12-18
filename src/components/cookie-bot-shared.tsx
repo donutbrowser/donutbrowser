@@ -583,11 +583,7 @@ export function profileTimezone(profile: BrowserProfile): string {
 /* -------------------------------------------------------------------------- */
 
 export type StatusTone =
-  | "success"
-  | "warning"
-  | "destructive"
-  | "muted"
-  | "live";
+  "success" | "warning" | "destructive" | "muted" | "live";
 
 export function runStatusTone(status: string): StatusTone {
   switch (status) {

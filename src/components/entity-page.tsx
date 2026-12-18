@@ -117,11 +117,7 @@ export function KindLabel({
 }
 
 export type SyncStatus =
-  | "disabled"
-  | "syncing"
-  | "synced"
-  | "error"
-  | "waiting";
+  "disabled" | "syncing" | "synced" | "error" | "waiting";
 
 /** Only states the switch cannot show get a light. */
 const SYNC_DOT: Record<SyncStatus, string | null> = {

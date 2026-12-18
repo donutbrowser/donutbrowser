@@ -621,11 +621,7 @@ export function nextRunAt(
 
 /** How a schedule is chosen: a few common shapes, or any cron. */
 export type RepeatPreset =
-  | "hourly"
-  | "daily"
-  | "weekdays"
-  | "weekly"
-  | "custom";
+  "hourly" | "daily" | "weekdays" | "weekly" | "custom";
 
 export interface RepeatParts {
   preset: RepeatPreset;
