@@ -1337,15 +1337,15 @@ impl SyncEngine {
     }
 
     // Perform downloads
+    let mut differing = Vec::new();
     if !diff.files_to_download.is_empty() {
       if pending_session.is_some() {
         // The diff already excludes files whose hashes match. A resume record
         // from an older session must not skip a file that changed again.
         SyncResumeState::delete(&profile_dir);
       }
-      self
+      differing = self
         .download_profile_files(
-          app_handle,
           &profile_id,
           &profile.name,
           &profile_dir,
@@ -1472,7 +1472,8 @@ impl SyncEngine {
     if pending_session.is_some() {
       // Partial downloads must remain pending, including files outside the
       // critical-file list. Never publish an incomplete return as the new copy.
-      if !compute_diff_with_bias(&final_manifest, remote_manifest.as_ref(), bias).is_empty() {
+      let left = compute_diff_with_bias(&final_manifest, remote_manifest.as_ref(), bias);
+      if !super::manifest::pull_is_complete(&left, &differing) {
         return Err(SyncError::NetworkError(
           "Remote profile download is incomplete".to_string(),
         ));
@@ -2069,7 +2070,6 @@ impl SyncEngine {
   #[allow(clippy::too_many_arguments)]
   async fn download_profile_files(
     &self,
-    _app_handle: &tauri::AppHandle,
     profile_id: &str,
     profile_name: &str,
     profile_dir: &Path,
@@ -2077,9 +2077,9 @@ impl SyncEngine {
     encryption_key: Option<&[u8; 32]>,
     key_prefix: &str,
     cancel_flag: &Arc<AtomicBool>,
-  ) -> SyncResult<()> {
+  ) -> SyncResult<Vec<String>> {
     if files.is_empty() {
-      return Ok(());
+      return Ok(Vec::new());
     }
 
     // Load resume state to skip already-downloaded files
@@ -2105,7 +2105,7 @@ impl SyncEngine {
     }
 
     if files_to_process.is_empty() {
-      return Ok(());
+      return Ok(Vec::new());
     }
 
     // Initialize resume state if not resuming
@@ -2162,8 +2162,9 @@ impl SyncEngine {
     let profile_id_owned = profile_id.to_string();
     let enc_key = encryption_key.copied();
 
-    type FileResult = Result<String, (String, String, bool)>;
-    let mut handles: Vec<tokio::task::JoinHandle<FileResult>> = Vec::new();
+    // Ok carries whether the stored bytes differ from the manifest's hash.
+    type FileResult = Result<bool, (String, String, bool)>;
+    let mut handles: Vec<(tokio::task::JoinHandle<FileResult>, String)> = Vec::new();
 
     let save_counter = Arc::new(AtomicU64::new(0));
 
@@ -2186,6 +2187,7 @@ impl SyncEngine {
       let relative_path = file.path.clone();
       let done_key = transfer_done_key(file);
       let file_size = file.size;
+      let expected_hash = file.hash.clone();
       let remote_key = format!(
         "{}profiles/{}/files/{}",
         key_prefix, profile_id_owned, file.path
@@ -2212,7 +2214,8 @@ impl SyncEngine {
       let profile_dir_clone = profile_dir.clone();
       let cancel_flag_task = cancel_flag.clone();
 
-      handles.push(tokio::spawn(async move {
+      let task_path = file.path.clone();
+      handles.push((tokio::spawn(async move {
         let _permit = sem.acquire().await.unwrap();
 
         if cancel_flag_task.load(Ordering::Relaxed) {
@@ -2241,6 +2244,18 @@ impl SyncEngine {
                 data
               };
 
+              // A copy whose writer stopped between its files and its
+              // manifest serves bytes the manifest does not describe. Read
+              // again in case the object was being replaced; after that the
+              // stored bytes are all there is, so they are kept and reported.
+              let differs = blake3::hash(&write_data).to_hex().as_str() != expected_hash;
+              if differs && attempt < MAX_FILE_RETRIES - 1 {
+                last_err = "content differs from the manifest".to_string();
+                tokio::time::sleep(std::time::Duration::from_millis(500 * (attempt as u64 + 1)))
+                  .await;
+                continue;
+              }
+
               if let Some(parent) = file_path.parent() {
                 let _ = fs::create_dir_all(parent);
               }
@@ -2262,7 +2277,7 @@ impl SyncEngine {
                 }
               }
 
-              return Ok(relative_path);
+              return Ok(differs);
             }
             Err(e) => {
               last_err = format!("{}", e);
@@ -2285,15 +2300,17 @@ impl SyncEngine {
         log::debug!("{msg}");
         tracker.record_failure();
         Err((relative_path, msg, critical))
-      }));
+      }), task_path));
     }
 
     let mut critical_failures = Vec::new();
     let mut non_critical_failures = Vec::new();
+    let mut differing = Vec::new();
 
-    for handle in handles {
+    for (handle, path) in handles {
       match handle.await {
-        Ok(Ok(_)) => {}
+        Ok(Ok(true)) => differing.push(path),
+        Ok(Ok(false)) => {}
         Ok(Err((path, msg, true))) => critical_failures.push((path, msg)),
         Ok(Err((path, msg, false))) => non_critical_failures.push((path, msg)),
         Err(e) => {
@@ -2324,7 +2341,13 @@ impl SyncEngine {
       )));
     }
 
-    Ok(())
+    if !differing.is_empty() {
+      log::warn!(
+        "Stored files differ from the remote manifest, stored bytes kept profile={profile_id_owned} files={}",
+        differing.len()
+      );
+    }
+    Ok(differing)
   }
 
   async fn sync_proxy(
@@ -3357,7 +3380,6 @@ impl SyncEngine {
   /// Download a profile from S3 if it exists remotely but not locally
   pub async fn download_profile_if_missing(
     &self,
-    app_handle: &tauri::AppHandle,
     profile_id: &str,
     key_prefix: &str,
   ) -> SyncResult<bool> {
@@ -3501,7 +3523,6 @@ impl SyncEngine {
       let _cancel_guard = SyncCancelGuard(profile_id.to_string());
       self
         .download_profile_files(
-          app_handle,
           profile_id,
           &profile.name,
           &profile_dir,
@@ -3568,7 +3589,7 @@ impl SyncEngine {
   /// Check for profiles that exist remotely but not locally and download them
   pub async fn check_for_missing_synced_profiles(
     &self,
-    app_handle: &tauri::AppHandle,
+    _app_handle: &tauri::AppHandle,
   ) -> SyncResult<Vec<String>> {
     // List all personal profiles from S3 (paginated)
     let all_objects = self.client.list_all("profiles/").await?;
@@ -3672,7 +3693,7 @@ impl SyncEngine {
       }
 
       match self
-        .download_profile_if_missing(app_handle, profile_id, key_prefix)
+        .download_profile_if_missing(profile_id, key_prefix)
         .await
       {
         Ok(true) => {
@@ -5831,6 +5852,102 @@ mod tests {
       .query_row("SELECT COUNT(*) FROM cookies", [], |row| row.get(0))
       .unwrap();
     assert_eq!(count, 1);
+  }
+
+  /// What a download does with stored bytes its manifest does not describe.
+  mod stored_bytes {
+    use super::*;
+    use serde_json::json;
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    async fn store(server: &MockServer, profile_id: &str, served: &'static [u8]) {
+      let key = format!("profiles/{profile_id}/files/Default/Cookies");
+      Mock::given(method("POST"))
+        .and(path("/v1/objects/presign-download-batch"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+          "items": [{
+            "key": key,
+            "url": format!("{}/bucket/cookies", server.uri()),
+            "expiresAt": "2099-01-01T00:00:00Z",
+          }],
+        })))
+        .mount(server)
+        .await;
+      Mock::given(method("GET"))
+        .and(path("/bucket/cookies"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(served))
+        .mount(server)
+        .await;
+    }
+
+    fn entry(hash: String) -> crate::sync::manifest::ManifestFileEntry {
+      crate::sync::manifest::ManifestFileEntry {
+        path: "Default/Cookies".to_string(),
+        size: 6,
+        mtime: 0,
+        hash,
+      }
+    }
+
+    #[tokio::test]
+    async fn bytes_that_differ_from_the_manifest_are_kept_and_reported() {
+      let server = MockServer::start().await;
+      let dir = tempfile::TempDir::new().unwrap();
+      store(&server, "p1", b"stored").await;
+      let engine = SyncEngine::new(server.uri(), "token".to_string());
+      let wanted = blake3::hash(b"manifest").to_hex().to_string();
+
+      let differing = engine
+        .download_profile_files(
+          "p1",
+          "p1",
+          dir.path(),
+          &[entry(wanted)],
+          None,
+          "",
+          &Arc::new(AtomicBool::new(false)),
+        )
+        .await
+        .unwrap();
+
+      assert_eq!(differing, vec!["Default/Cookies".to_string()]);
+      assert_eq!(
+        std::fs::read(dir.path().join("Default/Cookies")).unwrap(),
+        b"stored"
+      );
+      let reads = server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|request| request.url.path() == "/bucket/cookies")
+        .count();
+      assert_eq!(reads, MAX_FILE_RETRIES as usize, "read again before kept");
+    }
+
+    #[tokio::test]
+    async fn bytes_the_manifest_describes_are_not_reported() {
+      let server = MockServer::start().await;
+      let dir = tempfile::TempDir::new().unwrap();
+      store(&server, "p1", b"stored").await;
+      let engine = SyncEngine::new(server.uri(), "token".to_string());
+
+      let differing = engine
+        .download_profile_files(
+          "p1",
+          "p1",
+          dir.path(),
+          &[entry(blake3::hash(b"stored").to_hex().to_string())],
+          None,
+          "",
+          &Arc::new(AtomicBool::new(false)),
+        )
+        .await
+        .unwrap();
+
+      assert!(differing.is_empty());
+    }
   }
 
   /// A profile sync reads the profile, then waits on the network. These check

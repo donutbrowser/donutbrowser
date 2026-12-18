@@ -418,6 +418,22 @@ pub struct ManifestDiff {
   pub files_to_delete_remote: Vec<String>,
 }
 
+/// Whether a pull brought down everything the remote copy holds, given what
+/// is still different afterwards (`left`) and the files whose stored bytes
+/// differ from the manifest (`differing`).
+///
+/// Files the pull sends up (the ones the remote's writer never syncs) are not
+/// part of it: the remote manifest lists them only once a later sync uploads
+/// it. A file whose stored bytes differ from the manifest came down as stored,
+/// and reading it again brings the same bytes.
+pub fn pull_is_complete(left: &ManifestDiff, differing: &[String]) -> bool {
+  left.files_to_delete_local.is_empty()
+    && left
+      .files_to_download
+      .iter()
+      .all(|file| differing.contains(&file.path))
+}
+
 impl ManifestDiff {
   pub fn is_empty(&self) -> bool {
     self.files_to_upload.is_empty()
@@ -760,6 +776,41 @@ pub fn get_cache_path(profile_dir: &Path) -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_pull_is_complete_once_everything_to_bring_down_came_down() {
+    let file = |path: &str| ManifestFileEntry {
+      path: path.to_string(),
+      size: 1,
+      mtime: 0,
+      hash: "h".to_string(),
+    };
+    let done = ManifestDiff::default();
+    assert!(pull_is_complete(&done, &[]));
+
+    // Stored bytes that differ from the manifest come down as stored; reading
+    // them again brings the same bytes, so they do not keep the pull open.
+    let differs = ManifestDiff {
+      files_to_download: vec![file("Default/Cookies")],
+      ..ManifestDiff::default()
+    };
+    assert!(pull_is_complete(&differs, &["Default/Cookies".to_string()]));
+    assert!(!pull_is_complete(&differs, &[]));
+
+    // A file the remote's writer never syncs goes up and is listed only by a
+    // later manifest: it is not missing from the pull.
+    let kept = ManifestDiff {
+      files_to_upload: vec![file("Default/Extra")],
+      ..ManifestDiff::default()
+    };
+    assert!(pull_is_complete(&kept, &[]));
+
+    let stale = ManifestDiff {
+      files_to_delete_local: vec!["Default/Old".to_string()],
+      ..ManifestDiff::default()
+    };
+    assert!(!pull_is_complete(&stale, &[]));
+  }
   use tempfile::TempDir;
 
   #[test]
