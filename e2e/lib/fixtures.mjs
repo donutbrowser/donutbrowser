@@ -1046,12 +1046,13 @@ export function mcpFramesPage() {
         const root = document.getElementById("widget").attachShadow({ mode: "closed" });
         const frame = document.createElement("iframe");
         frame.title = "Widget containing a challenge";
-        frame.style.cssText = "width: 300px; height: 80px; border: 0";
+        frame.style.cssText = "width: 300px; height: 120px; border: 0";
         frame.src = "http://localhost:" + location.port + "/mcp-frame-control";
         root.append(frame);
         window.addEventListener("message", (event) => {
           if (event.data === "ready") window.__framesReady = true;
           if (event.data === "checked") document.body.dataset.checked = "yes";
+          if (String(event.data).startsWith("held:")) document.body.dataset.held = event.data.slice(5);
         });
       })();
     </script>
@@ -1064,8 +1065,16 @@ export function mcpFrameControlPage() {
 <html>
   <body style="margin: 0; padding: 20px; font: 14px sans-serif">
     <label><input type="checkbox" id="human"> Verify you are human</label>
+    <p><button id="hold" type="button">Press and hold</button></p>
     <script>
       document.getElementById("human").addEventListener("change", () => parent.postMessage("checked", "*"));
+      const hold = document.getElementById("hold");
+      let down = 0;
+      hold.addEventListener("pointerdown", () => { down = performance.now(); });
+      hold.addEventListener("pointerup", () => {
+        if (down) parent.postMessage("held:" + Math.round(performance.now() - down), "*");
+        down = 0;
+      });
       parent.postMessage("ready", "*");
     </script>
   </body>

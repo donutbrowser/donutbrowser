@@ -5775,8 +5775,8 @@ async fn agent_click_api(
   ),
   request_body = crate::mcp_server::AgentHoldRequest,
   responses(
-    (status = 200, description = "The element was pressed and held, then let go: for a press-and-hold check. The pointer moves a little while the button is down; `held_ms` is how long the button was down", body = crate::mcp_server::AgentHold),
-    (status = 400, description = "Malformed request, duration_ms out of 100 to 30000, no element matched, or several did"),
+    (status = 200, description = "The element or point was pressed and held, then let go: for a press-and-hold check. The pointer moves a little while the button is down; `held_ms` is how long the button was down", body = crate::mcp_server::AgentHold),
+    (status = 400, description = "Malformed request, duration_ms out of 100 to 30000, not exactly one of locator, selector, or x and y, a point outside the viewport, no element matched, or several did"),
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
@@ -7252,8 +7252,9 @@ mod tests {
       vec!["locator"]
     );
     assert_eq!(schema_required(&spec, "AgentClickRequest"), vec!["locator"]);
-    // A hold names its element by locator or selector, and both are optional
-    // in the schema because exactly one is required, which the handler checks.
+    // A hold names its target by locator, selector, or x and y, and all are
+    // optional in the schema because exactly one is required, which the
+    // handler checks.
     assert!(schema_required(&spec, "AgentHoldRequest").is_empty());
     let type_request = schema_required(&spec, "AgentTypeRequest");
     assert!(

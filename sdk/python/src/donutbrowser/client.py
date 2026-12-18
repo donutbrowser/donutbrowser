@@ -685,14 +685,17 @@ class DonutClient:
         *,
         locator: Optional[LocatorDescription] = None,
         selector: Optional[str] = None,
+        x: Optional[float] = None,
+        y: Optional[float] = None,
         duration_ms: Optional[float] = None,
         button: Optional[str] = None,
     ) -> AgentHold:
         """POST /v1/profiles/{id}/agent/hold
 
-        Name the element with ``locator`` or ``selector``. ``duration_ms`` is
-        100 to 30000, default 3000; ``button`` is ``"left"`` (the default),
-        ``"middle"`` or ``"right"``.
+        Name what to hold with ``locator``, ``selector``, or ``x`` and ``y``
+        (viewport CSS pixels, for a target in a cross-origin frame).
+        ``duration_ms`` is 100 to 30000, default 3000; ``button`` is
+        ``"left"`` (the default), ``"middle"`` or ``"right"``.
         """
         return self._request(
             "POST",
@@ -700,6 +703,8 @@ class DonutClient:
             body=_body(
                 locator=dict(locator) if locator is not None else None,
                 selector=selector,
+                x=x,
+                y=y,
                 duration_ms=duration_ms,
                 button=button,
             ),

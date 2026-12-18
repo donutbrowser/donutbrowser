@@ -1532,15 +1532,22 @@ pub(crate) struct AgentClickAt {
 }
 
 /// The body of `POST /agent/hold`. The MCP tool `press_and_hold` takes the
-/// same fields, and also `index` or `element_id`.
+/// same fields, and also `index` or `element_id`. Name what to hold one way:
+/// `locator`, `selector`, or `x` and `y`.
 #[derive(Debug, Clone, Default, Deserialize, ToSchema)]
 pub(crate) struct AgentHoldRequest {
-  /// How to name the element. Give this or `selector`, not both.
+  /// How to name the element.
   #[serde(default)]
   pub locator: Option<LocatorDescription>,
-  /// CSS selector of the element. Give this or `locator`, not both.
+  /// CSS selector of the element.
   #[serde(default)]
   pub selector: Option<String>,
+  /// The point to hold, in viewport CSS pixels, as for `click_at`: it reaches
+  /// a control in a cross-origin frame. Give `x` and `y` together.
+  #[serde(default)]
+  pub x: Option<f64>,
+  #[serde(default)]
+  pub y: Option<f64>,
   /// How long to keep the button down: a whole number from 100 to 30000
   /// milliseconds. Default 3000.
   #[serde(default, alias = "durationMs")]
@@ -3398,7 +3405,7 @@ async fn framed_controls_listing(target: &CdpTarget) -> String {
     return String::new();
   }
   let mut listing = String::from(
-    "\nIn cross-origin frames, out of reach of the indices and of page scripts; click with click_at at the point:",
+    "\nIn cross-origin frames, out of reach of the indices and of page scripts; act with click_at or press_and_hold at the point:",
   );
   for control in controls {
     listing.push_str(&format!(
@@ -3718,14 +3725,35 @@ async fn vellum_hold_in(
   .await
 }
 
-/// Press the element `element` names, keep the button down for about
-/// `duration_ms` with the small movements a held hand makes, and let go.
+/// What `press_and_hold` holds: an element, or a viewport point for a target
+/// no element reference reaches, such as a button in a cross-origin frame.
+enum HoldTarget {
+  Element(ElementRef),
+  Point(ViewportPoint),
+}
+
+/// The point `x` and `y` name: both or neither.
+fn hold_point_arguments(
+  x: Option<f64>,
+  y: Option<f64>,
+) -> Result<Option<ViewportPoint>, AgentError> {
+  match (x, y) {
+    (None, None) => Ok(None),
+    (Some(x), Some(y)) => Ok(Some(ViewportPoint { x, y })),
+    _ => Err(AgentError::InvalidArgument(
+      "Give x and y together".to_string(),
+    )),
+  }
+}
+
+/// Press what `target` names, keep the button down for about `duration_ms`
+/// with the small movements a held hand makes, and let go.
 ///
 /// The hold lasts a little longer than asked, never less, and the pointer
 /// never rests perfectly still: press-and-hold checks read both as a script.
 async fn agent_press_and_hold(
   ctx: &AgentContext,
-  element: &ElementRef,
+  target: &HoldTarget,
   duration_ms: u64,
   button: &'static str,
 ) -> Result<AgentHold, AgentError> {
@@ -3733,11 +3761,16 @@ async fn agent_press_and_hold(
   let mut session = WayfernSession::open(&ctx.target).await?;
   let outcome = async {
     session.call("Page.enable", serde_json::json!({})).await?;
-    let (object, located) = form_element(&mut session, element).await?;
-    let backend_node_id = located.as_ref().map(|l| l.backend_node_id);
-    let point = hold_point(&mut session, &object, backend_node_id).await?;
     let viewport = wayfern_cdp::layout_viewport(&mut session).await?;
-    let point = clamp_to_viewport(point, viewport);
+    let (located, point) = match target {
+      HoldTarget::Element(element) => {
+        let (object, located) = form_element(&mut session, element).await?;
+        let backend_node_id = located.as_ref().map(|l| l.backend_node_id);
+        let point = hold_point(&mut session, &object, backend_node_id).await?;
+        (located, clamp_to_viewport(point, viewport))
+      }
+      HoldTarget::Point(point) => (None, click_at_target(*point, viewport)?),
+    };
     let held = vellum_hold_in(&mut session, point, viewport, button, plan).await?;
     Ok::<_, AgentError>((located, held))
   }
@@ -3761,28 +3794,30 @@ async fn agent_press_and_hold(
   })
 }
 
-/// `POST /agent/hold`: the element named one way, by locator or selector,
-/// then [`agent_press_and_hold`].
+/// `POST /agent/hold`: what to hold named one way, by locator, selector, or
+/// x and y, then [`agent_press_and_hold`].
 pub(crate) async fn agent_hold(
   ctx: &AgentContext,
   request: &AgentHoldRequest,
 ) -> Result<AgentHold, AgentError> {
   let (duration_ms, button) = hold_settings(request.duration_ms, request.button.as_deref())?;
-  let element = match (&request.locator, request.selector.as_deref()) {
-    (Some(locator), None) => {
+  let point = hold_point_arguments(request.x, request.y)?;
+  let target = match (&request.locator, request.selector.as_deref(), point) {
+    (Some(locator), None, None) => {
       validate_locator(locator)?;
-      ElementRef::Locator(canonical_locator(locator))
+      HoldTarget::Element(ElementRef::Locator(canonical_locator(locator)))
     }
-    (None, Some(selector)) if !selector.trim().is_empty() => {
-      ElementRef::Selector(selector.to_string())
+    (None, Some(selector), None) if !selector.trim().is_empty() => {
+      HoldTarget::Element(ElementRef::Selector(selector.to_string()))
     }
+    (None, None, Some(point)) => HoldTarget::Point(point),
     _ => {
       return Err(AgentError::InvalidArgument(
-        "Name the element one way: locator or selector".to_string(),
+        "Name what to hold one way: locator, selector, or x and y".to_string(),
       ))
     }
   };
-  agent_press_and_hold(ctx, &element, duration_ms, button).await
+  agent_press_and_hold(ctx, &target, duration_ms, button).await
 }
 
 /// Resolve a locator and type into it.
@@ -6858,7 +6893,7 @@ impl McpServer {
       },
       McpTool {
         name: "get_interactive_elements".to_string(),
-        description: "Enumerate visible interactive elements on the page (buttons, links, inputs, etc.) as a compact indexed list. The returned indices are stable for the current page and can be used with click_by_index and type_by_index instead of guessing CSS selectors. Call this before click_by_index / type_by_index, and re-call after any navigation or major DOM change. Far cheaper in tokens than get_page_content for agentic browsing. Each line starts with [index eN marks]: eN stays the same while the element lives (pass it as element_id), `new` marks an element that appeared since your last listing, `covered` one that something else sits on, `offscreen` one outside the viewport. Controls in cross-origin frames (a captcha checkbox, a card field) follow the list with the point to pass to click_at.".to_string(),
+        description: "Enumerate visible interactive elements on the page (buttons, links, inputs, etc.) as a compact indexed list. The returned indices are stable for the current page and can be used with click_by_index and type_by_index instead of guessing CSS selectors. Call this before click_by_index / type_by_index, and re-call after any navigation or major DOM change. Far cheaper in tokens than get_page_content for agentic browsing. Each line starts with [index eN marks]: eN stays the same while the element lives (pass it as element_id), `new` marks an element that appeared since your last listing, `covered` one that something else sits on, `offscreen` one outside the viewport. Controls in cross-origin frames (a captcha checkbox or hold button, a card field) follow the list with the point to pass to click_at or press_and_hold.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -7343,10 +7378,20 @@ impl McpServer {
       },
       McpTool {
         name: "press_and_hold".to_string(),
-        description: "Press and hold an element, for a press-and-hold check: the pointer moves onto it as for a click, the button stays down for duration_ms while the pointer makes the small movements of a real hand, then it lets go. Name the element by selector, locator, or index from get_interactive_elements. Returns held_ms, how long the button was down (a little more than asked), and whether a page load followed.".to_string(),
+        description: "Press and hold an element, for a press-and-hold check: the pointer moves onto it as for a click, the button stays down for duration_ms while the pointer makes the small movements of a real hand, then it lets go. Name the element by selector, locator, or index from get_interactive_elements, or give x and y, as for click_at, for a target in a cross-origin frame (a captcha's hold button). Returns held_ms, how long the button was down (a little more than asked), and whether a page load followed.".to_string(),
         input_schema: form_tool_schema(
           "element to hold",
           serde_json::json!({
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Instead of an element: distance from the viewport's left edge, in CSS pixels, as for click_at. Give x and y together"
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Instead of an element: distance from the viewport's top edge, in CSS pixels"
+            },
             "duration_ms": {
               "type": "integer",
               "minimum": 100,
@@ -13335,19 +13380,36 @@ impl McpServer {
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
     let profile_id = Self::require_str(arguments, "profile_id")?;
-    let duration_ms = match arguments.get("duration_ms") {
+    // Anything but a number fails the bounds checks with the same words.
+    let number = |key: &str| match arguments.get(key) {
       None | Some(serde_json::Value::Null) => None,
-      // Anything but a number fails the bounds check with the same words.
       Some(value) => Some(value.as_f64().unwrap_or(f64::NAN)),
     };
     let (duration_ms, button) = hold_settings(
-      duration_ms,
+      number("duration_ms"),
       arguments.get("button").and_then(|v| v.as_str()),
     )
     .map_err(AgentError::into_mcp)?;
-    let element = self.form_element_ref(caller, profile_id, arguments).await?;
+    let point = hold_point_arguments(number("x"), number("y")).map_err(AgentError::into_mcp)?;
+    let target = match point {
+      Some(point) => {
+        let named = ["selector", "locator", "index", "element_id"]
+          .into_iter()
+          .any(|key| arguments.get(key).is_some_and(|v| !v.is_null()));
+        if named {
+          return Err(McpError {
+            code: -32602,
+            message: "Name what to hold one way: selector, locator, index, element_id, or x and y"
+              .to_string(),
+            data: None,
+          });
+        }
+        HoldTarget::Point(point)
+      }
+      None => HoldTarget::Element(self.form_element_ref(caller, profile_id, arguments).await?),
+    };
     let ctx = self.agent_context(profile_id).await?;
-    let held = agent_press_and_hold(&ctx, &element, duration_ms, button)
+    let held = agent_press_and_hold(&ctx, &target, duration_ms, button)
       .await
       .map_err(AgentError::into_mcp)?;
     Self::json_content(&held)
@@ -16984,11 +17046,11 @@ mod tests {
   async fn a_hold_clasps_and_glides_a_little_while_the_button_is_down() {
     use crate::wayfern_cdp::test_support::{fake_browser, methods, Fake};
 
-    let element = ElementRef::Locator(LocatorDescription {
+    let element = HoldTarget::Element(ElementRef::Locator(LocatorDescription {
       role: Some("button".to_string()),
       name: Some("Press and hold".to_string()),
       ..Default::default()
-    });
+    }));
     let (target, frames) = fake_browser(Fake::Cooperative).await;
     let ctx = agent_context_for(target);
     let held = agent_press_and_hold(&ctx, &element, 1200, "left")
@@ -17168,6 +17230,21 @@ mod tests {
       (request.x, request.y, request.click_count),
       (10.0, 20.5, Some(2))
     );
+  }
+
+  #[test]
+  fn a_hold_point_needs_x_and_y_together() {
+    assert_eq!(hold_point_arguments(None, None).unwrap(), None);
+    assert_eq!(
+      hold_point_arguments(Some(12.0), Some(34.5)).unwrap(),
+      Some(ViewportPoint { x: 12.0, y: 34.5 })
+    );
+    for (x, y) in [(Some(1.0), None), (None, Some(1.0))] {
+      assert!(matches!(
+        hold_point_arguments(x, y),
+        Err(AgentError::InvalidArgument(_))
+      ));
+    }
   }
 
   #[test]

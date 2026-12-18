@@ -1986,6 +1986,27 @@ test("MCP locators and typing act on the field a person sees", async () => {
     await cdp.waitFor("document.body.dataset.checked === 'yes'", {
       description: "the framed checkbox checked",
     });
+    // A press-and-hold button there takes a hold at its point.
+    const holdButton =
+      /^<button>Press and hold<\/button> in localhost x=(\d+) y=(\d+)$/m.exec(
+        framed,
+      );
+    assert.ok(holdButton, framed);
+    const point = { x: Number(holdButton[1]), y: Number(holdButton[2]) };
+    assert.match(
+      (await toolError("press_and_hold", { ...point, selector: "body" }))
+        .message,
+      /one way/,
+    );
+    const held = await toolJson("press_and_hold", {
+      ...point,
+      duration_ms: 1200,
+    });
+    assert.equal(held.held, true, JSON.stringify(held));
+    assert.ok(held.held_ms >= 1200, JSON.stringify(held));
+    await cdp.waitFor("Number(document.body.dataset.held) >= 1100", {
+      description: "the framed button held",
+    });
 
     await request(`${base}/v1/profiles/${profile.id}/kill`, {
       method: "POST",

@@ -117,7 +117,9 @@ function body(fields: Record<string, unknown>): Record<string, unknown> {
   return result;
 }
 
-function query(fields: Record<string, string | number | boolean | undefined>): URLSearchParams {
+function query(
+  fields: Record<string, string | number | boolean | undefined>,
+): URLSearchParams {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(fields)) {
     if (value !== undefined) {
@@ -153,7 +155,9 @@ export class DonutClient {
   constructor(options: DonutClientOptions = {}) {
     // Reached without `@types/node`, so the package stays dependency-free even
     // for its own type-check.
-    const ambient = globalThis as { process?: { env?: Record<string, string | undefined> } };
+    const ambient = globalThis as {
+      process?: { env?: Record<string, string | undefined> };
+    };
     const env = options.env ?? ambient.process?.env ?? {};
 
     const token = options.token ?? env.DONUT_API_TOKEN;
@@ -175,7 +179,9 @@ export class DonutClient {
         throw new DonutError(`baseUrl is not a URL: ${options.baseUrl}`);
       }
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-        throw new DonutError(`baseUrl must be http or https, got ${parsed.protocol}`);
+        throw new DonutError(
+          `baseUrl must be http or https, got ${parsed.protocol}`,
+        );
       }
       this.#scheme = parsed.protocol.replace(":", "");
       this.host = parsed.hostname;
@@ -186,7 +192,9 @@ export class DonutClient {
       if (port === undefined && env.DONUT_API_PORT) {
         port = Number.parseInt(env.DONUT_API_PORT, 10);
         if (!Number.isFinite(port)) {
-          throw new DonutError(`DONUT_API_PORT is not a number: ${env.DONUT_API_PORT}`);
+          throw new DonutError(
+            `DONUT_API_PORT is not a number: ${env.DONUT_API_PORT}`,
+          );
         }
       }
       this.#scheme = "http";
@@ -366,7 +374,11 @@ export class DonutClient {
       launch_args?: string[];
     },
   ): Promise<ApiProfileResponse> {
-    return this.#request("PUT", `/v1/profiles/${segment(profileId)}`, body({ ...request }));
+    return this.#request(
+      "PUT",
+      `/v1/profiles/${segment(profileId)}`,
+      body({ ...request }),
+    );
   }
 
   /** DELETE /v1/profiles/{id} */
@@ -379,7 +391,10 @@ export class DonutClient {
    *
    * Prefer {@link withProfile}, which stops the browser again afterwards.
    */
-  runProfile(profileId: string, options: RunProfileOptions = {}): Promise<RunProfileResponse> {
+  runProfile(
+    profileId: string,
+    options: RunProfileOptions = {},
+  ): Promise<RunProfileResponse> {
     return this.#request(
       "POST",
       `/v1/profiles/${segment(profileId)}/run`,
@@ -388,7 +403,10 @@ export class DonutClient {
   }
 
   /** POST /v1/profiles/{id}/run-remote */
-  runProfileRemote(profileId: string, options: { url?: string } = {}): Promise<RunRemoteResponse> {
+  runProfileRemote(
+    profileId: string,
+    options: { url?: string } = {},
+  ): Promise<RunRemoteResponse> {
     return this.#request(
       "POST",
       `/v1/profiles/${segment(profileId)}/run-remote`,
@@ -403,13 +421,24 @@ export class DonutClient {
    * cannot be launched remotely: its key never leaves this machine, so a
    * remote host would download ciphertext.
    */
-  setProfileCloudSync(profileId: string, mode: string): Promise<SetCloudSyncResponse> {
-    return this.#request("POST", `/v1/profiles/${segment(profileId)}/cloud-sync`, { mode });
+  setProfileCloudSync(
+    profileId: string,
+    mode: string,
+  ): Promise<SetCloudSyncResponse> {
+    return this.#request(
+      "POST",
+      `/v1/profiles/${segment(profileId)}/cloud-sync`,
+      { mode },
+    );
   }
 
   /** POST /v1/profiles/{id}/open-url */
   openUrl(profileId: string, url: string): Promise<void> {
-    return this.#request("POST", `/v1/profiles/${segment(profileId)}/open-url`, { url });
+    return this.#request(
+      "POST",
+      `/v1/profiles/${segment(profileId)}/open-url`,
+      { url },
+    );
   }
 
   /**
@@ -446,7 +475,9 @@ export class DonutClient {
 
   /** POST /v1/profiles/batch/stop */
   batchStopProfiles(profileIds: string[]): Promise<BatchStopResponse> {
-    return this.#request("POST", "/v1/profiles/batch/stop", { profile_ids: profileIds });
+    return this.#request("POST", "/v1/profiles/batch/stop", {
+      profile_ids: profileIds,
+    });
   }
 
   /**
@@ -454,7 +485,9 @@ export class DonutClient {
    *
    * Without `folder` the app scans the default browser locations.
    */
-  detectImportProfiles(options: { folder?: string } = {}): Promise<DetectedProfilesResponse> {
+  detectImportProfiles(
+    options: { folder?: string } = {},
+  ): Promise<DetectedProfilesResponse> {
     return this.#request(
       "GET",
       "/v1/profiles/import/detect",
@@ -477,7 +510,11 @@ export class DonutClient {
       wayfern_config?: WayfernConfig;
     } = {},
   ): Promise<ProfileImportBatchResult> {
-    return this.#request("POST", "/v1/profiles/import", body({ items, ...options }));
+    return this.#request(
+      "POST",
+      "/v1/profiles/import",
+      body({ items, ...options }),
+    );
   }
 
   /**
@@ -486,10 +523,17 @@ export class DonutClient {
    * `content` is a raw cookie file. The format is detected: a JSON array in
    * the Puppeteer style, or a Netscape `cookies.txt`.
    */
-  importProfileCookies(profileId: string, content: string): Promise<ImportCookiesResponse> {
-    return this.#request("POST", `/v1/profiles/${segment(profileId)}/cookies/import`, {
-      content,
-    });
+  importProfileCookies(
+    profileId: string,
+    content: string,
+  ): Promise<ImportCookiesResponse> {
+    return this.#request(
+      "POST",
+      `/v1/profiles/${segment(profileId)}/cookies/import`,
+      {
+        content,
+      },
+    );
   }
 
   /**
@@ -518,10 +562,17 @@ export class DonutClient {
    * returns can be passed as is. An item replaces the one of the same name,
    * and the origin's other items stay. The browser must be stopped.
    */
-  importStorageState(profileId: string, state: StorageState): Promise<StorageStateImport> {
-    return this.#request("POST", `/v1/profiles/${segment(profileId)}/storage-state`, {
-      ...state,
-    });
+  importStorageState(
+    profileId: string,
+    state: StorageState,
+  ): Promise<StorageStateImport> {
+    return this.#request(
+      "POST",
+      `/v1/profiles/${segment(profileId)}/storage-state`,
+      {
+        ...state,
+      },
+    );
   }
 
   /**
@@ -532,7 +583,10 @@ export class DonutClient {
    * `null` in it clears that field. `changed` counts only the profiles that
    * really changed.
    */
-  bulkEditProfiles(profileIds: string[], patch: ProfilePatch): Promise<BulkEditResponse> {
+  bulkEditProfiles(
+    profileIds: string[],
+    patch: ProfilePatch,
+  ): Promise<BulkEditResponse> {
     return this.#request("POST", "/v1/profiles/bulk-edit", {
       profile_ids: profileIds,
       patch,
@@ -607,7 +661,11 @@ export class DonutClient {
    */
   agentClick(
     profileId: string,
-    request: { locator: LocatorDescription; button?: string; click_count?: number },
+    request: {
+      locator: LocatorDescription;
+      button?: string;
+      click_count?: number;
+    },
   ): Promise<AgentClick> {
     return this.#request(
       "POST",
@@ -619,8 +677,9 @@ export class DonutClient {
   /**
    * POST /v1/profiles/{id}/agent/hold
    *
-   * Name the element with `locator` or `selector`. `duration_ms` is 100 to
-   * 30000, default 3000; `button` is `"left"` (the default), `"middle"` or
+   * Name what to hold with `locator`, `selector`, or `x` and `y` (viewport
+   * CSS pixels, for a target in a cross-origin frame). `duration_ms` is 100
+   * to 30000, default 3000; `button` is `"left"` (the default), `"middle"` or
    * `"right"`.
    */
   agentHold(
@@ -628,6 +687,8 @@ export class DonutClient {
     request: {
       locator?: LocatorDescription;
       selector?: string;
+      x?: number;
+      y?: number;
       duration_ms?: number;
       button?: string;
     },
@@ -695,7 +756,10 @@ export class DonutClient {
    * Arms a picker in the visible browser and waits for a human to click
    * something. Nothing picked inside `timeout_ms` throws `RequestTimeout`.
    */
-  agentPick(profileId: string, request: { timeout_ms?: number } = {}): Promise<PickedElement> {
+  agentPick(
+    profileId: string,
+    request: { timeout_ms?: number } = {},
+  ): Promise<PickedElement> {
     return this.#request(
       "POST",
       `/v1/profiles/${segment(profileId)}/agent/pick`,
@@ -710,7 +774,10 @@ export class DonutClient {
    * dialog: while one is open, every other agent call throws `DIALOG_OPEN`.
    */
   agentDialog(profileId: string): Promise<PageDialog> {
-    return this.#request("GET", `/v1/profiles/${segment(profileId)}/agent/dialog`);
+    return this.#request(
+      "GET",
+      `/v1/profiles/${segment(profileId)}/agent/dialog`,
+    );
   }
 
   /**
@@ -778,7 +845,9 @@ export class DonutClient {
    *
    * `scope` is `"mine"` (the default) or `"team"`.
    */
-  listCookieBotSchedules(options: { scope?: string } = {}): Promise<CookieBotScheduleList> {
+  listCookieBotSchedules(
+    options: { scope?: string } = {},
+  ): Promise<CookieBotScheduleList> {
     return this.#request(
       "GET",
       "/v1/cookie-bot/schedules",
@@ -789,7 +858,10 @@ export class DonutClient {
 
   /** GET /v1/cookie-bot/schedules/{profile_id} */
   getCookieBotSchedule(profileId: string): Promise<CookieBotSchedule> {
-    return this.#request("GET", `/v1/cookie-bot/schedules/${segment(profileId)}`);
+    return this.#request(
+      "GET",
+      `/v1/cookie-bot/schedules/${segment(profileId)}`,
+    );
   }
 
   /**
@@ -825,8 +897,13 @@ export class DonutClient {
   }
 
   /** DELETE /v1/cookie-bot/schedules/{profile_id} */
-  deleteCookieBotSchedule(profileId: string): Promise<CookieBotScheduleDeleted> {
-    return this.#request("DELETE", `/v1/cookie-bot/schedules/${segment(profileId)}`);
+  deleteCookieBotSchedule(
+    profileId: string,
+  ): Promise<CookieBotScheduleDeleted> {
+    return this.#request(
+      "DELETE",
+      `/v1/cookie-bot/schedules/${segment(profileId)}`,
+    );
   }
 
   /**
@@ -836,7 +913,11 @@ export class DonutClient {
    */
   getCookieBotConflicts(
     profileId: string,
-    options: { run_at_minute?: number; timezone?: string; days_mask?: number } = {},
+    options: {
+      run_at_minute?: number;
+      timezone?: string;
+      days_mask?: number;
+    } = {},
   ): Promise<CookieBotConflictCheck> {
     return this.#request(
       "GET",
@@ -852,9 +933,19 @@ export class DonutClient {
    * Newest first. `before` is the `next_before` of the previous page.
    */
   listCookieBotRuns(
-    options: { profile_id?: string; scope?: string; limit?: number; before?: string } = {},
+    options: {
+      profile_id?: string;
+      scope?: string;
+      limit?: number;
+      before?: string;
+    } = {},
   ): Promise<CookieBotRunPage> {
-    return this.#request("GET", "/v1/cookie-bot/runs", undefined, query({ ...options }));
+    return this.#request(
+      "GET",
+      "/v1/cookie-bot/runs",
+      undefined,
+      query({ ...options }),
+    );
   }
 
   /**
@@ -886,8 +977,15 @@ export class DonutClient {
    *
    * `period` is `YYYY-MM`, defaulting to the current UTC month.
    */
-  getCookieBotUsage(options: { period?: string } = {}): Promise<CookieBotUsage> {
-    return this.#request("GET", "/v1/cookie-bot/usage", undefined, query({ ...options }));
+  getCookieBotUsage(
+    options: { period?: string } = {},
+  ): Promise<CookieBotUsage> {
+    return this.#request(
+      "GET",
+      "/v1/cookie-bot/usage",
+      undefined,
+      query({ ...options }),
+    );
   }
 
   // ------------------------------------------------------------------
@@ -939,7 +1037,10 @@ export class DonutClient {
    * `name` is 1 to 40 characters, unique regardless of case, and `color` is
    * `#rrggbb`.
    */
-  createStatus(request: { name: string; color: string }): Promise<ApiStatusResponse> {
+  createStatus(request: {
+    name: string;
+    color: string;
+  }): Promise<ApiStatusResponse> {
     return this.#request("POST", "/v1/statuses", { ...request });
   }
 
@@ -948,7 +1049,9 @@ export class DonutClient {
     statusId: string,
     request: { name: string; color: string },
   ): Promise<ApiStatusResponse> {
-    return this.#request("PUT", `/v1/statuses/${segment(statusId)}`, { ...request });
+    return this.#request("PUT", `/v1/statuses/${segment(statusId)}`, {
+      ...request,
+    });
   }
 
   /** DELETE /v1/statuses/{id}. The status is also taken off every profile that had it. */
@@ -989,7 +1092,11 @@ export class DonutClient {
     templateId: string,
     request: { name: string; settings?: TemplateSettings },
   ): Promise<ProfileTemplate> {
-    return this.#request("PUT", `/v1/templates/${segment(templateId)}`, body({ ...request }));
+    return this.#request(
+      "PUT",
+      `/v1/templates/${segment(templateId)}`,
+      body({ ...request }),
+    );
   }
 
   /** DELETE /v1/templates/{id}. Profiles made from the template keep their settings. */
@@ -1050,7 +1157,11 @@ export class DonutClient {
       rotation_url?: string;
     },
   ): Promise<ApiProxyResponse> {
-    return this.#request("PUT", `/v1/proxies/${segment(proxyId)}`, body({ ...request }));
+    return this.#request(
+      "PUT",
+      `/v1/proxies/${segment(proxyId)}`,
+      body({ ...request }),
+    );
   }
 
   /** DELETE /v1/proxies/{id} */
@@ -1178,7 +1289,11 @@ export class DonutClient {
       link?: boolean;
     },
   ): Promise<Extension> {
-    return this.#request("PUT", `/v1/extensions/${segment(extensionId)}`, body({ ...request }));
+    return this.#request(
+      "PUT",
+      `/v1/extensions/${segment(extensionId)}`,
+      body({ ...request }),
+    );
   }
 
   /** DELETE /v1/extensions/{id} */
@@ -1224,7 +1339,10 @@ export class DonutClient {
   }
 
   /** POST /v1/extension-groups/{id}/extensions/{extension_id} */
-  addExtensionToGroup(groupId: string, extensionId: string): Promise<ExtensionGroup> {
+  addExtensionToGroup(
+    groupId: string,
+    extensionId: string,
+  ): Promise<ExtensionGroup> {
     return this.#request(
       "POST",
       `/v1/extension-groups/${segment(groupId)}/extensions/${segment(extensionId)}`,
@@ -1232,7 +1350,10 @@ export class DonutClient {
   }
 
   /** DELETE /v1/extension-groups/{id}/extensions/{extension_id} */
-  removeExtensionFromGroup(groupId: string, extensionId: string): Promise<ExtensionGroup> {
+  removeExtensionFromGroup(
+    groupId: string,
+    extensionId: string,
+  ): Promise<ExtensionGroup> {
     return this.#request(
       "DELETE",
       `/v1/extension-groups/${segment(groupId)}/extensions/${segment(extensionId)}`,
@@ -1337,7 +1458,11 @@ export class RunSession {
   /** A failure while stopping the browser, kept rather than thrown. */
   cleanupError: unknown = undefined;
 
-  constructor(client: DonutClient, profileId: string, response: RunProfileResponse) {
+  constructor(
+    client: DonutClient,
+    profileId: string,
+    response: RunProfileResponse,
+  ) {
     this.client = client;
     this.profileId = profileId;
     this.response = response;
