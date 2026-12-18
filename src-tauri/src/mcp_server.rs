@@ -3370,6 +3370,49 @@ async fn send_keystrokes(
   Ok(())
 }
 
+/// The lines `get_interactive_elements` adds for the controls in cross-origin
+/// frames, which its script cannot see: a Cloudflare, hCaptcha or reCAPTCHA
+/// checkbox that waits for a click, a card field. Empty when there are none,
+/// or when the browser has no perception to read them with.
+async fn framed_controls_listing(target: &CdpTarget) -> String {
+  let request = PerceptionRequest {
+    viewport_only: Some(true),
+    include_text: Some(false),
+    budget_ms: Some(1_500),
+    max_bytes: Some(256 * 1024),
+    ..Default::default()
+  };
+  let Ok(mut session) = WayfernSession::open(target).await else {
+    return String::new();
+  };
+  let page = wayfern_cdp::capture_page_perception(&mut session, &request).await;
+  session.close().await;
+  let controls = match page {
+    Ok(page) => page.cross_origin_controls(),
+    Err(e) => {
+      log::debug!("Cross-origin controls not read err=\"{e}\"");
+      return String::new();
+    }
+  };
+  if controls.is_empty() {
+    return String::new();
+  }
+  let mut listing = String::from(
+    "\nIn cross-origin frames, out of reach of the indices and of page scripts; click with click_at at the point:",
+  );
+  for control in controls {
+    listing.push_str(&format!(
+      "\n<{role}>{name}</{role}> in {host} x={x} y={y}",
+      role = control.role,
+      name = control.name,
+      host = control.host,
+      x = control.x,
+      y = control.y,
+    ));
+  }
+  listing
+}
+
 /// Read the page as the agent sees it.
 pub(crate) async fn agent_perceive(
   ctx: &AgentContext,
@@ -6644,7 +6687,7 @@ impl McpServer {
       McpTool {
         name: "evaluate_javascript".to_string(),
         description:
-          "Execute JavaScript in the context of the current page and return the result. Works with both static and dynamically-generated content. Set wait_for_load=true if the script triggers navigation (e.g., form.submit())."
+          "Execute JavaScript in the context of the current page and return the result. Works with both static and dynamically-generated content. It runs in the top frame: it cannot see into cross-origin frames, or find a frame in a closed shadow root, where captcha widgets such as Cloudflare Turnstile live; get_interactive_elements and perceive_page list their controls. Set wait_for_load=true if the script triggers navigation (e.g., form.submit())."
             .to_string(),
         input_schema: serde_json::json!({
           "type": "object",
@@ -6815,7 +6858,7 @@ impl McpServer {
       },
       McpTool {
         name: "get_interactive_elements".to_string(),
-        description: "Enumerate visible interactive elements on the page (buttons, links, inputs, etc.) as a compact indexed list. The returned indices are stable for the current page and can be used with click_by_index and type_by_index instead of guessing CSS selectors. Call this before click_by_index / type_by_index, and re-call after any navigation or major DOM change. Far cheaper in tokens than get_page_content for agentic browsing. Each line starts with [index eN marks]: eN stays the same while the element lives (pass it as element_id), `new` marks an element that appeared since your last listing, `covered` one that something else sits on, `offscreen` one outside the viewport.".to_string(),
+        description: "Enumerate visible interactive elements on the page (buttons, links, inputs, etc.) as a compact indexed list. The returned indices are stable for the current page and can be used with click_by_index and type_by_index instead of guessing CSS selectors. Call this before click_by_index / type_by_index, and re-call after any navigation or major DOM change. Far cheaper in tokens than get_page_content for agentic browsing. Each line starts with [index eN marks]: eN stays the same while the element lives (pass it as element_id), `new` marks an element that appeared since your last listing, `covered` one that something else sits on, `offscreen` one outside the viewport. Controls in cross-origin frames (a captcha checkbox, a card field) follow the list with the point to pass to click_at.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -13098,11 +13141,12 @@ impl McpServer {
     } else {
       format!("{count} interactive elements:")
     };
+    let framed = framed_controls_listing(&target).await;
 
     Ok(serde_json::json!({
       "content": [{
         "type": "text",
-        "text": format!("{header}\n{elements}")
+        "text": format!("{header}\n{elements}{framed}")
       }]
     }))
   }

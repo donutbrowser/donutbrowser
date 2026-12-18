@@ -1028,3 +1028,46 @@ export function mcpDialogsPage() {
   </body>
 </html>`;
 }
+
+// A control in a cross-origin frame that sits in a closed shadow root, the
+// way a captcha widget draws its checkbox: no script in the page can see it.
+export function mcpFramesPage() {
+  return `<!doctype html>
+<html>
+  <head>
+    <title>Donut E2E MCP Frames</title>
+    <style>body { font: 14px sans-serif; margin: 0; padding: 16px; }</style>
+  </head>
+  <body>
+    <h1>MCP frames</h1>
+    <div id="widget"></div>
+    <script>
+      (() => {
+        const root = document.getElementById("widget").attachShadow({ mode: "closed" });
+        const frame = document.createElement("iframe");
+        frame.title = "Widget containing a challenge";
+        frame.style.cssText = "width: 300px; height: 80px; border: 0";
+        frame.src = "http://localhost:" + location.port + "/mcp-frame-control";
+        root.append(frame);
+        window.addEventListener("message", (event) => {
+          if (event.data === "ready") window.__framesReady = true;
+          if (event.data === "checked") document.body.dataset.checked = "yes";
+        });
+      })();
+    </script>
+  </body>
+</html>`;
+}
+
+export function mcpFrameControlPage() {
+  return `<!doctype html>
+<html>
+  <body style="margin: 0; padding: 20px; font: 14px sans-serif">
+    <label><input type="checkbox" id="human"> Verify you are human</label>
+    <script>
+      document.getElementById("human").addEventListener("change", () => parent.postMessage("checked", "*"));
+      parent.postMessage("ready", "*");
+    </script>
+  </body>
+</html>`;
+}

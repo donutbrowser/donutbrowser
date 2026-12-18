@@ -445,6 +445,75 @@ pub struct PerceptionPage {
   pub engine: Engine,
 }
 
+/// The roles of the controls an agent acts on, as the browser names them.
+const CONTROL_ROLES: &[&str] = &[
+  "button",
+  "checkBox",
+  "radioButton",
+  "switch",
+  "toggleButton",
+  "textField",
+  "searchBox",
+  "comboBoxSelect",
+  "slider",
+];
+
+/// The most cross-origin controls one listing names.
+const MAX_FRAMED_CONTROLS: usize = 10;
+
+/// A control on screen in a cross-origin frame.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FramedControl {
+  pub role: String,
+  pub name: String,
+  /// The host of the frame that holds it.
+  pub host: String,
+  /// Its centre, in viewport CSS pixels.
+  pub x: f64,
+  pub y: f64,
+}
+
+impl PerceptionPage {
+  /// The controls on screen in cross-origin frames, which a script in the
+  /// page cannot reach, even to see the frame when it sits in a closed shadow
+  /// root: a captcha checkbox, a card field.
+  pub fn cross_origin_controls(&self) -> Vec<FramedControl> {
+    let hosts: std::collections::HashMap<&str, String> = self
+      .frames
+      .iter()
+      .filter(|frame| frame.cross_origin)
+      .map(|frame| {
+        let host = url::Url::parse(&frame.url)
+          .ok()
+          .and_then(|url| url.host_str().map(str::to_string))
+          .unwrap_or_default();
+        (frame.frame_id.as_str(), host)
+      })
+      .collect();
+    self
+      .nodes
+      .iter()
+      .filter(|node| node.visible && node.in_viewport && !node.disabled)
+      .filter(|node| CONTROL_ROLES.contains(&node.role.as_str()))
+      .filter_map(|node| {
+        let host = hosts.get(node.frame_id.as_str())?;
+        Some(FramedControl {
+          role: node.role.clone(),
+          name: node
+            .name
+            .clone()
+            .or_else(|| node.text.clone())
+            .unwrap_or_default(),
+          host: host.clone(),
+          x: (node.x + node.width / 2.0).round(),
+          y: (node.y + node.height / 2.0).round(),
+        })
+      })
+      .take(MAX_FRAMED_CONTROLS)
+      .collect()
+  }
+}
+
 // --- Extraction -------------------------------------------------------------
 
 /// One output column of a structured extraction.
@@ -1864,6 +1933,50 @@ mod tests {
     assert_eq!(
       serde_json::to_value(Engine::Fallback).unwrap(),
       Value::from("fallback")
+    );
+  }
+
+  #[test]
+  fn cross_origin_controls_are_the_visible_controls_of_foreign_frames() {
+    let page: PerceptionPage = serde_json::from_value(serde_json::json!({
+      "snapshotId": "s",
+      "text": "",
+      "truncated": false,
+      "stats": { "totalNodes": 5, "returnedNodes": 5, "bytes": 0, "elapsedMs": 4,
+                 "framesVisited": 2, "framesFailed": 0 },
+      "frames": [
+        { "frameId": "top", "url": "https://shop.example/login", "crossOrigin": false },
+        { "frameId": "cf", "parentFrameId": "top", "crossOrigin": true,
+          "url": "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/turnstile" }
+      ],
+      "nodes": [
+        { "id": "top-1", "frameId": "top", "role": "button", "name": "Send",
+          "x": 10.0, "y": 10.0, "width": 100.0, "height": 30.0,
+          "inViewport": true, "visible": true, "focused": false, "disabled": false },
+        { "id": "cf-53", "frameId": "cf", "role": "checkBox", "name": "Verify you are human",
+          "x": 561.0, "y": 464.125, "width": 168.1, "height": 24.0,
+          "inViewport": true, "visible": true, "focused": false, "disabled": false },
+        { "id": "cf-44", "frameId": "cf", "role": "link", "name": "Cloudflare",
+          "x": 868.0, "y": 456.0, "width": 73.0, "height": 29.0,
+          "inViewport": true, "visible": true, "focused": false, "disabled": false },
+        { "id": "cf-60", "frameId": "cf", "role": "button", "name": "Retry",
+          "x": 600.0, "y": 470.0, "width": 50.0, "height": 20.0,
+          "inViewport": true, "visible": false, "focused": false, "disabled": false },
+        { "id": "cf-61", "frameId": "cf", "role": "button", "name": "Below",
+          "x": 600.0, "y": 1470.0, "width": 50.0, "height": 20.0,
+          "inViewport": false, "visible": true, "focused": false, "disabled": false }
+      ]
+    }))
+    .unwrap();
+    assert_eq!(
+      page.cross_origin_controls(),
+      vec![FramedControl {
+        role: "checkBox".into(),
+        name: "Verify you are human".into(),
+        host: "challenges.cloudflare.com".into(),
+        x: 645.0,
+        y: 476.0,
+      }]
     );
   }
 

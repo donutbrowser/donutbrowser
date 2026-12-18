@@ -1968,6 +1968,25 @@ test("MCP locators and typing act on the field a person sees", async () => {
     assert.equal(items.container.count, 3);
     assert.equal(items.fields.href, "link");
 
+    // A checkbox in a cross-origin frame inside a closed shadow root, as a
+    // captcha draws it: the listing names it with a point, and click_at there
+    // checks it.
+    await tool("navigate", { url: `${fixtureUrl}/mcp-frames` });
+    await cdp.waitFor("window.__framesReady === true", {
+      description: "the cross-origin frame",
+    });
+    const framed = (await tool("get_interactive_elements")).text;
+    const control =
+      /^<checkBox>Verify you are human<\/checkBox> in localhost x=(\d+) y=(\d+)$/m.exec(
+        framed,
+      );
+    assert.ok(control, framed);
+    assert.match(framed, /In cross-origin frames/);
+    await tool("click_at", { x: Number(control[1]), y: Number(control[2]) });
+    await cdp.waitFor("document.body.dataset.checked === 'yes'", {
+      description: "the framed checkbox checked",
+    });
+
     await request(`${base}/v1/profiles/${profile.id}/kill`, {
       method: "POST",
       token: saved.api_token,
