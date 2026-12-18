@@ -6,6 +6,7 @@
 //! credentials capable of launching sessions for anyone.
 
 use crate::cloud_errors::{self, FailureCodes};
+use crate::log_redaction::ShortId;
 use crate::profile::types::BrowserProfile;
 use crate::remote_exit::ExitReachability;
 use serde::{Deserialize, Serialize};
@@ -365,7 +366,13 @@ pub fn note_session_started(profile_id: &str, session_id: &str) {
   crate::remote_handoff::note_running(profile_id, session_id);
 }
 
-pub fn note_session_stopped(app: &AppHandle, session_id: &str) {
+/// `status` is the stop's answer. `saving` means the host is still pushing the
+/// profile: the session keeps its gate until the terminal frame (`closed` or
+/// `error`), which the stream or the next listing delivers.
+pub fn note_session_stopped(app: &AppHandle, session_id: &str, status: &str) {
+  if status == "saving" {
+    return;
+  }
   let Some(profile_id) = crate::remote_handoff::profile_for_session(session_id) else {
     // A session this machine never saw start. There is nothing recorded to
     // pull for, and inventing a profile id would gate the wrong profile.
@@ -673,6 +680,17 @@ pub fn is_drivable(session: &RemoteSessionState) -> bool {
   session.state == "live" && session.cdp_ready
 }
 
+/// The part of a terminal close reason that says the host's save failed or
+/// never reported; `None` when the profile was saved.
+fn unsaved_note(close_reason: &str) -> Option<&str> {
+  [
+    "profile changes were not saved",
+    "the host did not report whether profile changes were saved",
+  ]
+  .into_iter()
+  .find(|note| close_reason.ends_with(note))
+}
+
 /// A session that will never write to the profile again.
 ///
 /// Deliberately NOT the negation of [`is_drivable`]. A `provisioning` session
@@ -700,6 +718,12 @@ fn index_session(app: Option<&AppHandle>, session: &RemoteSessionState) {
   // the only frames that exist. It is deliberately keyed off `is_terminal`
   // rather than `is_drivable`: a provisioning host already owns the profile.
   if is_terminal(session) {
+    if let Some(reason) = session.close_reason.as_deref().and_then(unsaved_note) {
+      log::warn!(
+        "Remote session ended without saving the profile profile={profile_id} session={} reason=\"{reason}\"",
+        ShortId(&session.session_id)
+      );
+    }
     if !crate::remote_handoff::note_ended(&profile_id, &session.session_id) {
       // Not a session this machine watched start: its work may still be owed.
       crate::remote_handoff::gate_unpulled(&finished(std::slice::from_ref(session)));
@@ -1411,6 +1435,21 @@ pub async fn start_profile_remote_session(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_close_reason_says_when_the_profile_was_not_saved() {
+    assert_eq!(unsaved_note("closed by the user"), None);
+    assert_eq!(
+      unsaved_note("exceeded the maximum session length; profile changes were not saved"),
+      Some("profile changes were not saved")
+    );
+    assert_eq!(
+      unsaved_note(
+        "closed by the user; the host did not report whether profile changes were saved"
+      ),
+      Some("the host did not report whether profile changes were saved")
+    );
+  }
 
   #[test]
   fn a_window_launch_names_the_rule_a_profile_breaks() {

@@ -93,6 +93,49 @@ pub struct ManifestFileEntry {
   pub size: u64,
   pub mtime: i64,
   pub hash: String,
+  /// Where the content is stored, relative to `profiles/{id}/`, when it is not
+  /// at `files/{path}`. A cloud host writes each file under its hash before
+  /// it switches the manifest, so a reader sees the old or the new profile,
+  /// never a mix.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub object: Option<String>,
+}
+
+impl ManifestFileEntry {
+  /// The storage key of this entry's content.
+  pub fn storage_key(&self, key_prefix: &str, profile_id: &str) -> String {
+    match &self.object {
+      Some(object) => format!("{key_prefix}profiles/{profile_id}/{object}"),
+      None => format!("{key_prefix}profiles/{profile_id}/files/{}", self.path),
+    }
+  }
+}
+
+/// Keeps the remote entry's `object` on each entry of `manifest` that holds
+/// the same content and was not uploaded in this sync: an upload goes to
+/// `files/{path}`, and anything else still lives where the remote said.
+pub fn carry_objects(
+  manifest: &mut SyncManifest,
+  remote: Option<&SyncManifest>,
+  uploaded: &std::collections::HashSet<&str>,
+) {
+  let Some(remote) = remote else {
+    return;
+  };
+  let objects: HashMap<(&str, &str), &String> = remote
+    .files
+    .iter()
+    .filter_map(|f| Some(((f.path.as_str(), f.hash.as_str()), f.object.as_ref()?)))
+    .collect();
+  for entry in &mut manifest.files {
+    entry.object = if uploaded.contains(entry.path.as_str()) {
+      None
+    } else {
+      objects
+        .get(&(entry.path.as_str(), entry.hash.as_str()))
+        .map(|object| (*object).clone())
+    };
+  }
 }
 
 /// The sync manifest for a profile
@@ -378,6 +421,7 @@ pub fn generate_manifest(
           size,
           mtime,
           hash,
+          object: None,
         });
       }
     }
@@ -778,12 +822,61 @@ mod tests {
   use super::*;
 
   #[test]
+  fn an_entry_reads_from_its_object_and_keeps_it_until_uploaded() {
+    let entry = |path: &str, hash: &str, object: Option<&str>| ManifestFileEntry {
+      path: path.to_string(),
+      size: 1,
+      mtime: 0,
+      hash: hash.to_string(),
+      object: object.map(str::to_string),
+    };
+    let stored = entry("Default/Cookies", "h1", Some("files/.objects/h1"));
+    assert_eq!(
+      stored.storage_key("users/u/", "p"),
+      "users/u/profiles/p/files/.objects/h1"
+    );
+    assert_eq!(
+      entry("Default/Cookies", "h1", None).storage_key("", "p"),
+      "profiles/p/files/Default/Cookies"
+    );
+    let wire = serde_json::to_value(entry("a", "h", None)).unwrap();
+    assert!(wire.get("object").is_none(), "absent stays absent: {wire}");
+
+    let manifest = |files: Vec<ManifestFileEntry>| SyncManifest {
+      version: 1,
+      profile_id: "p".to_string(),
+      generated_at: String::new(),
+      updated_at: String::new(),
+      exclude_globs: Vec::new(),
+      files,
+      encrypted: false,
+    };
+    let remote = manifest(vec![
+      stored.clone(),
+      entry("Default/History", "h2", Some("files/.objects/h2")),
+      entry("Default/DIPS", "h3", Some("files/.objects/h3")),
+    ]);
+    let mut local = manifest(vec![
+      entry("Default/Cookies", "h1", None),
+      entry("Default/History", "h2", None),
+      entry("Default/DIPS", "changed", None),
+    ]);
+    let uploaded: std::collections::HashSet<&str> = ["Default/History"].into_iter().collect();
+    carry_objects(&mut local, Some(&remote), &uploaded);
+    let objects: Vec<Option<&str>> = local.files.iter().map(|f| f.object.as_deref()).collect();
+    // Same content, not uploaded: still where the remote put it. Uploaded:
+    // at files/{path}. Changed: the old object holds other content.
+    assert_eq!(objects, vec![Some("files/.objects/h1"), None, None]);
+  }
+
+  #[test]
   fn a_pull_is_complete_once_everything_to_bring_down_came_down() {
     let file = |path: &str| ManifestFileEntry {
       path: path.to_string(),
       size: 1,
       mtime: 0,
       hash: "h".to_string(),
+      object: None,
     };
     let done = ManifestDiff::default();
     assert!(pull_is_complete(&done, &[]));
@@ -1022,12 +1115,14 @@ mod tests {
           size: 10,
           mtime: 1000,
           hash: "abc".to_string(),
+          object: None,
         },
         ManifestFileEntry {
           path: "file2.txt".to_string(),
           size: 20,
           mtime: 2000,
           hash: "def".to_string(),
+          object: None,
         },
       ],
       encrypted: false,
@@ -1130,6 +1225,7 @@ mod tests {
           size: 10,
           mtime: 1000,
           hash: (*hash).to_string(),
+          object: None,
         })
         .collect(),
       encrypted: false,
@@ -1240,18 +1336,21 @@ mod tests {
           size: 10,
           mtime: 1000,
           hash: "same".to_string(),
+          object: None,
         },
         ManifestFileEntry {
           path: "changed.txt".to_string(),
           size: 10,
           mtime: 2000,
           hash: "new_hash".to_string(),
+          object: None,
         },
         ManifestFileEntry {
           path: "new_file.txt".to_string(),
           size: 5,
           mtime: 3000,
           hash: "new".to_string(),
+          object: None,
         },
       ],
       encrypted: false,
@@ -1269,18 +1368,21 @@ mod tests {
           size: 10,
           mtime: 1000,
           hash: "same".to_string(),
+          object: None,
         },
         ManifestFileEntry {
           path: "changed.txt".to_string(),
           size: 10,
           mtime: 1000,
           hash: "old_hash".to_string(),
+          object: None,
         },
         ManifestFileEntry {
           path: "deleted.txt".to_string(),
           size: 8,
           mtime: 500,
           hash: "gone".to_string(),
+          object: None,
         },
       ],
       encrypted: false,
@@ -1347,12 +1449,14 @@ mod tests {
           size: 100,
           mtime: 1000,
           hash: "abc".to_string(),
+          object: None,
         },
         ManifestFileEntry {
           path: "Local State".to_string(),
           size: 200,
           mtime: 1000,
           hash: "def".to_string(),
+          object: None,
         },
       ],
       encrypted: false,

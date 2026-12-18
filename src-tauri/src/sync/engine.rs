@@ -1479,6 +1479,14 @@ impl SyncEngine {
         ));
       }
     } else {
+      let mut final_manifest = final_manifest.clone();
+      let uploaded: HashSet<&str> = diff
+        .files_to_upload
+        .iter()
+        .chain(&kept_keys)
+        .map(|f| f.path.as_str())
+        .collect();
+      super::manifest::carry_objects(&mut final_manifest, remote_manifest.as_ref(), &uploaded);
       self
         .upload_manifest(
           &profile_id,
@@ -2122,7 +2130,7 @@ impl SyncEngine {
     // Get batch presigned URLs
     let keys: Vec<String> = files_to_process
       .iter()
-      .map(|f| format!("{}profiles/{}/files/{}", key_prefix, profile_id, f.path))
+      .map(|f| f.storage_key(key_prefix, profile_id))
       .collect();
 
     let batch_response = self.client.presign_download_batch(keys).await?;
@@ -2188,10 +2196,7 @@ impl SyncEngine {
       let done_key = transfer_done_key(file);
       let file_size = file.size;
       let expected_hash = file.hash.clone();
-      let remote_key = format!(
-        "{}profiles/{}/files/{}",
-        key_prefix, profile_id_owned, file.path
-      );
+      let remote_key = file.storage_key(key_prefix, &profile_id_owned);
       let url = url_map.get(&remote_key).cloned();
       let critical = is_critical_file(&file.path);
 
@@ -5307,6 +5312,7 @@ mod tests {
       size: 12288,
       mtime: 0,
       hash: hash.to_string(),
+      object: None,
     };
     let done = super::transfer_done_key(&entry("old"));
     assert_eq!(done, super::transfer_done_key(&entry("old")));
@@ -5887,6 +5893,7 @@ mod tests {
         size: 6,
         mtime: 0,
         hash,
+        object: None,
       }
     }
 
@@ -5924,6 +5931,55 @@ mod tests {
         .filter(|request| request.url.path() == "/bucket/cookies")
         .count();
       assert_eq!(reads, MAX_FILE_RETRIES as usize, "read again before kept");
+    }
+
+    #[tokio::test]
+    async fn an_entry_with_an_object_is_read_from_it() {
+      let server = MockServer::start().await;
+      let dir = tempfile::TempDir::new().unwrap();
+      let hash = blake3::hash(b"stored").to_hex().to_string();
+      let object = format!("files/.objects/{hash}");
+      Mock::given(method("POST"))
+        .and(path("/v1/objects/presign-download-batch"))
+        .and(wiremock::matchers::body_partial_json(json!({
+          "keys": [format!("profiles/p1/{object}")],
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+          "items": [{
+            "key": format!("profiles/p1/{object}"),
+            "url": format!("{}/bucket/object", server.uri()),
+            "expiresAt": "2099-01-01T00:00:00Z",
+          }],
+        })))
+        .mount(&server)
+        .await;
+      Mock::given(method("GET"))
+        .and(path("/bucket/object"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(b"stored".as_slice()))
+        .mount(&server)
+        .await;
+      let engine = SyncEngine::new(server.uri(), "token".to_string());
+      let mut wanted = entry(hash);
+      wanted.object = Some(object);
+
+      let differing = engine
+        .download_profile_files(
+          "p1",
+          "p1",
+          dir.path(),
+          &[wanted],
+          None,
+          "",
+          &Arc::new(AtomicBool::new(false)),
+        )
+        .await
+        .unwrap();
+
+      assert!(differing.is_empty());
+      assert_eq!(
+        std::fs::read(dir.path().join("Default/Cookies")).unwrap(),
+        b"stored"
+      );
     }
 
     #[tokio::test]

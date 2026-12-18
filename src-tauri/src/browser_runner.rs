@@ -1256,7 +1256,7 @@ impl BrowserRunner {
       return Ok(false);
     };
 
-    crate::remote_session::end_remote_session(&session_id)
+    let outcome = crate::remote_session::end_remote_session(&session_id)
       .await
       .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> {
         // Surfaced rather than swallowed. A failure here means the browser is
@@ -1279,7 +1279,7 @@ impl BrowserRunner {
     //
     // The session's own profile lock is released by the server; nothing is
     // released from here, because this client never held it.
-    crate::remote_session::note_session_stopped(app_handle, &session_id);
+    crate::remote_session::note_session_stopped(app_handle, &session_id, &outcome.status);
     Ok(true)
   }
 

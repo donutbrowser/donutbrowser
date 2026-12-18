@@ -2233,7 +2233,7 @@ async fn stop_remote_session(
   // socket being up: without this the session's work would sit in cloud storage
   // with nothing to pull it, and the profile would look ready to open locally
   // while its local copy still predated the session.
-  remote_session::note_session_stopped(&app_handle, &session_id);
+  remote_session::note_session_stopped(&app_handle, &session_id, &outcome.status);
   Ok(outcome)
 }
 
