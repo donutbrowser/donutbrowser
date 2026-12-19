@@ -12,10 +12,49 @@ use crate::profile::ProfileManager;
 const ACCEPT_TERMS_FLAG: &str = "--accept-terms-and-conditions";
 /// A status query starts no browser, so it answers well within this.
 const STATUS_QUERY_TIMEOUT: Duration = Duration::from_secs(5);
+/// The first start of a new copy waits for the system to check it, which can
+/// take far longer than an answer.
+const FIRST_START_TIMEOUT: Duration = Duration::from_secs(120);
 
 pub struct WayfernTermsManager {
-  /// The terms answer of each browser executable, asked once.
+  /// The terms answer of each browser executable, asked once. Only answers
+  /// the browser gave are here: a query it did not answer in time is unknown.
   answers: Mutex<HashMap<PathBuf, bool>>,
+  /// Executables asked again in the background after a query timed out.
+  settling: Mutex<std::collections::HashSet<PathBuf>>,
+}
+
+/// The last terms answer any build gave on this device, kept across updates
+/// and restarts.
+fn last_answer_path() -> PathBuf {
+  crate::app_dirs::settings_dir().join("wayfern_terms_answer.json")
+}
+
+fn last_answer() -> Option<bool> {
+  let bytes = std::fs::read(last_answer_path()).ok()?;
+  serde_json::from_slice::<serde_json::Value>(&bytes)
+    .ok()?
+    .get("accepted")?
+    .as_bool()
+}
+
+fn remember_answer(accepted: bool) {
+  if last_answer() == Some(accepted) {
+    return;
+  }
+  let path = last_answer_path();
+  let written = path
+    .parent()
+    .map_or(Ok(()), std::fs::create_dir_all)
+    .and_then(|()| {
+      std::fs::write(
+        &path,
+        serde_json::json!({ "accepted": accepted }).to_string(),
+      )
+    });
+  if let Err(e) = written {
+    log::warn!("Wayfern terms answer not saved err=\"{e}\"");
+  }
 }
 
 /// What a browser answers to a status query.
@@ -63,7 +102,11 @@ fn status_from_result(result: &serde_json::Value) -> Option<WayfernStatus> {
 /// browser answers and exits before it starts; one that does not know the
 /// query runs headless on a throwaway profile and is stopped at the timeout,
 /// so it never shows a window or touches a profile.
-fn status_query(executable: &Path, token: Option<&str>) -> Option<WayfernStatus> {
+fn status_query(
+  executable: &Path,
+  token: Option<&str>,
+  timeout: Duration,
+) -> Option<WayfernStatus> {
   let dir = std::env::temp_dir().join(format!("donut-status-{}", uuid::Uuid::new_v4()));
   let profile = dir.join("profile");
   let document = dir.join("query.json");
@@ -80,7 +123,14 @@ fn status_query(executable: &Path, token: Option<&str>) -> Option<WayfernStatus>
     )
   });
   let answer = match written {
-    Ok(()) => run_status_query(executable, token, &document, &profile, &result_file),
+    Ok(()) => run_status_query(
+      executable,
+      token,
+      &document,
+      &profile,
+      &result_file,
+      timeout,
+    ),
     Err(e) => {
       log::warn!("Wayfern status query not written err=\"{e}\"");
       None
@@ -96,6 +146,7 @@ fn run_status_query(
   document: &Path,
   profile: &Path,
   result_file: &Path,
+  timeout: Duration,
 ) -> Option<WayfernStatus> {
   let mut command = std::process::Command::new(executable);
   command
@@ -119,7 +170,7 @@ fn run_status_query(
       return None;
     }
   };
-  let deadline = Instant::now() + STATUS_QUERY_TIMEOUT;
+  let deadline = Instant::now() + timeout;
   loop {
     match child.try_wait() {
       Ok(Some(_)) => break,
@@ -149,6 +200,7 @@ impl WayfernTermsManager {
   fn new() -> Self {
     Self {
       answers: Mutex::new(HashMap::new()),
+      settling: Mutex::new(std::collections::HashSet::new()),
     }
   }
 
@@ -160,6 +212,12 @@ impl WayfernTermsManager {
   /// accepted; `false` when there is none. Each executable is asked once; a
   /// launch that stops for the terms clears the answers through
   /// `forget_answers`.
+  ///
+  /// A query the browser does not answer in time says nothing: the first start
+  /// of a newly downloaded build can outlast it. The check then answers with
+  /// the last answer any build gave on this device, and asks this build again
+  /// in the background for longer. Only a build that says the terms are
+  /// required, or no answer ever, reads as not accepted.
   pub fn is_terms_accepted(&self) -> bool {
     let Some(executable) = self.terms_executable() else {
       return false;
@@ -167,40 +225,71 @@ impl WayfernTermsManager {
     if let Some(known) = self.answers().get(&executable) {
       return *known;
     }
-    match self.ask(&executable, None) {
+    match self.ask(&executable, None, STATUS_QUERY_TIMEOUT) {
       Some(status) => status.terms_accepted,
       None => {
-        // A browser that gives no answer reads as not accepted, and that is
-        // kept too, so it is not asked again on every check; accepting the
-        // terms or a launch that stops for them changes the answer.
-        self.answers().insert(executable, false);
-        false
+        self.settle_in_background(executable);
+        last_answer().unwrap_or(false)
       }
     }
+  }
+
+  /// Ask `executable` again with the first-start timeout, once at a time.
+  fn settle_in_background(&self, executable: PathBuf) {
+    if !self.settling().insert(executable.clone()) {
+      return;
+    }
+    log::info!("Wayfern terms not answered in time, asking again");
+    std::thread::spawn(move || {
+      let manager = WayfernTermsManager::instance();
+      let status = manager.ask(&executable, None, FIRST_START_TIMEOUT);
+      manager.settling().remove(&executable);
+      match status {
+        Some(status) if status.terms_accepted => {
+          // A terms dialog opened on an earlier answer closes.
+          let _ = crate::events::emit_empty("wayfern-terms-accepted");
+        }
+        Some(_) => {}
+        None => log::warn!(
+          "Wayfern terms not answered timeout_s={}",
+          FIRST_START_TIMEOUT.as_secs()
+        ),
+      }
+    });
   }
 
   /// The status of the newest downloaded Wayfern this app starts for
   /// `token`'s plan, asked now. Blocks for up to the query's timeout.
   pub fn status(&self, token: Option<&str>) -> Option<WayfernStatus> {
     let executable = self.terms_executable()?;
-    self.ask(&executable, token)
+    self.ask(&executable, token, STATUS_QUERY_TIMEOUT)
   }
 
   /// Ask `executable`, the newest install this app starts, for its status. An
   /// install the browser finds incomplete stops counting, and the next check
   /// for missing browsers downloads it again.
-  fn ask(&self, executable: &Path, token: Option<&str>) -> Option<WayfernStatus> {
-    let status = status_query(executable, token)?;
+  fn ask(
+    &self,
+    executable: &Path,
+    token: Option<&str>,
+    timeout: Duration,
+  ) -> Option<WayfernStatus> {
+    let status = status_query(executable, token, timeout)?;
     if status.install_complete == Some(false) {
       if let Some(version) = self.downloaded_terms_version() {
         crate::downloader::discard_install("wayfern", &version);
       }
     } else {
-      self
-        .answers()
-        .insert(executable.to_path_buf(), status.terms_accepted);
+      self.note_answer(executable, status.terms_accepted);
     }
     Some(status)
+  }
+
+  /// Keep an answer the browser gave, for this executable and as the last
+  /// answer on this device.
+  fn note_answer(&self, executable: &Path, accepted: bool) {
+    self.answers().insert(executable.to_path_buf(), accepted);
+    remember_answer(accepted);
   }
 
   /// Forget every answer, so the next check asks the browser again.
@@ -210,6 +299,10 @@ impl WayfernTermsManager {
 
   fn answers(&self) -> std::sync::MutexGuard<'_, HashMap<PathBuf, bool>> {
     self.answers.lock().unwrap_or_else(|e| e.into_inner())
+  }
+
+  fn settling(&self) -> std::sync::MutexGuard<'_, std::collections::HashSet<PathBuf>> {
+    self.settling.lock().unwrap_or_else(|e| e.into_inner())
   }
 
   fn downloaded_terms_version(&self) -> Option<String> {
@@ -286,7 +379,7 @@ impl WayfernTermsManager {
       ));
     }
 
-    self.answers().insert(executable_path.clone(), true);
+    self.note_answer(executable_path, true);
     log::info!("Wayfern terms accepted");
     // The frontend only re-reads the marker when it drove the acceptance
     // itself. Anything else that accepts (the REST API, a WebDriver session)
@@ -349,6 +442,25 @@ mod tests {
       version(&["159.0.1.0", "158.0.8127.38", "156.0.8078.86"]).as_deref(),
       Some("159.0.1.0")
     );
+  }
+
+  #[test]
+  fn the_last_answer_outlives_a_new_build_and_a_restart() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let _guard = crate::app_dirs::set_test_data_dir(dir.path().to_path_buf());
+    assert_eq!(last_answer(), None);
+
+    let manager = WayfernTermsManager::new();
+    manager.note_answer(Path::new("/tmp/wayfern-158"), true);
+    assert_eq!(last_answer(), Some(true));
+    // A new build has no answer of its own yet, and a restart forgets the
+    // answers in memory: the one on disk stays.
+    manager.forget_answers();
+    assert!(manager.answers().is_empty());
+    assert_eq!(last_answer(), Some(true));
+
+    manager.note_answer(Path::new("/tmp/wayfern-159"), false);
+    assert_eq!(last_answer(), Some(false));
   }
 
   #[test]
