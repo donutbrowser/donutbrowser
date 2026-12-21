@@ -101,6 +101,8 @@ pub async fn restore_backup(
     ));
   }
   tools.restore(&manifest).await?;
+  // A backup older than this build gets the newer migrations.
+  crate::db::migrate(&state.db).await?;
   Ok(Json(RestoreResult {
     restored: backup_id,
     note: "Database restored. Sessions and API keys are those of the backup time; sign in again if yours is gone.",
