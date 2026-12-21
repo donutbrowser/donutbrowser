@@ -171,9 +171,9 @@ pub fn window_state_path<R: tauri::Runtime>(handle: &tauri::AppHandle<R>) -> Opt
 
 pub fn app_name() -> &'static str {
   if cfg!(debug_assertions) {
-    "DonutBrowserDev"
+    crate::branding::APP_DIR_NAME_DEV
   } else {
-    "DonutBrowser"
+    crate::branding::APP_DIR_NAME
   }
 }
 
@@ -430,8 +430,8 @@ mod tests {
   fn test_app_name() {
     let name = app_name();
     assert!(
-      name == "DonutBrowser" || name == "DonutBrowserDev",
-      "app_name should be DonutBrowser or DonutBrowserDev, got: {name}"
+      name == "JFTBrowser" || name == "JFTBrowserDev",
+      "app_name should be JFTBrowser or JFTBrowserDev, got: {name}"
     );
   }
 

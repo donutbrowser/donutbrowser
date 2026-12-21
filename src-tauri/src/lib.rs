@@ -173,6 +173,7 @@ mod app_icon;
 mod auto_updater;
 mod automation_rate_limiter;
 mod bookmark_import;
+pub mod branding;
 mod browser;
 mod browser_output;
 mod browser_runner;
@@ -183,6 +184,7 @@ mod cdp_target;
 mod checksum;
 mod connect_udp;
 mod default_browser;
+pub mod deployment;
 mod diagnostics;
 mod dialer;
 pub mod dns_blocklist;
@@ -1348,11 +1350,11 @@ fn add_mcp_to_claude_desktop_internal(target: &mcp_integrations::McpTarget) -> R
 
   let manifest = serde_json::json!({
     "manifest_version": "0.3",
-    "name": "donut-browser",
-    "display_name": "Donut Browser",
+    "name": "jft-browser",
+    "display_name": crate::branding::PRODUCT_NAME,
     "version": env!("CARGO_PKG_VERSION"),
-    "description": "Control Donut Browser profiles, proxies, and automation via MCP",
-    "author": { "name": "Donut Browser" },
+    "description": "Control JFT Browser profiles, proxies, and automation via MCP",
+    "author": { "name": crate::branding::PRODUCT_NAME },
     "tools_generated": true,
     "server": {
       "type": "node",
@@ -2747,7 +2749,7 @@ pub fn run_with_builder(
       let shown_at_once = !headless && !main_window::HIDDEN_UNTIL_READY;
       #[allow(unused_variables)]
       let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("Donut Browser")
+        .title(crate::branding::PRODUCT_NAME)
         .inner_size(880.0, 500.0)
         .min_inner_size(640.0, 400.0)
         .resizable(true)
@@ -3595,6 +3597,8 @@ pub fn run_with_builder(
       Ok(())
     })
     .invoke_handler(team_roles::guarded(tauri::generate_handler![
+      deployment::get_deployment_config,
+      deployment::set_deployment_mode,
       confirm_quit,
       hide_to_tray,
       tray::update_tray_menu,

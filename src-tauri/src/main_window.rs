@@ -35,7 +35,7 @@ impl LaunchTheme {
     Self {
       theme: settings
         .as_ref()
-        .map_or_else(|| "system".to_string(), |settings| settings.theme.clone()),
+        .map_or_else(|| "dark".to_string(), |settings| settings.theme.clone()),
       custom_background: settings
         .and_then(|settings| settings.custom_theme)
         .and_then(|colors: HashMap<String, String>| colors.get("--background").cloned()),

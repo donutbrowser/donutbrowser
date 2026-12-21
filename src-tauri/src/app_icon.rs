@@ -194,7 +194,7 @@ mod linux {
   use gtk::gio;
   use gtk::glib::{self, ToVariant, Variant, VariantDict};
 
-  const OBJECT_PATH: &str = "/com/donutbrowser/LauncherEntry";
+  const OBJECT_PATH: &str = "/com/jft/browser/LauncherEntry";
 
   /// The .desktop file the launcher shows: the one that started the app,
   /// then the Flatpak and Snap names, then the package's.

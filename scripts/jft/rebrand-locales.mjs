@@ -27,15 +27,26 @@ export const RULES = [
   [/\bDonut Cloud\b/g, "JFT Server"],
   [/\bDonut Sync\b/g, "JFT Sync"],
   [/\bDonut account\b/g, "JFT account"],
-  [/\bDonut\b(?![-_.a-z])/g, PRODUCT_NAME],
+  [/\bDonut\b(?!-(?:sync|proxy)\b|\.[a-z]|_)/g, PRODUCT_NAME],
 ];
 
+// Phrases that name the upstream project on purpose (attribution, the
+// vendor cloud JFT refuses to sign in to) and must keep the name "Donut".
+export const PROTECTED = ["Donut vendor", "Donut Browser project"];
+
 export function rebrandString(value) {
+  const kept = [];
   let out = value;
+  for (const phrase of PROTECTED) {
+    out = out.replaceAll(phrase, () => {
+      kept.push(phrase);
+      return `\u0000${kept.length - 1}\u0000`;
+    });
+  }
   for (const [pattern, replacement] of RULES) {
     out = out.replace(pattern, replacement);
   }
-  return out;
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]);
 }
 
 function walk(node, onString) {

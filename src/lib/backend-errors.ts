@@ -5,6 +5,10 @@ import type { TFunction } from "i18next";
  * Keep this list in sync with the codes used in `src-tauri/src/profile/password.rs`.
  */
 export type BackendErrorCode =
+  | "SETTINGS_SAVE_FAILED"
+  | "ENTERPRISE_SERVER_URL_REQUIRED"
+  | "INVALID_SERVER_URL"
+  | "DONUT_CLOUD_DISABLED"
   | "TABLE_PREFERENCES_INVALID"
   | "TABLE_PREFERENCES_LOAD_FAILED"
   | "TABLE_PREFERENCES_SAVE_FAILED"
@@ -680,6 +684,14 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.groupNotFound");
     case "GROUP_ALREADY_EXISTS":
       return t("backendErrors.groupAlreadyExists");
+    case "DONUT_CLOUD_DISABLED":
+      return t("backendErrors.donutCloudDisabled");
+    case "INVALID_SERVER_URL":
+      return t("backendErrors.invalidServerUrl");
+    case "ENTERPRISE_SERVER_URL_REQUIRED":
+      return t("backendErrors.enterpriseServerUrlRequired");
+    case "SETTINGS_SAVE_FAILED":
+      return t("backendErrors.settingsSaveFailed");
     case "NAME_CANNOT_BE_EMPTY":
       return t("backendErrors.nameCannotBeEmpty");
     case "WAYFERN_VERSION_NOT_AVAILABLE":

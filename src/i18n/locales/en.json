@@ -138,17 +138,17 @@
     "defaultBrowser": {
       "title": "Default Browser",
       "setAsDefault": "Set as default browser",
-      "description": "When set as default, Donut Browser will handle web links and allow you to choose which profile to use.",
-      "setSuccess": "Donut Browser is now your default browser",
+      "description": "When set as default, JFT Browser will handle web links and allow you to choose which profile to use.",
+      "setSuccess": "JFT Browser is now your default browser",
       "setFailed": "Could not set the default browser",
       "finishInSystemSettings": "Finish in Windows Settings",
-      "finishInSystemSettingsDescription": "Donut Browser is registered. Windows Settings is open: choose Donut Browser under Web browser to finish.",
-      "isDefault": "Donut Browser is your default browser",
-      "notDefault": "Donut Browser is not your default browser"
+      "finishInSystemSettingsDescription": "JFT Browser is registered. Windows Settings is open: choose JFT Browser under Web browser to finish.",
+      "isDefault": "JFT Browser is your default browser",
+      "notDefault": "JFT Browser is not your default browser"
     },
     "permissions": {
       "title": "System permissions",
-      "description": "These permissions allow browsers launched from Donut Browser to access system resources. Each website will still ask for your permission individually.",
+      "description": "These permissions allow browsers launched from JFT Browser to access system resources. Each website will still ask for your permission individually.",
       "microphone": "Microphone",
       "microphoneDescription": "Access to microphone for browser applications",
       "camera": "Camera",
@@ -194,7 +194,7 @@
       "trialExpired": "Trial expired",
       "trialExpiredDescription": "Personal use remains free. Commercial use requires a license.",
       "subscriptionActive": "{{plan}} plan is active",
-      "subscriptionActiveDescription": "Your Donut Browser subscription is active. Commercial use is licensed for the duration of your plan."
+      "subscriptionActiveDescription": "Your JFT Browser subscription is active. Commercial use is licensed for the duration of your plan."
     },
     "advanced": {
       "title": "Advanced",
@@ -208,7 +208,7 @@
       "logs": "Logs"
     },
     "disableAutoUpdates": "Disable app auto updates",
-    "disableAutoUpdatesDescription": "Donut Browser does not download or install its updates by itself. It still shows when a new version is available. Browser updates are not affected.",
+    "disableAutoUpdatesDescription": "JFT Browser does not download or install its updates by itself. It still shows when a new version is available. Browser updates are not affected.",
     "keepDecryptedProfilesInRam": "Keep decrypted profiles in RAM",
     "keepDecryptedProfilesInRamDescription": "Preserve the decrypted in-RAM copy of password-protected profiles between launches for faster startup. The on-disk copy stays encrypted regardless.",
     "privacy": {
@@ -244,7 +244,7 @@
       "title": "Sounds",
       "description": "Short, quiet sounds that tell you what happened.",
       "enabled": "Interface sounds",
-      "enabledDescription": "Sounds play only while the Donut window is in front.",
+      "enabledDescription": "Sounds play only while the JFT Browser window is in front.",
       "volume": "Volume",
       "preview": "Preview",
       "pack": "Sound pack",
@@ -280,25 +280,42 @@
     },
     "system": {
       "title": "System",
-      "launchAtLogin": "Open Donut at login",
-      "launchAtLoginDescription": "Donut starts when you sign in to your computer.",
+      "launchAtLogin": "Open JFT Browser at login",
+      "launchAtLoginDescription": "JFT Browser starts when you sign in to your computer.",
       "reopenRunning": "Reopen running profiles at start",
-      "reopenRunningDescription": "Profiles that were running when Donut closed start again when it opens.",
+      "reopenRunningDescription": "Profiles that were running when JFT Browser closed start again when it opens.",
       "notifications": "System notifications",
-      "notificationsDescription": "While Donut is in the background, your operating system tells you about events such as a failed launch or a question from an agent.",
+      "notificationsDescription": "While JFT Browser is in the background, your operating system tells you about events such as a failed launch or a question from an agent.",
       "iconBadges": "Badges on the app icon",
       "iconBadgesDescription": "The Dock, taskbar or launcher icon shows questions from agents, a stopped sync and download progress."
     },
     "launches": {
       "title": "Launches",
       "delay": "Pause between launches",
-      "delayDescription": "How long Donut waits before it starts the next profile when you launch several.",
+      "delayDescription": "How long JFT Browser waits before it starts the next profile when you launch several.",
       "concurrency": "Profiles starting at once",
       "concurrencyDescription": "How many profiles can start at the same time. A lower number puts less load on your computer.",
       "seconds": "{{value}} s"
     },
     "network": {
       "title": "Network"
+    },
+    "deployment": {
+      "title": "Mode of operation",
+      "modeLabel": "How this installation works",
+      "description": "JFT Browser never needs the vendor's cloud. Choose where your profiles live.",
+      "local": "Local",
+      "localDescription": "No account and no server. Everything stays on this device.",
+      "selfHosted": "Self-Hosted",
+      "selfHostedDescription": "Sync and back up profiles to your own sync server.",
+      "selfHostedHint": "Set the sync server address and token in Sync settings.",
+      "enterprise": "Enterprise",
+      "enterpriseDescription": "Sign in to your organisation's JFT Server: teams, roles, policies and audit.",
+      "serverUrl": "JFT Server address",
+      "serverUrlDescription": "Your administrator gives you this address.",
+      "updateServerUrl": "Update server",
+      "updateServerUrlDescription": "Optional. Leave empty to get updates from the JFT Browser releases on GitHub.",
+      "saved": "Mode of operation saved"
     }
   },
   "header": {
@@ -315,7 +332,7 @@
       "extensions": "Extensions"
     },
     "newProfile": "New",
-    "donutLogo": "Donut Browser logo",
+    "donutLogo": "JFT Browser logo",
     "scrollGroupsLeft": "Scroll groups left",
     "scrollGroupsRight": "Scroll groups right",
     "allGroups": "All groups"
@@ -978,10 +995,10 @@
       "onThisComputer": "On this computer",
       "addToAll_one": "Add to all {{count}}",
       "addToAll_other": "Add to all {{count}}",
-      "addedToMany_one": "Added Donut to {{count}} app",
-      "addedToMany_other": "Added Donut to {{count}} apps",
-      "addFailed": "Could not add Donut to {{names}}.",
-      "noneFound": "No AI apps found on this computer. You can still add Donut to any of these.",
+      "addedToMany_one": "Added JFT Browser to {{count}} app",
+      "addedToMany_other": "Added JFT Browser to {{count}} apps",
+      "addFailed": "Could not add JFT Browser to {{names}}.",
+      "noneFound": "No AI apps found on this computer. You can still add JFT Browser to any of these.",
       "showMore_one": "Show {{count}} more client",
       "showMore_other": "Show {{count}} more clients",
       "showFewer": "Show fewer clients",
@@ -993,7 +1010,7 @@
         "title": "Tools agents see",
         "description": "An agent loads a description of every tool it can see. Choose only the groups it needs, and it starts faster and has more room to work. Connected apps update at once.",
         "core": "Profiles, browser control and the tools that keep you in the loop are always on.",
-        "failed": "Could not update {{names}}. Remove Donut there and add it again.",
+        "failed": "Could not update {{names}}. Remove JFT Browser there and add it again.",
         "names": {
           "organize": {
             "label": "Organize",
@@ -1119,8 +1136,8 @@
     "tabRemote": "Remote MCP",
     "remote": {
       "enableLabel": "Remote control",
-      "enableDescription": "Let Donut cloud drive this browser, so an agent on donutbrowser.com can control it. Nothing listens for incoming connections: this app dials out and can hang up at any time.",
-      "signInRequired": "Sign in to your Donut account to use remote control.",
+      "enableDescription": "Let JFT Server drive this browser, so an agent on donutbrowser.com can control it. Nothing listens for incoming connections: this app dials out and can hang up at any time.",
+      "signInRequired": "Sign in to your JFT account to use remote control.",
       "connected": "Connected as",
       "connecting": "Connecting as",
       "notConnected": "Not connected",
@@ -1151,7 +1168,7 @@
       "fxExportLabel": "fx export line",
       "credentialForget": "Forget",
       "credentialForgetTitle": "Forget the credential?",
-      "credentialForgetDescription": "Donut revokes the credential and removes it from this computer. Clients that use it stop working until you create a new one.",
+      "credentialForgetDescription": "JFT Browser revokes the credential and removes it from this computer. Clients that use it stop working until you create a new one.",
       "credentialForgotten": "Credential forgotten",
       "credentialForgetFailed": "Could not forget the credential"
     }
@@ -1584,7 +1601,7 @@
     "addFontsPlaceholder": "Add fonts...",
     "enterAsJson": "Enter {{title}} as JSON",
     "launchArgs": "Launch arguments",
-    "launchArgsDescription": "Enter one argument per line, as --name or --name=value. Only supported arguments are accepted, for example --disable-gpu, --mute-audio or --disable-features=Name. Donut controls the profile, proxy, window and debugging arguments.",
+    "launchArgsDescription": "Enter one argument per line, as --name or --name=value. Only supported arguments are accepted, for example --disable-gpu, --mute-audio or --disable-features=Name. JFT Browser controls the profile, proxy, window and debugging arguments.",
     "launchArgsSkipped": "Custom launch arguments were not used for {{profile}}. {{reason}}",
     "readingDevice": "Reading this profile's fingerprint…"
   },
@@ -1708,7 +1725,7 @@
       "security": "Encrypt the profile data with a password.",
       "launchHook": "Send a GET request to this URL every time the profile launches.",
       "requests": "Requests the browser makes while it runs. Credentials are hidden.",
-      "logs": "Donut's log lines about this profile."
+      "logs": "JFT Browser's log lines about this profile."
     },
     "badges": {
       "locked": "Locked",
@@ -1779,7 +1796,7 @@
   },
   "profileTransfer": {
     "exportTitle": "Export profile",
-    "archiveFilter": "Donut profile archive",
+    "archiveFilter": "JFT Browser profile archive",
     "exportDescription": "Write this profile to a file another machine can read. The archive carries its configuration and, if you ask for it, its browser data: cookies, logins and extension state.",
     "includeData": "Include the browser data",
     "protectedNotice": "This profile is password protected, so its data stays on this machine. The archive carries its configuration only.",
@@ -1852,8 +1869,8 @@
     "selectedFolder": "Selected folder",
     "selectFolder": "Choose folder",
     "linkFolder": "Load in place from this folder",
-    "linkFolderOff": "The folder is copied into Donut. The extension is portable and syncs to your other devices.",
-    "linkFolderOn": "Donut loads the extension straight from this folder on every launch. Your edits apply on the next browser start, but the extension stays on this machine and never syncs.",
+    "linkFolderOff": "The folder is copied into JFT Browser. The extension is portable and syncs to your other devices.",
+    "linkFolderOn": "JFT Browser loads the extension straight from this folder on every launch. Your edits apply on the next browser start, but the extension stays on this machine and never syncs.",
     "replaceSource": "Replace source",
     "linkedNoSync": "Linked extensions stay on this machine and can't sync.",
     "uploadFailed": "Could not add extension",
@@ -1886,7 +1903,7 @@
     "fromUrl": "From link",
     "fromUrlTooltip": "Add an extension from a Chrome Web Store link, an extension ID, or a direct .crx or .zip link",
     "urlPlaceholder": "Web Store link, extension ID, or .crx link",
-    "urlHint": "Donut downloads the package over HTTPS and reads its name and version before anything is saved.",
+    "urlHint": "JFT Browser downloads the package over HTTPS and reads its name and version before anything is saved.",
     "fetchExtension": "Fetch",
     "fetching": "Fetching…",
     "fetchedIdentity": "{{name}} · version {{version}}",
@@ -1962,7 +1979,7 @@
       "https": "Encrypted with DNS over HTTPS ({{server}}). Queries go through this profile's proxy or VPN. If the server does not answer, pages do not load.",
       "tls": "Encrypted with DNS over TLS ({{server}}). Queries go through this profile's proxy or VPN. If the server does not answer, pages do not load.",
       "tcp": "Not encrypted: plain DNS to {{server}}. The proxy can read and change the answers. If the server does not answer, pages do not load.",
-      "upgraded": "This address also serves encrypted DNS, so Donut uses it. Start with tcp:// to keep plain DNS."
+      "upgraded": "This address also serves encrypted DNS, so JFT Browser uses it. Start with tcp:// to keep plain DNS."
     }
   },
   "profileStatuses": {
@@ -1989,12 +2006,12 @@
     "deleteDescription": "Profiles with this status will have no status. You cannot undo this."
   },
   "startPages": {
-    "description": "Pages that every launch from Donut opens, one per line, instead of the last session. A run with its own URL opens only that URL.",
+    "description": "Pages that every launch from JFT Browser opens, one per line, instead of the last session. A run with its own URL opens only that URL.",
     "placeholder": "https://mail.example.com\nhttps://shop.example.com"
   },
   "totp": {
     "toolTitle": "2FA code",
-    "toolDescription": "Paste a 2FA key to see its current code. Donut does not keep the key.",
+    "toolDescription": "Paste a 2FA key to see its current code. JFT Browser does not keep the key.",
     "keyLabel": "2FA key",
     "keyPlaceholder": "Secret key or otpauth:// link",
     "expiresIn": "Changes in {{seconds}} s",
@@ -2126,7 +2143,7 @@
     "title": "Import browser profile",
     "autoDetect": "Auto-detect",
     "manualImport": "Manual import",
-    "donutArchive": "Donut archive",
+    "donutArchive": "JFT Browser archive",
     "detectedProfilesTitle": "Detected browser profiles",
     "scanning": "Scanning for browser profiles...",
     "noneFound": "No browser profiles found on your system.",
@@ -2295,7 +2312,7 @@
   },
   "wayfernTerms": {
     "title": "Wayfern Terms and Conditions",
-    "description": "Before using Donut Browser, you must read and agree to Wayfern's Terms and Conditions.",
+    "description": "Before using JFT Browser, you must read and agree to Wayfern's Terms and Conditions.",
     "reviewLabel": "Read the Terms and Conditions at:",
     "agreeNotice": "By clicking \"I Accept\", you agree to be bound by these terms.",
     "acceptButton": "I Accept",
@@ -2306,7 +2323,7 @@
   "commercialTrial": {
     "title": "Commercial Trial Expired",
     "description": "Your 2-week commercial trial period has ended.",
-    "body": "If you are using Donut Browser for business purposes, you need to purchase a commercial license to continue. You can still use it for personal use for free.",
+    "body": "If you are using JFT Browser for business purposes, you need to purchase a commercial license to continue. You can still use it for personal use for free.",
     "understandButton": "I Understand",
     "failed": "Could not save acknowledgment",
     "tryAgain": "Try again"
@@ -2314,10 +2331,10 @@
   "permissionDialog": {
     "titleMicrophone": "Microphone Access Required",
     "titleCamera": "Camera Access Required",
-    "descMicrophone": "Donut Browser needs access to your microphone to enable microphone functionality in web browsers. Each website that wants to use your microphone will still ask for your permission individually.",
-    "descCamera": "Donut Browser needs access to your camera to enable camera functionality in web browsers. Each website that wants to use your camera will still ask for your permission individually.",
-    "grantedMicrophone": "Permission granted. Browsers launched from Donut Browser can now use your microphone.",
-    "grantedCamera": "Permission granted. Browsers launched from Donut Browser can now use your camera.",
+    "descMicrophone": "JFT Browser needs access to your microphone to enable microphone functionality in web browsers. Each website that wants to use your microphone will still ask for your permission individually.",
+    "descCamera": "JFT Browser needs access to your camera to enable camera functionality in web browsers. Each website that wants to use your camera will still ask for your permission individually.",
+    "grantedMicrophone": "Permission granted. Browsers launched from JFT Browser can now use your microphone.",
+    "grantedCamera": "Permission granted. Browsers launched from JFT Browser can now use your camera.",
     "notGrantedMicrophone": "Permission not granted. Click the button below to request access to your microphone.",
     "notGrantedCamera": "Permission not granted. Click the button below to request access to your camera.",
     "doneButton": "Done",
@@ -2496,7 +2513,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Could not update Donut Browser",
+      "updateFailed": "Could not update JFT Browser",
       "restartFailed": "Could not restart",
       "updateReady": "Update ready, restart to apply",
       "manualDownloadRequired": "Manual download required",
@@ -2614,7 +2631,7 @@
     "extensionNotADirectory": "That path is not a folder.",
     "extensionManifestMissing": "There is no manifest.json in that folder. Choose the folder that holds the extension's manifest.json.",
     "extensionManifestInvalid": "The manifest.json in that folder could not be read.",
-    "extensionDirTooLarge": "That folder is too large to copy into Donut (the limit is 256 MB and 20,000 files). Link it in place instead.",
+    "extensionDirTooLarge": "That folder is too large to copy into JFT Browser (the limit is 256 MB and 20,000 files). Link it in place instead.",
     "extensionPathHasComma": "That folder's path contains a comma, which Chromium cannot load. Rename or move the folder.",
     "extensionLinkRequiresDirectory": "Only a folder can be loaded in place. Turn linking off to add an archive.",
     "extensionLinkedCannotSync": "This extension is loaded from a folder on this machine, so there is nothing to sync.",
@@ -2629,7 +2646,7 @@
     "cookieImportProfileProtected": "Cannot import cookies into a password-protected profile. Remove the password first.",
     "cookieImportRemoteSession": "Cannot import cookies while a remote session owns this profile. Wait for it to finish syncing.",
     "cookieImportNoCookies": "No cookies were found in what you pasted.",
-    "selfHostedRequiresLogout": "Sign out of your Donut account before configuring a self-hosted server.",
+    "selfHostedRequiresLogout": "Sign out of your JFT account before configuring a self-hosted server.",
     "fingerprintRequiresPro": "Viewing or editing the fingerprint requires an active paid plan.",
     "proxyNotWorking": "The selected proxy isn't working, so the profile wasn't created.",
     "proxyPaymentRequired": "The selected proxy requires payment (402). Its subscription may have expired. The profile was not created.",
@@ -2656,23 +2673,23 @@
     "dnsRulesSaveFailed": "Could not save the DNS rules.",
     "dnsRulesExportFailed": "Could not export the DNS rules.",
     "fingerprintMatchFailed": "Couldn't match the fingerprint to the proxy.",
-    "proxySidecarVersionMismatch": "Some Donut Browser files are from different versions. Reinstall the latest update; your profiles will stay safe.",
-    "proxySidecarNotResponding": "The Donut proxy helper (donut-proxy) did not finish within {{seconds}} seconds. Security software may be holding it: allow donut-proxy in your antivirus, then try again.",
+    "proxySidecarVersionMismatch": "Some JFT Browser files are from different versions. Reinstall the latest update; your profiles will stay safe.",
+    "proxySidecarNotResponding": "The JFT Browser proxy helper (donut-proxy) did not finish within {{seconds}} seconds. Security software may be holding it: allow donut-proxy in your antivirus, then try again.",
     "wayfernNotResponding": "Wayfern started but did not answer within {{seconds}} seconds. Security software may be holding it, or it could not open its window. Allow Wayfern in your antivirus, then try again.",
     "updateProfilesRunning": "Stop all running profiles before installing the update.",
-    "updatePreparationFailed": "Donut Browser could not safely stop a background network process. Restart your computer, then try the update again.",
-    "portableUpdateFailed": "Donut Browser could not replace its files in the portable folder and kept the current version. Close programs that use files in that folder, then restart again.",
+    "updatePreparationFailed": "JFT Browser could not safely stop a background network process. Restart your computer, then try the update again.",
+    "portableUpdateFailed": "JFT Browser could not replace its files in the portable folder and kept the current version. Close programs that use files in that folder, then restart again.",
     "wayfernTermsRequired": "Accept the Wayfern Terms and Conditions to use Wayfern.",
     "apiPortUnavailable": "The API server could not find an available port.",
     "mcpAgentUnknown": "This MCP client is not supported.",
-    "mcpAgentInstallFailed": "Could not add Donut Browser to the MCP client: {{detail}}",
-    "mcpAgentRemoveFailed": "Could not remove Donut Browser from the MCP client: {{detail}}",
+    "mcpAgentInstallFailed": "Could not add JFT Browser to the MCP client: {{detail}}",
+    "mcpAgentRemoveFailed": "Could not remove JFT Browser from the MCP client: {{detail}}",
     "vlessConfigInvalid": "The share link is invalid.",
     "xrayUnavailable": "Xray-core is unavailable on this system.",
     "xrayUnsupportedOs": "VLESS, VMess, Trojan and Hysteria2 proxies require macOS 12 or newer.",
     "xrayStartFailed": "Xray-core could not start.",
-    "cloudNotSignedIn": "Sign in to your Donut Browser account to use this.",
-    "cloudUnreachable": "Could not reach Donut Browser's servers. Check your connection and try again.",
+    "cloudNotSignedIn": "Sign in to your JFT Browser account to use this.",
+    "cloudUnreachable": "Could not reach JFT Browser's servers. Check your connection and try again.",
     "cloudRequestFailed": "The request failed. Try again in a moment.",
     "cloudBrowserUpdating": "The cloud browser is updating to your Wayfern version. Try again in a few minutes.",
     "remoteRateLimited": "Too many requests. Wait a moment and try again.",
@@ -2718,17 +2735,17 @@
     "vpnWorkerStartFailed": "Couldn't start the VPN connection: {{detail}}",
     "exitProbeFailed": "Couldn't reach the proxy exit node to check its location.",
     "vlessUnsupported": {
-      "security": "This link uses a security setting Donut does not support. Donut supports none, TLS and REALITY, and REALITY only over RAW (TCP), gRPC or XHTTP.",
-      "flow": "This link uses a flow Donut does not support. XTLS Vision works only with VLESS over RAW (TCP) with TLS or REALITY.",
-      "transport": "This link uses a transport, or a transport mode, that Donut does not support. Donut supports RAW (TCP), WebSocket, gRPC, HTTPUpgrade and XHTTP, but not mKCP, HTTP/2 or QUIC.",
-      "encryption": "This link uses an encryption setting Donut does not support.",
-      "headerType": "This link uses a header obfuscation Donut does not support.",
-      "fingerprint": "This link asks for a TLS fingerprint Donut does not support.",
+      "security": "This link uses a security setting JFT Browser does not support. JFT Browser supports none, TLS and REALITY, and REALITY only over RAW (TCP), gRPC or XHTTP.",
+      "flow": "This link uses a flow JFT Browser does not support. XTLS Vision works only with VLESS over RAW (TCP) with TLS or REALITY.",
+      "transport": "This link uses a transport, or a transport mode, that JFT Browser does not support. JFT Browser supports RAW (TCP), WebSocket, gRPC, HTTPUpgrade and XHTTP, but not mKCP, HTTP/2 or QUIC.",
+      "encryption": "This link uses an encryption setting JFT Browser does not support.",
+      "headerType": "This link uses a header obfuscation JFT Browser does not support.",
+      "fingerprint": "This link asks for a TLS fingerprint JFT Browser does not support.",
       "sni": "The link is missing a valid server name (sni).",
       "publicKey": "The link is missing the REALITY public key (pbk).",
-      "obfs": "This Hysteria2 link uses an obfuscation Donut does not support. Donut supports Salamander only.",
+      "obfs": "This Hysteria2 link uses an obfuscation JFT Browser does not support. JFT Browser supports Salamander only.",
       "scheme": "That is not a supported share link. It must start with vless://, vmess://, trojan://, hysteria2:// or hy2://.",
-      "parameter": "The link contains an option Donut does not support.",
+      "parameter": "The link contains an option JFT Browser does not support.",
       "malformed": "The share link is invalid."
     },
     "camoufoxRemoved": "Camoufox is no longer supported. Recreate this profile with Wayfern.",
@@ -2740,7 +2757,7 @@
     "wayfernFingerprintGenerationFailed": "Could not create a fingerprint for this profile. {{detail}}",
     "wayfernGenerationLimitReached": "Temporary fingerprint generation limit reached. Try again later.",
     "wayfernCrossOsRequiresPlan": "This profile runs as {{detail}}, and this computer runs another operating system. Opening it here needs a Pro or Team plan.",
-    "wayfernCrossOsPrimaryDevice": "This profile runs as {{detail}}. Profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again.",
+    "wayfernCrossOsPrimaryDevice": "This profile runs as {{detail}}. Profiles for another operating system run only on your primary device. Sign out of JFT Browser on your other computers, then try again.",
     "wayfernIdentityRefused": "The browser could not open this profile and was closed. {{detail}}",
     "wayfernInstanceLimitReached": "Too many browsers are open for your plan. Close a browser and try again.",
     "wayfernReinstalling": "Wayfern is being reinstalled. Launch the profile again when the download finishes.",
@@ -2757,20 +2774,20 @@
     "profileExportFailed": "This profile could not be exported. {{detail}}",
     "profileExportTooLarge": "This profile is too large to export. Clear some of its browsing data and try again.",
     "profileImportFailed": "This archive could not be read. {{detail}}",
-    "profileImportTooNew": "This archive was written by a newer version of Donut Browser. Update the app and try again.",
+    "profileImportTooNew": "This archive was written by a newer version of JFT Browser. Update the app and try again.",
     "profileImportUnsafeArchive": "This archive tries to write outside the profile folder, so it was refused.",
     "recordingAlreadyRunning": "A recording is already running. Stop it before starting another.",
     "profileNotRunning": "This profile's browser is not running. Start it first.",
     "browserUpdateRequired": "Update the browser to start this profile.",
     "recordingFailed": "The recording could not be started. {{detail}}",
-    "mcpRemoteRequiresSignIn": "Sign in to your Donut account before enabling remote control.",
-    "mcpRemoteUnauthorized": "Donut cloud refused this device's credentials. Sign out and sign in again.",
-    "mcpRemoteSlotTaken": "Another Donut instance on this account is already connected. Only one at a time can be controlled remotely.",
+    "mcpRemoteRequiresSignIn": "Sign in to your JFT account before enabling remote control.",
+    "mcpRemoteUnauthorized": "JFT Server refused this device's credentials. Sign out and sign in again.",
+    "mcpRemoteSlotTaken": "Another JFT Browser instance on this account is already connected. Only one at a time can be controlled remotely.",
     "mcpRemoteNotEntitled": "Your plan does not include remote MCP.",
-    "mcpRemoteUnreachable": "Cannot reach Donut cloud right now. Reconnecting automatically.",
+    "mcpRemoteUnreachable": "Cannot reach JFT Server right now. Reconnecting automatically.",
     "mcpRemoteKeyMissing": "This device has no remote MCP credential yet. Create one first, then add the client again.",
     "mcpRemoteKeyLimit": "This account already has the most MCP credentials it can hold. Revoke one on the account page and try again.",
-    "mcpRemoteKeyUnavailable": "Donut cloud could not issue an MCP credential right now. Try again in a moment.",
+    "mcpRemoteKeyUnavailable": "JFT Server could not issue an MCP credential right now. Try again in a moment.",
     "urlSchemeNotAllowed": "Only http and https addresses can be opened.",
     "toolIsLocalOnly": "That action needs a file on this computer, so it cannot be done remotely.",
     "typingTooLong": "That text would take about {{seconds}} seconds to type, and a single request may take at most {{limit}}. Send it in smaller pieces.",
@@ -2817,12 +2834,12 @@
     "syncDisplayTooSmall": "The display is too small for {{windows}} windows in that layout.",
     "syncArrangeFailed": "No window could be moved.",
     "extensionPathInvalid": "That path is not allowed: it contains '..'.",
-    "systemProxyUnreachable": "Donut could not connect through the system proxy {{proxy}}. Fix or turn off the proxy in your system network settings, then try again.",
+    "systemProxyUnreachable": "JFT Browser could not connect through the system proxy {{proxy}}. Fix or turn off the proxy in your system network settings, then try again.",
     "profileRouteRequired": "This profile has no proxy or VPN. Launches without one are blocked in Settings, under Privacy.",
     "profileRouteUnavailable": "The proxy or VPN of this profile is not available, so the launch was stopped to keep your IP address hidden. Assign a working proxy or VPN to the profile.",
     "wayfernLaunchArgsRequiresPro": "Custom launch arguments require Pro or a higher plan. Clear the arguments or upgrade your plan.",
     "wayfernLaunchArgInvalid": "Use --name or --name=value for each argument. Control characters are not permitted.",
-    "wayfernLaunchArgReserved": "Donut controls {{argument}}. Remove this argument.",
+    "wayfernLaunchArgReserved": "JFT Browser controls {{argument}}. Remove this argument.",
     "wayfernLaunchArgNotAllowed": "{{argument}} is not a supported launch argument. Remove it.",
     "wayfernLaunchArgValueInvalid": "The value of {{argument}} is not supported.",
     "wayfernLaunchArgsLimit": "Use at most {{count}} launch arguments, each up to {{length}} characters.",
@@ -2846,7 +2863,7 @@
     "proxyRotationUrlMissing": "This proxy has no change IP link. Add one when you edit the proxy.",
     "proxyRotationFailed": "The provider refused the IP change (HTTP {{status}}).",
     "proxyRotationTimeout": "The provider did not answer the IP change within 30 seconds.",
-    "proxyRotationUnreachable": "Donut could not reach the provider's change IP link.",
+    "proxyRotationUnreachable": "JFT Browser could not reach the provider's change IP link.",
     "startUrlInvalid": "\"{{url}}\" is not a web page. Start pages must be http:// or https:// addresses.",
     "bypassRuleInvalid": "\"{{rule}}\" is not a valid bypass rule. Use a domain, an IP address, a range such as 10.0.0.0/8, or a regex.",
     "startUrlsTooMany": "A profile can have at most 20 start pages.",
@@ -2875,7 +2892,7 @@
     "localStorageBrowserRunning": "Close the browser before you import a storage state.",
     "localStorageRemoteSession": "A remote session owns this profile. Wait until its work is back here.",
     "scheduledAutomationNotEntitled": "Scheduled recipes are part of Solo, Pro, Team and Enterprise.",
-    "agentScheduleInvalid": "Donut cloud did not accept this schedule. Check the days, the time and the profiles.",
+    "agentScheduleInvalid": "JFT Server did not accept this schedule. Check the days, the time and the profiles.",
     "agentScheduleNotFound": "This schedule no longer exists.",
     "teamRoleReadOnly": "Your team role can open profiles but not change them. Ask a team owner or admin.",
     "teamActivityForbidden": "Only team owners and admins can see the team's activity.",
@@ -2896,18 +2913,18 @@
     "restorePointsUnsupported": "The sync server is too old for restore points. Update it.",
     "restorePointFailed": "The restore point failed: {{detail}}",
     "restorePointsNeedSync": "Restore points need sync on for this profile.",
-    "accountSyncSignInRequired": "Sign in to your Donut account to use your own sync server.",
+    "accountSyncSignInRequired": "Sign in to your JFT account to use your own sync server.",
     "accountSyncPlanRequired": "Your own sync server needs a paid plan.",
     "syncServerUrlInvalid": "Enter the full server address, for example https://sync.example.com.",
     "syncServerUnreachable": "Could not connect to the sync server.",
     "syncServerStorageUnreachable": "The sync server answers, but this computer cannot connect to its storage at {{endpoint}}.",
-    "syncServerNoAccounts": "This server does not accept Donut accounts. Set SYNC_PUBLIC_URL on the server.",
+    "syncServerNoAccounts": "This server does not accept JFT Browser accounts. Set SYNC_PUBLIC_URL on the server.",
     "syncServerAddressMismatch": "The server's address is {{address}}. Enter that address.",
-    "remoteNeedsDonutSync": "Remote sessions and Cookie Bot get profiles from Donut cloud sync. This computer syncs with your own server.",
-    "accountSyncUnavailable": "Donut cannot sign in to your own server yet. Try again later.",
+    "remoteNeedsDonutSync": "Remote sessions and Cookie Bot get profiles from JFT Server sync. This computer syncs with your own server.",
+    "accountSyncUnavailable": "JFT Browser cannot sign in to your own server yet. Try again later.",
     "selfHostedTeamSeat": "Team accounts cannot sync with a server that uses a sync token.",
     "agentTargetInvalid": "Choose where the recipe runs: on this computer or on the remote fleet.",
-    "agentTargetOffline": "This computer is not connected to Donut cloud. Turn on remote control in Integrations, then try again.",
+    "agentTargetOffline": "This computer is not connected to JFT Server. Turn on remote control in Integrations, then try again.",
     "agentPlatformInvalid": "The remote fleet cannot run this profile's operating system.",
     "agentRunLimitReached": "Too many runs are in progress. Wait for one to finish, then try again.",
     "remoteRequiresCloudSync": "Turn on cloud sync for this profile first. A remote host has no other way to get it.",
@@ -2965,8 +2982,8 @@
     "agentBatchNotFound": "That run is no longer in the list.",
     "agentActionInvalid": "The agent does not know that action.",
     "siteStorageNotFound": "This site data is no longer in the profile.",
-    "siteStorageUnsafePath": "This site data links outside the profile folder, so Donut did not change it.",
-    "siteStorageIoFailed": "Donut could not change the site data: {{detail}}",
+    "siteStorageUnsafePath": "This site data links outside the profile folder, so JFT Browser did not change it.",
+    "siteStorageIoFailed": "JFT Browser could not change the site data: {{detail}}",
     "agentChatNotFound": "This chat no longer exists.",
     "profileLeaseHeld": "This profile is open on {{device}}. It becomes free at {{time}}, or when that device closes it.",
     "profileStillSyncing": "This profile is still syncing. Try again shortly.",
@@ -2974,13 +2991,13 @@
     "extensionUpdateCheckFailed": "Could not check the Chrome Web Store for updates.",
     "extensionNotFromStore": "This extension did not come from the Chrome Web Store.",
     "extensionUpdateNeedsConsent": "The new version asks for more access: {{permissions}}",
-    "bookmarksFileInvalid": "Donut cannot read bookmarks from this file. Use Chrome's Bookmarks file or an exported HTML file.",
+    "bookmarksFileInvalid": "JFT Browser cannot read bookmarks from this file. Use Chrome's Bookmarks file or an exported HTML file.",
     "previewsNotEntitled": "Live previews need the Pro plan or higher.",
     "agentRoutineLimit": "You have the maximum number of routines. Delete one to add a new one.",
     "agentScheduleTooOften": "A routine can run at most once every 5 minutes.",
-    "desktopOffline": "Donut was not open at the scheduled time.",
-    "desktopRefused": "Donut could not start this run.",
-    "runLost": "Donut stopped reporting on this run.",
+    "desktopOffline": "JFT Browser was not open at the scheduled time.",
+    "desktopRefused": "JFT Browser could not start this run.",
+    "runLost": "JFT Browser stopped reporting on this run.",
     "agentColumnDuplicate": "Each column needs its own name.",
     "agentExportFailed": "The file could not be saved.",
     "agentSettingsNotSaved": "The task did not start: its caps could not be saved.",
@@ -3002,7 +3019,11 @@
     "agentRoutineDisabled": "The routine is off.",
     "agentActionCap": "The daily action cap was reached.",
     "noteIconInvalid": "This note icon is not available.",
-    "noteColorInvalid": "This note color is not available."
+    "noteColorInvalid": "This note color is not available.",
+    "donutCloudDisabled": "Signing in to the Donut vendor cloud is turned off in JFT Browser. Use Local mode or your organisation's JFT Server.",
+    "invalidServerUrl": "Enter a server address that starts with https:// or http://.",
+    "enterpriseServerUrlRequired": "Enterprise mode needs the address of your JFT Server.",
+    "settingsSaveFailed": "Could not save the settings."
   },
   "rail": {
     "profiles": "Profiles",
@@ -3016,7 +3037,7 @@
       "importProfileHint": "Bring profiles from another tool",
       "keyboardShortcuts": "Keyboard shortcuts",
       "keyboardShortcutsHint": "View all shortcuts",
-      "about": "About Donut Browser",
+      "about": "About JFT Browser",
       "aboutHint": "Version and app information",
       "trash": "Trash",
       "trashHint": "Restore deleted profiles",
@@ -3098,7 +3119,7 @@
     },
     "selfHosted": {
       "title": "Self-hosted sync server",
-      "description": "Point Donut at your own donut-sync server to sync profiles, proxies, groups, and extensions without using the hosted cloud.",
+      "description": "Point JFT Browser at your own donut-sync server to sync profiles, proxies, groups, and extensions without using the hosted cloud.",
       "connectionStatus": "Connection:",
       "statusUnknown": "Untested",
       "testConnection": "Test connection",
@@ -3109,11 +3130,11 @@
     "automationActiveHere": "Browser automation is active on this device.",
     "viewTeamUsage": "View team usage",
     "ownServer": {
-      "donutCloud": "Donut cloud",
-      "accountsOn": "This server accepts Donut accounts.",
-      "cloudOnly": "Remote sessions and Cookie Bot need Donut cloud sync.",
+      "donutCloud": "JFT Server",
+      "accountsOn": "This server accepts JFT Browser accounts.",
+      "cloudOnly": "Remote sessions and Cookie Bot need JFT Server sync.",
       "teamNote": "All members of your team must use the same server.",
-      "backToCloud": "Syncing with Donut cloud again.",
+      "backToCloud": "Syncing with JFT Server again.",
       "label": "Sync server",
       "change": "Change",
       "remove": "Remove",
@@ -3182,7 +3203,7 @@
       "stopProfile": "Stop {{name}}",
       "profileInfo": "Info: {{name}}",
       "createProfile": "Create profile",
-      "about": "About Donut Browser",
+      "about": "About JFT Browser",
       "agentChat": "New agent chat",
       "showWindow": "Show the window of {{name}}"
     },
@@ -3288,13 +3309,13 @@
     "zoomReset": "Default interface size"
   },
   "closeConfirm": {
-    "title": "Close Donut Browser?",
+    "title": "Close JFT Browser?",
     "description": "Would you like to send the app to the system tray or quit?",
     "minimize": "Minimize to Tray",
     "quit": "Quit"
   },
   "tray": {
-    "show": "Show Donut Browser",
+    "show": "Show JFT Browser",
     "quit": "Quit"
   },
   "onboarding": {
@@ -3304,7 +3325,7 @@
     }
   },
   "welcome": {
-    "title": "Welcome to Donut Browser",
+    "title": "Welcome to JFT Browser",
     "tagline": "An open-source anti-detect browser for managing many identities at once.",
     "skip": "Skip",
     "next": "Next",
@@ -3316,7 +3337,7 @@
     },
     "license": {
       "title": "Licensing",
-      "body": "Donut Browser is open source and free to use.",
+      "body": "JFT Browser is open source and free to use.",
       "agree": "I understand",
       "personalTitle": "Personal use",
       "personalDesc": "Free forever.",
@@ -3327,7 +3348,7 @@
   },
   "wayfernBlocked": {
     "title": "Not your primary device",
-    "description": "Browser automation and profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again."
+    "description": "Browser automation and profiles for another operating system run only on your primary device. Sign out of JFT Browser on your other computers, then try again."
   },
   "profileGenerationLimit": {
     "title": "Profile limit reached",
@@ -3390,12 +3411,13 @@
       "hint": "Drag to turn it. Click to take a bite.",
       "status_one": "{{count}} bite · {{left}}% left",
       "status_other": "{{count}} bites · {{left}}% left",
-      "label": "Donut, {{left}}% left",
+      "label": "JFT Browser, {{left}}% left",
       "description": "A 3D donut drawn with text characters. Drag it or use the arrow keys to turn it. Click it or press Space to take a bite.",
       "eaten": "Only crumbs left.",
       "bakeAnother": "Bake another",
       "close": "Close the donut"
-    }
+    },
+    "basedOn": "Based on {{name}} · AGPL-3.0"
   },
   "clearOnClose": {
     "label": "Clear data on close",
@@ -3405,9 +3427,9 @@
     "label": "Save downloads without asking",
     "description": "Files download without a save dialog.",
     "into": "Files go to {{folder}} without a save dialog.",
-    "donutFolder": "Donut's downloads folder",
+    "donutFolder": "JFT Browser's downloads folder",
     "chooseFolder": "Choose folder",
-    "useDonutFolder": "Use Donut's folder"
+    "useDonutFolder": "Use JFT Browser's folder"
   },
   "consistencyWarning": {
     "timezoneDetail": "Exit node is in {{exit}} but the fingerprint reports {{fingerprint}}.",
@@ -3764,16 +3786,16 @@
     "vpnExtensionConfirmed": "Known VPN or proxy tool",
     "vpnExtensionLikely": "Looks like a VPN or proxy tool",
     "vpnExtensionCapability": "Holds the proxy permission",
-    "vpnExtensionExplainer": "If one of these routes your traffic elsewhere, the browser's real location will no longer match the timezone, language and geolocation this profile was created with, and Donut cannot detect that from the outside.",
+    "vpnExtensionExplainer": "If one of these routes your traffic elsewhere, the browser's real location will no longer match the timezone, language and geolocation this profile was created with, and JFT Browser cannot detect that from the outside.",
     "proxyCapableHeading": "Extensions that can change the proxy",
-    "proxyCapableIntro": "These don't look like VPNs, but they hold Chromium's proxy permission, which download managers and debugging tools need too. Donut cannot tell whether any of them is using it:",
-    "sourceDonut": "Managed by Donut",
+    "proxyCapableIntro": "These don't look like VPNs, but they hold Chromium's proxy permission, which download managers and debugging tools need too. JFT Browser cannot tell whether any of them is using it:",
+    "sourceDonut": "Managed by JFT Browser",
     "sourceBrowser": "Installed in the profile",
     "measurementUnreliable": "An extension in this profile holds the proxy permission, so the exit check may not describe the route the browser actually takes.",
-    "scanIncompleteEncrypted": "This profile is encrypted, so only Donut-managed extensions could be checked.",
-    "scanIncompleteEphemeral": "This profile has no data yet, so only Donut-managed extensions could be checked.",
+    "scanIncompleteEncrypted": "This profile is encrypted, so only JFT Browser-managed extensions could be checked.",
+    "scanIncompleteEphemeral": "This profile has no data yet, so only JFT Browser-managed extensions could be checked.",
     "scanIncompletePartial": "The extension scan was cut short, so some extensions may not be listed.",
-    "probePending": "The proxy exit hasn't been measured yet. Donut will check it while starting and stop if it doesn't match.",
+    "probePending": "The proxy exit hasn't been measured yet. JFT Browser will check it while starting and stop if it doesn't match.",
     "launchAnyway": "Launch anyway",
     "dontBlockAgain": "Don't block again for this exact mismatch",
     "dontWarnExtensions": "Don't warn again about these extensions",
@@ -3781,7 +3803,7 @@
     "cancelledSummary": "{{cancelled}} of {{total}} launches cancelled",
     "vpnExtensionEntry": " {{version}}: {{capability}}, {{source}}",
     "vpnExtensionEntryNoVersion": ": {{capability}}, {{source}}",
-    "scanIncompleteMissing": "This profile has not been launched yet, so only Donut-managed extensions could be checked.",
+    "scanIncompleteMissing": "This profile has not been launched yet, so only JFT Browser-managed extensions could be checked.",
     "exitUnverifiedTimezone": "This profile's fingerprint declares no timezone, so the exit check cannot verify one. The launch isn't blocked, but nothing was compared either.",
     "exitUnverifiedLanguage": "This profile's fingerprint language cannot be compared against the exit country, so that check is unverified rather than passed.",
     "routeProxyHeading": "Proxy does not respond",
@@ -3986,19 +4008,19 @@
     },
     "setup": {
       "signedOutTitle": "Sign in to work with your agent",
-      "signedOutBody": "Your agent reaches Donut through your Donut account. Sign in to connect it.",
+      "signedOutBody": "Your agent reaches JFT Browser through your JFT account. Sign in to connect it.",
       "signedOutAction": "Open account",
       "planTitle": "Remote control is not part of your plan",
       "planBody": "Connecting your own agent needs a plan that includes remote control.",
       "planAction": "Open account",
       "remoteOffTitle": "Remote control is off",
-      "remoteOffBody": "Your agent connects to Donut through remote control. Turn it on, then add Donut to your agent.",
+      "remoteOffBody": "Your agent connects to JFT Browser through remote control. Turn it on, then add JFT Browser to your agent.",
       "remoteOffAction": "Turn on remote control",
-      "remoteOffInline": "Remote control is off, so your agents cannot reach Donut right now.",
+      "remoteOffInline": "Remote control is off, so your agents cannot reach JFT Browser right now.",
       "waitingTitle": "Waiting for your agent",
-      "waitingBody": "Add Donut to your agent, then paste the instructions below into it so it checks in with you while it works.",
+      "waitingBody": "Add JFT Browser to your agent, then paste the instructions below into it so it checks in with you while it works.",
       "starterLabel": "Instructions for your agent",
-      "starter": "You can control my Donut Browser profiles with the Donut tools. When you start, and between steps, call get_human_updates to read my notes and to see which profiles I am using. If you are not sure what to do, ask me with ask_human. If a page needs a person, such as a sign-in, a verification or a payment, call request_human_help and wait until I hand the profile back. During long jobs, call report_progress so I can see how far you are.",
+      "starter": "You can control my JFT Browser profiles with the JFT Browser tools. When you start, and between steps, call get_human_updates to read my notes and to see which profiles I am using. If you are not sure what to do, ask me with ask_human. If a page needs a person, such as a sign-in, a verification or a payment, call request_human_help and wait until I hand the profile back. During long jobs, call report_progress so I can see how far you are.",
       "starterCopied": "Instructions copied"
     },
     "request": {
@@ -4035,7 +4057,7 @@
       "progress": "{{done}} of {{total}}",
       "showEarlier": "Show earlier ({{count}})",
       "hideEarlier": "Hide earlier",
-      "website": "Donut website"
+      "website": "JFT Browser website"
     },
     "thread": {
       "label": "Conversation",
@@ -4052,9 +4074,9 @@
       "noteSeen": "Seen",
       "joined": "{{agent}} joined",
       "left": "{{agent}} left",
-      "feedbackSent": "sent feedback to the Donut team",
+      "feedbackSent": "sent feedback to the JFT Browser team",
       "feedbackLogs": "Logs attached",
-      "feedbackAnonymous": "Sent anonymously, so the Donut team cannot reply. For an answer, send feedback from the More menu."
+      "feedbackAnonymous": "Sent anonymously, so the JFT Browser team cannot reply. For an answer, send feedback from the More menu."
     },
     "composer": {
       "label": "Note for your agent",
@@ -4115,7 +4137,7 @@
       "recording": {
         "record": "Record",
         "recording": "Recording",
-        "description": "Do the task once in the profile's browser and Donut writes down the steps. Passwords are never recorded.",
+        "description": "Do the task once in the profile's browser and JFT Browser writes down the steps. Passwords are never recorded.",
         "stop": "Stop recording",
         "steps": "{{count}} steps recorded",
         "hint": "Choose a running profile to record.",
@@ -4167,13 +4189,13 @@
       "needsAutomation": "Recipes open and drive browsers, so they need the Pro plan or higher. Your agent can still manage profiles, proxies and groups.",
       "runAria": "Run {{name}} now",
       "runTitle": "Run {{name}}",
-      "runDescription": "Donut cloud replays the steps once on the profile you choose.",
+      "runDescription": "JFT Server replays the steps once on the profile you choose.",
       "runProfile": "Profile",
       "runProfilePlaceholder": "Choose a profile",
       "runNoProfiles": "Create a profile first",
       "runPlatformUnsupported": "The remote fleet cannot run this profile's operating system.",
       "runDesktopOffline": "Turn on remote control in Integrations to run on this computer.",
-      "runStartedOn": "Donut cloud is replaying {{name}} on {{profile}}.",
+      "runStartedOn": "JFT Server is replaying {{name}} on {{profile}}.",
       "oneOffName": "Run now: {{name}}",
       "editAria": "Edit {{name}}",
       "deleteAria": "Delete {{name}}"
@@ -4402,7 +4424,7 @@
         "declined": "Cancelled"
       },
       "sync": {
-        "locked": "Open Donut on a computer that has your chats to sync them here.",
+        "locked": "Open JFT Browser on a computer that has your chats to sync them here.",
         "erase": "Erase synced chats",
         "eraseTitle": "Erase synced chats?",
         "eraseBody": "This removes them from every device. Chats on this computer stay.",
@@ -4779,7 +4801,7 @@
   },
   "groupBookmarks": {
     "title": "Bookmarks for {{name}}",
-    "description": "Every profile in this group gets these bookmarks in a folder Donut manages. Other bookmarks are left alone.",
+    "description": "Every profile in this group gets these bookmarks in a folder JFT Browser manages. Other bookmarks are left alone.",
     "editTooltip": "Group bookmarks ({{n}})",
     "empty": "This group has no shared bookmarks yet.",
     "addRow": "Add bookmark",
@@ -4797,7 +4819,7 @@
     "imported": "Bookmarks added: {{count}}",
     "everyProfileAction": "Bookmarks for every profile",
     "everyProfileTitle": "Bookmarks for every profile",
-    "everyProfileDescription": "Every profile on this device gets these bookmarks in a folder Donut manages. Other bookmarks are left alone."
+    "everyProfileDescription": "Every profile on this device gets these bookmarks in a folder JFT Browser manages. Other bookmarks are left alone."
   },
   "tips": {
     "title": "Tips",
@@ -4834,7 +4856,7 @@
       "fingerprintGate": {
         "label": "Fingerprint gate",
         "title": "Keep the fingerprint true to the exit",
-        "body": "Before a launch, Donut compares the proxy exit's timezone and language with the profile's fingerprint and stops a mismatch. Fix the fingerprint, or turn the gate off under Advanced if you know what you are doing.",
+        "body": "Before a launch, JFT Browser compares the proxy exit's timezone and language with the profile's fingerprint and stops a mismatch. Fix the fingerprint, or turn the gate off under Advanced if you know what you are doing.",
         "action": "Open Advanced settings"
       },
       "profilePassword": {
@@ -4852,7 +4874,7 @@
       "defaultBrowser": {
         "label": "Default browser",
         "title": "Open every link in the right profile",
-        "body": "Make Donut your default browser and each link from another app asks which profile should open it.",
+        "body": "Make JFT Browser your default browser and each link from another app asks which profile should open it.",
         "action": "Open default browser settings"
       },
       "extensionGroups": {
@@ -4864,7 +4886,7 @@
       "selfHostedSync": {
         "label": "Self-hosted sync",
         "title": "Back up to your own server",
-        "body": "Point Donut at a self-hosted donut-sync server and profiles, proxies and groups mirror to it. Add an end-to-end password and the server only ever sees ciphertext.",
+        "body": "Point JFT Browser at a self-hosted donut-sync server and profiles, proxies and groups mirror to it. Add an end-to-end password and the server only ever sees ciphertext.",
         "action": "Open Account"
       },
       "trash": {
@@ -4875,14 +4897,14 @@
       },
       "localApi": {
         "label": "API and MCP",
-        "title": "Automate Donut from scripts and agents",
+        "title": "Automate JFT Browser from scripts and agents",
         "body": "The local REST API lets scripts list, create and configure profiles. Turn it on under Integrations and copy the token.",
         "action": "Open Integrations"
       },
       "importProfiles": {
         "label": "Import",
         "title": "Bring profiles over from Chrome, Edge or Brave",
-        "body": "Import copies cookies, logins and extensions from a Chromium profile or an archive into a new Donut profile, ready to launch.",
+        "body": "Import copies cookies, logins and extensions from a Chromium profile or an archive into a new JFT Browser profile, ready to launch.",
         "action": "Open Import"
       },
       "cloudBackup": {
@@ -4912,7 +4934,7 @@
       "agent": {
         "label": "Your own agent",
         "title": "Work alongside your AI agent",
-        "body": "Connect Claude Code, Cursor or another agent to Donut. It asks you when it is unsure, and you can take over a profile and hand it back at any time.",
+        "body": "Connect Claude Code, Cursor or another agent to JFT Browser. It asks you when it is unsure, and you can take over a profile and hand it back at any time.",
         "action": "Open Agent"
       },
       "team": {
@@ -4972,7 +4994,7 @@
       "totp": {
         "label": "2FA codes",
         "title": "Keep 2FA codes with the profile",
-        "body": "Add an account's 2FA key in the profile's info, and Donut shows the current code, ready to copy. The keys stay encrypted on this device.",
+        "body": "Add an account's 2FA key in the profile's info, and JFT Browser shows the current code, ready to copy. The keys stay encrypted on this device.",
         "action": "Try a 2FA key"
       },
       "synchronizer": {
@@ -5094,7 +5116,7 @@
   },
   "feedback": {
     "title": "Send feedback",
-    "description": "Tell the Donut team what is on your mind. We read every message.",
+    "description": "Tell the JFT Browser team what is on your mind. We read every message.",
     "kindLabel": "Type of feedback",
     "kinds": {
       "bug": {
@@ -5103,7 +5125,7 @@
       },
       "idea": {
         "label": "Idea",
-        "placeholder": "What would make Donut better for you?"
+        "placeholder": "What would make JFT Browser better for you?"
       },
       "praise": {
         "label": "Praise",
@@ -5125,10 +5147,10 @@
     },
     "triage": {
       "label": "Let an AI agent find the cause",
-      "description": "Copy a prompt for an AI agent that is connected to Donut Browser. The agent reads the logs, looks for a fix and sends this report after you agree.",
+      "description": "Copy a prompt for an AI agent that is connected to JFT Browser. The agent reads the logs, looks for a fix and sends this report after you agree.",
       "copy": "Copy prompt",
       "copied": "Prompt copied. Paste it into your agent.",
-      "prompt": "Use the Donut Browser MCP tools to find out why Donut Browser does not work as I expect. Follow the triage playbook at {{url}}: ask me what went wrong, call get_diagnostics, look for a newer version and known issues, and help me fix the problem. Show me the report before you send it with send_feedback.",
+      "prompt": "Use the JFT Browser MCP tools to find out why JFT Browser does not work as I expect. Follow the triage playbook at {{url}}: ask me what went wrong, call get_diagnostics, look for a newer version and known issues, and help me fix the problem. Show me the report before you send it with send_feedback.",
       "problem": "What I saw: {{message}}"
     },
     "profile": {
@@ -5141,12 +5163,12 @@
       "placeholder": "you@example.com",
       "signedIn": "Replies go to {{email}}."
     },
-    "included": "Also sent: Donut {{version}}, {{os}} {{arch}}",
+    "included": "Also sent: JFT Browser {{version}}, {{os}} {{arch}}",
     "send": "Send",
     "success": {
       "title": "Thank you",
-      "body": "Your feedback is with the Donut team.",
-      "bodyWithLogs": "Your feedback and logs are with the Donut team.",
+      "body": "Your feedback is with the JFT Browser team.",
+      "bodyWithLogs": "Your feedback and logs are with the JFT Browser team.",
       "reply": "If we need more details, we will write to {{email}}.",
       "done": "Done"
     }
@@ -5159,7 +5181,7 @@
     "description": "What members did with the team's profiles and shared items, newest first. Kept for 90 days, or 365 days on Enterprise.",
     "empty": "No activity yet.",
     "loadMore": "Load more",
-    "system": "Donut",
+    "system": "JFT Browser",
     "formerMember": "A former member",
     "noTarget": "an item",
     "changedFields": "Changed: {{fields}}",
@@ -5406,8 +5428,8 @@
     "fingerprintEditsNeedPro": "Your changes are kept and apply again with an active Pro plan."
   },
   "ephemeralStorage": {
-    "onDisk": "On this computer, ephemeral profiles write their data to disk. Donut erases it when the browser closes. Install WinFsp to keep the data in memory.",
-    "winfspError": "WinFsp did not start, so ephemeral profiles write their data to disk. Donut erases it when the browser closes.",
+    "onDisk": "On this computer, ephemeral profiles write their data to disk. JFT Browser erases it when the browser closes. Install WinFsp to keep the data in memory.",
+    "winfspError": "WinFsp did not start, so ephemeral profiles write their data to disk. JFT Browser erases it when the browser closes.",
     "download": "Download WinFsp"
   },
   "siteStorage": {
@@ -5457,7 +5479,7 @@
   },
   "errorBoundary": {
     "title": "An error occurred",
-    "description": "This part of Donut stopped because of an error. Reload to continue. The error is in the log.",
+    "description": "This part of JFT Browser stopped because of an error. Reload to continue. The error is in the log.",
     "reload": "Reload",
     "copyDetails": "Copy details"
   },
@@ -5562,6 +5584,6 @@
     "waiting": "Waiting for you: {{count}}",
     "syncStopped": "Sync stopped",
     "browserQuit": "A browser closed soon after launch",
-    "logoLabel": "Donut Browser logo: {{what}}"
+    "logoLabel": "JFT Browser logo: {{what}}"
   }
 }

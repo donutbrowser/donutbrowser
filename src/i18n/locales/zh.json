@@ -138,17 +138,17 @@
     "defaultBrowser": {
       "title": "默认浏览器",
       "setAsDefault": "设为默认浏览器",
-      "description": "设为默认后，Donut Browser 将处理网页链接并允许您选择使用哪个配置文件。",
-      "setSuccess": "Donut Browser 现在是您的默认浏览器",
+      "description": "设为默认后，JFT Browser 将处理网页链接并允许您选择使用哪个配置文件。",
+      "setSuccess": "JFT Browser 现在是您的默认浏览器",
       "setFailed": "无法设置默认浏览器",
       "finishInSystemSettings": "在 Windows 设置中完成",
-      "finishInSystemSettingsDescription": "Donut Browser 已注册。Windows 设置已打开：在“Web 浏览器”中选择 Donut Browser 即可完成。",
-      "isDefault": "Donut Browser 是你的默认浏览器",
-      "notDefault": "Donut Browser 不是你的默认浏览器"
+      "finishInSystemSettingsDescription": "JFT Browser 已注册。Windows 设置已打开：在“Web 浏览器”中选择 JFT Browser 即可完成。",
+      "isDefault": "JFT Browser 是你的默认浏览器",
+      "notDefault": "JFT Browser 不是你的默认浏览器"
     },
     "permissions": {
       "title": "系统权限",
-      "description": "这些权限允许从 Donut Browser 启动的浏览器访问系统资源。每个网站仍会单独请求您的权限。",
+      "description": "这些权限允许从 JFT Browser 启动的浏览器访问系统资源。每个网站仍会单独请求您的权限。",
       "microphone": "麦克风",
       "microphoneDescription": "浏览器应用程序的麦克风访问权限",
       "camera": "摄像头",
@@ -194,7 +194,7 @@
       "trialExpired": "试用期已过期",
       "trialExpiredDescription": "个人使用仍然免费。商业使用需要许可证。",
       "subscriptionActive": "{{plan}} 套餐已生效",
-      "subscriptionActiveDescription": "您的 Donut Browser 订阅已激活。在订阅有效期内允许商业使用。"
+      "subscriptionActiveDescription": "您的 JFT Browser 订阅已激活。在订阅有效期内允许商业使用。"
     },
     "advanced": {
       "title": "高级",
@@ -208,7 +208,7 @@
       "logs": "日志"
     },
     "disableAutoUpdates": "禁用应用自动更新",
-    "disableAutoUpdatesDescription": "Donut Browser 不会自行下载或安装更新，但仍会在有新版本时提示。浏览器更新不受影响。",
+    "disableAutoUpdatesDescription": "JFT Browser 不会自行下载或安装更新，但仍会在有新版本时提示。浏览器更新不受影响。",
     "keepDecryptedProfilesInRam": "在内存中保留已解密的配置文件",
     "keepDecryptedProfilesInRamDescription": "在启动之间保留密码保护配置文件的已解密内存副本,以便更快地启动。无论如何磁盘上的副本始终保持加密。",
     "privacy": {
@@ -244,7 +244,7 @@
       "title": "声音",
       "description": "简短、安静的声音，告诉你发生了什么。",
       "enabled": "界面音效",
-      "enabledDescription": "只有 Donut 窗口在前台时才会播放声音。",
+      "enabledDescription": "只有 JFT Browser 窗口在前台时才会播放声音。",
       "volume": "音量",
       "preview": "试听",
       "pack": "音效包",
@@ -280,25 +280,42 @@
     },
     "system": {
       "title": "系统",
-      "launchAtLogin": "登录时打开 Donut",
-      "launchAtLoginDescription": "登录电脑时自动启动 Donut。",
+      "launchAtLogin": "登录时打开 JFT Browser",
+      "launchAtLoginDescription": "登录电脑时自动启动 JFT Browser。",
       "reopenRunning": "启动时重新打开运行中的配置文件",
-      "reopenRunningDescription": "Donut 关闭时正在运行的配置文件会在它打开时再次启动。",
+      "reopenRunningDescription": "JFT Browser 关闭时正在运行的配置文件会在它打开时再次启动。",
       "notifications": "系统通知",
-      "notificationsDescription": "Donut 在后台时，操作系统会通知你启动失败或代理提问等事件。",
+      "notificationsDescription": "JFT Browser 在后台时，操作系统会通知你启动失败或代理提问等事件。",
       "iconBadges": "应用图标徽章",
       "iconBadgesDescription": "程序坞、任务栏或启动器图标会显示代理的提问、已停止的同步和下载进度。"
     },
     "launches": {
       "title": "启动",
       "delay": "启动间隔",
-      "delayDescription": "同时启动多个配置文件时，Donut 在启动下一个之前等待的时间。",
+      "delayDescription": "同时启动多个配置文件时，JFT Browser 在启动下一个之前等待的时间。",
       "concurrency": "同时启动的配置文件数",
       "concurrencyDescription": "可以同时启动的配置文件数量。数量越少，电脑负载越低。",
       "seconds": "{{value}} 秒"
     },
     "network": {
       "title": "网络"
+    },
+    "deployment": {
+      "title": "运行模式",
+      "modeLabel": "此安装的工作方式",
+      "description": "JFT Browser 从不需要供应商的云。请选择您的配置文件存放位置。",
+      "local": "本地",
+      "localDescription": "无需账户和服务器。所有数据都保留在此设备上。",
+      "selfHosted": "自托管",
+      "selfHostedDescription": "将配置文件同步并备份到您自己的同步服务器。",
+      "selfHostedHint": "请在同步设置中填写同步服务器地址和令牌。",
+      "enterprise": "企业",
+      "enterpriseDescription": "登录您组织的 JFT Server：团队、角色、策略和审计。",
+      "serverUrl": "JFT Server 地址",
+      "serverUrlDescription": "此地址由您的管理员提供。",
+      "updateServerUrl": "更新服务器",
+      "updateServerUrlDescription": "可选。留空则从 GitHub 上的 JFT Browser 版本获取更新。",
+      "saved": "运行模式已保存"
     }
   },
   "header": {
@@ -315,7 +332,7 @@
       "extensions": "扩展程序"
     },
     "newProfile": "新建",
-    "donutLogo": "Donut Browser 标识",
+    "donutLogo": "JFT Browser 标识",
     "scrollGroupsLeft": "向左滚动分组",
     "scrollGroupsRight": "向右滚动分组",
     "allGroups": "所有分组"
@@ -978,10 +995,10 @@
       "onThisComputer": "此电脑上",
       "addToAll_one": "全部添加（{{count}} 个）",
       "addToAll_other": "全部添加（{{count}} 个）",
-      "addedToMany_one": "已将 Donut 添加到 {{count}} 个应用",
-      "addedToMany_other": "已将 Donut 添加到 {{count}} 个应用",
-      "addFailed": "无法将 Donut 添加到 {{names}}。",
-      "noneFound": "此电脑上未找到 AI 应用。你仍可以将 Donut 添加到以下任一应用。",
+      "addedToMany_one": "已将 JFT Browser 添加到 {{count}} 个应用",
+      "addedToMany_other": "已将 JFT Browser 添加到 {{count}} 个应用",
+      "addFailed": "无法将 JFT Browser 添加到 {{names}}。",
+      "noneFound": "此电脑上未找到 AI 应用。你仍可以将 JFT Browser 添加到以下任一应用。",
       "showMore_one": "再显示 {{count}} 个客户端",
       "showMore_other": "再显示 {{count}} 个客户端",
       "showFewer": "少显示一些客户端",
@@ -993,7 +1010,7 @@
         "title": "代理可见的工具",
         "description": "代理会加载它能看到的每个工具的说明。只选择它需要的分组，它就能更快启动，也有更多空间工作。已连接的应用会立即更新。",
         "core": "配置文件、浏览器控制以及让你随时掌握进展的工具始终开启。",
-        "failed": "无法更新 {{names}}。在其中移除 Donut 后重新添加。",
+        "failed": "无法更新 {{names}}。在其中移除 JFT Browser 后重新添加。",
         "names": {
           "organize": {
             "label": "整理",
@@ -1119,8 +1136,8 @@
     "tabRemote": "远程 MCP",
     "remote": {
       "enableLabel": "远程控制",
-      "enableDescription": "允许 Donut 云驱动此浏览器，让 donutbrowser.com 上的智能体控制它。没有任何东西监听传入连接：本应用主动向外连接，并可随时挂断。",
-      "signInRequired": "登录 Donut 账户后即可使用远程控制。",
+      "enableDescription": "允许 JFT Browser 云驱动此浏览器，让 donutbrowser.com 上的智能体控制它。没有任何东西监听传入连接：本应用主动向外连接，并可随时挂断。",
+      "signInRequired": "登录 JFT Browser 账户后即可使用远程控制。",
       "connected": "已连接：",
       "connecting": "正在连接：",
       "notConnected": "未连接",
@@ -1151,7 +1168,7 @@
       "fxExportLabel": "fx 导出行",
       "credentialForget": "删除",
       "credentialForgetTitle": "删除凭据？",
-      "credentialForgetDescription": "Donut 会吊销此凭据并将其从这台电脑上删除。使用它的客户端会停止工作，直到你创建新的凭据。",
+      "credentialForgetDescription": "JFT Browser 会吊销此凭据并将其从这台电脑上删除。使用它的客户端会停止工作，直到你创建新的凭据。",
       "credentialForgotten": "凭据已删除",
       "credentialForgetFailed": "无法删除凭据"
     }
@@ -1584,7 +1601,7 @@
     "addFontsPlaceholder": "添加字体...",
     "enterAsJson": "以 JSON 格式输入 {{title}}",
     "launchArgs": "启动参数",
-    "launchArgsDescription": "每行输入一个参数，格式为 --name 或 --name=value。只接受受支持的参数，例如 --disable-gpu、--mute-audio 或 --disable-features=Name。配置文件、代理、窗口和调试参数由 Donut 管理。",
+    "launchArgsDescription": "每行输入一个参数，格式为 --name 或 --name=value。只接受受支持的参数，例如 --disable-gpu、--mute-audio 或 --disable-features=Name。配置文件、代理、窗口和调试参数由 JFT Browser 管理。",
     "launchArgsSkipped": "{{profile}} 未使用自定义启动参数。{{reason}}",
     "readingDevice": "正在读取此配置文件的指纹…"
   },
@@ -1708,7 +1725,7 @@
       "security": "用密码加密配置文件数据。",
       "launchHook": "每次启动配置文件时向此 URL 发送一个 GET 请求。",
       "requests": "浏览器运行时发出的请求。凭据已隐藏。",
-      "logs": "Donut 关于此配置文件的日志行。"
+      "logs": "JFT Browser 关于此配置文件的日志行。"
     },
     "badges": {
       "locked": "已锁定",
@@ -1779,7 +1796,7 @@
   },
   "profileTransfer": {
     "exportTitle": "导出配置文件",
-    "archiveFilter": "Donut 配置文件存档",
+    "archiveFilter": "JFT Browser 配置文件存档",
     "exportDescription": "把此配置文件写入一个其他机器可以读取的文件。存档包含其设置；如果你需要，也包含浏览器数据：Cookie、登录状态和扩展状态。",
     "includeData": "包含浏览器数据",
     "protectedNotice": "此配置文件受密码保护，因此数据留在本机。存档只包含设置。",
@@ -1852,8 +1869,8 @@
     "selectedFolder": "已选文件夹",
     "selectFolder": "选择文件夹",
     "linkFolder": "直接从该文件夹加载",
-    "linkFolderOff": "文件夹会复制到 Donut，扩展可随身携带并同步到你的其他设备。",
-    "linkFolderOn": "Donut 每次启动都直接从该文件夹加载扩展。你的修改会在下次启动浏览器时生效，但扩展只保留在本机，不会同步。",
+    "linkFolderOff": "文件夹会复制到 JFT Browser，扩展可随身携带并同步到你的其他设备。",
+    "linkFolderOn": "JFT Browser 每次启动都直接从该文件夹加载扩展。你的修改会在下次启动浏览器时生效，但扩展只保留在本机，不会同步。",
     "replaceSource": "替换来源",
     "linkedNoSync": "已链接的扩展只保留在本机，无法同步。",
     "uploadFailed": "添加扩展失败",
@@ -1886,7 +1903,7 @@
     "fromUrl": "从链接添加",
     "fromUrlTooltip": "通过 Chrome 应用商店链接、扩展 ID 或 .crx/.zip 直链添加扩展",
     "urlPlaceholder": "应用商店链接、扩展 ID 或 .crx 链接",
-    "urlHint": "Donut 通过 HTTPS 下载扩展包，并在保存前读取其名称和版本。",
+    "urlHint": "JFT Browser 通过 HTTPS 下载扩展包，并在保存前读取其名称和版本。",
     "fetchExtension": "获取",
     "fetching": "获取中…",
     "fetchedIdentity": "{{name}} · 版本 {{version}}",
@@ -1962,7 +1979,7 @@
       "https": "已通过 DNS over HTTPS 加密（{{server}}）。查询经由此配置文件的代理或 VPN。如果服务器无响应，页面将无法加载。",
       "tls": "已通过 DNS over TLS 加密（{{server}}）。查询经由此配置文件的代理或 VPN。如果服务器无响应，页面将无法加载。",
       "tcp": "未加密：发往 {{server}} 的普通 DNS。代理可以读取并篡改应答。如果服务器无响应，页面将无法加载。",
-      "upgraded": "此地址也提供加密 DNS，因此 Donut 会使用它。以 tcp:// 开头可保留普通 DNS。"
+      "upgraded": "此地址也提供加密 DNS，因此 JFT Browser 会使用它。以 tcp:// 开头可保留普通 DNS。"
     }
   },
   "profileStatuses": {
@@ -1989,12 +2006,12 @@
     "deleteDescription": "具有此状态的配置文件将不再有状态。此操作无法撤销。"
   },
   "startPages": {
-    "description": "每次从 Donut 启动时打开的页面，每行一个，代替上次会话。带有自身 URL 的运行只打开该 URL。",
+    "description": "每次从 JFT Browser 启动时打开的页面，每行一个，代替上次会话。带有自身 URL 的运行只打开该 URL。",
     "placeholder": "https://mail.example.com\nhttps://shop.example.com"
   },
   "totp": {
     "toolTitle": "2FA 验证码",
-    "toolDescription": "粘贴 2FA 密钥即可查看当前验证码。Donut 不保存该密钥。",
+    "toolDescription": "粘贴 2FA 密钥即可查看当前验证码。JFT Browser 不保存该密钥。",
     "keyLabel": "2FA 密钥",
     "keyPlaceholder": "密钥或 otpauth:// 链接",
     "expiresIn": "{{seconds}} 秒后更新",
@@ -2126,7 +2143,7 @@
     "title": "导入浏览器配置文件",
     "autoDetect": "自动检测",
     "manualImport": "手动导入",
-    "donutArchive": "Donut 存档",
+    "donutArchive": "JFT Browser 存档",
     "detectedProfilesTitle": "检测到的浏览器配置文件",
     "scanning": "正在扫描浏览器配置文件...",
     "noneFound": "在你的系统上未找到浏览器配置文件。",
@@ -2295,7 +2312,7 @@
   },
   "wayfernTerms": {
     "title": "Wayfern 条款和条件",
-    "description": "在使用 Donut Browser 之前,你必须阅读并同意 Wayfern 的条款和条件。",
+    "description": "在使用 JFT Browser 之前,你必须阅读并同意 Wayfern 的条款和条件。",
     "reviewLabel": "查看以下条款和条件:",
     "agreeNotice": "点击「我接受」即表示你同意受这些条款约束。",
     "acceptButton": "我接受",
@@ -2306,7 +2323,7 @@
   "commercialTrial": {
     "title": "商业试用期已过期",
     "description": "你的 2 周商业试用期已结束。",
-    "body": "如果你将 Donut Browser 用于商业目的,需要购买商业许可证才能继续。你仍然可以免费用于个人用途。",
+    "body": "如果你将 JFT Browser 用于商业目的,需要购买商业许可证才能继续。你仍然可以免费用于个人用途。",
     "understandButton": "我明白了",
     "failed": "保存确认失败",
     "tryAgain": "重试"
@@ -2314,10 +2331,10 @@
   "permissionDialog": {
     "titleMicrophone": "需要麦克风访问权限",
     "titleCamera": "需要摄像头访问权限",
-    "descMicrophone": "Donut Browser 需要访问你的麦克风以在浏览器中启用麦克风功能。每个想使用麦克风的网站仍会单独请求你的许可。",
-    "descCamera": "Donut Browser 需要访问你的摄像头以在浏览器中启用摄像头功能。每个想使用摄像头的网站仍会单独请求你的许可。",
-    "grantedMicrophone": "权限已授予。从 Donut Browser 启动的浏览器现在可以访问你的麦克风。",
-    "grantedCamera": "权限已授予。从 Donut Browser 启动的浏览器现在可以访问你的摄像头。",
+    "descMicrophone": "JFT Browser 需要访问你的麦克风以在浏览器中启用麦克风功能。每个想使用麦克风的网站仍会单独请求你的许可。",
+    "descCamera": "JFT Browser 需要访问你的摄像头以在浏览器中启用摄像头功能。每个想使用摄像头的网站仍会单独请求你的许可。",
+    "grantedMicrophone": "权限已授予。从 JFT Browser 启动的浏览器现在可以访问你的麦克风。",
+    "grantedCamera": "权限已授予。从 JFT Browser 启动的浏览器现在可以访问你的摄像头。",
     "notGrantedMicrophone": "未授予权限。点击下方按钮请求访问你的麦克风。",
     "notGrantedCamera": "未授予权限。点击下方按钮请求访问你的摄像头。",
     "doneButton": "完成",
@@ -2496,7 +2513,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "更新 Donut Browser 失败",
+      "updateFailed": "更新 JFT Browser 失败",
       "restartFailed": "重启失败",
       "updateReady": "更新就绪，重启以应用",
       "manualDownloadRequired": "需要手动下载",
@@ -2614,7 +2631,7 @@
     "extensionNotADirectory": "该路径不是文件夹。",
     "extensionManifestMissing": "该文件夹中没有 manifest.json。选择包含扩展 manifest.json 的文件夹。",
     "extensionManifestInvalid": "无法读取该文件夹中的 manifest.json。",
-    "extensionDirTooLarge": "该文件夹过大，无法复制到 Donut（上限为 256 MB、20,000 个文件）。改用链接方式加载。",
+    "extensionDirTooLarge": "该文件夹过大，无法复制到 JFT Browser（上限为 256 MB、20,000 个文件）。改用链接方式加载。",
     "extensionPathHasComma": "该文件夹路径中包含逗号，Chromium 无法加载。重命名或移动该文件夹。",
     "extensionLinkRequiresDirectory": "只有文件夹才能就地加载。要添加压缩包，关闭链接选项。",
     "extensionLinkedCannotSync": "该扩展是从本机文件夹加载的，没有需要同步的内容。",
@@ -2629,7 +2646,7 @@
     "cookieImportProfileProtected": "无法将 Cookie 导入密码保护的配置文件。先移除密码。",
     "cookieImportRemoteSession": "远程会话正在占用此配置文件，无法导入 Cookie。等待同步完成。",
     "cookieImportNoCookies": "在你粘贴的内容中没有找到 Cookie。",
-    "selfHostedRequiresLogout": "在配置自托管服务器之前先退出 Donut 账户。",
+    "selfHostedRequiresLogout": "在配置自托管服务器之前先退出 JFT Browser 账户。",
     "fingerprintRequiresPro": "查看或编辑指纹需要有效的付费方案。",
     "proxyNotWorking": "所选代理无法使用，因此未创建配置文件。",
     "proxyPaymentRequired": "所选代理需要付费（402），其订阅可能已过期，因此未创建配置文件。",
@@ -2656,23 +2673,23 @@
     "dnsRulesSaveFailed": "保存 DNS 规则失败。",
     "dnsRulesExportFailed": "导出 DNS 规则失败。",
     "fingerprintMatchFailed": "无法将指纹匹配到代理。",
-    "proxySidecarVersionMismatch": "部分 Donut Browser 文件来自不同版本。重新安装最新更新；你的配置文件将保持安全。",
-    "proxySidecarNotResponding": "Donut 代理助手 (donut-proxy) 未在 {{seconds}} 秒内完成。可能是安全软件拦截了它：在杀毒软件中允许 donut-proxy，然后重试。",
+    "proxySidecarVersionMismatch": "部分 JFT Browser 文件来自不同版本。重新安装最新更新；你的配置文件将保持安全。",
+    "proxySidecarNotResponding": "JFT Browser 代理助手 (donut-proxy) 未在 {{seconds}} 秒内完成。可能是安全软件拦截了它：在杀毒软件中允许 donut-proxy，然后重试。",
     "wayfernNotResponding": "Wayfern 已启动，但未在 {{seconds}} 秒内响应。可能是安全软件拦截了它，或它无法打开窗口。在杀毒软件中允许 Wayfern，然后重试。",
     "updateProfilesRunning": "安装更新前，停止所有正在运行的配置文件。",
-    "updatePreparationFailed": "Donut Browser 无法安全停止后台网络进程。重启电脑，然后再次尝试更新。",
-    "portableUpdateFailed": "Donut Browser 无法替换便携文件夹中的文件，已保留当前版本。关闭正在使用该文件夹中文件的程序，然后再次重启。",
+    "updatePreparationFailed": "JFT Browser 无法安全停止后台网络进程。重启电脑，然后再次尝试更新。",
+    "portableUpdateFailed": "JFT Browser 无法替换便携文件夹中的文件，已保留当前版本。关闭正在使用该文件夹中文件的程序，然后再次重启。",
     "wayfernTermsRequired": "先接受 Wayfern 条款与条件，再使用 Wayfern。",
     "apiPortUnavailable": "API 服务器找不到可用端口。",
     "mcpAgentUnknown": "不支持此 MCP 客户端。",
-    "mcpAgentInstallFailed": "无法将 Donut Browser 添加到 MCP 客户端：{{detail}}",
-    "mcpAgentRemoveFailed": "无法从 MCP 客户端移除 Donut Browser：{{detail}}",
+    "mcpAgentInstallFailed": "无法将 JFT Browser 添加到 MCP 客户端：{{detail}}",
+    "mcpAgentRemoveFailed": "无法从 MCP 客户端移除 JFT Browser：{{detail}}",
     "vlessConfigInvalid": "分享链接无效。",
     "xrayUnavailable": "此系统无法使用 Xray-core。",
     "xrayUnsupportedOs": "VLESS、VMess、Trojan 和 Hysteria2 代理需要 macOS 12 或更高版本。",
     "xrayStartFailed": "无法启动 Xray-core。",
-    "cloudNotSignedIn": "先登录你的 Donut Browser 账号再使用此功能。",
-    "cloudUnreachable": "无法连接 Donut Browser 服务器。检查网络后重试。",
+    "cloudNotSignedIn": "先登录你的 JFT Browser 账号再使用此功能。",
+    "cloudUnreachable": "无法连接 JFT Browser 服务器。检查网络后重试。",
     "cloudRequestFailed": "请求失败。稍后再试。",
     "cloudBrowserUpdating": "云端浏览器正在更新到你的 Wayfern 版本。几分钟后再试。",
     "remoteRateLimited": "请求过于频繁。稍候再试。",
@@ -2718,17 +2735,17 @@
     "vpnWorkerStartFailed": "无法启动 VPN 连接：{{detail}}",
     "exitProbeFailed": "无法连接代理出口节点以检查其位置。",
     "vlessUnsupported": {
-      "security": "此链接使用了 Donut 不支持的安全设置。Donut 支持 none、TLS 和 REALITY，且 REALITY 只能用于 RAW (TCP)、gRPC 或 XHTTP。",
-      "flow": "此链接使用了 Donut 不支持的 flow。XTLS Vision 只能用于搭配 TLS 或 REALITY 的 RAW (TCP) 上的 VLESS。",
-      "transport": "此链接使用了 Donut 不支持的传输方式或传输模式。Donut 支持 RAW (TCP)、WebSocket、gRPC、HTTPUpgrade 和 XHTTP，不支持 mKCP、HTTP/2 和 QUIC。",
-      "encryption": "此链接使用了 Donut 不支持的加密设置。",
-      "headerType": "此链接使用了 Donut 不支持的头部伪装。",
-      "fingerprint": "此链接要求的 TLS 指纹 Donut 不支持。",
+      "security": "此链接使用了 JFT Browser 不支持的安全设置。JFT Browser 支持 none、TLS 和 REALITY，且 REALITY 只能用于 RAW (TCP)、gRPC 或 XHTTP。",
+      "flow": "此链接使用了 JFT Browser 不支持的 flow。XTLS Vision 只能用于搭配 TLS 或 REALITY 的 RAW (TCP) 上的 VLESS。",
+      "transport": "此链接使用了 JFT Browser 不支持的传输方式或传输模式。JFT Browser 支持 RAW (TCP)、WebSocket、gRPC、HTTPUpgrade 和 XHTTP，不支持 mKCP、HTTP/2 和 QUIC。",
+      "encryption": "此链接使用了 JFT Browser 不支持的加密设置。",
+      "headerType": "此链接使用了 JFT Browser 不支持的头部伪装。",
+      "fingerprint": "此链接要求的 TLS 指纹 JFT Browser 不支持。",
       "sni": "链接缺少有效的服务器名称 (sni)。",
       "publicKey": "链接缺少 REALITY 公钥 (pbk)。",
-      "obfs": "此 Hysteria2 链接使用了 Donut 不支持的混淆方式。Donut 仅支持 Salamander。",
+      "obfs": "此 Hysteria2 链接使用了 JFT Browser 不支持的混淆方式。JFT Browser 仅支持 Salamander。",
       "scheme": "这不是受支持的分享链接，必须以 vless://、vmess://、trojan://、hysteria2:// 或 hy2:// 开头。",
-      "parameter": "链接中包含 Donut 不支持的选项。",
+      "parameter": "链接中包含 JFT Browser 不支持的选项。",
       "malformed": "分享链接无效。"
     },
     "camoufoxRemoved": "Camoufox 已不再受支持。使用 Wayfern 重新创建此配置文件。",
@@ -2740,7 +2757,7 @@
     "wayfernFingerprintGenerationFailed": "无法为此配置文件创建指纹。{{detail}}",
     "wayfernGenerationLimitReached": "已达到临时指纹生成上限。稍后再试。",
     "wayfernCrossOsRequiresPlan": "此配置文件以 {{detail}} 身份运行，而这台电脑使用其他操作系统。要在此处打开，需要 Pro 或 Team 套餐。",
-    "wayfernCrossOsPrimaryDevice": "此配置文件以 {{detail}} 身份运行。其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 Donut Browser 登录，然后重试。",
+    "wayfernCrossOsPrimaryDevice": "此配置文件以 {{detail}} 身份运行。其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 JFT Browser 登录，然后重试。",
     "wayfernIdentityRefused": "浏览器无法打开此配置文件，因此已被关闭。{{detail}}",
     "wayfernInstanceLimitReached": "当前套餐下打开的浏览器过多。关闭一个浏览器后重试。",
     "wayfernReinstalling": "正在重新安装 Wayfern。下载完成后，请重新启动该配置文件。",
@@ -2757,20 +2774,20 @@
     "profileExportFailed": "无法导出此配置文件。{{detail}}",
     "profileExportTooLarge": "此配置文件太大，无法导出。清理部分浏览数据后重试。",
     "profileImportFailed": "无法读取此存档。{{detail}}",
-    "profileImportTooNew": "此存档由更新版本的 Donut Browser 写入。更新应用后重试。",
+    "profileImportTooNew": "此存档由更新版本的 JFT Browser 写入。更新应用后重试。",
     "profileImportUnsafeArchive": "此存档试图写入配置文件目录之外的位置，已被拒绝。",
     "recordingAlreadyRunning": "已经有一个录制在进行。先停止它再开始新的。",
     "profileNotRunning": "该配置文件的浏览器未在运行，先启动它。",
     "browserUpdateRequired": "请更新浏览器以启动此配置文件。",
     "recordingFailed": "无法开始录制。{{detail}}",
-    "mcpRemoteRequiresSignIn": "启用远程控制前，先登录 Donut 账户。",
-    "mcpRemoteUnauthorized": "Donut 云拒绝了此设备的凭据。退出登录后重新登录。",
-    "mcpRemoteSlotTaken": "此账户已有另一个 Donut 实例连接。同一时间只能远程控制一个。",
+    "mcpRemoteRequiresSignIn": "启用远程控制前，先登录 JFT Browser 账户。",
+    "mcpRemoteUnauthorized": "JFT Browser 云拒绝了此设备的凭据。退出登录后重新登录。",
+    "mcpRemoteSlotTaken": "此账户已有另一个 JFT Browser 实例连接。同一时间只能远程控制一个。",
     "mcpRemoteNotEntitled": "你的方案不包含远程 MCP。",
-    "mcpRemoteUnreachable": "当前无法连接 Donut 云。正在自动重新连接。",
+    "mcpRemoteUnreachable": "当前无法连接 JFT Browser 云。正在自动重新连接。",
     "mcpRemoteKeyMissing": "此设备尚未保存远程 MCP 凭证。先创建一个，然后重新添加客户端。",
     "mcpRemoteKeyLimit": "此账户持有的 MCP 凭据已达上限。在账户页面撤销一个后再试。",
-    "mcpRemoteKeyUnavailable": "Donut cloud 目前无法签发 MCP 凭据。稍后再试。",
+    "mcpRemoteKeyUnavailable": "JFT Server 目前无法签发 MCP 凭据。稍后再试。",
     "urlSchemeNotAllowed": "只能打开 http 和 https 地址。",
     "toolIsLocalOnly": "该操作需要本机上的文件，因此无法远程执行。",
     "typingTooLong": "输入这段文本大约需要 {{seconds}} 秒，而单次请求最多只能用 {{limit}} 秒。分成更小的部分发送。",
@@ -2817,12 +2834,12 @@
     "syncDisplayTooSmall": "显示器太小，无法以该布局排列 {{windows}} 个窗口。",
     "syncArrangeFailed": "没有窗口被移动。",
     "extensionPathInvalid": "该路径不允许使用：它包含“..”。",
-    "systemProxyUnreachable": "Donut 无法通过系统代理 {{proxy}} 连接。在系统网络设置中修正或关闭该代理，然后重试。",
+    "systemProxyUnreachable": "JFT Browser 无法通过系统代理 {{proxy}} 连接。在系统网络设置中修正或关闭该代理，然后重试。",
     "profileRouteRequired": "此配置文件没有代理或 VPN。设置的“隐私”中已阻止在没有它们的情况下启动。",
     "profileRouteUnavailable": "此配置文件的代理或 VPN 不可用，为隐藏您的 IP 地址已停止启动。为该配置文件分配可用的代理或 VPN。",
     "wayfernLaunchArgsRequiresPro": "自定义启动参数需要 Pro 或更高套餐。清除参数或升级套餐。",
     "wayfernLaunchArgInvalid": "每个参数使用 --name 或 --name=value 格式。不允许使用控制字符。",
-    "wayfernLaunchArgReserved": "{{argument}} 由 Donut 管理。移除此参数。",
+    "wayfernLaunchArgReserved": "{{argument}} 由 JFT Browser 管理。移除此参数。",
     "wayfernLaunchArgNotAllowed": "{{argument}} 不是受支持的启动参数。移除它。",
     "wayfernLaunchArgValueInvalid": "{{argument}} 的值不受支持。",
     "wayfernLaunchArgsLimit": "最多使用 {{count}} 个启动参数，每个最多 {{length}} 个字符。",
@@ -2846,7 +2863,7 @@
     "proxyRotationUrlMissing": "此代理没有更换 IP 链接。在编辑代理时添加。",
     "proxyRotationFailed": "服务商拒绝了更换 IP（HTTP {{status}}）。",
     "proxyRotationTimeout": "服务商在 30 秒内未响应更换 IP。",
-    "proxyRotationUnreachable": "Donut 无法访问服务商的更换 IP 链接。",
+    "proxyRotationUnreachable": "JFT Browser 无法访问服务商的更换 IP 链接。",
     "startUrlInvalid": "“{{url}}”不是网页。启动页必须是 http:// 或 https:// 地址。",
     "bypassRuleInvalid": "“{{rule}}”不是有效的绕过规则。请使用域名、IP地址、10.0.0.0/8 这样的范围或正则表达式。",
     "startUrlsTooMany": "一个配置文件最多可以有 20 个启动页。",
@@ -2875,7 +2892,7 @@
     "localStorageBrowserRunning": "导入存储状态前关闭浏览器。",
     "localStorageRemoteSession": "远程会话正在使用此配置文件。等待其工作回到这里。",
     "scheduledAutomationNotEntitled": "计划配方包含在 Solo、Pro、Team 和 Enterprise 中。",
-    "agentScheduleInvalid": "Donut 云未接受此计划。检查日期、时间和配置文件。",
+    "agentScheduleInvalid": "JFT Browser 云未接受此计划。检查日期、时间和配置文件。",
     "agentScheduleNotFound": "该计划已不存在。",
     "teamRoleReadOnly": "你的团队角色可以打开配置文件，但不能更改它们。联系团队所有者或管理员。",
     "teamActivityForbidden": "只有团队所有者和管理员可以查看团队活动。",
@@ -2896,18 +2913,18 @@
     "restorePointsUnsupported": "同步服务器版本太旧，无法使用还原点。更新它。",
     "restorePointFailed": "还原点操作失败：{{detail}}",
     "restorePointsNeedSync": "使用还原点需要为此配置文件开启同步。",
-    "accountSyncSignInRequired": "登录 Donut 账户以使用你自己的同步服务器。",
+    "accountSyncSignInRequired": "登录 JFT Browser 账户以使用你自己的同步服务器。",
     "accountSyncPlanRequired": "使用你自己的同步服务器需要付费套餐。",
     "syncServerUrlInvalid": "输入服务器的完整地址，例如 https://sync.example.com。",
     "syncServerUnreachable": "无法连接到同步服务器。",
     "syncServerStorageUnreachable": "同步服务器有响应，但此计算机无法连接到其位于 {{endpoint}} 的存储。",
-    "syncServerNoAccounts": "此服务器不接受 Donut 账户。在服务器上设置 SYNC_PUBLIC_URL。",
+    "syncServerNoAccounts": "此服务器不接受 JFT Browser 账户。在服务器上设置 SYNC_PUBLIC_URL。",
     "syncServerAddressMismatch": "服务器的地址是 {{address}}。输入该地址。",
-    "remoteNeedsDonutSync": "远程会话和 Cookie Bot 从 Donut 云同步获取配置文件。此计算机正在与你自己的服务器同步。",
-    "accountSyncUnavailable": "Donut 暂时无法登录你自己的服务器。稍后重试。",
+    "remoteNeedsDonutSync": "远程会话和 Cookie Bot 从 JFT Browser 云同步获取配置文件。此计算机正在与你自己的服务器同步。",
+    "accountSyncUnavailable": "JFT Browser 暂时无法登录你自己的服务器。稍后重试。",
     "selfHostedTeamSeat": "团队账户无法与使用同步令牌的服务器同步。",
     "agentTargetInvalid": "选择配方的运行位置：这台电脑或远程机群。",
-    "agentTargetOffline": "这台电脑未连接到 Donut 云。在“集成”中打开远程控制，然后重试。",
+    "agentTargetOffline": "这台电脑未连接到 JFT Browser 云。在“集成”中打开远程控制，然后重试。",
     "agentPlatformInvalid": "远程机群无法运行此配置文件的操作系统。",
     "agentRunLimitReached": "正在进行的运行太多。等待其中一个完成后重试。",
     "remoteRequiresCloudSync": "先为此配置文件开启云同步。远程主机没有其他方式获取它。",
@@ -2965,8 +2982,8 @@
     "agentBatchNotFound": "该运行已不在列表中。",
     "agentActionInvalid": "智能体不认识该操作。",
     "siteStorageNotFound": "此网站数据已不在配置文件中。",
-    "siteStorageUnsafePath": "此网站数据指向配置文件夹之外,因此 Donut 未作更改。",
-    "siteStorageIoFailed": "Donut 无法更改网站数据:{{detail}}",
+    "siteStorageUnsafePath": "此网站数据指向配置文件夹之外,因此 JFT Browser 未作更改。",
+    "siteStorageIoFailed": "JFT Browser 无法更改网站数据:{{detail}}",
     "agentChatNotFound": "此对话已不存在。",
     "profileLeaseHeld": "此配置文件已在 {{device}} 上打开。它将在 {{time}} 或该设备关闭它时释放。",
     "profileStillSyncing": "此配置文件仍在同步。稍后再试。",
@@ -2974,13 +2991,13 @@
     "extensionUpdateCheckFailed": "无法在 Chrome 应用商店检查更新。",
     "extensionNotFromStore": "此扩展并非来自 Chrome 应用商店。",
     "extensionUpdateNeedsConsent": "新版本请求更多权限：{{permissions}}",
-    "bookmarksFileInvalid": "Donut 无法从此文件读取书签。使用 Chrome 的 Bookmarks 文件或导出的 HTML 文件。",
+    "bookmarksFileInvalid": "JFT Browser 无法从此文件读取书签。使用 Chrome 的 Bookmarks 文件或导出的 HTML 文件。",
     "previewsNotEntitled": "实时预览需要 Pro 或更高套餐。",
     "agentRoutineLimit": "例程数量已达上限。请删除一个后再添加。",
     "agentScheduleTooOften": "例程最多每 5 分钟运行一次。",
-    "desktopOffline": "计划时间 Donut 未打开。",
-    "desktopRefused": "Donut 无法开始此次运行。",
-    "runLost": "Donut 已停止报告此次运行。",
+    "desktopOffline": "计划时间 JFT Browser 未打开。",
+    "desktopRefused": "JFT Browser 无法开始此次运行。",
+    "runLost": "JFT Browser 已停止报告此次运行。",
     "agentColumnDuplicate": "每一列都需要不同的名称。",
     "agentExportFailed": "无法保存文件。",
     "agentSettingsNotSaved": "任务未开始：无法保存其上限。",
@@ -3002,7 +3019,11 @@
     "agentRoutineDisabled": "例程已关闭。",
     "agentActionCap": "已达到每日操作上限。",
     "noteIconInvalid": "此备注图标不可用。",
-    "noteColorInvalid": "此备注颜色不可用。"
+    "noteColorInvalid": "此备注颜色不可用。",
+    "donutCloudDisabled": "JFT Browser 已关闭登录 JFT Browser 供应商云。请使用本地模式或您组织的 JFT Server。",
+    "invalidServerUrl": "请输入以 https:// 或 http:// 开头的服务器地址。",
+    "enterpriseServerUrlRequired": "企业模式需要您的 JFT Server 地址。",
+    "settingsSaveFailed": "无法保存设置。"
   },
   "rail": {
     "profiles": "配置文件",
@@ -3016,7 +3037,7 @@
       "importProfileHint": "从其他工具导入",
       "keyboardShortcuts": "键盘快捷键",
       "keyboardShortcutsHint": "查看所有快捷键",
-      "about": "关于 Donut Browser",
+      "about": "关于 JFT Browser",
       "aboutHint": "版本和应用信息",
       "trash": "回收站",
       "trashHint": "恢复已删除的配置文件",
@@ -3098,7 +3119,7 @@
     },
     "selfHosted": {
       "title": "自托管同步服务器",
-      "description": "将 Donut 连接到您自己的 donut-sync 服务器，无需使用托管云即可同步配置文件、代理、组和扩展程序。",
+      "description": "将 JFT Browser 连接到您自己的 donut-sync 服务器，无需使用托管云即可同步配置文件、代理、组和扩展程序。",
       "connectionStatus": "连接：",
       "statusUnknown": "未测试",
       "testConnection": "测试连接",
@@ -3109,11 +3130,11 @@
     "automationActiveHere": "浏览器自动化已在此设备上启用。",
     "viewTeamUsage": "查看团队用量",
     "ownServer": {
-      "donutCloud": "Donut 云",
-      "accountsOn": "此服务器接受 Donut 账户。",
-      "cloudOnly": "远程会话和 Cookie Bot 需要 Donut 云同步。",
+      "donutCloud": "JFT Browser 云",
+      "accountsOn": "此服务器接受 JFT Browser 账户。",
+      "cloudOnly": "远程会话和 Cookie Bot 需要 JFT Browser 云同步。",
       "teamNote": "团队的所有成员必须使用同一台服务器。",
-      "backToCloud": "已重新与 Donut 云同步。",
+      "backToCloud": "已重新与 JFT Browser 云同步。",
       "label": "同步服务器",
       "change": "更改",
       "remove": "移除",
@@ -3182,7 +3203,7 @@
       "stopProfile": "停止 {{name}}",
       "profileInfo": "信息：{{name}}",
       "createProfile": "创建配置文件",
-      "about": "关于 Donut Browser",
+      "about": "关于 JFT Browser",
       "agentChat": "新建智能体对话",
       "showWindow": "显示 {{name}} 的窗口"
     },
@@ -3288,13 +3309,13 @@
     "zoomReset": "默认界面大小"
   },
   "closeConfirm": {
-    "title": "关闭 Donut Browser？",
+    "title": "关闭 JFT Browser？",
     "description": "您想将应用最小化到系统托盘还是退出？",
     "minimize": "最小化到托盘",
     "quit": "退出"
   },
   "tray": {
-    "show": "显示 Donut Browser",
+    "show": "显示 JFT Browser",
     "quit": "退出"
   },
   "onboarding": {
@@ -3304,7 +3325,7 @@
     }
   },
   "welcome": {
-    "title": "欢迎使用 Donut Browser",
+    "title": "欢迎使用 JFT Browser",
     "tagline": "一款开源的反检测浏览器，可同时管理多个身份。",
     "skip": "跳过",
     "next": "下一步",
@@ -3316,7 +3337,7 @@
     },
     "license": {
       "title": "许可",
-      "body": "Donut Browser 是开源软件，可免费使用。",
+      "body": "JFT Browser 是开源软件，可免费使用。",
       "agree": "我知道了",
       "personalTitle": "个人使用",
       "personalDesc": "永久免费。",
@@ -3327,7 +3348,7 @@
   },
   "wayfernBlocked": {
     "title": "不是您的主设备",
-    "description": "浏览器自动化和其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 Donut Browser 登录，然后重试。"
+    "description": "浏览器自动化和其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 JFT Browser 登录，然后重试。"
   },
   "profileGenerationLimit": {
     "title": "已达到配置文件上限",
@@ -3395,7 +3416,8 @@
       "eaten": "只剩下碎屑了。",
       "bakeAnother": "再烤一个",
       "close": "关闭甜甜圈"
-    }
+    },
+    "basedOn": "基于 {{name}} · AGPL-3.0"
   },
   "clearOnClose": {
     "label": "关闭时清除数据",
@@ -3405,9 +3427,9 @@
     "label": "下载时不询问保存位置",
     "description": "文件下载时不显示保存对话框。",
     "into": "文件不显示保存对话框，直接保存到 {{folder}}。",
-    "donutFolder": "Donut 的下载文件夹",
+    "donutFolder": "JFT Browser 的下载文件夹",
     "chooseFolder": "选择文件夹",
-    "useDonutFolder": "使用 Donut 的文件夹"
+    "useDonutFolder": "使用 JFT Browser 的文件夹"
   },
   "consistencyWarning": {
     "timezoneDetail": "出口节点位于 {{exit}},但指纹报告为 {{fingerprint}}。",
@@ -3764,16 +3786,16 @@
     "vpnExtensionConfirmed": "已知的 VPN 或代理工具",
     "vpnExtensionLikely": "疑似 VPN 或代理工具",
     "vpnExtensionCapability": "拥有代理权限",
-    "vpnExtensionExplainer": "如果其中之一将流量转发到别处，浏览器的真实位置将不再与创建此配置文件时使用的时区、语言和地理位置一致，而 Donut 无法从外部察觉。",
+    "vpnExtensionExplainer": "如果其中之一将流量转发到别处，浏览器的真实位置将不再与创建此配置文件时使用的时区、语言和地理位置一致，而 JFT Browser 无法从外部察觉。",
     "proxyCapableHeading": "可以更改代理的扩展",
-    "proxyCapableIntro": "它们看起来不是 VPN，但拥有 Chromium 的代理权限，下载管理器和调试工具同样需要该权限。Donut 无法判断它们是否在使用它：",
-    "sourceDonut": "由 Donut 管理",
+    "proxyCapableIntro": "它们看起来不是 VPN，但拥有 Chromium 的代理权限，下载管理器和调试工具同样需要该权限。JFT Browser 无法判断它们是否在使用它：",
+    "sourceDonut": "由 JFT Browser 管理",
     "sourceBrowser": "已安装在配置文件中",
     "measurementUnreliable": "此配置文件中有扩展拥有代理权限，因此出口检测结果可能并非浏览器实际使用的线路。",
-    "scanIncompleteEncrypted": "此配置文件已加密，因此只能检查由 Donut 管理的扩展。",
-    "scanIncompleteEphemeral": "此配置文件尚无数据，因此只能检查由 Donut 管理的扩展。",
+    "scanIncompleteEncrypted": "此配置文件已加密，因此只能检查由 JFT Browser 管理的扩展。",
+    "scanIncompleteEphemeral": "此配置文件尚无数据，因此只能检查由 JFT Browser 管理的扩展。",
     "scanIncompletePartial": "扩展扫描被中断，可能有部分扩展未列出。",
-    "probePending": "尚未测量代理出口。Donut 会在启动过程中检查，如不匹配则停止。",
+    "probePending": "尚未测量代理出口。JFT Browser 会在启动过程中检查，如不匹配则停止。",
     "launchAnyway": "仍要启动",
     "dontBlockAgain": "不再因这一完全相同的不匹配而阻止",
     "dontWarnExtensions": "不再就这些扩展发出警告",
@@ -3781,7 +3803,7 @@
     "cancelledSummary": "已取消 {{total}} 次启动中的 {{cancelled}} 次",
     "vpnExtensionEntry": " {{version}}：{{capability}}、{{source}}",
     "vpnExtensionEntryNoVersion": "：{{capability}}、{{source}}",
-    "scanIncompleteMissing": "此配置文件尚未启动过，因此只能检查由 Donut 管理的扩展。",
+    "scanIncompleteMissing": "此配置文件尚未启动过，因此只能检查由 JFT Browser 管理的扩展。",
     "exitUnverifiedTimezone": "此配置文件的指纹未声明时区，因此出口检测无法进行验证。启动不会被阻止，但也没有进行任何比较。",
     "exitUnverifiedLanguage": "此配置文件的指纹语言无法与出口国家/地区比较，因此该项检测属于未验证，而非通过。",
     "routeProxyHeading": "代理无响应",
@@ -3986,19 +4008,19 @@
     },
     "setup": {
       "signedOutTitle": "登录后即可与你的智能体协作",
-      "signedOutBody": "你的智能体通过你的 Donut 账户连接到 Donut。登录以连接它。",
+      "signedOutBody": "你的智能体通过你的 JFT Browser 账户连接到 JFT Browser。登录以连接它。",
       "signedOutAction": "打开账户",
       "planTitle": "你的套餐不包含远程控制",
       "planBody": "连接你自己的智能体需要包含远程控制的套餐。",
       "planAction": "打开账户",
       "remoteOffTitle": "远程控制已关闭",
-      "remoteOffBody": "你的智能体通过远程控制连接到 Donut。先开启远程控制，然后将 Donut 添加到你的智能体。",
+      "remoteOffBody": "你的智能体通过远程控制连接到 JFT Browser。先开启远程控制，然后将 JFT Browser 添加到你的智能体。",
       "remoteOffAction": "开启远程控制",
-      "remoteOffInline": "远程控制已关闭，你的智能体目前无法连接到 Donut。",
+      "remoteOffInline": "远程控制已关闭，你的智能体目前无法连接到 JFT Browser。",
       "waitingTitle": "正在等待你的智能体",
-      "waitingBody": "将 Donut 添加到你的智能体，然后把下面的说明粘贴给它，这样它在工作时会与你保持沟通。",
+      "waitingBody": "将 JFT Browser 添加到你的智能体，然后把下面的说明粘贴给它，这样它在工作时会与你保持沟通。",
       "starterLabel": "给智能体的说明",
-      "starter": "你可以使用 Donut 工具控制我的 Donut Browser 配置文件。开始时以及每两步之间，调用 get_human_updates 阅读我的备注，并查看我正在使用哪些配置文件。如果不确定该怎么做，用 ask_human 问我。如果页面需要人工操作，例如登录、验证或付款，调用 request_human_help，并等待我把配置文件交还给你。在耗时较长的任务中，调用 report_progress，让我了解你的进度。",
+      "starter": "你可以使用 JFT Browser 工具控制我的 JFT Browser 配置文件。开始时以及每两步之间，调用 get_human_updates 阅读我的备注，并查看我正在使用哪些配置文件。如果不确定该怎么做，用 ask_human 问我。如果页面需要人工操作，例如登录、验证或付款，调用 request_human_help，并等待我把配置文件交还给你。在耗时较长的任务中，调用 report_progress，让我了解你的进度。",
       "starterCopied": "说明已复制"
     },
     "request": {
@@ -4035,7 +4057,7 @@
       "progress": "{{done}} / {{total}}",
       "showEarlier": "显示更早的 ({{count}})",
       "hideEarlier": "隐藏更早的",
-      "website": "Donut 网站"
+      "website": "JFT Browser 网站"
     },
     "thread": {
       "label": "对话",
@@ -4052,9 +4074,9 @@
       "noteSeen": "已查看",
       "joined": "{{agent}} 已加入",
       "left": "{{agent}} 已离开",
-      "feedbackSent": "向 Donut 团队发送了反馈",
+      "feedbackSent": "向 JFT Browser 团队发送了反馈",
       "feedbackLogs": "已附日志",
-      "feedbackAnonymous": "匿名发送，Donut 团队无法回复。如需回复，请从“更多”菜单发送反馈。"
+      "feedbackAnonymous": "匿名发送，JFT Browser 团队无法回复。如需回复，请从“更多”菜单发送反馈。"
     },
     "composer": {
       "label": "给智能体的备注",
@@ -4115,7 +4137,7 @@
       "recording": {
         "record": "录制",
         "recording": "录制中",
-        "description": "在该配置文件的浏览器中把任务做一遍，Donut 会记下步骤。密码绝不会被记录。",
+        "description": "在该配置文件的浏览器中把任务做一遍，JFT Browser 会记下步骤。密码绝不会被记录。",
         "stop": "停止录制",
         "steps": "已记录 {{count}} 个步骤",
         "hint": "选择一个正在运行的配置文件进行录制。",
@@ -4167,13 +4189,13 @@
       "needsAutomation": "配方会打开并操控浏览器，因此需要 Pro 或更高方案。你的智能体仍可管理配置文件、代理和分组。",
       "runAria": "立即运行 {{name}}",
       "runTitle": "运行 {{name}}",
-      "runDescription": "Donut 云会在你选择的配置文件上回放这些步骤一次。",
+      "runDescription": "JFT Browser 云会在你选择的配置文件上回放这些步骤一次。",
       "runProfile": "配置文件",
       "runProfilePlaceholder": "选择配置文件",
       "runNoProfiles": "先创建配置文件",
       "runPlatformUnsupported": "远程机群无法运行此配置文件的操作系统。",
       "runDesktopOffline": "要在这台电脑上运行，在“集成”中打开远程控制。",
-      "runStartedOn": "Donut 云正在 {{profile}} 上回放 {{name}}。",
+      "runStartedOn": "JFT Browser 云正在 {{profile}} 上回放 {{name}}。",
       "oneOffName": "立即运行：{{name}}",
       "editAria": "编辑 {{name}}",
       "deleteAria": "删除 {{name}}"
@@ -4402,7 +4424,7 @@
         "declined": "已取消"
       },
       "sync": {
-        "locked": "在有你对话的电脑上打开 Donut，即可同步到这里。",
+        "locked": "在有你对话的电脑上打开 JFT Browser，即可同步到这里。",
         "erase": "清除已同步的对话",
         "eraseTitle": "清除已同步的对话？",
         "eraseBody": "它们会从所有设备上移除。这台电脑上的对话会保留。",
@@ -4779,7 +4801,7 @@
   },
   "groupBookmarks": {
     "title": "{{name}} 的书签",
-    "description": "该分组中的每个配置文件都会在 Donut 管理的文件夹中获得这些书签，其他书签保持不变。",
+    "description": "该分组中的每个配置文件都会在 JFT Browser 管理的文件夹中获得这些书签，其他书签保持不变。",
     "editTooltip": "分组书签（{{n}}）",
     "empty": "该分组还没有共享书签。",
     "addRow": "添加书签",
@@ -4797,7 +4819,7 @@
     "imported": "已添加书签：{{count}}",
     "everyProfileAction": "所有配置文件的书签",
     "everyProfileTitle": "所有配置文件的书签",
-    "everyProfileDescription": "此设备上的每个配置文件都会在 Donut 管理的文件夹中获得这些书签。其他书签保持不变。"
+    "everyProfileDescription": "此设备上的每个配置文件都会在 JFT Browser 管理的文件夹中获得这些书签。其他书签保持不变。"
   },
   "tips": {
     "title": "小贴士",
@@ -4834,7 +4856,7 @@
       "fingerprintGate": {
         "label": "指纹检查",
         "title": "让指纹与出口保持一致",
-        "body": "启动前，Donut 会将代理出口的时区和语言与配置文件的指纹进行比较，并阻止不一致的启动。修正指纹，或者在确认无误的情况下于“高级”中关闭此检查。",
+        "body": "启动前，JFT Browser 会将代理出口的时区和语言与配置文件的指纹进行比较，并阻止不一致的启动。修正指纹，或者在确认无误的情况下于“高级”中关闭此检查。",
         "action": "打开高级设置"
       },
       "profilePassword": {
@@ -4852,7 +4874,7 @@
       "defaultBrowser": {
         "label": "默认浏览器",
         "title": "让每个链接在正确的配置文件中打开",
-        "body": "将 Donut 设为默认浏览器后，来自其他应用的每个链接都会询问应由哪个配置文件打开。",
+        "body": "将 JFT Browser 设为默认浏览器后，来自其他应用的每个链接都会询问应由哪个配置文件打开。",
         "action": "打开默认浏览器设置"
       },
       "extensionGroups": {
@@ -4864,7 +4886,7 @@
       "selfHostedSync": {
         "label": "自托管同步",
         "title": "备份到自己的服务器",
-        "body": "将 Donut 指向自托管的 donut-sync 服务器，配置文件、代理和分组就会镜像到那里。再加上端到端密码，服务器只会看到密文。",
+        "body": "将 JFT Browser 指向自托管的 donut-sync 服务器，配置文件、代理和分组就会镜像到那里。再加上端到端密码，服务器只会看到密文。",
         "action": "打开账户"
       },
       "trash": {
@@ -4875,14 +4897,14 @@
       },
       "localApi": {
         "label": "API 与 MCP",
-        "title": "用脚本和智能体自动化 Donut",
+        "title": "用脚本和智能体自动化 JFT Browser",
         "body": "本地 REST API 可让脚本列出、创建和配置配置文件。在“集成”中开启并复制令牌。",
         "action": "打开集成"
       },
       "importProfiles": {
         "label": "导入",
         "title": "从 Chrome、Edge 或 Brave 迁移配置文件",
-        "body": "导入会把 Chromium 配置文件或压缩包中的 Cookie、登录信息和扩展复制到新的 Donut 配置文件，随时可以启动。",
+        "body": "导入会把 Chromium 配置文件或压缩包中的 Cookie、登录信息和扩展复制到新的 JFT Browser 配置文件，随时可以启动。",
         "action": "打开导入"
       },
       "cloudBackup": {
@@ -4912,7 +4934,7 @@
       "agent": {
         "label": "你自己的智能体",
         "title": "与你的 AI 智能体协作",
-        "body": "将 Claude Code、Cursor 或其他智能体连接到 Donut。它在不确定时会询问你，你也可以随时接管某个配置文件并交还。",
+        "body": "将 Claude Code、Cursor 或其他智能体连接到 JFT Browser。它在不确定时会询问你，你也可以随时接管某个配置文件并交还。",
         "action": "打开智能体"
       },
       "team": {
@@ -4972,7 +4994,7 @@
       "totp": {
         "label": "2FA 验证码",
         "title": "让 2FA 验证码跟着配置文件",
-        "body": "在配置文件信息中添加账号的 2FA 密钥，Donut 会显示当前验证码，可直接复制。密钥加密保存在本设备上。",
+        "body": "在配置文件信息中添加账号的 2FA 密钥，JFT Browser 会显示当前验证码，可直接复制。密钥加密保存在本设备上。",
         "action": "试用 2FA 密钥"
       },
       "synchronizer": {
@@ -5094,7 +5116,7 @@
   },
   "feedback": {
     "title": "发送反馈",
-    "description": "告诉 Donut 团队你的想法。我们会阅读每一条消息。",
+    "description": "告诉 JFT Browser 团队你的想法。我们会阅读每一条消息。",
     "kindLabel": "反馈类型",
     "kinds": {
       "bug": {
@@ -5103,7 +5125,7 @@
       },
       "idea": {
         "label": "建议",
-        "placeholder": "怎样能让 Donut 更好用？"
+        "placeholder": "怎样能让 JFT Browser 更好用？"
       },
       "praise": {
         "label": "称赞",
@@ -5125,10 +5147,10 @@
     },
     "triage": {
       "label": "让 AI 代理查找原因",
-      "description": "复制一段提示词，交给已连接 Donut Browser 的 AI 代理。代理会读取日志、寻找解决办法，并在你同意后发送这份报告。",
+      "description": "复制一段提示词，交给已连接 JFT Browser 的 AI 代理。代理会读取日志、寻找解决办法，并在你同意后发送这份报告。",
       "copy": "复制提示词",
       "copied": "提示词已复制。粘贴到你的代理中。",
-      "prompt": "使用 Donut Browser 的 MCP 工具，查明 Donut Browser 为什么没有按我预期的方式工作。按照 {{url}} 上的排查手册操作：问我出了什么问题，调用 get_diagnostics，检查是否有新版本和已知问题，并帮我解决问题。用 send_feedback 发送报告之前，先给我看。",
+      "prompt": "使用 JFT Browser 的 MCP 工具，查明 JFT Browser 为什么没有按我预期的方式工作。按照 {{url}} 上的排查手册操作：问我出了什么问题，调用 get_diagnostics，检查是否有新版本和已知问题，并帮我解决问题。用 send_feedback 发送报告之前，先给我看。",
       "problem": "我看到的情况：{{message}}"
     },
     "profile": {
@@ -5141,12 +5163,12 @@
       "placeholder": "you@example.com",
       "signedIn": "回复将发送到 {{email}}。"
     },
-    "included": "同时发送：Donut {{version}}，{{os}} {{arch}}",
+    "included": "同时发送：JFT Browser {{version}}，{{os}} {{arch}}",
     "send": "发送",
     "success": {
       "title": "谢谢",
-      "body": "你的反馈已送达 Donut 团队。",
-      "bodyWithLogs": "你的反馈和日志已送达 Donut 团队。",
+      "body": "你的反馈已送达 JFT Browser 团队。",
+      "bodyWithLogs": "你的反馈和日志已送达 JFT Browser 团队。",
       "reply": "如需更多细节，我们会写信到 {{email}}。",
       "done": "完成"
     }
@@ -5159,7 +5181,7 @@
     "description": "成员对团队配置文件和共享项目所做的操作，最新的在前。保留 90 天，Enterprise 保留 365 天。",
     "empty": "暂无活动。",
     "loadMore": "加载更多",
-    "system": "Donut",
+    "system": "JFT Browser",
     "formerMember": "前成员",
     "noTarget": "某个项目",
     "changedFields": "已更改：{{fields}}",
@@ -5406,8 +5428,8 @@
     "fingerprintEditsNeedPro": "你的更改已保留，在 Pro 套餐有效时会再次生效。"
   },
   "ephemeralStorage": {
-    "onDisk": "在这台电脑上,临时配置文件会把数据写入磁盘。浏览器关闭时 Donut 会清除这些数据。安装 WinFsp 可将数据保留在内存中。",
-    "winfspError": "WinFsp 未能启动,因此临时配置文件会把数据写入磁盘。浏览器关闭时 Donut 会清除这些数据。",
+    "onDisk": "在这台电脑上,临时配置文件会把数据写入磁盘。浏览器关闭时 JFT Browser 会清除这些数据。安装 WinFsp 可将数据保留在内存中。",
+    "winfspError": "WinFsp 未能启动,因此临时配置文件会把数据写入磁盘。浏览器关闭时 JFT Browser 会清除这些数据。",
     "download": "下载 WinFsp"
   },
   "siteStorage": {
@@ -5457,7 +5479,7 @@
   },
   "errorBoundary": {
     "title": "发生错误",
-    "description": "Donut 的这一部分因错误而停止。重新加载以继续。错误已记录在日志中。",
+    "description": "JFT Browser 的这一部分因错误而停止。重新加载以继续。错误已记录在日志中。",
     "reload": "重新加载",
     "copyDetails": "复制详细信息"
   },
@@ -5562,6 +5584,6 @@
     "waiting": "等待你处理：{{count}}",
     "syncStopped": "同步已停止",
     "browserQuit": "浏览器启动后不久就关闭了",
-    "logoLabel": "Donut Browser 标识：{{what}}"
+    "logoLabel": "JFT Browser 标识：{{what}}"
   }
 }

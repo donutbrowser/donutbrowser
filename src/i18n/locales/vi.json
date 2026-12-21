@@ -138,17 +138,17 @@
     "defaultBrowser": {
       "title": "Trình duyệt mặc định",
       "setAsDefault": "Đặt làm trình duyệt mặc định",
-      "description": "Khi được đặt làm mặc định, Donut Browser sẽ xử lý các liên kết web và cho phép bạn chọn hồ sơ để sử dụng.",
-      "setSuccess": "Donut Browser hiện là trình duyệt mặc định của bạn",
+      "description": "Khi được đặt làm mặc định, JFT Browser sẽ xử lý các liên kết web và cho phép bạn chọn hồ sơ để sử dụng.",
+      "setSuccess": "JFT Browser hiện là trình duyệt mặc định của bạn",
       "setFailed": "Không thể đặt trình duyệt mặc định",
       "finishInSystemSettings": "Hoàn tất trong Cài đặt Windows",
-      "finishInSystemSettingsDescription": "Donut Browser đã được đăng ký. Cài đặt Windows đang mở: chọn Donut Browser trong mục Trình duyệt web để hoàn tất.",
-      "isDefault": "Donut Browser là trình duyệt mặc định của bạn",
-      "notDefault": "Donut Browser không phải là trình duyệt mặc định của bạn"
+      "finishInSystemSettingsDescription": "JFT Browser đã được đăng ký. Cài đặt Windows đang mở: chọn JFT Browser trong mục Trình duyệt web để hoàn tất.",
+      "isDefault": "JFT Browser là trình duyệt mặc định của bạn",
+      "notDefault": "JFT Browser không phải là trình duyệt mặc định của bạn"
     },
     "permissions": {
       "title": "Quyền hệ thống",
-      "description": "Các quyền này cho phép trình duyệt được khởi chạy từ Donut Browser truy cập tài nguyên hệ thống. Mỗi trang web vẫn sẽ yêu cầu quyền riêng lẻ.",
+      "description": "Các quyền này cho phép trình duyệt được khởi chạy từ JFT Browser truy cập tài nguyên hệ thống. Mỗi trang web vẫn sẽ yêu cầu quyền riêng lẻ.",
       "microphone": "Micro",
       "microphoneDescription": "Quyền truy cập micro cho ứng dụng trình duyệt",
       "camera": "Camera",
@@ -194,7 +194,7 @@
       "trialExpired": "Đã hết hạn dùng thử",
       "trialExpiredDescription": "Sử dụng cá nhân vẫn miễn phí. Sử dụng thương mại cần giấy phép.",
       "subscriptionActive": "Gói {{plan}} đang hoạt động",
-      "subscriptionActiveDescription": "Đăng ký Donut Browser của bạn đang hoạt động. Sử dụng thương mại được cấp phép trong thời hạn gói."
+      "subscriptionActiveDescription": "Đăng ký JFT Browser của bạn đang hoạt động. Sử dụng thương mại được cấp phép trong thời hạn gói."
     },
     "advanced": {
       "title": "Nâng cao",
@@ -208,7 +208,7 @@
       "logs": "Nhật ký"
     },
     "disableAutoUpdates": "Tắt tự động cập nhật ứng dụng",
-    "disableAutoUpdatesDescription": "Donut Browser không tự tải xuống hay cài đặt bản cập nhật. Ứng dụng vẫn báo khi có phiên bản mới. Cập nhật trình duyệt không bị ảnh hưởng.",
+    "disableAutoUpdatesDescription": "JFT Browser không tự tải xuống hay cài đặt bản cập nhật. Ứng dụng vẫn báo khi có phiên bản mới. Cập nhật trình duyệt không bị ảnh hưởng.",
     "keepDecryptedProfilesInRam": "Giữ hồ sơ đã giải mã trong RAM",
     "keepDecryptedProfilesInRamDescription": "Giữ bản sao đã giải mã trong RAM của hồ sơ được bảo vệ bằng mật khẩu giữa các lần khởi chạy để khởi động nhanh hơn. Bản sao trên ổ đĩa vẫn được mã hóa.",
     "privacy": {
@@ -244,7 +244,7 @@
       "title": "Âm thanh",
       "description": "Âm thanh ngắn, nhỏ cho bạn biết điều gì vừa xảy ra.",
       "enabled": "Âm thanh giao diện",
-      "enabledDescription": "Âm thanh chỉ phát khi cửa sổ Donut ở phía trước.",
+      "enabledDescription": "Âm thanh chỉ phát khi cửa sổ JFT Browser ở phía trước.",
       "volume": "Âm lượng",
       "preview": "Nghe thử",
       "pack": "Gói âm thanh",
@@ -280,25 +280,42 @@
     },
     "system": {
       "title": "Hệ thống",
-      "launchAtLogin": "Mở Donut khi đăng nhập",
-      "launchAtLoginDescription": "Donut khởi động khi bạn đăng nhập vào máy tính.",
+      "launchAtLogin": "Mở JFT Browser khi đăng nhập",
+      "launchAtLoginDescription": "JFT Browser khởi động khi bạn đăng nhập vào máy tính.",
       "reopenRunning": "Mở lại các hồ sơ đang chạy khi khởi động",
-      "reopenRunningDescription": "Các hồ sơ đang chạy khi Donut đóng sẽ khởi động lại khi Donut mở.",
+      "reopenRunningDescription": "Các hồ sơ đang chạy khi JFT Browser đóng sẽ khởi động lại khi JFT Browser mở.",
       "notifications": "Thông báo hệ thống",
-      "notificationsDescription": "Khi Donut chạy nền, hệ điều hành báo cho bạn các sự kiện như khởi chạy thất bại hoặc câu hỏi từ một agent.",
+      "notificationsDescription": "Khi JFT Browser chạy nền, hệ điều hành báo cho bạn các sự kiện như khởi chạy thất bại hoặc câu hỏi từ một agent.",
       "iconBadges": "Huy hiệu trên biểu tượng ứng dụng",
       "iconBadgesDescription": "Biểu tượng trên Dock, thanh tác vụ hoặc trình khởi chạy hiển thị câu hỏi từ agent, đồng bộ bị dừng và tiến độ tải xuống."
     },
     "launches": {
       "title": "Khởi chạy",
       "delay": "Khoảng nghỉ giữa các lần khởi chạy",
-      "delayDescription": "Thời gian Donut chờ trước khi khởi chạy hồ sơ tiếp theo khi bạn khởi chạy nhiều hồ sơ.",
+      "delayDescription": "Thời gian JFT Browser chờ trước khi khởi chạy hồ sơ tiếp theo khi bạn khởi chạy nhiều hồ sơ.",
       "concurrency": "Số hồ sơ khởi chạy cùng lúc",
       "concurrencyDescription": "Số hồ sơ có thể khởi chạy cùng lúc. Số nhỏ hơn giúp máy tính đỡ tải hơn.",
       "seconds": "{{value}} giây"
     },
     "network": {
       "title": "Mạng"
+    },
+    "deployment": {
+      "title": "Chế độ hoạt động",
+      "modeLabel": "Cách bản cài đặt này hoạt động",
+      "description": "JFT Browser không bao giờ cần đám mây của nhà cung cấp. Chọn nơi lưu hồ sơ của bạn.",
+      "local": "Cục bộ",
+      "localDescription": "Không cần tài khoản hay máy chủ. Mọi thứ ở lại trên thiết bị này.",
+      "selfHosted": "Tự lưu trữ",
+      "selfHostedDescription": "Đồng bộ và sao lưu hồ sơ lên máy chủ đồng bộ của riêng bạn.",
+      "selfHostedHint": "Đặt địa chỉ và mã thông báo máy chủ trong phần cài đặt Đồng bộ.",
+      "enterprise": "Doanh nghiệp",
+      "enterpriseDescription": "Đăng nhập JFT Server của tổ chức: nhóm, vai trò, chính sách và kiểm toán.",
+      "serverUrl": "Địa chỉ JFT Server",
+      "serverUrlDescription": "Quản trị viên sẽ cung cấp địa chỉ này.",
+      "updateServerUrl": "Máy chủ cập nhật",
+      "updateServerUrlDescription": "Không bắt buộc. Để trống để nhận bản cập nhật từ các bản phát hành JFT Browser trên GitHub.",
+      "saved": "Đã lưu chế độ hoạt động"
     }
   },
   "header": {
@@ -315,7 +332,7 @@
       "extensions": "Tiện ích mở rộng"
     },
     "newProfile": "Mới",
-    "donutLogo": "Logo Donut Browser",
+    "donutLogo": "Logo JFT Browser",
     "scrollGroupsLeft": "Cuộn nhóm sang trái",
     "scrollGroupsRight": "Cuộn nhóm sang phải",
     "allGroups": "Tất cả nhóm"
@@ -978,10 +995,10 @@
       "onThisComputer": "Trên máy tính này",
       "addToAll_one": "Thêm vào cả {{count}}",
       "addToAll_other": "Thêm vào cả {{count}}",
-      "addedToMany_one": "Đã thêm Donut vào {{count}} ứng dụng",
-      "addedToMany_other": "Đã thêm Donut vào {{count}} ứng dụng",
-      "addFailed": "Không thể thêm Donut vào {{names}}.",
-      "noneFound": "Không tìm thấy ứng dụng AI nào trên máy tính này. Bạn vẫn có thể thêm Donut vào bất kỳ ứng dụng nào dưới đây.",
+      "addedToMany_one": "Đã thêm JFT Browser vào {{count}} ứng dụng",
+      "addedToMany_other": "Đã thêm JFT Browser vào {{count}} ứng dụng",
+      "addFailed": "Không thể thêm JFT Browser vào {{names}}.",
+      "noneFound": "Không tìm thấy ứng dụng AI nào trên máy tính này. Bạn vẫn có thể thêm JFT Browser vào bất kỳ ứng dụng nào dưới đây.",
       "showMore_one": "Hiện thêm {{count}} ứng dụng khách",
       "showMore_other": "Hiện thêm {{count}} ứng dụng khách",
       "showFewer": "Hiện ít ứng dụng khách hơn",
@@ -993,7 +1010,7 @@
         "title": "Công cụ mà tác tử thấy",
         "description": "Tác tử tải mô tả của mọi công cụ mà nó thấy. Chỉ chọn những nhóm nó cần để nó khởi động nhanh hơn và có thêm chỗ để làm việc. Các ứng dụng đã kết nối được cập nhật ngay.",
         "core": "Profile, điều khiển trình duyệt và các công cụ giữ bạn trong vòng làm việc luôn được bật.",
-        "failed": "Không thể cập nhật {{names}}. Hãy gỡ Donut ở đó rồi thêm lại.",
+        "failed": "Không thể cập nhật {{names}}. Hãy gỡ JFT Browser ở đó rồi thêm lại.",
         "names": {
           "organize": {
             "label": "Sắp xếp",
@@ -1119,8 +1136,8 @@
     "tabRemote": "MCP từ xa",
     "remote": {
       "enableLabel": "Điều khiển từ xa",
-      "enableDescription": "Cho phép Donut cloud điều khiển trình duyệt này, để một tác nhân trên donutbrowser.com có thể điều khiển nó. Không có gì lắng nghe kết nối đến: ứng dụng này gọi ra ngoài và có thể ngắt bất cứ lúc nào.",
-      "signInRequired": "Đăng nhập tài khoản Donut để dùng điều khiển từ xa.",
+      "enableDescription": "Cho phép JFT Server điều khiển trình duyệt này, để một tác nhân trên donutbrowser.com có thể điều khiển nó. Không có gì lắng nghe kết nối đến: ứng dụng này gọi ra ngoài và có thể ngắt bất cứ lúc nào.",
+      "signInRequired": "Đăng nhập tài khoản JFT Browser để dùng điều khiển từ xa.",
       "connected": "Đã kết nối với tên",
       "connecting": "Đang kết nối với tên",
       "notConnected": "Chưa kết nối",
@@ -1151,7 +1168,7 @@
       "fxExportLabel": "Dòng export cho fx",
       "credentialForget": "Quên",
       "credentialForgetTitle": "Quên thông tin xác thực?",
-      "credentialForgetDescription": "Donut thu hồi thông tin xác thực và xóa nó khỏi máy tính này. Các ứng dụng khách dùng nó sẽ ngừng hoạt động cho đến khi bạn tạo cái mới.",
+      "credentialForgetDescription": "JFT Browser thu hồi thông tin xác thực và xóa nó khỏi máy tính này. Các ứng dụng khách dùng nó sẽ ngừng hoạt động cho đến khi bạn tạo cái mới.",
       "credentialForgotten": "Đã quên thông tin xác thực",
       "credentialForgetFailed": "Không thể quên thông tin xác thực"
     }
@@ -1584,7 +1601,7 @@
     "addFontsPlaceholder": "Thêm phông chữ...",
     "enterAsJson": "Nhập {{title}} dưới dạng JSON",
     "launchArgs": "Tham số khởi chạy",
-    "launchArgsDescription": "Nhập một tham số trên mỗi dòng, dạng --name hoặc --name=value. Chỉ chấp nhận các tham số được hỗ trợ, ví dụ --disable-gpu, --mute-audio hoặc --disable-features=Name. Donut quản lý các tham số hồ sơ, proxy, cửa sổ và gỡ lỗi.",
+    "launchArgsDescription": "Nhập một tham số trên mỗi dòng, dạng --name hoặc --name=value. Chỉ chấp nhận các tham số được hỗ trợ, ví dụ --disable-gpu, --mute-audio hoặc --disable-features=Name. JFT Browser quản lý các tham số hồ sơ, proxy, cửa sổ và gỡ lỗi.",
     "launchArgsSkipped": "Các tham số khởi chạy tùy chỉnh không được dùng cho {{profile}}. {{reason}}",
     "readingDevice": "Đang đọc vân tay của hồ sơ này…"
   },
@@ -1708,7 +1725,7 @@
       "security": "Mã hóa dữ liệu profile bằng mật khẩu.",
       "launchHook": "Gửi yêu cầu GET đến URL này mỗi khi profile khởi chạy.",
       "requests": "Các yêu cầu trình duyệt gửi khi đang chạy. Thông tin đăng nhập được ẩn.",
-      "logs": "Các dòng nhật ký của Donut về hồ sơ này."
+      "logs": "Các dòng nhật ký của JFT Browser về hồ sơ này."
     },
     "badges": {
       "locked": "Đã khóa",
@@ -1779,7 +1796,7 @@
   },
   "profileTransfer": {
     "exportTitle": "Xuất hồ sơ",
-    "archiveFilter": "Tệp lưu trữ hồ sơ Donut",
+    "archiveFilter": "Tệp lưu trữ hồ sơ JFT Browser",
     "exportDescription": "Ghi hồ sơ này ra một tệp mà máy khác đọc được. Tệp lưu trữ mang theo cấu hình và, nếu bạn muốn, dữ liệu trình duyệt: cookie, phiên đăng nhập và trạng thái tiện ích.",
     "includeData": "Kèm dữ liệu trình duyệt",
     "protectedNotice": "Hồ sơ này được bảo vệ bằng mật khẩu nên dữ liệu ở lại máy này. Tệp lưu trữ chỉ mang theo cấu hình.",
@@ -1852,8 +1869,8 @@
     "selectedFolder": "Thư mục đã chọn",
     "selectFolder": "Chọn thư mục",
     "linkFolder": "Tải trực tiếp từ thư mục này",
-    "linkFolderOff": "Thư mục được sao chép vào Donut. Tiện ích có thể mang đi và đồng bộ sang các thiết bị khác của bạn.",
-    "linkFolderOn": "Donut tải tiện ích trực tiếp từ thư mục này mỗi lần khởi chạy. Các thay đổi của bạn có hiệu lực ở lần mở trình duyệt tiếp theo, nhưng tiện ích chỉ nằm trên máy này và không bao giờ đồng bộ.",
+    "linkFolderOff": "Thư mục được sao chép vào JFT Browser. Tiện ích có thể mang đi và đồng bộ sang các thiết bị khác của bạn.",
+    "linkFolderOn": "JFT Browser tải tiện ích trực tiếp từ thư mục này mỗi lần khởi chạy. Các thay đổi của bạn có hiệu lực ở lần mở trình duyệt tiếp theo, nhưng tiện ích chỉ nằm trên máy này và không bao giờ đồng bộ.",
     "replaceSource": "Thay nguồn",
     "linkedNoSync": "Tiện ích được liên kết chỉ nằm trên máy này nên không thể đồng bộ.",
     "uploadFailed": "Không thêm được tiện ích",
@@ -1886,7 +1903,7 @@
     "fromUrl": "Từ liên kết",
     "fromUrlTooltip": "Thêm tiện ích từ liên kết Chrome Web Store, ID tiện ích hoặc liên kết .crx hay .zip trực tiếp",
     "urlPlaceholder": "Liên kết Web Store, ID tiện ích hoặc liên kết .crx",
-    "urlHint": "Donut tải gói qua HTTPS và đọc tên cùng phiên bản trước khi lưu bất cứ thứ gì.",
+    "urlHint": "JFT Browser tải gói qua HTTPS và đọc tên cùng phiên bản trước khi lưu bất cứ thứ gì.",
     "fetchExtension": "Tải về",
     "fetching": "Đang tải…",
     "fetchedIdentity": "{{name}} · phiên bản {{version}}",
@@ -1962,7 +1979,7 @@
       "https": "Được mã hóa bằng DNS over HTTPS ({{server}}). Truy vấn đi qua proxy hoặc VPN của profile này. Nếu máy chủ không phản hồi, trang sẽ không tải.",
       "tls": "Được mã hóa bằng DNS over TLS ({{server}}). Truy vấn đi qua proxy hoặc VPN của profile này. Nếu máy chủ không phản hồi, trang sẽ không tải.",
       "tcp": "Không mã hóa: DNS thường tới {{server}}. Proxy có thể đọc và thay đổi câu trả lời. Nếu máy chủ không phản hồi, trang sẽ không tải.",
-      "upgraded": "Địa chỉ này cũng hỗ trợ DNS mã hóa nên Donut sử dụng nó. Bắt đầu bằng tcp:// để giữ DNS thường."
+      "upgraded": "Địa chỉ này cũng hỗ trợ DNS mã hóa nên JFT Browser sử dụng nó. Bắt đầu bằng tcp:// để giữ DNS thường."
     }
   },
   "profileStatuses": {
@@ -1989,12 +2006,12 @@
     "deleteDescription": "Các profile có trạng thái này sẽ không còn trạng thái. Không thể hoàn tác."
   },
   "startPages": {
-    "description": "Các trang mà mỗi lần khởi chạy từ Donut sẽ mở thay cho phiên trước, mỗi dòng một trang. Lần chạy có URL riêng chỉ mở URL đó.",
+    "description": "Các trang mà mỗi lần khởi chạy từ JFT Browser sẽ mở thay cho phiên trước, mỗi dòng một trang. Lần chạy có URL riêng chỉ mở URL đó.",
     "placeholder": "https://mail.example.com\nhttps://shop.example.com"
   },
   "totp": {
     "toolTitle": "Mã 2FA",
-    "toolDescription": "Dán khóa 2FA để xem mã hiện tại. Donut không lưu khóa.",
+    "toolDescription": "Dán khóa 2FA để xem mã hiện tại. JFT Browser không lưu khóa.",
     "keyLabel": "Khóa 2FA",
     "keyPlaceholder": "Khóa bí mật hoặc liên kết otpauth://",
     "expiresIn": "Đổi sau {{seconds}} giây",
@@ -2126,7 +2143,7 @@
     "title": "Nhập profile trình duyệt",
     "autoDetect": "Tự động phát hiện",
     "manualImport": "Nhập thủ công",
-    "donutArchive": "Tệp Donut",
+    "donutArchive": "Tệp JFT Browser",
     "detectedProfilesTitle": "Profile trình duyệt đã phát hiện",
     "scanning": "Đang quét profile trình duyệt...",
     "noneFound": "Không tìm thấy profile trình duyệt nào trên hệ thống của bạn.",
@@ -2295,7 +2312,7 @@
   },
   "wayfernTerms": {
     "title": "Điều khoản và điều kiện Wayfern",
-    "description": "Trước khi sử dụng Donut Browser, bạn phải đọc và đồng ý với Điều khoản và Điều kiện của Wayfern.",
+    "description": "Trước khi sử dụng JFT Browser, bạn phải đọc và đồng ý với Điều khoản và Điều kiện của Wayfern.",
     "reviewLabel": "Xem lại Điều khoản và Điều kiện tại:",
     "agreeNotice": "Bằng cách nhấn \"Tôi chấp nhận\", bạn đồng ý bị ràng buộc bởi các điều khoản này.",
     "acceptButton": "Tôi chấp nhận",
@@ -2306,7 +2323,7 @@
   "commercialTrial": {
     "title": "Thời gian dùng thử thương mại đã hết",
     "description": "Thời gian dùng thử thương mại 2 tuần của bạn đã kết thúc.",
-    "body": "Nếu bạn sử dụng Donut Browser cho mục đích thương mại, bạn cần mua giấy phép thương mại để tiếp tục. Bạn vẫn có thể sử dụng miễn phí cho mục đích cá nhân.",
+    "body": "Nếu bạn sử dụng JFT Browser cho mục đích thương mại, bạn cần mua giấy phép thương mại để tiếp tục. Bạn vẫn có thể sử dụng miễn phí cho mục đích cá nhân.",
     "understandButton": "Tôi hiểu",
     "failed": "Lưu xác nhận thất bại",
     "tryAgain": "Thử lại"
@@ -2314,10 +2331,10 @@
   "permissionDialog": {
     "titleMicrophone": "Yêu cầu quyền truy cập micro",
     "titleCamera": "Yêu cầu quyền truy cập camera",
-    "descMicrophone": "Donut Browser cần quyền truy cập micro để bật tính năng micro trong trình duyệt web. Mỗi trang web muốn sử dụng micro vẫn sẽ hỏi quyền bạn riêng lẻ.",
-    "descCamera": "Donut Browser cần quyền truy cập camera để bật tính năng camera trong trình duyệt web. Mỗi trang web muốn sử dụng camera vẫn sẽ hỏi quyền bạn riêng lẻ.",
-    "grantedMicrophone": "Đã cấp quyền. Trình duyệt khởi chạy từ Donut Browser giờ có thể truy cập micro của bạn.",
-    "grantedCamera": "Đã cấp quyền. Trình duyệt khởi chạy từ Donut Browser giờ có thể truy cập camera của bạn.",
+    "descMicrophone": "JFT Browser cần quyền truy cập micro để bật tính năng micro trong trình duyệt web. Mỗi trang web muốn sử dụng micro vẫn sẽ hỏi quyền bạn riêng lẻ.",
+    "descCamera": "JFT Browser cần quyền truy cập camera để bật tính năng camera trong trình duyệt web. Mỗi trang web muốn sử dụng camera vẫn sẽ hỏi quyền bạn riêng lẻ.",
+    "grantedMicrophone": "Đã cấp quyền. Trình duyệt khởi chạy từ JFT Browser giờ có thể truy cập micro của bạn.",
+    "grantedCamera": "Đã cấp quyền. Trình duyệt khởi chạy từ JFT Browser giờ có thể truy cập camera của bạn.",
     "notGrantedMicrophone": "Chưa cấp quyền. Nhấn nút bên dưới để yêu cầu quyền truy cập micro.",
     "notGrantedCamera": "Chưa cấp quyền. Nhấn nút bên dưới để yêu cầu quyền truy cập camera.",
     "doneButton": "Xong",
@@ -2496,7 +2513,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Cập nhật Donut Browser thất bại",
+      "updateFailed": "Cập nhật JFT Browser thất bại",
       "restartFailed": "Khởi động lại thất bại",
       "updateReady": "Bản cập nhật sẵn sàng, khởi động lại để áp dụng",
       "manualDownloadRequired": "Cần tải xuống thủ công",
@@ -2614,7 +2631,7 @@
     "extensionNotADirectory": "Đường dẫn đó không phải là thư mục.",
     "extensionManifestMissing": "Thư mục đó không có manifest.json. Hãy chọn thư mục chứa manifest.json của tiện ích.",
     "extensionManifestInvalid": "Không đọc được manifest.json trong thư mục đó.",
-    "extensionDirTooLarge": "Thư mục đó quá lớn để sao chép vào Donut (giới hạn là 256 MB và 20.000 tệp). Hãy liên kết thư mục thay vì sao chép.",
+    "extensionDirTooLarge": "Thư mục đó quá lớn để sao chép vào JFT Browser (giới hạn là 256 MB và 20.000 tệp). Hãy liên kết thư mục thay vì sao chép.",
     "extensionPathHasComma": "Đường dẫn thư mục có dấu phẩy nên Chromium không tải được. Hãy đổi tên hoặc di chuyển thư mục.",
     "extensionLinkRequiresDirectory": "Chỉ có thể tải tại chỗ một thư mục. Hãy tắt liên kết để thêm tệp nén.",
     "extensionLinkedCannotSync": "Tiện ích này được tải từ một thư mục trên máy này nên không có gì để đồng bộ.",
@@ -2629,7 +2646,7 @@
     "cookieImportProfileProtected": "Không thể nhập cookie vào hồ sơ được bảo vệ bằng mật khẩu. Hãy gỡ mật khẩu trước.",
     "cookieImportRemoteSession": "Không thể nhập cookie khi một phiên từ xa đang giữ hồ sơ này. Hãy đợi quá trình đồng bộ hoàn tất.",
     "cookieImportNoCookies": "Không tìm thấy cookie nào trong nội dung bạn đã dán.",
-    "selfHostedRequiresLogout": "Đăng xuất khỏi tài khoản Donut trước khi cấu hình máy chủ tự lưu trữ.",
+    "selfHostedRequiresLogout": "Đăng xuất khỏi tài khoản JFT Browser trước khi cấu hình máy chủ tự lưu trữ.",
     "fingerprintRequiresPro": "Xem hoặc chỉnh sửa vân tay yêu cầu gói trả phí đang hoạt động.",
     "proxyNotWorking": "Proxy đã chọn không hoạt động, nên profile chưa được tạo.",
     "proxyPaymentRequired": "Proxy đã chọn yêu cầu thanh toán (402). Gói đăng ký của nó có thể đã hết hạn. Profile chưa được tạo.",
@@ -2656,23 +2673,23 @@
     "dnsRulesSaveFailed": "Không thể lưu quy tắc DNS.",
     "dnsRulesExportFailed": "Không thể xuất quy tắc DNS.",
     "fingerprintMatchFailed": "Không thể khớp vân tay với proxy.",
-    "proxySidecarVersionMismatch": "Một số tệp Donut Browser thuộc các phiên bản khác nhau. Hãy cài đặt lại bản cập nhật mới nhất; hồ sơ của bạn vẫn được giữ an toàn.",
-    "proxySidecarNotResponding": "Trình trợ giúp proxy của Donut (donut-proxy) không hoàn tất trong {{seconds}} giây. Có thể phần mềm bảo mật đang giữ nó: hãy cho phép donut-proxy trong phần mềm diệt virus rồi thử lại.",
+    "proxySidecarVersionMismatch": "Một số tệp JFT Browser thuộc các phiên bản khác nhau. Hãy cài đặt lại bản cập nhật mới nhất; hồ sơ của bạn vẫn được giữ an toàn.",
+    "proxySidecarNotResponding": "Trình trợ giúp proxy của JFT Browser (donut-proxy) không hoàn tất trong {{seconds}} giây. Có thể phần mềm bảo mật đang giữ nó: hãy cho phép donut-proxy trong phần mềm diệt virus rồi thử lại.",
     "wayfernNotResponding": "Wayfern đã khởi động nhưng không phản hồi trong {{seconds}} giây. Có thể phần mềm bảo mật đang giữ nó, hoặc nó không mở được cửa sổ. Hãy cho phép Wayfern trong phần mềm diệt virus rồi thử lại.",
     "updateProfilesRunning": "Hãy dừng tất cả hồ sơ đang chạy trước khi cài đặt bản cập nhật.",
-    "updatePreparationFailed": "Donut Browser không thể dừng an toàn một tiến trình mạng chạy nền. Hãy khởi động lại máy tính rồi thử cập nhật lại.",
-    "portableUpdateFailed": "Donut Browser không thể thay thế các tệp trong thư mục di động và giữ phiên bản hiện tại. Hãy đóng các chương trình đang dùng tệp trong thư mục đó, rồi khởi động lại lần nữa.",
+    "updatePreparationFailed": "JFT Browser không thể dừng an toàn một tiến trình mạng chạy nền. Hãy khởi động lại máy tính rồi thử cập nhật lại.",
+    "portableUpdateFailed": "JFT Browser không thể thay thế các tệp trong thư mục di động và giữ phiên bản hiện tại. Hãy đóng các chương trình đang dùng tệp trong thư mục đó, rồi khởi động lại lần nữa.",
     "wayfernTermsRequired": "Hãy chấp nhận Điều khoản và Điều kiện của Wayfern để sử dụng Wayfern.",
     "apiPortUnavailable": "Máy chủ API không tìm thấy cổng khả dụng.",
     "mcpAgentUnknown": "Ứng dụng MCP này không được hỗ trợ.",
-    "mcpAgentInstallFailed": "Không thể thêm Donut Browser vào ứng dụng MCP: {{detail}}",
-    "mcpAgentRemoveFailed": "Không thể xóa Donut Browser khỏi ứng dụng MCP: {{detail}}",
+    "mcpAgentInstallFailed": "Không thể thêm JFT Browser vào ứng dụng MCP: {{detail}}",
+    "mcpAgentRemoveFailed": "Không thể xóa JFT Browser khỏi ứng dụng MCP: {{detail}}",
     "vlessConfigInvalid": "Liên kết chia sẻ không hợp lệ.",
     "xrayUnavailable": "Xray-core không khả dụng trên hệ thống này.",
     "xrayUnsupportedOs": "Proxy VLESS, VMess, Trojan và Hysteria2 yêu cầu macOS 12 trở lên.",
     "xrayStartFailed": "Không thể khởi động Xray-core.",
-    "cloudNotSignedIn": "Hãy đăng nhập tài khoản Donut Browser để dùng tính năng này.",
-    "cloudUnreachable": "Không kết nối được tới máy chủ Donut Browser. Hãy kiểm tra kết nối và thử lại.",
+    "cloudNotSignedIn": "Hãy đăng nhập tài khoản JFT Browser để dùng tính năng này.",
+    "cloudUnreachable": "Không kết nối được tới máy chủ JFT Browser. Hãy kiểm tra kết nối và thử lại.",
     "cloudRequestFailed": "Yêu cầu thất bại. Hãy thử lại sau giây lát.",
     "cloudBrowserUpdating": "Trình duyệt đám mây đang cập nhật lên phiên bản Wayfern của bạn. Hãy thử lại sau vài phút.",
     "remoteRateLimited": "Quá nhiều yêu cầu. Hãy đợi một lát rồi thử lại.",
@@ -2718,17 +2735,17 @@
     "vpnWorkerStartFailed": "Không thể khởi động kết nối VPN: {{detail}}",
     "exitProbeFailed": "Không thể kết nối tới nút thoát của proxy để kiểm tra vị trí.",
     "vlessUnsupported": {
-      "security": "Liên kết này dùng một thiết lập bảo mật mà Donut không hỗ trợ. Donut hỗ trợ none, TLS và REALITY, và REALITY chỉ qua RAW (TCP), gRPC hoặc XHTTP.",
-      "flow": "Liên kết này dùng một flow mà Donut không hỗ trợ. XTLS Vision chỉ hoạt động với VLESS qua RAW (TCP) kèm TLS hoặc REALITY.",
-      "transport": "Liên kết này dùng một phương thức truyền tải, hoặc một chế độ truyền tải, mà Donut không hỗ trợ. Donut hỗ trợ RAW (TCP), WebSocket, gRPC, HTTPUpgrade và XHTTP, nhưng không hỗ trợ mKCP, HTTP/2 hay QUIC.",
-      "encryption": "Liên kết này dùng một thiết lập mã hóa mà Donut không hỗ trợ.",
-      "headerType": "Liên kết này dùng một kiểu làm rối header mà Donut không hỗ trợ.",
-      "fingerprint": "Liên kết này yêu cầu một dấu vân tay TLS mà Donut không hỗ trợ.",
+      "security": "Liên kết này dùng một thiết lập bảo mật mà JFT Browser không hỗ trợ. JFT Browser hỗ trợ none, TLS và REALITY, và REALITY chỉ qua RAW (TCP), gRPC hoặc XHTTP.",
+      "flow": "Liên kết này dùng một flow mà JFT Browser không hỗ trợ. XTLS Vision chỉ hoạt động với VLESS qua RAW (TCP) kèm TLS hoặc REALITY.",
+      "transport": "Liên kết này dùng một phương thức truyền tải, hoặc một chế độ truyền tải, mà JFT Browser không hỗ trợ. JFT Browser hỗ trợ RAW (TCP), WebSocket, gRPC, HTTPUpgrade và XHTTP, nhưng không hỗ trợ mKCP, HTTP/2 hay QUIC.",
+      "encryption": "Liên kết này dùng một thiết lập mã hóa mà JFT Browser không hỗ trợ.",
+      "headerType": "Liên kết này dùng một kiểu làm rối header mà JFT Browser không hỗ trợ.",
+      "fingerprint": "Liên kết này yêu cầu một dấu vân tay TLS mà JFT Browser không hỗ trợ.",
       "sni": "Liên kết thiếu tên máy chủ (sni) hợp lệ.",
       "publicKey": "Liên kết thiếu khóa công khai REALITY (pbk).",
-      "obfs": "Liên kết Hysteria2 này dùng một kiểu làm rối mà Donut không hỗ trợ. Donut chỉ hỗ trợ Salamander.",
+      "obfs": "Liên kết Hysteria2 này dùng một kiểu làm rối mà JFT Browser không hỗ trợ. JFT Browser chỉ hỗ trợ Salamander.",
       "scheme": "Đây không phải liên kết chia sẻ được hỗ trợ. Nó phải bắt đầu bằng vless://, vmess://, trojan://, hysteria2:// hoặc hy2://.",
-      "parameter": "Liên kết chứa một tùy chọn mà Donut không hỗ trợ.",
+      "parameter": "Liên kết chứa một tùy chọn mà JFT Browser không hỗ trợ.",
       "malformed": "Liên kết chia sẻ không hợp lệ."
     },
     "camoufoxRemoved": "Camoufox không còn được hỗ trợ. Hãy tạo lại hồ sơ này bằng Wayfern.",
@@ -2740,7 +2757,7 @@
     "wayfernFingerprintGenerationFailed": "Không thể tạo dấu vân tay cho hồ sơ này. {{detail}}",
     "wayfernGenerationLimitReached": "Đã đạt giới hạn tạm thời về tạo dấu vân tay. Thử lại sau.",
     "wayfernCrossOsRequiresPlan": "Hồ sơ này chạy dưới dạng {{detail}}, còn máy tính này dùng hệ điều hành khác. Để mở hồ sơ ở đây, bạn cần gói Pro hoặc Team.",
-    "wayfernCrossOsPrimaryDevice": "Hồ sơ này chạy dưới dạng {{detail}}. Hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất Donut Browser trên các máy tính khác, rồi thử lại.",
+    "wayfernCrossOsPrimaryDevice": "Hồ sơ này chạy dưới dạng {{detail}}. Hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất JFT Browser trên các máy tính khác, rồi thử lại.",
     "wayfernIdentityRefused": "Trình duyệt không mở được hồ sơ này nên đã bị đóng. {{detail}}",
     "wayfernInstanceLimitReached": "Có quá nhiều trình duyệt đang mở so với gói của bạn. Hãy đóng một trình duyệt rồi thử lại.",
     "wayfernReinstalling": "Wayfern đang được cài đặt lại. Hãy khởi chạy lại hồ sơ khi tải xuống hoàn tất.",
@@ -2757,20 +2774,20 @@
     "profileExportFailed": "Không thể xuất hồ sơ này. {{detail}}",
     "profileExportTooLarge": "Hồ sơ này quá lớn để xuất. Hãy xóa bớt dữ liệu duyệt web rồi thử lại.",
     "profileImportFailed": "Không thể đọc tệp lưu trữ này. {{detail}}",
-    "profileImportTooNew": "Tệp này được tạo bởi phiên bản Donut Browser mới hơn. Hãy cập nhật ứng dụng rồi thử lại.",
+    "profileImportTooNew": "Tệp này được tạo bởi phiên bản JFT Browser mới hơn. Hãy cập nhật ứng dụng rồi thử lại.",
     "profileImportUnsafeArchive": "Tệp này cố ghi ra ngoài thư mục hồ sơ nên đã bị từ chối.",
     "recordingAlreadyRunning": "Đã có một bản ghi đang chạy. Hãy dừng nó trước khi bắt đầu bản mới.",
     "profileNotRunning": "Trình duyệt của hồ sơ này chưa chạy. Hãy khởi động nó trước.",
     "browserUpdateRequired": "Hãy cập nhật trình duyệt để khởi chạy hồ sơ này.",
     "recordingFailed": "Không thể bắt đầu ghi. {{detail}}",
-    "mcpRemoteRequiresSignIn": "Đăng nhập tài khoản Donut trước khi bật điều khiển từ xa.",
-    "mcpRemoteUnauthorized": "Donut cloud đã từ chối thông tin xác thực của thiết bị này. Hãy đăng xuất rồi đăng nhập lại.",
-    "mcpRemoteSlotTaken": "Một phiên bản Donut khác trên tài khoản này đã kết nối. Mỗi lần chỉ điều khiển từ xa được một máy.",
+    "mcpRemoteRequiresSignIn": "Đăng nhập tài khoản JFT Browser trước khi bật điều khiển từ xa.",
+    "mcpRemoteUnauthorized": "JFT Server đã từ chối thông tin xác thực của thiết bị này. Hãy đăng xuất rồi đăng nhập lại.",
+    "mcpRemoteSlotTaken": "Một phiên bản JFT Browser khác trên tài khoản này đã kết nối. Mỗi lần chỉ điều khiển từ xa được một máy.",
     "mcpRemoteNotEntitled": "Gói của bạn không bao gồm MCP từ xa.",
-    "mcpRemoteUnreachable": "Hiện không kết nối được tới Donut cloud. Đang tự động kết nối lại.",
+    "mcpRemoteUnreachable": "Hiện không kết nối được tới JFT Server. Đang tự động kết nối lại.",
     "mcpRemoteKeyMissing": "Thiết bị này chưa có thông tin xác thực MCP từ xa. Hãy tạo một thông tin trước, rồi thêm lại ứng dụng khách.",
     "mcpRemoteKeyLimit": "Tài khoản này đã có số thông tin xác thực MCP tối đa có thể giữ. Hãy thu hồi một cái trên trang tài khoản rồi thử lại.",
-    "mcpRemoteKeyUnavailable": "Donut cloud hiện không thể cấp thông tin xác thực MCP. Hãy thử lại sau giây lát.",
+    "mcpRemoteKeyUnavailable": "JFT Server hiện không thể cấp thông tin xác thực MCP. Hãy thử lại sau giây lát.",
     "urlSchemeNotAllowed": "Chỉ có thể mở địa chỉ http và https.",
     "toolIsLocalOnly": "Thao tác này cần một tệp trên máy tính này nên không thể thực hiện từ xa.",
     "typingTooLong": "Văn bản đó sẽ mất khoảng {{seconds}} giây để gõ, trong khi mỗi yêu cầu chỉ được tối đa {{limit}} giây. Hãy gửi thành nhiều phần nhỏ hơn.",
@@ -2817,12 +2834,12 @@
     "syncDisplayTooSmall": "Màn hình quá nhỏ cho {{windows}} cửa sổ theo cách xếp đó.",
     "syncArrangeFailed": "Không cửa sổ nào được di chuyển.",
     "extensionPathInvalid": "Đường dẫn đó không được phép: nó chứa '..'.",
-    "systemProxyUnreachable": "Donut không thể kết nối qua proxy hệ thống {{proxy}}. Hãy sửa hoặc tắt proxy trong cài đặt mạng của hệ thống rồi thử lại.",
+    "systemProxyUnreachable": "JFT Browser không thể kết nối qua proxy hệ thống {{proxy}}. Hãy sửa hoặc tắt proxy trong cài đặt mạng của hệ thống rồi thử lại.",
     "profileRouteRequired": "Hồ sơ này không có proxy hoặc VPN. Việc khởi chạy khi không có chúng đang bị chặn trong Cài đặt, mục Quyền riêng tư.",
     "profileRouteUnavailable": "Proxy hoặc VPN của hồ sơ này không khả dụng, nên việc khởi chạy đã dừng để giữ địa chỉ IP của bạn được ẩn. Hãy gán cho hồ sơ một proxy hoặc VPN hoạt động được.",
     "wayfernLaunchArgsRequiresPro": "Tham số khởi chạy tùy chỉnh yêu cầu gói Pro trở lên. Xóa các tham số hoặc nâng cấp gói của bạn.",
     "wayfernLaunchArgInvalid": "Dùng --name hoặc --name=value cho mỗi tham số. Không cho phép ký tự điều khiển.",
-    "wayfernLaunchArgReserved": "Donut quản lý {{argument}}. Hãy xóa tham số này.",
+    "wayfernLaunchArgReserved": "JFT Browser quản lý {{argument}}. Hãy xóa tham số này.",
     "wayfernLaunchArgNotAllowed": "{{argument}} không phải là tham số khởi chạy được hỗ trợ. Hãy xóa nó.",
     "wayfernLaunchArgValueInvalid": "Giá trị của {{argument}} không được hỗ trợ.",
     "wayfernLaunchArgsLimit": "Dùng tối đa {{count}} tham số khởi chạy, mỗi tham số tối đa {{length}} ký tự.",
@@ -2846,7 +2863,7 @@
     "proxyRotationUrlMissing": "Proxy này chưa có liên kết đổi IP. Hãy thêm khi chỉnh sửa proxy.",
     "proxyRotationFailed": "Nhà cung cấp từ chối đổi IP (HTTP {{status}}).",
     "proxyRotationTimeout": "Nhà cung cấp không phản hồi yêu cầu đổi IP trong 30 giây.",
-    "proxyRotationUnreachable": "Donut không thể truy cập liên kết đổi IP của nhà cung cấp.",
+    "proxyRotationUnreachable": "JFT Browser không thể truy cập liên kết đổi IP của nhà cung cấp.",
     "startUrlInvalid": "\"{{url}}\" không phải là trang web. Trang khởi động phải là địa chỉ http:// hoặc https://.",
     "bypassRuleInvalid": "\"{{rule}}\" không phải là quy tắc bỏ qua hợp lệ. Hãy dùng một tên miền, một địa chỉ IP, một dải như 10.0.0.0/8 hoặc một biểu thức chính quy.",
     "startUrlsTooMany": "Mỗi profile có tối đa 20 trang khởi động.",
@@ -2875,7 +2892,7 @@
     "localStorageBrowserRunning": "Hãy đóng trình duyệt trước khi nhập trạng thái lưu trữ.",
     "localStorageRemoteSession": "Một phiên từ xa đang dùng profile này. Hãy đợi đến khi công việc của nó trở lại đây.",
     "scheduledAutomationNotEntitled": "Công thức theo lịch có trong Solo, Pro, Team và Enterprise.",
-    "agentScheduleInvalid": "Đám mây Donut không chấp nhận lịch chạy này. Hãy kiểm tra ngày, giờ và profile.",
+    "agentScheduleInvalid": "Đám mây JFT Browser không chấp nhận lịch chạy này. Hãy kiểm tra ngày, giờ và profile.",
     "agentScheduleNotFound": "Lịch chạy này không còn tồn tại.",
     "teamRoleReadOnly": "Vai trò nhóm của bạn có thể mở hồ sơ nhưng không thể thay đổi chúng. Hãy nhờ chủ sở hữu hoặc quản trị viên của nhóm.",
     "teamActivityForbidden": "Chỉ chủ sở hữu và quản trị viên của nhóm mới xem được hoạt động của nhóm.",
@@ -2896,18 +2913,18 @@
     "restorePointsUnsupported": "Máy chủ đồng bộ quá cũ để dùng điểm khôi phục. Hãy cập nhật.",
     "restorePointFailed": "Điểm khôi phục thất bại: {{detail}}",
     "restorePointsNeedSync": "Điểm khôi phục cần bật đồng bộ cho hồ sơ này.",
-    "accountSyncSignInRequired": "Hãy đăng nhập tài khoản Donut để dùng máy chủ đồng bộ riêng.",
+    "accountSyncSignInRequired": "Hãy đăng nhập tài khoản JFT Browser để dùng máy chủ đồng bộ riêng.",
     "accountSyncPlanRequired": "Máy chủ đồng bộ riêng cần gói trả phí.",
     "syncServerUrlInvalid": "Nhập địa chỉ đầy đủ của máy chủ, ví dụ https://sync.example.com.",
     "syncServerUnreachable": "Không kết nối được tới máy chủ đồng bộ.",
     "syncServerStorageUnreachable": "Máy chủ đồng bộ có phản hồi, nhưng máy tính này không kết nối được tới bộ lưu trữ tại {{endpoint}}.",
-    "syncServerNoAccounts": "Máy chủ này không chấp nhận tài khoản Donut. Hãy đặt SYNC_PUBLIC_URL trên máy chủ.",
+    "syncServerNoAccounts": "Máy chủ này không chấp nhận tài khoản JFT Browser. Hãy đặt SYNC_PUBLIC_URL trên máy chủ.",
     "syncServerAddressMismatch": "Địa chỉ của máy chủ là {{address}}. Hãy nhập địa chỉ đó.",
-    "remoteNeedsDonutSync": "Phiên từ xa và Cookie Bot lấy hồ sơ từ đồng bộ Donut cloud. Máy tính này đồng bộ với máy chủ riêng của bạn.",
-    "accountSyncUnavailable": "Donut chưa thể đăng nhập vào máy chủ riêng của bạn. Hãy thử lại sau.",
+    "remoteNeedsDonutSync": "Phiên từ xa và Cookie Bot lấy hồ sơ từ đồng bộ JFT Server. Máy tính này đồng bộ với máy chủ riêng của bạn.",
+    "accountSyncUnavailable": "JFT Browser chưa thể đăng nhập vào máy chủ riêng của bạn. Hãy thử lại sau.",
     "selfHostedTeamSeat": "Tài khoản nhóm không thể đồng bộ với máy chủ dùng token đồng bộ.",
     "agentTargetInvalid": "Chọn nơi chạy công thức: trên máy tính này hoặc trên đội máy từ xa.",
-    "agentTargetOffline": "Máy tính này chưa kết nối với Donut cloud. Hãy bật điều khiển từ xa trong Tích hợp rồi thử lại.",
+    "agentTargetOffline": "Máy tính này chưa kết nối với JFT Server. Hãy bật điều khiển từ xa trong Tích hợp rồi thử lại.",
     "agentPlatformInvalid": "Đội máy từ xa không chạy được hệ điều hành của hồ sơ này.",
     "agentRunLimitReached": "Có quá nhiều lượt chạy đang diễn ra. Hãy đợi một lượt xong rồi thử lại.",
     "remoteRequiresCloudSync": "Hãy bật đồng bộ đám mây cho hồ sơ này trước. Máy chủ từ xa không có cách nào khác để lấy hồ sơ.",
@@ -2965,8 +2982,8 @@
     "agentBatchNotFound": "Lần chạy đó không còn trong danh sách.",
     "agentActionInvalid": "Tác tử không biết hành động đó.",
     "siteStorageNotFound": "Dữ liệu trang này không còn trong hồ sơ.",
-    "siteStorageUnsafePath": "Dữ liệu trang này trỏ ra ngoài thư mục hồ sơ, nên Donut không thay đổi nó.",
-    "siteStorageIoFailed": "Donut không thể thay đổi dữ liệu trang: {{detail}}",
+    "siteStorageUnsafePath": "Dữ liệu trang này trỏ ra ngoài thư mục hồ sơ, nên JFT Browser không thay đổi nó.",
+    "siteStorageIoFailed": "JFT Browser không thể thay đổi dữ liệu trang: {{detail}}",
     "agentChatNotFound": "Cuộc trò chuyện này không còn nữa.",
     "profileLeaseHeld": "Hồ sơ này đang mở trên {{device}}. Hồ sơ sẽ trống lúc {{time}} hoặc khi thiết bị đó đóng nó.",
     "profileStillSyncing": "Hồ sơ này vẫn đang đồng bộ. Hãy thử lại sau ít phút.",
@@ -2974,13 +2991,13 @@
     "extensionUpdateCheckFailed": "Không thể kiểm tra cập nhật trên Chrome Web Store.",
     "extensionNotFromStore": "Tiện ích này không đến từ Chrome Web Store.",
     "extensionUpdateNeedsConsent": "Phiên bản mới yêu cầu thêm quyền: {{permissions}}",
-    "bookmarksFileInvalid": "Donut không đọc được dấu trang từ tệp này. Hãy dùng tệp Bookmarks của Chrome hoặc tệp HTML đã xuất.",
+    "bookmarksFileInvalid": "JFT Browser không đọc được dấu trang từ tệp này. Hãy dùng tệp Bookmarks của Chrome hoặc tệp HTML đã xuất.",
     "previewsNotEntitled": "Xem trước trực tiếp cần gói Pro trở lên.",
     "agentRoutineLimit": "Bạn đã có số quy trình tối đa. Xóa một quy trình để thêm quy trình mới.",
     "agentScheduleTooOften": "Một quy trình chỉ có thể chạy tối đa 5 phút một lần.",
-    "desktopOffline": "Donut không mở vào thời điểm đã lên lịch.",
-    "desktopRefused": "Donut không thể bắt đầu lần chạy này.",
-    "runLost": "Donut đã ngừng báo cáo về lần chạy này.",
+    "desktopOffline": "JFT Browser không mở vào thời điểm đã lên lịch.",
+    "desktopRefused": "JFT Browser không thể bắt đầu lần chạy này.",
+    "runLost": "JFT Browser đã ngừng báo cáo về lần chạy này.",
     "agentColumnDuplicate": "Mỗi cột cần một tên riêng.",
     "agentExportFailed": "Không lưu được tệp.",
     "agentSettingsNotSaved": "Tác vụ chưa bắt đầu: không lưu được giới hạn của nó.",
@@ -3002,7 +3019,11 @@
     "agentRoutineDisabled": "Quy trình đang tắt.",
     "agentActionCap": "Đã đạt giới hạn thao tác hằng ngày.",
     "noteIconInvalid": "Biểu tượng ghi chú này không có sẵn.",
-    "noteColorInvalid": "Màu ghi chú này không có sẵn."
+    "noteColorInvalid": "Màu ghi chú này không có sẵn.",
+    "donutCloudDisabled": "Đăng nhập vào đám mây của nhà cung cấp JFT Browser đã bị tắt trong JFT Browser. Hãy dùng chế độ cục bộ hoặc JFT Server của tổ chức bạn.",
+    "invalidServerUrl": "Nhập địa chỉ máy chủ bắt đầu bằng https:// hoặc http://.",
+    "enterpriseServerUrlRequired": "Chế độ Enterprise cần địa chỉ JFT Server của bạn.",
+    "settingsSaveFailed": "Không thể lưu cài đặt."
   },
   "rail": {
     "profiles": "Profile",
@@ -3016,7 +3037,7 @@
       "importProfileHint": "Đưa profile từ công cụ khác",
       "keyboardShortcuts": "Phím tắt",
       "keyboardShortcutsHint": "Xem tất cả phím tắt",
-      "about": "Giới thiệu về Donut Browser",
+      "about": "Giới thiệu về JFT Browser",
       "aboutHint": "Phiên bản và thông tin ứng dụng",
       "trash": "Thùng rác",
       "trashHint": "Khôi phục hồ sơ đã xóa",
@@ -3098,7 +3119,7 @@
     },
     "selfHosted": {
       "title": "Máy chủ đồng bộ tự lưu trữ",
-      "description": "Trỏ Donut đến máy chủ donut-sync của riêng bạn để đồng bộ profile, proxy, nhóm và tiện ích mà không cần sử dụng đám mây.",
+      "description": "Trỏ JFT Browser đến máy chủ donut-sync của riêng bạn để đồng bộ profile, proxy, nhóm và tiện ích mà không cần sử dụng đám mây.",
       "connectionStatus": "Kết nối:",
       "statusUnknown": "Chưa kiểm tra",
       "testConnection": "Kiểm tra kết nối",
@@ -3109,11 +3130,11 @@
     "automationActiveHere": "Tự động hóa trình duyệt đang hoạt động trên thiết bị này.",
     "viewTeamUsage": "Xem mức dùng của nhóm",
     "ownServer": {
-      "donutCloud": "Donut cloud",
-      "accountsOn": "Máy chủ này chấp nhận tài khoản Donut.",
-      "cloudOnly": "Phiên từ xa và Cookie Bot cần đồng bộ với Donut cloud.",
+      "donutCloud": "JFT Server",
+      "accountsOn": "Máy chủ này chấp nhận tài khoản JFT Browser.",
+      "cloudOnly": "Phiên từ xa và Cookie Bot cần đồng bộ với JFT Server.",
       "teamNote": "Tất cả thành viên trong đội phải dùng cùng một máy chủ.",
-      "backToCloud": "Đang đồng bộ lại với Donut cloud.",
+      "backToCloud": "Đang đồng bộ lại với JFT Server.",
       "label": "Máy chủ đồng bộ",
       "change": "Thay đổi",
       "remove": "Gỡ bỏ",
@@ -3182,7 +3203,7 @@
       "stopProfile": "Dừng {{name}}",
       "profileInfo": "Thông tin: {{name}}",
       "createProfile": "Tạo hồ sơ",
-      "about": "Giới thiệu về Donut Browser",
+      "about": "Giới thiệu về JFT Browser",
       "agentChat": "Trò chuyện mới với tác tử",
       "showWindow": "Hiện cửa sổ của {{name}}"
     },
@@ -3288,13 +3309,13 @@
     "zoomReset": "Cỡ giao diện mặc định"
   },
   "closeConfirm": {
-    "title": "Đóng Donut Browser?",
+    "title": "Đóng JFT Browser?",
     "description": "Bạn muốn thu nhỏ ứng dụng vào khay hệ thống hay thoát?",
     "minimize": "Thu nhỏ vào khay",
     "quit": "Thoát"
   },
   "tray": {
-    "show": "Hiển thị Donut Browser",
+    "show": "Hiển thị JFT Browser",
     "quit": "Thoát"
   },
   "onboarding": {
@@ -3304,7 +3325,7 @@
     }
   },
   "welcome": {
-    "title": "Chào mừng đến với Donut Browser",
+    "title": "Chào mừng đến với JFT Browser",
     "tagline": "Trình duyệt chống phát hiện mã nguồn mở để quản lý nhiều danh tính cùng lúc.",
     "skip": "Bỏ qua",
     "next": "Tiếp theo",
@@ -3316,7 +3337,7 @@
     },
     "license": {
       "title": "Cấp phép",
-      "body": "Donut Browser là mã nguồn mở và miễn phí sử dụng.",
+      "body": "JFT Browser là mã nguồn mở và miễn phí sử dụng.",
       "agree": "Tôi hiểu",
       "personalTitle": "Sử dụng cá nhân",
       "personalDesc": "Miễn phí vĩnh viễn.",
@@ -3327,7 +3348,7 @@
   },
   "wayfernBlocked": {
     "title": "Không phải thiết bị chính",
-    "description": "Tự động hóa trình duyệt và hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất Donut Browser trên các máy tính khác, rồi thử lại."
+    "description": "Tự động hóa trình duyệt và hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất JFT Browser trên các máy tính khác, rồi thử lại."
   },
   "profileGenerationLimit": {
     "title": "Đã đạt giới hạn hồ sơ",
@@ -3395,7 +3416,8 @@
       "eaten": "Chỉ còn lại vụn bánh.",
       "bakeAnother": "Nướng cái khác",
       "close": "Đóng bánh donut"
-    }
+    },
+    "basedOn": "Dựa trên {{name}} · AGPL-3.0"
   },
   "clearOnClose": {
     "label": "Xóa dữ liệu khi đóng",
@@ -3405,9 +3427,9 @@
     "label": "Lưu tệp tải về không cần hỏi",
     "description": "Tệp được tải về mà không có hộp thoại lưu.",
     "into": "Tệp được lưu vào {{folder}} mà không có hộp thoại lưu.",
-    "donutFolder": "Thư mục tải về của Donut",
+    "donutFolder": "Thư mục tải về của JFT Browser",
     "chooseFolder": "Chọn thư mục",
-    "useDonutFolder": "Dùng thư mục của Donut"
+    "useDonutFolder": "Dùng thư mục của JFT Browser"
   },
   "consistencyWarning": {
     "timezoneDetail": "Nút thoát nằm ở {{exit}} nhưng vân tay báo là {{fingerprint}}.",
@@ -3764,16 +3786,16 @@
     "vpnExtensionConfirmed": "Công cụ VPN hoặc proxy đã biết",
     "vpnExtensionLikely": "Có vẻ là công cụ VPN hoặc proxy",
     "vpnExtensionCapability": "Có quyền proxy",
-    "vpnExtensionExplainer": "Nếu một trong số đó chuyển lưu lượng của bạn đi nơi khác, vị trí thực của trình duyệt sẽ không còn khớp với múi giờ, ngôn ngữ và vị trí địa lý mà hồ sơ này được tạo ra, và Donut không thể phát hiện điều đó từ bên ngoài.",
+    "vpnExtensionExplainer": "Nếu một trong số đó chuyển lưu lượng của bạn đi nơi khác, vị trí thực của trình duyệt sẽ không còn khớp với múi giờ, ngôn ngữ và vị trí địa lý mà hồ sơ này được tạo ra, và JFT Browser không thể phát hiện điều đó từ bên ngoài.",
     "proxyCapableHeading": "Các tiện ích có thể thay đổi proxy",
-    "proxyCapableIntro": "Chúng không giống VPN, nhưng có quyền proxy của Chromium, thứ mà trình quản lý tải xuống và công cụ gỡ lỗi cũng cần. Donut không thể biết liệu có tiện ích nào đang dùng quyền đó hay không:",
-    "sourceDonut": "Do Donut quản lý",
+    "proxyCapableIntro": "Chúng không giống VPN, nhưng có quyền proxy của Chromium, thứ mà trình quản lý tải xuống và công cụ gỡ lỗi cũng cần. JFT Browser không thể biết liệu có tiện ích nào đang dùng quyền đó hay không:",
+    "sourceDonut": "Do JFT Browser quản lý",
     "sourceBrowser": "Đã cài trong hồ sơ",
     "measurementUnreliable": "Một tiện ích trong hồ sơ này có quyền proxy, nên kết quả kiểm tra điểm ra có thể không phản ánh tuyến đường mà trình duyệt thực sự dùng.",
-    "scanIncompleteEncrypted": "Hồ sơ này được mã hóa nên chỉ có thể kiểm tra các tiện ích do Donut quản lý.",
-    "scanIncompleteEphemeral": "Hồ sơ này chưa có dữ liệu nên chỉ có thể kiểm tra các tiện ích do Donut quản lý.",
+    "scanIncompleteEncrypted": "Hồ sơ này được mã hóa nên chỉ có thể kiểm tra các tiện ích do JFT Browser quản lý.",
+    "scanIncompleteEphemeral": "Hồ sơ này chưa có dữ liệu nên chỉ có thể kiểm tra các tiện ích do JFT Browser quản lý.",
     "scanIncompletePartial": "Quá trình quét tiện ích bị ngắt giữa chừng nên có thể thiếu một số tiện ích.",
-    "probePending": "Điểm ra của proxy chưa được đo. Donut sẽ kiểm tra trong lúc khởi động và dừng lại nếu không khớp.",
+    "probePending": "Điểm ra của proxy chưa được đo. JFT Browser sẽ kiểm tra trong lúc khởi động và dừng lại nếu không khớp.",
     "launchAnyway": "Vẫn khởi chạy",
     "dontBlockAgain": "Không chặn lại với đúng sai lệch này",
     "dontWarnExtensions": "Không cảnh báo lại về các tiện ích này",
@@ -3781,7 +3803,7 @@
     "cancelledSummary": "Đã hủy {{cancelled}} trên {{total}} lượt khởi chạy",
     "vpnExtensionEntry": " {{version}}: {{capability}}, {{source}}",
     "vpnExtensionEntryNoVersion": ": {{capability}}, {{source}}",
-    "scanIncompleteMissing": "Hồ sơ này chưa từng được khởi chạy nên chỉ có thể kiểm tra các tiện ích do Donut quản lý.",
+    "scanIncompleteMissing": "Hồ sơ này chưa từng được khởi chạy nên chỉ có thể kiểm tra các tiện ích do JFT Browser quản lý.",
     "exitUnverifiedTimezone": "Vân tay của hồ sơ này không khai báo múi giờ nào nên việc kiểm tra điểm ra không thể xác minh. Khởi chạy không bị chặn, nhưng cũng không có gì được so sánh.",
     "exitUnverifiedLanguage": "Ngôn ngữ vân tay của hồ sơ này không thể so sánh với quốc gia thoát, nên kiểm tra đó là chưa xác minh chứ không phải đã đạt.",
     "routeProxyHeading": "Proxy không phản hồi",
@@ -3986,19 +4008,19 @@
     },
     "setup": {
       "signedOutTitle": "Đăng nhập để làm việc với tác nhân của bạn",
-      "signedOutBody": "Tác nhân kết nối với Donut qua tài khoản Donut của bạn. Hãy đăng nhập để kết nối.",
+      "signedOutBody": "Tác nhân kết nối với JFT Browser qua tài khoản JFT Browser của bạn. Hãy đăng nhập để kết nối.",
       "signedOutAction": "Mở tài khoản",
       "planTitle": "Gói của bạn không có điều khiển từ xa",
       "planBody": "Để kết nối tác nhân của riêng bạn, bạn cần gói có điều khiển từ xa.",
       "planAction": "Mở tài khoản",
       "remoteOffTitle": "Điều khiển từ xa đang tắt",
-      "remoteOffBody": "Tác nhân kết nối với Donut qua điều khiển từ xa. Hãy bật nó, rồi thêm Donut vào tác nhân của bạn.",
+      "remoteOffBody": "Tác nhân kết nối với JFT Browser qua điều khiển từ xa. Hãy bật nó, rồi thêm JFT Browser vào tác nhân của bạn.",
       "remoteOffAction": "Bật điều khiển từ xa",
-      "remoteOffInline": "Điều khiển từ xa đang tắt nên lúc này tác nhân không thể kết nối với Donut.",
+      "remoteOffInline": "Điều khiển từ xa đang tắt nên lúc này tác nhân không thể kết nối với JFT Browser.",
       "waitingTitle": "Đang chờ tác nhân của bạn",
-      "waitingBody": "Thêm Donut vào tác nhân, rồi dán hướng dẫn bên dưới vào đó để nó trao đổi với bạn trong khi làm việc.",
+      "waitingBody": "Thêm JFT Browser vào tác nhân, rồi dán hướng dẫn bên dưới vào đó để nó trao đổi với bạn trong khi làm việc.",
       "starterLabel": "Hướng dẫn cho tác nhân",
-      "starter": "Bạn có thể điều khiển các hồ sơ Donut Browser của tôi bằng các công cụ Donut. Khi bắt đầu và giữa các bước, hãy gọi get_human_updates để đọc ghi chú của tôi và xem tôi đang dùng hồ sơ nào. Nếu không chắc phải làm gì, hãy hỏi tôi bằng ask_human. Nếu một trang cần đến người thật, chẳng hạn để đăng nhập, xác minh hoặc thanh toán, hãy gọi request_human_help và chờ đến khi tôi trả lại hồ sơ. Trong các công việc dài, hãy gọi report_progress để tôi biết bạn đã làm đến đâu.",
+      "starter": "Bạn có thể điều khiển các hồ sơ JFT Browser của tôi bằng các công cụ JFT Browser. Khi bắt đầu và giữa các bước, hãy gọi get_human_updates để đọc ghi chú của tôi và xem tôi đang dùng hồ sơ nào. Nếu không chắc phải làm gì, hãy hỏi tôi bằng ask_human. Nếu một trang cần đến người thật, chẳng hạn để đăng nhập, xác minh hoặc thanh toán, hãy gọi request_human_help và chờ đến khi tôi trả lại hồ sơ. Trong các công việc dài, hãy gọi report_progress để tôi biết bạn đã làm đến đâu.",
       "starterCopied": "Đã sao chép hướng dẫn"
     },
     "request": {
@@ -4035,7 +4057,7 @@
       "progress": "{{done}}/{{total}}",
       "showEarlier": "Hiện mục cũ hơn ({{count}})",
       "hideEarlier": "Ẩn mục cũ hơn",
-      "website": "Trang web Donut"
+      "website": "Trang web JFT Browser"
     },
     "thread": {
       "label": "Hội thoại",
@@ -4052,9 +4074,9 @@
       "noteSeen": "Đã xem",
       "joined": "{{agent}} đã tham gia",
       "left": "{{agent}} đã rời đi",
-      "feedbackSent": "đã gửi phản hồi cho đội ngũ Donut",
+      "feedbackSent": "đã gửi phản hồi cho đội ngũ JFT Browser",
       "feedbackLogs": "Đã đính kèm nhật ký",
-      "feedbackAnonymous": "Đã gửi ẩn danh nên đội ngũ Donut không thể trả lời. Để nhận câu trả lời, hãy gửi phản hồi từ menu Thêm."
+      "feedbackAnonymous": "Đã gửi ẩn danh nên đội ngũ JFT Browser không thể trả lời. Để nhận câu trả lời, hãy gửi phản hồi từ menu Thêm."
     },
     "composer": {
       "label": "Ghi chú cho tác nhân",
@@ -4115,7 +4137,7 @@
       "recording": {
         "record": "Ghi lại",
         "recording": "Đang ghi",
-        "description": "Hãy làm tác vụ một lần trong trình duyệt của hồ sơ và Donut sẽ ghi lại các bước. Mật khẩu không bao giờ được ghi.",
+        "description": "Hãy làm tác vụ một lần trong trình duyệt của hồ sơ và JFT Browser sẽ ghi lại các bước. Mật khẩu không bao giờ được ghi.",
         "stop": "Dừng ghi",
         "steps": "Đã ghi {{count}} bước",
         "hint": "Chọn một hồ sơ đang chạy để ghi.",
@@ -4167,13 +4189,13 @@
       "needsAutomation": "Công thức mở và điều khiển trình duyệt nên cần gói Pro trở lên. Tác nhân của bạn vẫn có thể quản lý hồ sơ, proxy và nhóm.",
       "runAria": "Chạy {{name}} ngay",
       "runTitle": "Chạy {{name}}",
-      "runDescription": "Donut cloud phát lại các bước một lần trên hồ sơ bạn chọn.",
+      "runDescription": "JFT Server phát lại các bước một lần trên hồ sơ bạn chọn.",
       "runProfile": "Hồ sơ",
       "runProfilePlaceholder": "Chọn một hồ sơ",
       "runNoProfiles": "Hãy tạo một hồ sơ trước",
       "runPlatformUnsupported": "Đội máy từ xa không chạy được hệ điều hành của hồ sơ này.",
       "runDesktopOffline": "Bật điều khiển từ xa trong Tích hợp để chạy trên máy tính này.",
-      "runStartedOn": "Donut cloud đang phát lại {{name}} trên {{profile}}.",
+      "runStartedOn": "JFT Server đang phát lại {{name}} trên {{profile}}.",
       "oneOffName": "Chạy ngay: {{name}}",
       "editAria": "Sửa {{name}}",
       "deleteAria": "Xóa {{name}}"
@@ -4402,7 +4424,7 @@
         "declined": "Đã hủy"
       },
       "sync": {
-        "locked": "Mở Donut trên máy tính có các cuộc trò chuyện của bạn để đồng bộ chúng tại đây.",
+        "locked": "Mở JFT Browser trên máy tính có các cuộc trò chuyện của bạn để đồng bộ chúng tại đây.",
         "erase": "Xóa các cuộc trò chuyện đã đồng bộ",
         "eraseTitle": "Xóa các cuộc trò chuyện đã đồng bộ?",
         "eraseBody": "Chúng sẽ bị xóa khỏi mọi thiết bị. Các cuộc trò chuyện trên máy tính này vẫn giữ nguyên.",
@@ -4779,7 +4801,7 @@
   },
   "groupBookmarks": {
     "title": "Dấu trang của {{name}}",
-    "description": "Mọi hồ sơ trong nhóm này nhận các dấu trang trong một thư mục do Donut quản lý. Các dấu trang khác được giữ nguyên.",
+    "description": "Mọi hồ sơ trong nhóm này nhận các dấu trang trong một thư mục do JFT Browser quản lý. Các dấu trang khác được giữ nguyên.",
     "editTooltip": "Dấu trang của nhóm ({{n}})",
     "empty": "Nhóm này chưa có dấu trang dùng chung.",
     "addRow": "Thêm dấu trang",
@@ -4797,7 +4819,7 @@
     "imported": "Đã thêm dấu trang: {{count}}",
     "everyProfileAction": "Dấu trang cho mọi profile",
     "everyProfileTitle": "Dấu trang cho mọi profile",
-    "everyProfileDescription": "Mọi profile trên thiết bị này nhận các dấu trang này trong một thư mục do Donut quản lý. Các dấu trang khác giữ nguyên."
+    "everyProfileDescription": "Mọi profile trên thiết bị này nhận các dấu trang này trong một thư mục do JFT Browser quản lý. Các dấu trang khác giữ nguyên."
   },
   "tips": {
     "title": "Mẹo",
@@ -4834,7 +4856,7 @@
       "fingerprintGate": {
         "label": "Kiểm tra dấu vân tay",
         "title": "Giữ dấu vân tay khớp với điểm ra",
-        "body": "Trước khi khởi chạy, Donut so sánh múi giờ và ngôn ngữ của điểm ra proxy với dấu vân tay của hồ sơ và chặn khi không khớp. Hãy sửa dấu vân tay, hoặc tắt kiểm tra trong Nâng cao nếu bạn biết mình đang làm gì.",
+        "body": "Trước khi khởi chạy, JFT Browser so sánh múi giờ và ngôn ngữ của điểm ra proxy với dấu vân tay của hồ sơ và chặn khi không khớp. Hãy sửa dấu vân tay, hoặc tắt kiểm tra trong Nâng cao nếu bạn biết mình đang làm gì.",
         "action": "Mở cài đặt nâng cao"
       },
       "profilePassword": {
@@ -4852,7 +4874,7 @@
       "defaultBrowser": {
         "label": "Trình duyệt mặc định",
         "title": "Mở mọi liên kết trong đúng hồ sơ",
-        "body": "Đặt Donut làm trình duyệt mặc định và mỗi liên kết từ ứng dụng khác sẽ hỏi nên mở bằng hồ sơ nào.",
+        "body": "Đặt JFT Browser làm trình duyệt mặc định và mỗi liên kết từ ứng dụng khác sẽ hỏi nên mở bằng hồ sơ nào.",
         "action": "Mở cài đặt trình duyệt mặc định"
       },
       "extensionGroups": {
@@ -4864,7 +4886,7 @@
       "selfHostedSync": {
         "label": "Đồng bộ tự lưu trữ",
         "title": "Sao lưu lên máy chủ của riêng bạn",
-        "body": "Trỏ Donut đến máy chủ donut-sync tự lưu trữ và hồ sơ, proxy, nhóm sẽ được phản chiếu lên đó. Thêm mật khẩu đầu cuối và máy chủ chỉ thấy văn bản đã mã hóa.",
+        "body": "Trỏ JFT Browser đến máy chủ donut-sync tự lưu trữ và hồ sơ, proxy, nhóm sẽ được phản chiếu lên đó. Thêm mật khẩu đầu cuối và máy chủ chỉ thấy văn bản đã mã hóa.",
         "action": "Mở Tài khoản"
       },
       "trash": {
@@ -4875,14 +4897,14 @@
       },
       "localApi": {
         "label": "API và MCP",
-        "title": "Tự động hóa Donut từ script và tác nhân",
+        "title": "Tự động hóa JFT Browser từ script và tác nhân",
         "body": "REST API cục bộ cho phép script liệt kê, tạo và cấu hình hồ sơ. Bật nó trong Tích hợp và sao chép mã thông báo.",
         "action": "Mở Tích hợp"
       },
       "importProfiles": {
         "label": "Nhập",
         "title": "Mang hồ sơ từ Chrome, Edge hoặc Brave sang",
-        "body": "Nhập sao chép cookie, thông tin đăng nhập và tiện ích từ hồ sơ Chromium hoặc tệp nén vào một hồ sơ Donut mới, sẵn sàng khởi chạy.",
+        "body": "Nhập sao chép cookie, thông tin đăng nhập và tiện ích từ hồ sơ Chromium hoặc tệp nén vào một hồ sơ JFT Browser mới, sẵn sàng khởi chạy.",
         "action": "Mở Nhập"
       },
       "cloudBackup": {
@@ -4912,7 +4934,7 @@
       "agent": {
         "label": "Tác nhân của riêng bạn",
         "title": "Làm việc cùng tác nhân AI của bạn",
-        "body": "Kết nối Claude Code, Cursor hoặc tác nhân khác với Donut. Nó sẽ hỏi bạn khi không chắc chắn, và bạn có thể tiếp quản một hồ sơ rồi trả lại bất cứ lúc nào.",
+        "body": "Kết nối Claude Code, Cursor hoặc tác nhân khác với JFT Browser. Nó sẽ hỏi bạn khi không chắc chắn, và bạn có thể tiếp quản một hồ sơ rồi trả lại bất cứ lúc nào.",
         "action": "Mở Tác nhân"
       },
       "team": {
@@ -4972,7 +4994,7 @@
       "totp": {
         "label": "Mã 2FA",
         "title": "Giữ mã 2FA cùng profile",
-        "body": "Thêm khóa 2FA của tài khoản trong thông tin profile, Donut hiện mã hiện tại, sẵn sàng để sao chép. Khóa được mã hóa và ở lại trên thiết bị này.",
+        "body": "Thêm khóa 2FA của tài khoản trong thông tin profile, JFT Browser hiện mã hiện tại, sẵn sàng để sao chép. Khóa được mã hóa và ở lại trên thiết bị này.",
         "action": "Thử một khóa 2FA"
       },
       "synchronizer": {
@@ -5094,7 +5116,7 @@
   },
   "feedback": {
     "title": "Gửi phản hồi",
-    "description": "Hãy cho đội ngũ Donut biết bạn nghĩ gì. Chúng tôi đọc mọi tin nhắn.",
+    "description": "Hãy cho đội ngũ JFT Browser biết bạn nghĩ gì. Chúng tôi đọc mọi tin nhắn.",
     "kindLabel": "Loại phản hồi",
     "kinds": {
       "bug": {
@@ -5103,7 +5125,7 @@
       },
       "idea": {
         "label": "Ý tưởng",
-        "placeholder": "Điều gì sẽ giúp Donut tốt hơn cho bạn?"
+        "placeholder": "Điều gì sẽ giúp JFT Browser tốt hơn cho bạn?"
       },
       "praise": {
         "label": "Lời khen",
@@ -5125,10 +5147,10 @@
     },
     "triage": {
       "label": "Để tác nhân AI tìm nguyên nhân",
-      "description": "Sao chép một lời nhắc cho tác nhân AI đã kết nối với Donut Browser. Tác nhân đọc nhật ký, tìm cách khắc phục và gửi báo cáo này sau khi bạn đồng ý.",
+      "description": "Sao chép một lời nhắc cho tác nhân AI đã kết nối với JFT Browser. Tác nhân đọc nhật ký, tìm cách khắc phục và gửi báo cáo này sau khi bạn đồng ý.",
       "copy": "Sao chép lời nhắc",
       "copied": "Đã sao chép lời nhắc. Hãy dán vào tác nhân của bạn.",
-      "prompt": "Hãy dùng các công cụ MCP của Donut Browser để tìm hiểu vì sao Donut Browser không hoạt động như tôi mong đợi. Làm theo hướng dẫn phân loại tại {{url}}: hỏi tôi chuyện gì đã xảy ra, gọi get_diagnostics, tìm phiên bản mới hơn và các sự cố đã biết, rồi giúp tôi khắc phục. Cho tôi xem báo cáo trước khi gửi bằng send_feedback.",
+      "prompt": "Hãy dùng các công cụ MCP của JFT Browser để tìm hiểu vì sao JFT Browser không hoạt động như tôi mong đợi. Làm theo hướng dẫn phân loại tại {{url}}: hỏi tôi chuyện gì đã xảy ra, gọi get_diagnostics, tìm phiên bản mới hơn và các sự cố đã biết, rồi giúp tôi khắc phục. Cho tôi xem báo cáo trước khi gửi bằng send_feedback.",
       "problem": "Những gì tôi thấy: {{message}}"
     },
     "profile": {
@@ -5141,12 +5163,12 @@
       "placeholder": "ban@example.com",
       "signedIn": "Phản hồi sẽ được gửi tới {{email}}."
     },
-    "included": "Cũng được gửi: Donut {{version}}, {{os}} {{arch}}",
+    "included": "Cũng được gửi: JFT Browser {{version}}, {{os}} {{arch}}",
     "send": "Gửi",
     "success": {
       "title": "Cảm ơn bạn",
-      "body": "Phản hồi của bạn đã đến đội ngũ Donut.",
-      "bodyWithLogs": "Phản hồi và nhật ký của bạn đã đến đội ngũ Donut.",
+      "body": "Phản hồi của bạn đã đến đội ngũ JFT Browser.",
+      "bodyWithLogs": "Phản hồi và nhật ký của bạn đã đến đội ngũ JFT Browser.",
       "reply": "Nếu cần thêm chi tiết, chúng tôi sẽ viết thư tới {{email}}.",
       "done": "Xong"
     }
@@ -5159,7 +5181,7 @@
     "description": "Những gì thành viên đã làm với hồ sơ và mục dùng chung của nhóm, mới nhất trước. Lưu 90 ngày, hoặc 365 ngày với Enterprise.",
     "empty": "Chưa có hoạt động nào.",
     "loadMore": "Tải thêm",
-    "system": "Donut",
+    "system": "JFT Browser",
     "formerMember": "Một cựu thành viên",
     "noTarget": "một mục",
     "changedFields": "Đã thay đổi: {{fields}}",
@@ -5406,8 +5428,8 @@
     "fingerprintEditsNeedPro": "Các thay đổi của bạn được giữ lại và sẽ áp dụng lại khi có gói Pro đang hoạt động."
   },
   "ephemeralStorage": {
-    "onDisk": "Trên máy tính này, hồ sơ tạm thời ghi dữ liệu vào ổ đĩa. Donut xóa dữ liệu đó khi trình duyệt đóng. Hãy cài WinFsp để giữ dữ liệu trong bộ nhớ.",
-    "winfspError": "WinFsp không khởi động được, nên hồ sơ tạm thời ghi dữ liệu vào ổ đĩa. Donut xóa dữ liệu đó khi trình duyệt đóng.",
+    "onDisk": "Trên máy tính này, hồ sơ tạm thời ghi dữ liệu vào ổ đĩa. JFT Browser xóa dữ liệu đó khi trình duyệt đóng. Hãy cài WinFsp để giữ dữ liệu trong bộ nhớ.",
+    "winfspError": "WinFsp không khởi động được, nên hồ sơ tạm thời ghi dữ liệu vào ổ đĩa. JFT Browser xóa dữ liệu đó khi trình duyệt đóng.",
     "download": "Tải WinFsp"
   },
   "siteStorage": {
@@ -5457,7 +5479,7 @@
   },
   "errorBoundary": {
     "title": "Đã xảy ra lỗi",
-    "description": "Phần này của Donut đã dừng do lỗi. Tải lại để tiếp tục. Lỗi đã được ghi vào nhật ký.",
+    "description": "Phần này của JFT Browser đã dừng do lỗi. Tải lại để tiếp tục. Lỗi đã được ghi vào nhật ký.",
     "reload": "Tải lại",
     "copyDetails": "Sao chép chi tiết"
   },
@@ -5562,6 +5584,6 @@
     "waiting": "Đang chờ bạn: {{count}}",
     "syncStopped": "Đồng bộ đã dừng",
     "browserQuit": "Một trình duyệt đã đóng ngay sau khi khởi chạy",
-    "logoLabel": "Logo Donut Browser: {{what}}"
+    "logoLabel": "Logo JFT Browser: {{what}}"
   }
 }

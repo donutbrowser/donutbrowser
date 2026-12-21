@@ -2898,8 +2898,8 @@ mod tests {
     let profiles_dir = manager.get_profiles_dir();
 
     assert!(
-      profiles_dir.to_string_lossy().contains("DonutBrowser"),
-      "Profiles dir should contain DonutBrowser"
+      profiles_dir.to_string_lossy().contains("JFTBrowser"),
+      "Profiles dir should contain JFTBrowser"
     );
     assert!(
       profiles_dir.to_string_lossy().contains("profiles"),
@@ -2915,8 +2915,8 @@ mod tests {
     let path_str = binaries_dir.to_string_lossy();
 
     assert!(
-      path_str.contains("DonutBrowser"),
-      "Binaries dir should contain DonutBrowser"
+      path_str.contains("JFTBrowser"),
+      "Binaries dir should contain JFTBrowser"
     );
     assert!(
       path_str.contains("binaries"),

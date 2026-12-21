@@ -39,7 +39,7 @@ The updater automatically detects how the application was installed:
 
 ## Update Process
 
-1. **Check**: Fetches releases from GitHub and from Donut's copy on donutbrowser.com, every hour
+1. **Check**: Fetches releases from the JFT GitHub repository and, if configured, the JFT update server, every hour
 2. **Filter**: Filters releases based on build type (stable vs nightly)
 3. **Compare**: Compares versions using semantic versioning or commit hashes
 4. **Download**: Downloads appropriate asset with progress tracking
@@ -114,12 +114,22 @@ fn null_as_empty<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<St
   Ok(Option::<String>::deserialize(deserializer)?.unwrap_or_default())
 }
 
-/// GitHub's API for this repository.
-const GITHUB_REPO_API: &str = "https://api.github.com/repos/donutbrowser/donutbrowser";
-/// Donut's copy of the newest stable and nightly releases, which the cloud
-/// reads from GitHub with a token. It still answers when GitHub refuses an
-/// address that many installs share (60 unauthenticated requests an hour).
-const DONUT_RELEASES_URL: &str = "https://api.donutbrowser.com/api/app-releases";
+/// The organisation's own update server (JFT Server), when one is set:
+/// `JFT_UPDATE_SERVER_URL` in the environment, else the `update_server_url`
+/// setting. It answers the same GitHub-shaped release list, so the checksum
+/// rules below apply to it unchanged.
+fn update_server_url() -> Option<String> {
+  std::env::var("JFT_UPDATE_SERVER_URL")
+    .ok()
+    .or_else(|| {
+      crate::settings_manager::SettingsManager::instance()
+        .load_settings()
+        .ok()
+        .and_then(|s| s.update_server_url)
+    })
+    .map(|url| url.trim().trim_end_matches('/').to_string())
+    .filter(|url| url.starts_with("https://") || url.starts_with("http://"))
+}
 /// One release list is small; a source slower than this is skipped.
 const SOURCE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 /// How long after a check the next one runs.
@@ -338,7 +348,8 @@ impl AppAutoUpdater {
     }
 
     let release_page_url = format!(
-      "https://github.com/donutbrowser/donutbrowser/releases/tag/{}",
+      "https://github.com/{}/releases/tag/{}",
+      crate::branding::releases_repo(),
       latest_release.tag_name
     );
 
@@ -431,19 +442,20 @@ impl AppAutoUpdater {
   }
 
   /// The releases of this build's channel from every source that answers,
-  /// newest first: GitHub and Donut's copy, asked at the same time. Fails
-  /// only when neither answers.
+  /// newest first: the JFT GitHub repository and, when configured, the
+  /// organisation's update server, asked at the same time. Fails only when
+  /// neither answers.
   async fn fetch_app_releases(
     &self,
     nightly: bool,
   ) -> Result<Vec<AppRelease>, Box<dyn std::error::Error + Send + Sync>> {
     let (github, donut) = tokio::join!(
       self.fetch_github_releases(nightly),
-      self.fetch_donut_releases()
+      self.fetch_update_server_releases(nightly)
     );
     let mut lists = Vec::new();
     let mut failures = Vec::new();
-    for (source, fetched) in [("github", github), ("donutbrowser.com", donut)] {
+    for (source, fetched) in [("github", github), ("update-server", donut)] {
       match fetched {
         Ok(releases) => lists.push((source, releases)),
         Err(e) => failures.push((source, e.to_string())),
@@ -475,9 +487,12 @@ impl AppAutoUpdater {
     nightly: bool,
   ) -> Result<Vec<AppRelease>, Box<dyn std::error::Error + Send + Sync>> {
     let url = if nightly {
-      format!("{GITHUB_REPO_API}/releases?per_page=10")
+      format!(
+        "{}/releases?per_page=10",
+        crate::branding::releases_api_url()
+      )
     } else {
-      format!("{GITHUB_REPO_API}/releases/latest")
+      format!("{}/releases/latest", crate::branding::releases_api_url())
     };
     let response = self
       .client
@@ -497,21 +512,28 @@ impl AppAutoUpdater {
     }
   }
 
-  async fn fetch_donut_releases(
+  /// No update server configured is not a failure: the GitHub list alone
+  /// decides, and nothing is sent anywhere else.
+  async fn fetch_update_server_releases(
     &self,
+    nightly: bool,
   ) -> Result<Vec<AppRelease>, Box<dyn std::error::Error + Send + Sync>> {
+    let Some(base) = update_server_url() else {
+      return Ok(Vec::new());
+    };
+    let channel = if nightly { "nightly" } else { "stable" };
     let response = self
       .client
-      .get(DONUT_RELEASES_URL)
+      .get(format!("{base}/api/v1/updates/releases?channel={channel}"))
       .header(
         "User-Agent",
-        format!("DonutBrowser/{}", Self::get_current_version()),
+        format!("JFTBrowser/{}", Self::get_current_version()),
       )
       .timeout(SOURCE_TIMEOUT)
       .send()
       .await?;
     if !response.status().is_success() {
-      return Err(format!("Donut releases request failed: {}", response.status()).into());
+      return Err(format!("Update server request failed: {}", response.status()).into());
     }
     Ok(response.json().await?)
   }

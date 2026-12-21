@@ -27,7 +27,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "system",
+  theme: "dark",
   setTheme: () => {},
 });
 
@@ -55,7 +55,7 @@ function applyClassToHtml(theme: string) {
 
 export function CustomThemeProvider({ children }: CustomThemeProviderProps) {
   const [isLoading, setIsLoading] = useState(true);
-  const [theme, setThemeState] = useState("system");
+  const [theme, setThemeState] = useState("dark");
 
   // `animate: false` is for restoring the theme the app is already showing —
   // opening or leaving Settings re-applies the current theme, and cross-fading
@@ -83,7 +83,7 @@ export function CustomThemeProvider({ children }: CustomThemeProviderProps) {
     const loadTheme = async () => {
       try {
         const settings = await invoke<AppSettings>("get_app_settings");
-        const themeValue = settings?.theme ?? "system";
+        const themeValue = settings?.theme ?? "dark";
 
         if (themeValue === "custom") {
           setThemeState("custom");

@@ -19,6 +19,8 @@ export const commandCoverage = {
       "autostart::take_reopen_profiles",
       "get_app_settings",
       "save_app_settings",
+      "deployment::get_deployment_config",
+      "deployment::set_deployment_mode",
       "read_log_files",
       "log_viewer::read_app_log",
       "get_table_preferences",

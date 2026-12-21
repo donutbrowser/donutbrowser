@@ -22,6 +22,7 @@ import {
 } from "react-icons/lu";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import type { AttentionState } from "@/lib/app-attention";
+import { VENDOR_CLOUD_PAGES } from "@/lib/brand";
 import { type CoachAnchorId, tipAnchor } from "@/lib/coach-mark";
 import { MOTION_SPRING_POSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -263,6 +264,10 @@ const TOP_ITEMS: RailItem[] = [
   { page: "account", labelKey: "rail.account", anchor: "rail-account" },
 ];
 
+const VISIBLE_TOP_ITEMS = TOP_ITEMS.filter(
+  (item) => !VENDOR_CLOUD_PAGES.has(item.page),
+);
+
 interface MoreMenuItem {
   id: string;
   Icon: PageIcon;
@@ -363,7 +368,7 @@ export function RailNav({
         data-rail-scroll
         className="flex min-h-0 w-full scrollbar-none flex-col items-center gap-1 overflow-y-auto [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [@media(max-height:460px)]:gap-0.5"
       >
-        {TOP_ITEMS.map(({ page, labelKey, anchor }) => {
+        {VISIBLE_TOP_ITEMS.map(({ page, labelKey, anchor }) => {
           const Icon = PAGE_ICONS[page];
           const active =
             currentPage === page ||

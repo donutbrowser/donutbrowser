@@ -121,6 +121,7 @@ import {
   parseBackendError,
   translateBackendError,
 } from "@/lib/backend-errors";
+import { VENDOR_CLOUD_PAGES } from "@/lib/brand";
 import { isCrossOsProfile } from "@/lib/browser-utils";
 import { fireSprinkleConfetti } from "@/lib/confetti";
 import type { CreateKind } from "@/lib/create-drafts";
@@ -716,6 +717,9 @@ export default function Home() {
     setTrashPageOpen(false);
     setSettingsInitialSection(null);
 
+    if (VENDOR_CLOUD_PAGES.has(page)) {
+      page = "profiles";
+    }
     setCurrentPage(page);
     switch (page) {
       case "profiles":

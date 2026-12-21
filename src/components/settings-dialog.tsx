@@ -28,6 +28,7 @@ import {
   LuRocket,
   LuRotateCcw,
   LuSearch,
+  LuServer,
   LuTrash2,
   LuVolume2,
   LuWrench,
@@ -82,6 +83,7 @@ import type { PermissionType } from "@/hooks/use-permissions";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { SupportedLanguage } from "@/i18n";
 import { translateBackendError } from "@/lib/backend-errors";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { effectivePlanOf } from "@/lib/entitlements";
 import { INTERFACE_ZOOM_STEPS } from "@/lib/interface-zoom";
 import {
@@ -100,6 +102,7 @@ import {
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 import type { SetDefaultBrowserOutcome } from "@/types";
+import { DeploymentSettings } from "./settings/deployment-settings";
 
 /** The retention choices offered, in days. 0 turns the trash off. */
 const TRASH_RETENTION_DAYS = [0, 1, 7, 14, 30, 90] as const;
@@ -128,6 +131,12 @@ const SECTIONS: Array<{
   icon: ReactNode;
   search: string[];
 }> = [
+  {
+    id: "deployment",
+    title: "settings.deployment.title",
+    icon: <LuServer />,
+    search: ["settings.deployment"],
+  },
   {
     id: "appearance",
     title: "settings.appearance.title",
@@ -581,7 +590,7 @@ export function SettingsDialog({
 
   const plan = cloudUser ? effectivePlanOf(cloudUser) : "free";
   const systemLine = systemInfo
-    ? `Donut Browser ${systemInfo.app_version} · ${systemInfo.os} ${systemInfo.arch}${systemInfo.portable ? " (portable)" : ""}`
+    ? `${PRODUCT_NAME} ${systemInfo.app_version} · ${systemInfo.os} ${systemInfo.arch}${systemInfo.portable ? " (portable)" : ""}`
     : "";
 
   return (
@@ -705,6 +714,10 @@ export function SettingsDialog({
               inert={isLoading}
               className="mx-auto grid w-full max-w-4xl min-w-0 gap-8 pb-6"
             >
+              <SettingsSection {...sectionProps("deployment")}>
+                <DeploymentSettings />
+              </SettingsSection>
+
               <SettingsSection {...sectionProps("appearance")}>
                 <SettingsCard>
                   <SettingBlock

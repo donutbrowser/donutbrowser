@@ -102,7 +102,7 @@ mod macos {
 
   pub fn is_default_browser() -> Result<bool, String> {
     let schemes = ["http", "https"];
-    let bundle_id = "com.donutbrowser";
+    let bundle_id = "com.jft.browser";
 
     for scheme in schemes {
       let scheme_str = CFString::new(scheme);
@@ -124,7 +124,7 @@ mod macos {
   }
 
   pub fn set_as_default_browser() -> Result<(), String> {
-    let bundle_id = CFString::new("com.donutbrowser");
+    let bundle_id = CFString::new("com.jft.browser");
     let schemes = ["http", "https"];
 
     for scheme in schemes {
@@ -137,10 +137,10 @@ mod macos {
         if status != 0 {
           let error_msg = match status {
             -54 => format!(
-              "Failed to set as default browser for scheme '{scheme}'. The app is not properly registered as a browser. Please:\n1. Build and install the app properly\n2. Manually set Donut Browser as default in System Settings > General > Default web browser\n3. Make sure the app is in your Applications folder"
+              "Failed to set as default browser for scheme '{scheme}'. The app is not properly registered as a browser. Please:\n1. Build and install the app properly\n2. Manually set JFT Browser as default in System Settings > General > Default web browser\n3. Make sure the app is in your Applications folder"
             ),
             _ => format!(
-              "Failed to set as default browser for scheme '{scheme}'. Status code: {status}. Please manually set Donut Browser as default in System Settings > General > Default web browser."
+              "Failed to set as default browser for scheme '{scheme}'. Status code: {status}. Please manually set JFT Browser as default in System Settings > General > Default web browser."
             )
           };
           return Err(error_msg);
@@ -160,11 +160,11 @@ mod windows {
   use winreg::RegKey;
 
   /// The key Windows knows us by. Never shown to a person.
-  const APP_NAME: &str = "DonutBrowser";
+  const APP_NAME: &str = "JFTBrowser";
   /// The name Windows shows in "Default apps" and in "Open with".
-  const DISPLAY_NAME: &str = "Donut Browser";
-  const DESCRIPTION: &str = "Donut Browser - Simple Yet Powerful Anti-Detect Browser";
-  const PROG_ID: &str = "DonutBrowser.HTML";
+  const DISPLAY_NAME: &str = crate::branding::PRODUCT_NAME;
+  const DESCRIPTION: &str = "JFT Browser - isolated browser profiles";
+  const PROG_ID: &str = "JFTBrowser.HTML";
 
   /// A web browser registers under `StartMenuInternet`, and
   /// `RegisteredApplications` points at the `Capabilities` subkey of that
@@ -176,12 +176,12 @@ mod windows {
   /// `Capabilities`. Every other entry on a normal machine ends in
   /// `Capabilities`. The shell found no capability data, so Donut was never
   /// offered as a browser and the button appeared to do nothing.
-  const CLIENT_KEY: &str = r"Software\Clients\StartMenuInternet\DonutBrowser";
+  const CLIENT_KEY: &str = r"Software\Clients\StartMenuInternet\JFTBrowser";
   /// The value written into `RegisteredApplications`.
-  const CAPABILITIES_KEY: &str = r"Software\Clients\StartMenuInternet\DonutBrowser\Capabilities";
+  const CAPABILITIES_KEY: &str = r"Software\Clients\StartMenuInternet\JFTBrowser\Capabilities";
   /// The layout earlier builds wrote. Removed on every run, so a machine that
   /// ran one of those does not keep stale capability data claiming http.
-  const LEGACY_APP_KEY: &str = r"Software\DonutBrowser";
+  const LEGACY_APP_KEY: &str = r"Software\JFTBrowser";
 
   const URL_SCHEMES: [&str; 2] = ["http", "https"];
   /// The file types a browser is asked to open from Explorer. The ProgId
@@ -335,11 +335,11 @@ mod windows {
       .map_err(|e| format!("Failed to create ProgID key: {e}"))?;
 
     prog_id_key
-      .set_value("", &"Donut Browser Document")
+      .set_value("", &"JFT Browser Document")
       .map_err(|e| format!("Failed to set ProgID default value: {e}"))?;
 
     prog_id_key
-      .set_value("FriendlyTypeName", &"Donut Browser Document")
+      .set_value("FriendlyTypeName", &"JFT Browser Document")
       .map_err(|e| format!("Failed to set FriendlyTypeName: {e}"))?;
 
     // The shell reads this block to put a name and an icon beside the ProgId in
@@ -557,7 +557,7 @@ mod windows {
     let code = result.0 as isize;
     if code <= 32 {
       return Err(format!(
-        "Donut Browser is registered, but Windows Settings did not open (code {code}). Open Settings, then Apps, then Default apps, find Donut Browser and set it for HTTP and HTTPS."
+        "JFT Browser is registered, but Windows Settings did not open (code {code}). Open Settings, then Apps, then Default apps, find JFT Browser and set it for HTTP and HTTPS."
       ));
     }
 
@@ -618,7 +618,7 @@ mod windows {
       path: String,
     }
 
-    const SCRATCH_PARENT: &str = r"Software\DonutBrowserTests";
+    const SCRATCH_PARENT: &str = r"Software\JFTBrowserTests";
 
     impl ScratchRoot {
       fn new(name: &str) -> Self {
@@ -651,7 +651,7 @@ mod windows {
       }
     }
 
-    const EXE: &str = r"C:\Program Files\Donut Browser\donutbrowser.exe";
+    const EXE: &str = r"C:\Program Files\JFT Browser\donutbrowser.exe";
 
     #[test]
     fn registration_writes_the_shape_the_shell_reads() {
@@ -855,8 +855,12 @@ mod linux {
 
   /// The desktop entry the deb and rpm install, then the name the snap gives
   /// that entry.
-  const APP_DESKTOP_NAMES: [&str; 2] = ["Donut.desktop", SNAP_DESKTOP_NAME];
-  const SNAP_DESKTOP_NAME: &str = "donutbrowser.desktop";
+  const APP_DESKTOP_NAMES: [&str; 3] = [
+    "JFT Browser.desktop",
+    "jft-browser.desktop",
+    SNAP_DESKTOP_NAME,
+  ];
+  const SNAP_DESKTOP_NAME: &str = "jftbrowser.desktop";
 
   pub fn is_default_browser() -> Result<bool, String> {
     match linux_sandbox() {
@@ -906,7 +910,7 @@ mod linux {
         return if snap_default_browser("check")? == "yes" {
           Ok(())
         } else {
-          Err("xdg-settings did not make Donut Browser the default browser".to_string())
+          Err("xdg-settings did not make JFT Browser the default browser".to_string())
         };
       }
       Some(LinuxSandbox::Flatpak) => return Err(flatpak_cannot_manage_default()),
@@ -920,7 +924,7 @@ mod linux {
 
     let Some(desktop_name) = installed_desktop_name(&application_dirs()) else {
       return Err(format!(
-        "Desktop file '{}' not found in standard locations. Please ensure the application is properly installed. You can manually set Donut Browser as the default browser in your system settings.",
+        "Desktop file '{}' not found in standard locations. Please ensure the application is properly installed. You can manually set JFT Browser as the default browser in your system settings.",
         APP_DESKTOP_NAMES[0]
       ));
     };
@@ -961,7 +965,7 @@ mod linux {
       Ok(false) => {
         // This is the common case where commands succeed but verification fails
         Err(format!(
-          "The xdg-mime commands completed successfully, but Donut Browser is not yet set as the default. This is common on some Linux distributions. Please try one of these options:\n\n1. Restart your desktop session and try again\n2. Log out and log back in\n3. Manually set Donut Browser as the default in your system settings:\n   - GNOME: Settings > Default Applications > Web\n   - KDE: System Settings > Applications > Default Applications > Web Browser\n   - XFCE: Settings > Preferred Applications > Web Browser\n   - Or run: xdg-settings set default-web-browser {}\n\nThe changes may take effect automatically after a desktop restart.",
+          "The xdg-mime commands completed successfully, but JFT Browser is not yet set as the default. This is common on some Linux distributions. Please try one of these options:\n\n1. Restart your desktop session and try again\n2. Log out and log back in\n3. Manually set JFT Browser as the default in your system settings:\n   - GNOME: Settings > Default Applications > Web\n   - KDE: System Settings > Applications > Default Applications > Web Browser\n   - XFCE: Settings > Preferred Applications > Web Browser\n   - Or run: xdg-settings set default-web-browser {}\n\nThe changes may take effect automatically after a desktop restart.",
           desktop_name
         ))
       }
@@ -1037,10 +1041,9 @@ mod linux {
   /// No portal lets a Flatpak app read or change the default browser, and
   /// `xdg-mime` in here would only edit the sandbox's own mimeapps.list.
   fn flatpak_cannot_manage_default() -> String {
-    let app_id =
-      std::env::var("FLATPAK_ID").unwrap_or_else(|_| "com.donutbrowser.DonutBrowser".to_string());
+    let app_id = std::env::var("FLATPAK_ID").unwrap_or_else(|_| "com.jft.browser".to_string());
     format!(
-      "A Flatpak app cannot change the default browser. Choose Donut Browser in your system settings (GNOME: Settings > Default Applications > Web; KDE: System Settings > Default Applications > Web Browser), or run this outside the sandbox: xdg-settings set default-web-browser {app_id}.desktop"
+      "A Flatpak app cannot change the default browser. Choose JFT Browser in your system settings (GNOME: Settings > Default Applications > Web; KDE: System Settings > Default Applications > Web Browser), or run this outside the sandbox: xdg-settings set default-web-browser {app_id}.desktop"
     )
   }
 

@@ -2064,6 +2064,9 @@ pub async fn cloud_exchange_device_code(
   app_handle: tauri::AppHandle,
   code: String,
 ) -> Result<CloudAuthState, String> {
+  if !crate::deployment::donut_cloud_allowed() {
+    return Err(serde_json::json!({ "code": "DONUT_CLOUD_DISABLED" }).to_string());
+  }
   let mut state = CLOUD_AUTH.exchange_device_code(&code).await?;
 
   // The login response carries the row's own plan and entitlements only: no

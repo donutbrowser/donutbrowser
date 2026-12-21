@@ -333,6 +333,17 @@ pub struct AppSettings {
   pub onboarding_completed: bool, // First-launch onboarding has been shown/handled (one-shot)
   #[serde(default)]
   pub disable_auto_updates: bool,
+  /// JFT Browser: Local, Self-Hosted or Enterprise (`deployment.rs`). Owned
+  /// by `set_deployment_mode`, never by a settings save.
+  #[serde(default)]
+  pub deployment_mode: crate::deployment::DeploymentMode,
+  /// JFT Server base URL used in Enterprise mode. Owned by `set_deployment_mode`.
+  #[serde(default)]
+  pub enterprise_server_url: Option<String>,
+  /// Update server (JFT Server) base URL; none means JFT GitHub releases only.
+  /// Owned by `set_deployment_mode`.
+  #[serde(default)]
+  pub update_server_url: Option<String>,
   /// When true, the decrypted in-RAM copy of a password-protected profile is
   /// preserved between launches for faster subsequent startups. The on-disk
   /// copy is always re-encrypted regardless of this flag.
@@ -456,8 +467,9 @@ pub struct SyncSettings {
   pub source: Option<crate::sync::account_server::SyncSourceKind>,
 }
 
+/// JFT Browser starts dark; light and system stay one click away.
 fn default_theme() -> String {
-  "system".to_string()
+  "dark".to_string()
 }
 
 fn default_api_port() -> u16 {
@@ -621,7 +633,7 @@ impl Default for AppSettings {
   fn default() -> Self {
     Self {
       set_as_default_browser: false,
-      theme: "system".to_string(),
+      theme: default_theme(),
       custom_theme: None,
       api_enabled: false,
       api_port: 10108,
@@ -640,6 +652,9 @@ impl Default for AppSettings {
       vpn_extension_warning_disabled: false,
       onboarding_completed: false,
       disable_auto_updates: false,
+      deployment_mode: crate::deployment::DeploymentMode::Local,
+      enterprise_server_url: None,
+      update_server_url: None,
       keep_decrypted_profiles_in_ram: false,
       tips_auto_show: true,
       tips_seen: Vec::new(),
@@ -1068,6 +1083,9 @@ pub async fn save_app_settings(
       settings.feedback_sent_at = current.feedback_sent_at;
       settings.account_sync_server_url = current.account_sync_server_url;
       settings.sync_source = current.sync_source;
+      settings.deployment_mode = current.deployment_mode;
+      settings.enterprise_server_url = current.enterprise_server_url;
+      settings.update_server_url = current.update_server_url;
     }
   } else {
     settings.mcp_remote_enabled = false;
@@ -2108,8 +2126,8 @@ mod tests {
       "Default should not set as default browser"
     );
     assert_eq!(
-      default_settings.theme, "system",
-      "Default theme should be system"
+      default_settings.theme, "dark",
+      "Default theme should be dark"
     );
   }
 
@@ -2291,7 +2309,7 @@ mod tests {
       !settings.set_as_default_browser,
       "Should return default settings"
     );
-    assert_eq!(settings.theme, "system", "Should return default theme");
+    assert_eq!(settings.theme, "dark", "Should return default theme");
   }
 
   #[test]
@@ -2319,6 +2337,9 @@ mod tests {
       vpn_extension_warning_disabled: false,
       onboarding_completed: false,
       disable_auto_updates: false,
+      deployment_mode: crate::deployment::DeploymentMode::Local,
+      enterprise_server_url: None,
+      update_server_url: None,
       keep_decrypted_profiles_in_ram: false,
       tips_auto_show: true,
       tips_seen: Vec::new(),
@@ -2563,7 +2584,7 @@ mod tests {
       "Should return default settings for corrupted file"
     );
     assert_eq!(
-      settings.theme, "system",
+      settings.theme, "dark",
       "Should return default theme for corrupted file"
     );
   }

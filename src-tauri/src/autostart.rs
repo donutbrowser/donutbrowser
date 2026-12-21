@@ -1,7 +1,7 @@
 //! Launch at login, and the profiles to open again at the next start.
 //!
 //! The login item is the autostart plugin's, named after the app's data
-//! directory (`DonutBrowser`, `DonutBrowserDev` for a debug build), so it never
+//! directory (`JFTBrowser`, `JFTBrowserDev` for a debug build), so it never
 //! shares a name with the old daemon's entry that `legacy_autostart` removes.
 //!
 //! The profiles to reopen live in a file of their own: the frontend writes the

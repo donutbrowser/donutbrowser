@@ -520,7 +520,7 @@ pub(crate) fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
   TrayIconBuilder::with_id("main")
     .icon(tray_image)
     .icon_as_template(cfg!(target_os = "macos"))
-    .tooltip("Donut Browser")
+    .tooltip(crate::branding::PRODUCT_NAME)
     .menu(&menu)
     .show_menu_on_left_click(false)
     .on_menu_event(|app_handle, event| on_menu_event(app_handle, event.id().as_ref()))
