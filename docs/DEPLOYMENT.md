@@ -4,14 +4,14 @@
 
 | Файл | Назначение |
 | --- | --- |
-| `docker-compose.production.yml` | рабочий стек: Caddy (HTTPS), PostgreSQL 17, SeaweedFS (S3), jft-server, donut-sync, Prometheus, Grafana |
+| `docker-compose.production.yml` | рабочий стек: Caddy (HTTPS и веб-панель `/admin/`), PostgreSQL 17, SeaweedFS (S3), jft-server, donut-sync, Prometheus, Grafana |
 | `docker-compose.yml` | стек разработчика: PostgreSQL, SeaweedFS, jft-server, donut-sync на `127.0.0.1` |
 | `.env.example` | параметры (домены, сроки, лимиты); копируется в `.env` |
 | `install.sh` | проверка зависимостей, генерация секретов, запуск, создание первого Super Administrator |
 | `update.sh` | резервная копия → новые образы и сборки → перезапуск → проверка |
 | `backup.sh`, `restore.sh` | резервное копирование и восстановление (см. `BACKUP.md`, `RESTORE.md`) |
 | `healthcheck.sh` | проверка контейнеров и внешних адресов |
-| `Caddyfile` | маршрутизация доменов и автоматический TLS |
+| `Caddyfile` | маршрутизация доменов, автоматический TLS, веб-панель `/admin/` |
 | `prometheus.yml`, `grafana/` | сбор метрик и готовая панель «JFT Server» |
 
 ## Архитектура
@@ -24,7 +24,7 @@ flowchart LR
   end
 
   subgraph host[Сервер Docker]
-    caddy[Caddy<br/>:80 / :443<br/>TLS Let's Encrypt]
+    caddy[Caddy<br/>:80 / :443<br/>TLS Let's Encrypt<br/>/admin/ — веб-панель]
 
     subgraph edge[сеть edge]
       jft[jft-server<br/>:8080]
@@ -144,7 +144,8 @@ cd /opt/jft/deploy
 ```
 
 Сценарий делает резервную копию базы, обновляет репозиторий (`git pull
---ff-only`), скачивает новые образы, пересобирает jft-server и donut-sync,
+--ff-only`), скачивает новые образы, пересобирает jft-server, donut-sync и
+образ Caddy с веб-панелью,
 перезапускает стек (миграции — при старте jft-server) и запускает
 `healthcheck.sh`.
 
@@ -157,6 +158,31 @@ cd deploy
 
 Все сервисы слушают только `127.0.0.1`: API `http://127.0.0.1:8080/api/docs`,
 синхронизация `http://127.0.0.1:12342`, S3 `http://127.0.0.1:8333`.
+
+## Админ-панель
+
+Веб-панель (`jft-admin/`, описание — `ADMIN_PANEL.md`) отдаёт Caddy по адресу
+`https://<JFT_DOMAIN>/admin/`, на том же домене, что и API.
+
+- Сервис `caddy` в `docker-compose.production.yml` собирается из
+  `jft-admin/Dockerfile`: Node собирает статические файлы, итоговый образ —
+  `caddy:2` с ними в `/srv/admin` (образ `jft-caddy:local`). Отдельного
+  контейнера и тома нет; `install.sh` и `update.sh` собирают образ вместе с
+  jft-server и donut-sync.
+- `Caddyfile`: `redir /admin /admin/`, `handle_path /admin/*` — файлы из
+  `/srv/admin`, неизвестные пути — `index.html` (одностраничное приложение),
+  заголовки `Content-Security-Policy: default-src 'self'` и
+  `X-Frame-Options: DENY`; `assets/` кэшируются навсегда (имена с хешем),
+  `index.html` — `no-cache`. Остальные пути, как и раньше, проксируются в
+  jft-server; `/metrics` и `/api/auth/internal/*` по-прежнему закрыты.
+- Вход — учётные записи jft-server (Super Administrator из `install.sh`,
+  владельцы и пользователи организаций); TOTP поддерживается.
+- `healthcheck.sh` проверяет `https://<JFT_DOMAIN>/admin/`.
+
+В режиме разработки (`install.sh --dev`) Caddy нет: панель запускается из
+исходников — `cd jft-admin && pnpm install && pnpm dev`
+(`http://127.0.0.1:5173/admin/`, запросы `/api` уходят на
+`http://127.0.0.1:8080`).
 
 ## OIDC (Keycloak)
 
@@ -191,8 +217,8 @@ cd deploy
 - Один экземпляр jft-server: счётчики ограничения частоты хранятся в памяти
   процесса. При нескольких экземплярах за балансировщиком каждый применяет
   лимит отдельно. Valkey/Redis не используется.
-- Образы Docker не собирались в среде разработки этого изменения (демон Docker
-  был недоступен); проверены синтаксис и разрешение compose-файлов
+- Образы Docker (включая образ Caddy с веб-панелью) не собирались в среде
+  разработки (демон Docker был недоступен); проверены синтаксис и разрешение compose-файлов
   (`docker compose config`) и shellcheck сценариев. Первый запуск на сервере
   — это и первая сборка образов.
 - Теги `chrislusf/seaweedfs`, `prom/prometheus`, `grafana/grafana-oss` указаны
