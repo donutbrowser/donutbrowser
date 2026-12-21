@@ -460,7 +460,7 @@ fn trash_into(dir: &Path, kind: EntityKind, id: &str, now: u64) -> Result<TrashE
         proxy.name.clone(),
         proxy.sync_enabled,
         Some(proxy.proxy_settings.proxy_type.clone()),
-        to_value(&proxy)?,
+        to_value(&crate::proxy_secrets::seal(&proxy).map_err(err_internal)?)?,
       );
       write_entry(dir, &trashed)?;
       let history = proxy_history_path(id);
@@ -675,6 +675,7 @@ fn put_back(
   match kind {
     EntityKind::Proxy => {
       let mut proxy: StoredProxy = from_value(&entry.entity)?;
+      crate::proxy_secrets::open(&mut proxy).map_err(err_internal)?;
       proxy.name = name.to_string();
       proxy.sync_enabled = false;
       proxy.last_sync = None;
@@ -683,7 +684,8 @@ fn put_back(
       if let Some(parent) = file.parent() {
         fs::create_dir_all(parent).map_err(err_internal)?;
       }
-      let json = serde_json::to_string_pretty(&proxy).map_err(err_internal)?;
+      let sealed = crate::proxy_secrets::seal(&proxy).map_err(err_internal)?;
+      let json = serde_json::to_string_pretty(&sealed).map_err(err_internal)?;
       crate::app_dirs::write_owner_only(&file, json.as_bytes()).map_err(err_internal)?;
       PROXY_MANAGER.upsert_stored_proxy(proxy);
       let kept_history = files.join(PROXY_HISTORY_FILE);

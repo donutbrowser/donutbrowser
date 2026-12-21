@@ -232,6 +232,7 @@ mod proxy_distribution;
 mod proxy_manager;
 mod proxy_rotation;
 pub mod proxy_runner;
+pub mod proxy_secrets;
 pub mod proxy_server;
 pub mod proxy_storage;
 pub mod proxy_udp;

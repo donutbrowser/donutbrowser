@@ -655,6 +655,7 @@ impl ProxyManager {
     let mut stored_proxies = self.stored_proxies.lock().unwrap();
     let mut loaded_count = 0;
     let mut error_count = 0;
+    let mut to_reseal = Vec::new();
 
     // Read all JSON files from the proxies directory
     for entry in fs::read_dir(&proxies_dir)? {
@@ -664,7 +665,15 @@ impl ProxyManager {
       if path.extension().is_some_and(|ext| ext == "json") {
         match fs::read_to_string(&path) {
           Ok(content) => match serde_json::from_str::<StoredProxy>(&content) {
-            Ok(proxy) => {
+            Ok(mut proxy) => {
+              if crate::proxy_secrets::has_plain_secret(&proxy) {
+                to_reseal.push(proxy.clone());
+              } else if let Err(e) = crate::proxy_secrets::open(&mut proxy) {
+                log::warn!(
+                  "Stored proxy credentials unreadable proxy={} err=\"{e}\"",
+                  proxy.id
+                );
+              }
               log::debug!("Loaded stored proxy proxy={}", proxy.id);
               stored_proxies.insert(proxy.id.clone(), proxy);
               loaded_count += 1;
@@ -688,6 +697,22 @@ impl ProxyManager {
       }
     }
 
+    drop(stored_proxies);
+    // Files from before credentials were sealed are rewritten sealed once.
+    let mut resealed = 0;
+    for proxy in &to_reseal {
+      match self.save_proxy(proxy) {
+        Ok(()) => resealed += 1,
+        Err(e) => log::warn!(
+          "Proxy credential migration failed proxy={} err=\"{e}\"",
+          proxy.id
+        ),
+      }
+    }
+    if resealed > 0 {
+      log::info!("Proxy credentials sealed at rest count={resealed}");
+    }
+
     log::debug!("Loaded stored proxies count={loaded_count} errors={error_count}");
     Ok(())
   }
@@ -700,7 +725,8 @@ impl ProxyManager {
     fs::create_dir_all(&proxies_dir)?;
 
     let proxy_file = self.get_proxy_file_path(&proxy.id);
-    let content = serde_json::to_string_pretty(proxy)?;
+    let sealed = crate::proxy_secrets::seal(proxy)?;
+    let content = serde_json::to_string_pretty(&sealed)?;
     crate::app_dirs::write_owner_only(&proxy_file, content.as_bytes())?;
 
     Ok(())
