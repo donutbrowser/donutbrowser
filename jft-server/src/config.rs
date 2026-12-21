@@ -32,6 +32,8 @@ pub struct OidcConfig {
 #[derive(Clone)]
 pub struct Config {
   pub listen_addr: SocketAddr,
+  /// `JFT_LISTEN_ADDR=unix:/path`: a Unix socket instead of TCP.
+  pub listen_unix: Option<PathBuf>,
   pub database_url: String,
   pub database_max_connections: u32,
   pub auto_migrate: bool,
@@ -158,8 +160,20 @@ impl Config {
     if sync_token_ttl > sync_token_max_ttl {
       bail!("JFT_SYNC_TOKEN_TTL_SECS must not exceed JFT_SYNC_TOKEN_MAX_TTL_SECS");
     }
+    let listen = var("JFT_LISTEN_ADDR").unwrap_or_else(|| "0.0.0.0:8080".to_string());
+    let (listen_addr, listen_unix) = match listen.strip_prefix("unix:") {
+      Some(path) if !path.is_empty() => ("127.0.0.1:0".parse()?, Some(PathBuf::from(path))),
+      Some(_) => bail!("JFT_LISTEN_ADDR=unix: needs a socket path"),
+      None => (
+        listen
+          .parse()
+          .map_err(|_| anyhow::anyhow!("JFT_LISTEN_ADDR has an invalid value: {listen}"))?,
+        None,
+      ),
+    };
     Ok(Self {
-      listen_addr: parse("JFT_LISTEN_ADDR", "0.0.0.0:8080".parse()?)?,
+      listen_addr,
+      listen_unix,
       database_url: Self::database_url()?,
       database_max_connections: parse("JFT_DATABASE_MAX_CONNECTIONS", 20)?,
       auto_migrate: flag("JFT_AUTO_MIGRATE", true)?,

@@ -99,6 +99,19 @@ pub async fn serve(
   .await
 }
 
+/// Serves on a Unix socket until `shutdown` resolves. The client address is
+/// then unknown unless a trusted proxy sends `X-Forwarded-For`.
+#[cfg(unix)]
+pub async fn serve_unix(
+  listener: tokio::net::UnixListener,
+  state: AppState,
+  shutdown: impl std::future::Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
+  axum::serve(listener, app(state).into_make_service())
+    .with_graceful_shutdown(shutdown)
+    .await
+}
+
 /// Resolves on Ctrl-C or SIGTERM.
 pub async fn shutdown_signal() {
   let ctrl_c = async {

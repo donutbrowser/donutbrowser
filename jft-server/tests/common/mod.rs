@@ -35,6 +35,7 @@ fn with_database(url: &str, database: &str) -> String {
 pub fn test_config(database_url: String) -> Config {
   Config {
     listen_addr: "127.0.0.1:0".parse().unwrap(),
+    listen_unix: None,
     database_url,
     database_max_connections: 20,
     auto_migrate: true,

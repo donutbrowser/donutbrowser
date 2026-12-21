@@ -218,13 +218,26 @@ async fn serve() -> anyhow::Result<()> {
       "Database migrated"
     );
   }
-  let listener = tokio::net::TcpListener::bind(config.listen_addr).await?;
-  let address = listener.local_addr()?;
   let state = AppState::new(config.clone(), pool.clone())?;
   if state.sync_signer.is_none() {
     tracing::warn!("JFT_SYNC_JWT_PRIVATE_KEY is not set: /api/v1/sync/token is off");
   }
   jft_server::spawn_housekeeping(pool);
+  #[cfg(unix)]
+  if let Some(path) = &config.listen_unix {
+    use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_socket()) {
+      std::fs::remove_file(path)?;
+    }
+    let listener = tokio::net::UnixListener::bind(path)?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o660))?;
+    tracing::info!(socket = %path.display(), version = env!("CARGO_PKG_VERSION"), "JFT server listening");
+    jft_server::serve_unix(listener, state, jft_server::shutdown_signal()).await?;
+    tracing::info!("JFT server stopped");
+    return Ok(());
+  }
+  let listener = tokio::net::TcpListener::bind(config.listen_addr).await?;
+  let address = listener.local_addr()?;
   tracing::info!(
     address = %address,
     version = env!("CARGO_PKG_VERSION"),

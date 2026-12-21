@@ -403,3 +403,39 @@ async fn profile_listing_filters_sorts_and_pages() {
   let (_, page) = server.get(&profiles, &owner).await;
   assert_eq!(page["total"], 12);
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn serves_on_a_unix_socket() {
+  let (url, pool) = fresh_database().await;
+  jft_server::db::migrate(&pool).await.unwrap();
+  let state = jft_server::AppState::new(common::test_config(url), pool).unwrap();
+  let path = std::env::temp_dir().join(format!("jft-{}.sock", uuid::Uuid::new_v4().simple()));
+  let listener = tokio::net::UnixListener::bind(&path).unwrap();
+  let (tx, rx) = tokio::sync::oneshot::channel::<()>();
+  tokio::spawn(jft_server::serve_unix(listener, state, async {
+    let _ = rx.await;
+  }));
+  let client = reqwest::Client::builder()
+    .unix_socket(path.clone())
+    .build()
+    .unwrap();
+  let response = client
+    .get("http://localhost/api/v1/ready")
+    .send()
+    .await
+    .unwrap();
+  assert_eq!(response.status(), StatusCode::OK);
+  let body: Value = client
+    .post("http://localhost/api/v1/auth/login")
+    .json(&json!({ "email": "a@example.test", "password": "x" }))
+    .send()
+    .await
+    .unwrap()
+    .json()
+    .await
+    .unwrap();
+  assert_eq!(error_code(&body), "invalid_credentials");
+  let _ = tx.send(());
+  let _ = std::fs::remove_file(&path);
+}
