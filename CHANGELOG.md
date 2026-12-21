@@ -1,5 +1,19 @@
 # Changelog
 
+## JFT Browser — Unreleased (develop)
+
+### Added
+- JFT Browser identity: name, `com.jft.browser`, `jft-browser` executable, new logo and icons, About with Donut Browser attribution (AGPL-3.0).
+- Modes of operation: Local (default), Self-Hosted, Enterprise (`deployment.rs`, Settings → Mode of operation).
+- Updates from JFT releases and an optional JFT update server.
+- Audit documents: `docs/AUDIT.md`, `ARCHITECTURE.md`, `DEPENDENCIES.md`, `FEATURE_MATRIX.md`, `LICENSES.md`, `UPSTREAM_SYNC.md`.
+
+### Changed
+- Data directories `JFTBrowser`/`JFTBrowserDev`, separate OS registrations: installs side by side with Donut Browser.
+- Dark theme is the default for new installations.
+- Signing in to the Donut vendor cloud is refused; vendor-cloud-only pages are hidden.
+
+## Donut Browser (upstream history)
 
 ## v0.38.0 (2026-12-12)
 

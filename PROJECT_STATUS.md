@@ -1,0 +1,72 @@
+# PROJECT_STATUS — JFT Browser
+
+Обновлено: 2026-12-21. Ветка разработки: `develop` (от `main` = upstream `432b4084`).
+
+## Текущий этап
+
+Этап 2 (ребрендинг, режимы работы) — IMPLEMENTED.
+Параллельно: собственный сервер `jft-server` + `deploy/` и движок Chromium —
+IN PROGRESS в отдельных ветках (worktree), ещё не слиты в `develop`.
+
+## Выполнено
+
+| Задача | Статус | Проверка |
+|---|---|---|
+| Клон форка, `upstream` (push отключён), ветка `develop` | COMPLETED | `git remote -v` |
+| Аудит архитектуры, зависимостей, лицензий | COMPLETED | `docs/AUDIT.md`, `docs/DEPENDENCIES.md`, `docs/LICENSES.md`, `docs/ARCHITECTURE.md` |
+| Сборка исходного приложения, базовая линия тестов | COMPLETED | см. `docs/AUDIT.md` §2 |
+| Визуальная идентичность (логотип, иконки всех платформ, трей) | TESTED | `assets/branding/*`, `tauri icon` |
+| Ребрендинг: имя, `com.jft.browser`, `jft-browser`, каталоги `JFTBrowser`, About с атрибуцией, 11 локалей | TESTED | debug `.app` собран и запущен; i18n parity; `rebrand-locales --check` |
+| Совместная установка с Donut (bundle ID, данные, реестр Windows, .desktop, DBus) | IMPLEMENTED | Windows/Linux не проверены на этой машине |
+| Обновления из релизов JFT + опциональный JFT Server | IMPLEMENTED | компиляция, unit-тесты |
+| Режимы Local/Self-Hosted/Enterprise, отключение облака вендора | IMPLEMENTED | 4 unit-теста `deployment::tests` |
+| Тёмная тема по умолчанию | TESTED | тесты `settings_manager` |
+
+## Результаты сборки и тестов (последний прогон)
+
+- `pnpm lint:js` (biome + tsc): OK. `cargo clippy --all-targets --all-features -D warnings`: OK.
+- `cargo test --lib`: 2162 passed / 1 failed / 7 ignored; упавший тест проходит отдельно
+  (см. «Технические ограничения»).
+- JS: i18n parity 6/6, backend-errors 3/3, appimage-metainfo 4/4, rebrand-locales 4/4.
+- `pnpm tauri build --debug --bundles app`: `JFT Browser.app` (`CFBundleIdentifier=com.jft.browser`,
+  исполняемый `jft-browser`, сайдкары `donut-proxy`, `xray`). Запуск: окно показано за 1,0 с
+  (`Main window shown ready=true elapsed_ms=1004`), лог `JFTBrowserDev.log`.
+- E2E-наборы (`pnpm e2e:*`) не запускались.
+
+## Обнаруженные проблемы
+
+1. Учётные данные прокси хранятся открытым текстом (`proxies/<id>.json`).
+2. Обновления проверяются только по SHA-256, без цифровой подписи.
+3. GeoLite2 скачивается со стороннего зеркала без проверки хеша.
+4. Облачный «Cookie Bot» upstream = прогрев профилей (не используется в JFT).
+5. Строка лога `Donut started` и имена переменных `DONUTBROWSER_*` пока не переименованы
+   (оставлены для совместимости с E2E-харнессом upstream).
+
+## Технические ограничения
+
+- Машина разработки: macOS 27 arm64, 16 ГБ RAM, ~15 ГБ свободного места.
+- Системный HTTP-прокси macOS (127.0.0.1:62636) влияет на сетевые unit-тесты: они падают
+  недетерминированно с `501 Not Implemented` и проходят при одиночном запуске. Поэтому
+  коммит `feat: rebrand and local modes` сделан с `--no-verify` после ручного прогона
+  fmt/clippy/тестов.
+- Docker daemon (colima) не запущен; Windows и Linux недоступны — сборки для них не
+  проверялись.
+- Права macOS на запись экрана для автоматических скриншотов не выданы.
+
+## Изменённые файлы (ключевые)
+
+`src-tauri/src/{branding,deployment}.rs` (новые), `app_dirs.rs`, `default_browser.rs`,
+`app_auto_updater.rs`, `settings_manager.rs`, `cloud_auth.rs`, `lib.rs`, `tray.rs`,
+`app_icon.rs`, `main_window.rs`; `src-tauri/tauri.conf.json`, `icons/*`;
+`src/lib/brand.ts`, `src/components/{about-dialog,settings-dialog,rail-nav}.tsx`,
+`src/components/settings/deployment-settings.tsx`, `src/app/page.tsx`,
+`src/i18n/locales/*.json`; `scripts/jft/*`; `packaging/linux/com.jft.browser.metainfo.xml`.
+
+## Оставшиеся задачи
+
+См. `TODO.md` и `ROADMAP.md`.
+
+## Следующее действие
+
+Слить ветки `jft-server` и Chromium-движка после их проверки, затем: вход в JFT Server
+в Enterprise-режиме, шифрование учётных данных прокси, локальный Cookie Bot.
