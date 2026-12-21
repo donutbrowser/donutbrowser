@@ -105,6 +105,58 @@ test("table views persist separately, migrate the old sort, and reject invalid s
   });
 });
 
+test("JFT modes of operation persist and Enterprise sign-in fails closed", async () => {
+  await withApp("smoke-deployment", async (app) => {
+    const initial = await app.invoke("get_deployment_config");
+    assert.equal(initial.mode, "local");
+    assert.match(
+      await app.invokeError("set_deployment_mode", {
+        mode: "enterprise",
+        enterpriseServerUrl: null,
+        updateServerUrl: null,
+      }),
+      /"code":"ENTERPRISE_SERVER_URL_REQUIRED"/,
+    );
+    assert.match(
+      await app.invokeError("set_deployment_mode", {
+        mode: "enterprise",
+        enterpriseServerUrl: "ftp://jft.invalid",
+        updateServerUrl: null,
+      }),
+      /"code":"INVALID_SERVER_URL"/,
+    );
+    const enterprise = await app.invoke("set_deployment_mode", {
+      mode: "enterprise",
+      enterpriseServerUrl: "http://127.0.0.1:9/",
+      updateServerUrl: null,
+    });
+    assert.equal(enterprise.mode, "enterprise");
+    assert.equal(enterprise.enterprise_server_url, "http://127.0.0.1:9");
+    assert.equal((await app.invoke("enterprise_status")).signed_in, false);
+    assert.match(
+      await app.invokeError("enterprise_login", {
+        email: "nobody@jft.invalid",
+        password: "x",
+        totpCode: null,
+      }),
+      /"code":"ENTERPRISE_SERVER_UNREACHABLE"/,
+    );
+    assert.equal((await app.invoke("enterprise_logout")).signed_in, false);
+    await app.restart();
+    assert.equal(
+      (await app.invoke("get_deployment_config")).mode,
+      "enterprise",
+      "the mode survives a restart",
+    );
+    const local = await app.invoke("set_deployment_mode", {
+      mode: "local",
+      enterpriseServerUrl: null,
+      updateServerUrl: null,
+    });
+    assert.equal(local.mode, "local");
+  });
+});
+
 test("fresh app renders, completes onboarding, persists settings, and never touches real app roots", async () => {
   await withApp(
     "smoke-fresh",
