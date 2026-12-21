@@ -1,742 +1,264 @@
 name: Release
 
+# A v* tag builds JFT Browser for every platform and attaches the files to a
+# DRAFT GitHub release, with SHA256SUMS.txt, CycloneDX SBOMs, build
+# provenance and notes from CHANGELOG.md. A person reviews the draft and
+# publishes it; the app's updater sees only published releases. The server
+# images for the tag are pushed to GHCR (docker.yml) once lint and test pass.
+#
+# Before tagging: the version in package.json, src-tauri/tauri.conf.json and
+# src-tauri/Cargo.toml equals the tag (v1.2.3 -> 1.2.3), and CHANGELOG.md has
+# a "## JFT Browser v1.2.3 (date)" section. See docs/DEVELOPMENT.md.
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
 
-# A tag is released once. A second push of the same tag waits for the first.
+permissions:
+  contents: read
+
+# A tag is released once; a second push of the same tag waits for the first.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# Each job names what it needs above this.
-permissions:
-  contents: read
-
-env:
-  STABLE_RELEASE: "true"
-
 jobs:
-  security-scan:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    name: Security Vulnerability Scan
-    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e" # v2.8.0
-    with:
-      scan-args: |-
-        -r
-        --config=osv-scanner.toml
-        --lockfile=pnpm-lock.yaml
-        --lockfile=src-tauri/Cargo.lock
-        --lockfile=donut-sync/Cargo.lock
-        ./
-    permissions:
-      security-events: write
-      contents: read
-      actions: read
-
-  lint-js:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    name: Lint JavaScript/TypeScript
-    uses: ./.github/workflows/lint-js.yml
-    permissions:
-      contents: read
-
-  lint-rust:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    name: Lint Rust
-    uses: ./.github/workflows/lint-rs.yml
-    permissions:
-      contents: read
-
-  codeql:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    name: CodeQL
-    uses: ./.github/workflows/codeql.yml
-    permissions:
-      security-events: write
-      contents: read
-      packages: read
-      actions: read
-
-  spellcheck:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    name: Spell Check
-    uses: ./.github/workflows/spellcheck.yml
-    permissions:
-      contents: read
-
-  release:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [security-scan, lint-js, lint-rust, codeql, spellcheck]
-    permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: "macos-latest"
-            args: "--target aarch64-apple-darwin --verbose"
-            arch: "aarch64"
-            target: "aarch64-apple-darwin"
-            pkg_target: "latest-macos-arm64"
-          - platform: "ubuntu-22.04"
-            args: "--target x86_64-unknown-linux-gnu --verbose"
-            arch: "x86_64"
-            target: "x86_64-unknown-linux-gnu"
-            pkg_target: "latest-linux-x64"
-            appimage_arch: "amd64"
-          - platform: "ubuntu-22.04-arm"
-            args: "--target aarch64-unknown-linux-gnu --verbose"
-            arch: "aarch64"
-            target: "aarch64-unknown-linux-gnu"
-            pkg_target: "latest-linux-arm64"
-            appimage_arch: "aarch64"
-          - platform: "windows-latest"
-            args: "--target x86_64-pc-windows-msvc --verbose"
-            arch: "x86_64"
-            target: "x86_64-pc-windows-msvc"
-            pkg_target: "latest-win-x64"
-            windows_arch: "x64"
-          - platform: "windows-11-arm"
-            args: "--target aarch64-pc-windows-msvc --verbose"
-            arch: "aarch64"
-            target: "aarch64-pc-windows-msvc"
-            pkg_target: "latest-win-arm64"
-            windows_arch: "arm64"
-
-    runs-on: ${{ matrix.platform }}
-    # Builds take 38 to 65 minutes; this only stops a hung runner.
-    timeout-minutes: 180
-    env:
-      # linuxdeploy's AppImage plugin embeds this, so AppImageUpdate and
-      # similar tools update the AppImage from the latest release, and writes
-      # the .zsync file they read next to it.
-      LDAI_UPDATE_INFORMATION: ${{ matrix.appimage_arch && format('gh-releases-zsync|{0}|{1}|latest|Donut_*_{2}.AppImage.zsync', github.repository_owner, github.event.repository.name, matrix.appimage_arch) || '' }}
+  verify:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 #v6.1.1
-        with:
-          run_install: false
+      - name: Tag and manifest versions agree
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' is not v<major>.<minor>.<patch>[-pre-release]"
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          PACKAGE=$(node -p 'require("./package.json").version')
+          TAURI=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          CARGO=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -n 1)
+          status=0
+          for pair in "package.json=$PACKAGE" "src-tauri/tauri.conf.json=$TAURI" "src-tauri/Cargo.toml=$CARGO"; do
+            if [ "${pair#*=}" != "$VERSION" ]; then
+              echo "::error::${pair%%=*} has version ${pair#*=}, the tag says $VERSION"
+              status=1
+            fi
+          done
+          [ "$status" -eq 0 ] || exit 1
+          if node .github/scripts/changelog-section.mjs "$TAG" > /dev/null; then
+            echo "CHANGELOG.md has a section for $TAG"
+          else
+            echo "::warning::CHANGELOG.md has no section for $TAG; the draft gets placeholder notes"
+          fi
+          {
+            echo "version=$VERSION"
+            if [[ "$VERSION" == *-* ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce #v7.2.0
-        with:
-          node-version-file: .node-version
-          # A release takes nothing from a cache that another run can write.
-          package-manager-cache: false
+  lint:
+    name: Lint
+    needs: verify
+    uses: ./.github/workflows/lint.yml
+    permissions:
+      contents: read
 
-      - name: Setup Rust
+  test:
+    name: Test
+    needs: verify
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
+  windows:
+    name: Windows
+    needs: [lint, test]
+    uses: ./.github/workflows/build-windows.yml
+    permissions:
+      contents: read
+    with:
+      release: true
+
+  macos:
+    name: macOS
+    needs: [lint, test]
+    uses: ./.github/workflows/build-macos.yml
+    permissions:
+      contents: read
+    with:
+      release: true
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+  linux:
+    name: Linux
+    needs: [lint, test]
+    uses: ./.github/workflows/build-linux.yml
+    permissions:
+      contents: read
+    with:
+      release: true
+
+  # Server images for the tag: ghcr.io/jft-git/{jft-server,donut-sync}.
+  docker:
+    name: Docker images
+    needs: [lint, test]
+    uses: ./.github/workflows/docker.yml
+    permissions:
+      contents: read  # Checks out the Dockerfiles.
+      packages: write  # Pushes the images to GHCR.
+
+  sbom:
+    name: SBOM
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
-          targets: ${{ matrix.target }}
 
-      - name: Install dependencies (Ubuntu only)
-        if: matrix.platform == 'ubuntu-22.04' || matrix.platform == 'ubuntu-22.04-arm'
+      - name: Install cargo-cyclonedx
+        run: cargo install cargo-cyclonedx --version 0.5.10 --locked
+
+      # One SBOM per Rust crate that ships: the desktop app (with its
+      # donut-proxy sidecar), donut-sync and jft-server. `--target all`: the
+      # desktop SBOM covers the dependencies of every platform it is built for.
+      - name: Rust SBOMs (cargo-cyclonedx)
         run: |
-          # A hung mirror fails in 30 s and is retried, instead of holding the job
-          # until its timeout.
-          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-timeouts > /dev/null
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev pkg-config unzip xdg-utils
+          mkdir -p sbom
+          for crate in src-tauri donut-sync jft-server; do
+            name=$(basename "$crate")
+            [ "$name" = "src-tauri" ] && name=jft-browser
+            cargo cyclonedx --manifest-path "$crate/Cargo.toml" --format json --target all \
+              --spec-version 1.5 --override-filename "$name-$VERSION.cargo"
+            mv "$crate/$name-$VERSION.cargo.json" "sbom/$name-$VERSION.cargo.cdx.json"
+          done
+          ls -l sbom
 
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build frontend
-        run: pnpm build
-
-      - name: Verify frontend dist exists
-        shell: bash
-        run: |
-          if [ ! -f "dist/index.html" ]; then
-            echo "Error: dist/index.html not found after build (static export incomplete)"
-            ls -la dist 2>/dev/null || ls -la
-            exit 1
-          fi
-          echo "Frontend dist verified at $(pwd)/dist (index.html present)"
-          echo "Checking from src-tauri perspective:"
-          ls -la src-tauri/../dist || echo "Warning: dist not accessible from src-tauri"
-
-      - name: Build sidecar binaries
-        shell: bash
-        working-directory: ./src-tauri
-        env:
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-        run: |
-          cargo build --bin donut-proxy --target ${{ matrix.target }} --release
-
-      - name: Copy sidecar binaries to Tauri binaries
-        shell: bash
-        run: |
-          mkdir -p src-tauri/binaries
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            cp src-tauri/target/${{ matrix.target }}/release/donut-proxy.exe src-tauri/binaries/donut-proxy-${{ matrix.target }}.exe
-          else
-            cp src-tauri/target/${{ matrix.target }}/release/donut-proxy src-tauri/binaries/donut-proxy-${{ matrix.target }}
-            chmod +x src-tauri/binaries/donut-proxy-${{ matrix.target }}
-          fi
-
-      - name: Download verified Xray-core sidecar
-        run: node src-tauri/download-xray.mjs --target ${{ matrix.target }}
-
-      - name: Import Apple certificate
-        if: matrix.platform == 'macos-latest'
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_KEY: ${{ secrets.APPLE_CERTIFICATE_KEY }}
-        run: |
-          CERT_PATH=$RUNNER_TEMP/cert.cer
-          KEY_PATH=$RUNNER_TEMP/cert.key
-          PEM_PATH=$RUNNER_TEMP/cert.pem
-          P12_PATH=$RUNNER_TEMP/build_certificate.p12
-          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
-          KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
-          P12_PASSWORD=$(openssl rand -base64 32)
-
-          echo "$APPLE_CERTIFICATE" | base64 --decode > "$CERT_PATH"
-          echo "$APPLE_CERTIFICATE_KEY" | base64 --decode > "$KEY_PATH"
-
-          openssl x509 -inform DER -in "$CERT_PATH" -out "$PEM_PATH"
-          openssl pkcs12 -export -out "$P12_PATH" -inkey "$KEY_PATH" -in "$PEM_PATH" -passout "pass:$P12_PASSWORD"
-
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-
-          security import "$P12_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
-
-          echo "Available signing identities:"
-          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
-
-          rm -f "$CERT_PATH" "$KEY_PATH" "$PEM_PATH" "$P12_PATH"
-
-      - name: Set up Python for the DMG layout
-        if: matrix.platform == 'macos-latest'
-        id: python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 #v7.1.0
+      # Everything else syft recognises in the source tree, the pnpm
+      # dependencies of the frontend included.
+      - name: Source tree SBOM (syft)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          python-version: "3.15"
-          update-environment: false
+          path: .
+          format: cyclonedx-json
+          output-file: sbom/jft-browser-${{ needs.verify.outputs.version }}.source.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
 
-      - name: Build Tauri app
-        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb #v1.0.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          TARGET: ${{ matrix.target }}
-          # Signs the updater artifacts. Kept on this step so that install
-          # scripts and the other steps never see the key.
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          projectPath: ./src-tauri
-          tagName: ${{ github.ref_name }}
-          releaseName: "Donut Browser ${{ github.ref_name }}"
-          releaseBody: "See the assets to download this version and install."
-          releaseDraft: false
-          prerelease: false
-          args: ${{ matrix.args }}
+          name: jft-sbom
+          path: sbom/*
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Upload the AppImage's .zsync file
-        if: matrix.appimage_arch
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          DIR="src-tauri/target/${{ matrix.target }}/release/bundle/appimage"
-          shopt -s nullglob
-          APPIMAGES=("$DIR"/*.AppImage)
-          # appimagetool writes the .zsync file into the folder it runs in.
-          ZSYNCS=(src-tauri/*.AppImage.zsync "$DIR"/*.AppImage.zsync)
-          if [ "${#APPIMAGES[@]}" -ne 1 ] || [ "${#ZSYNCS[@]}" -ne 1 ]; then
-            echo "Expected one AppImage and one .zsync file"
-            ls -la src-tauri "$DIR"
-            exit 1
-          fi
-          chmod +x "${APPIMAGES[0]}"
-          INFO=$("${APPIMAGES[0]}" --appimage-updateinformation)
-          if [ "$INFO" != "$LDAI_UPDATE_INFORMATION" ]; then
-            echo "The AppImage carries update information '$INFO'"
-            exit 1
-          fi
-          gh release upload "$TAG" "${ZSYNCS[0]}" --clobber --repo "$GITHUB_REPOSITORY"
-
-      # The cloud lists these tools to MCP clients that have not signed in.
-      - name: Upload the MCP tool list
-        if: matrix.target == 'x86_64-unknown-linux-gnu'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          "src-tauri/target/${{ matrix.target }}/release/donutbrowser" --mcp-tools > mcp-tools.json
-          jq -e '.tools | length > 0' mcp-tools.json > /dev/null
-          gh release upload "$TAG" mcp-tools.json --clobber --repo "$GITHUB_REPOSITORY"
-
-      # Tauri's DMG has no layout in CI: its Finder script needs a desktop
-      # session. Rebuild the DMG from the notarized app with a layout written
-      # directly, sign it, and replace the asset that tauri-action uploaded.
-      - name: Rebuild macOS DMG with the install layout
-        if: matrix.platform == 'macos-latest'
-        shell: bash
-        env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PYTHON: ${{ steps.python.outputs.python-path }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          BUNDLE="src-tauri/target/${{ matrix.target }}/release/bundle"
-          shopt -s nullglob
-          DMGS=("$BUNDLE"/dmg/*.dmg)
-          if [ "${#DMGS[@]}" -ne 1 ]; then
-            echo "Expected one DMG in $BUNDLE/dmg, found ${#DMGS[@]}"
-            exit 1
-          fi
-          xcrun stapler validate "$BUNDLE/macos/Donut.app"
-          scripts/build-macos-dmg.sh "$BUNDLE/macos/Donut.app" "${DMGS[0]}"
-          gh release upload "$TAG" "${DMGS[0]}" --clobber --repo "$GITHUB_REPOSITORY"
-
-      - name: Create portable Windows ZIP
-        if: runner.os == 'Windows'
-        shell: bash
-        env:
-          TAG: ${{ github.ref_name }}
-          WINDOWS_ARCH: ${{ matrix.windows_arch }}
-        run: |
-          VERSION="${TAG#v}"
-          PORTABLE_DIR="Donut-Portable"
-          mkdir -p "$PORTABLE_DIR"
-
-          # Copy main executable
-          cp "src-tauri/target/${{ matrix.target }}/release/donutbrowser.exe" "$PORTABLE_DIR/Donut.exe"
-
-          # Copy sidecar binaries
-          cp "src-tauri/target/${{ matrix.target }}/release/donut-proxy.exe" "$PORTABLE_DIR/"
-          cp "src-tauri/binaries/xray-${{ matrix.target }}.exe" "$PORTABLE_DIR/xray.exe"
-          mkdir -p "$PORTABLE_DIR/licenses"
-          cp "src-tauri/binaries/xray-LICENSE.txt" "$PORTABLE_DIR/licenses/Xray-core-LICENSE.txt"
-          # The daemon is currently disabled (no Cargo bin target), so it isn't
-          # built. Copy it only if a build produced it, so the absent binary
-          # doesn't fail the job.
-          if [ -f "src-tauri/target/${{ matrix.target }}/release/donut-daemon.exe" ]; then
-            cp "src-tauri/target/${{ matrix.target }}/release/donut-daemon.exe" "$PORTABLE_DIR/"
-          fi
-
-          # Copy WebView2Loader if present
-          if [ -f "src-tauri/target/${{ matrix.target }}/release/WebView2Loader.dll" ]; then
-            cp "src-tauri/target/${{ matrix.target }}/release/WebView2Loader.dll" "$PORTABLE_DIR/"
-          fi
-
-          # Create .portable marker
-          touch "$PORTABLE_DIR/.portable"
-
-          # Create ZIP
-          7z a "Donut_${VERSION}_${WINDOWS_ARCH}-portable.zip" "$PORTABLE_DIR"
-
-      - name: Upload portable ZIP to release
-        if: runner.os == 'Windows'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-          WINDOWS_ARCH: ${{ matrix.windows_arch }}
-        run: |
-          VERSION="${TAG#v}"
-          gh release upload "$TAG" "Donut_${VERSION}_${WINDOWS_ARCH}-portable.zip" --clobber
-
-      - name: Clean up Apple certificate
-        if: matrix.platform == 'macos-latest' && always()
-        run: |
-          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" || true
-          rm -f "$RUNNER_TEMP/build_certificate.p12" || true
-
-  # The Flatpak and the Snap, repackaged from this release's .deb and attached
-  # to it; checksums-with-packages then adds them to SHA256SUMS.txt.
-  linux-packages:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release]
-    uses: ./.github/workflows/linux-packages.yml
-    permissions:
-      contents: write
-    with:
-      release-tag: ${{ github.ref_name }}
-
-  # Runs after every matrix leg (including the portable ZIP upload), so the
-  # app updater, which refuses a release it cannot verify against
-  # SHA256SUMS.txt, can install the release without waiting for the Flatpak
-  # and the Snap.
-  checksums:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release]
+  draft:
+    name: Draft release
+    needs: [verify, windows, macos, linux, sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: write  # Creates the draft release and uploads its files.
+      id-token: write  # Signs the build provenance attestation with the run's OIDC identity.
+      attestations: write  # Stores the attestation.
+    env:
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      PRERELEASE: ${{ needs.verify.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Generate and upload SHA256SUMS.txt
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: bash .github/scripts/release-checksums.sh "$TAG"
 
-  # The same sums again, now with whatever Linux packages were attached. A
-  # failed Flatpak or Snap never holds them back.
-  checksums-with-packages:
-    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.checksums.result == 'success' }}
-    needs: [checksums, linux-packages]
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - name: Download the build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false
-      - name: Generate and upload SHA256SUMS.txt
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: bash .github/scripts/release-checksums.sh "$TAG" "$RUNNER_TEMP/SHA256SUMS.txt"
+          path: dist
+          pattern: jft-*
+          merge-multiple: true
 
-      # Signed build provenance for every asset in the sums file. Check one with
-      # `gh attestation verify <file> --repo donutbrowser/donutbrowser`. It runs
-      # after the upload, so a failure here never holds back the sums.
-      - name: Attest the release assets
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 #v4.2.2
-        with:
-          subject-checksums: ${{ runner.temp }}/SHA256SUMS.txt
-
-  # Waits for the Linux packages, so the README links every file of the
-  # release. A failed Flatpak or Snap only leaves its link out.
-  changelog:
-    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.release.result == 'success' }}
-    needs: [release, checksums, linux-packages]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - name: Generate changelog
-        env:
-          TAG: ${{ github.ref_name }}
+      - name: SHA256SUMS.txt
+        working-directory: dist
         run: |
-          PREV_TAG=$(git tag --sort=-version:refname \
-            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
-            | grep -v "^${TAG}$" \
-            | head -n 1)
-
-          if [ -z "$PREV_TAG" ]; then
-            PREV_TAG=$(git rev-list --max-parents=0 HEAD)
+          shopt -s nullglob
+          files=(*)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::No release files were built"
+            exit 1
           fi
+          for file in "${files[@]}"; do
+            case "$file" in *" "*) echo "::error::Asset name has a space: $file"; exit 1 ;; esac
+          done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
-          echo "Generating changelog: ${PREV_TAG}..${TAG}"
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS.txt
 
-          features=""
-          fixes=""
-          refactors=""
-          perf=""
-          docs=""
-          maintenance=""
-          other=""
-
-          strip_prefix() { echo "$1" | sed -E 's/^[a-z]+(\([^)]*\))?: //'; }
-
-          while IFS= read -r msg; do
-            [ -z "$msg" ] && continue
-            case "$msg" in
-              feat\(*\):*|feat:*)
-                features="${features}- $(strip_prefix "$msg")"$'\n' ;;
-              fix\(*\):*|fix:*)
-                fixes="${fixes}- $(strip_prefix "$msg")"$'\n' ;;
-              refactor\(*\):*|refactor:*)
-                refactors="${refactors}- $(strip_prefix "$msg")"$'\n' ;;
-              perf\(*\):*|perf:*)
-                perf="${perf}- $(strip_prefix "$msg")"$'\n' ;;
-              docs\(*\):*|docs:*)
-                docs="${docs}- $(strip_prefix "$msg")"$'\n' ;;
-              build*|ci*|chore*|test*)
-                maintenance="${maintenance}- ${msg}"$'\n' ;;
-              *)
-                other="${other}- ${msg}"$'\n' ;;
-            esac
-          done < <(git log --pretty=format:"%s" "${PREV_TAG}..${TAG}" --no-merges)
-
+      - name: Release notes
+        run: |
           {
-            echo "## ${TAG} ($(date -u +%Y-%m-%d))"
-            echo ""
-            [ -n "$features" ]    && printf "### Features\n\n%s\n" "$features"
-            [ -n "$fixes" ]       && printf "### Bug Fixes\n\n%s\n" "$fixes"
-            [ -n "$refactors" ]   && printf "### Refactoring\n\n%s\n" "$refactors"
-            [ -n "$perf" ]        && printf "### Performance\n\n%s\n" "$perf"
-            [ -n "$docs" ]        && printf "### Documentation\n\n%s\n" "$docs"
-            [ -n "$maintenance" ] && printf "### Maintenance\n\n%s\n" "$maintenance"
-            [ -n "$other" ]       && printf "### Other\n\n%s\n" "$other"
-          } > /tmp/release-changelog.md
+            if ! node .github/scripts/changelog-section.mjs "$TAG"; then
+              echo "_CHANGELOG.md has no section for $TAG. Write the notes before publishing this draft._"
+            fi
+            echo
+            echo "---"
+            echo
+            echo "Check a download against \`SHA256SUMS.txt\`: \`sha256sum -c SHA256SUMS.txt --ignore-missing\`."
+            echo "Build provenance: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`."
+            echo
+            echo "JFT Browser is a derivative of [Donut Browser](https://github.com/donutbrowser/donutbrowser),"
+            echo "licensed under AGPL-3.0. Source code of this release:"
+            echo "https://github.com/$GITHUB_REPOSITORY/tree/$TAG"
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
 
-          echo "Generated changelog:"
-          cat /tmp/release-changelog.md
-
-      - name: Update CHANGELOG.md
+      # Never publishes: an existing draft gets the new files, a published
+      # release with this tag stops the run.
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -f CHANGELOG.md ]; then
-            # Insert new entry after the "# Changelog" header (first 2 lines)
-            {
-              head -n 2 CHANGELOG.md
-              echo ""
-              cat /tmp/release-changelog.md
-              tail -n +3 CHANGELOG.md
-            } > CHANGELOG.tmp
-            mv CHANGELOG.tmp CHANGELOG.md
+          flags=(--draft --verify-tag --title "JFT Browser $TAG" --notes-file "$RUNNER_TEMP/notes.md")
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+          if draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" != "true" ]; then
+              echo "::error::Release $TAG is already published; not touching it"
+              exit 1
+            fi
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
           else
-            {
-              echo "# Changelog"
-              echo ""
-              cat /tmp/release-changelog.md
-            } > CHANGELOG.md
+            gh release create "$TAG" "${flags[@]}" --repo "$GITHUB_REPOSITORY" dist/*
           fi
-
-      - name: Update README download links
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: node .github/scripts/readme-downloads.mjs "$TAG"
-
-      - name: Create release docs PR
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          VERSION="${TAG#v}"
-          BRANCH="docs/release-${VERSION}"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-          git add CHANGELOG.md README.md
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -m "docs: update CHANGELOG.md and README.md for ${TAG} [skip ci]"
-            git push origin "$BRANCH"
-            gh pr create \
-              --title "docs: release notes for ${TAG}" \
-              --body "Automated update of CHANGELOG.md and README.md download links for ${TAG}." \
-              --base main \
-              --head "$BRANCH"
-            gh pr merge "$BRANCH" --squash --admin
-          fi
-
-      - name: Update release notes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          gh release edit "$TAG" --notes-file /tmp/release-changelog.md
-
-  notify-discord:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release, changelog]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
-        with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Generate changelog summary
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          PREV_TAG=$(git tag --sort=-version:refname \
-            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
-            | grep -v "^${TAG}$" \
-            | head -n 1)
-          if [ -z "$PREV_TAG" ]; then
-            PREV_TAG=$(git rev-list --max-parents=0 HEAD)
-          fi
-
-          strip_prefix() { echo "$1" | sed -E 's/^[a-z]+(\([^)]*\))?: //'; }
-
-          CHANGES=""
-          while IFS= read -r msg; do
-            [ -z "$msg" ] && continue
-            case "$msg" in
-              feat\(*\):*|feat:*)   CHANGES="${CHANGES}• $(strip_prefix "$msg")\n" ;;
-              fix\(*\):*|fix:*)     CHANGES="${CHANGES}• $(strip_prefix "$msg")\n" ;;
-              refactor\(*\):*|refactor:*) CHANGES="${CHANGES}• $(strip_prefix "$msg")\n" ;;
-              perf\(*\):*|perf:*)   CHANGES="${CHANGES}• $(strip_prefix "$msg")\n" ;;
-            esac
-          done < <(git log --pretty=format:"%s" "${PREV_TAG}..${TAG}" --no-merges)
-
-          # Truncate to fit Discord embed (max 4096 chars)
-          if [ ${#CHANGES} -gt 3900 ]; then
-            CHANGES="${CHANGES:0:3900}\n..."
-          fi
-
-          if [ -z "$CHANGES" ]; then
-            CHANGES="See the full changelog on GitHub."
-          fi
-
-          printf '%b' "$CHANGES" > /tmp/discord-changes.txt
-
-      - name: Send Discord notification
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_STABLE_WEBHOOK_URL }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          VERSION="${TAG}"
-          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${VERSION}"
-          DL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/Donut_${VERSION#v}"
-          CHANGES=$(cat /tmp/discord-changes.txt)
-
-          # Build JSON with jq to handle escaping
-          PAYLOAD=$(jq -n \
-            --arg title "Donut Browser ${VERSION} Released" \
-            --arg url "$RELEASE_URL" \
-            --arg changes "$CHANGES" \
-            --arg dl_mac_arm "${DL}_aarch64.dmg" \
-            --arg dl_win "${DL}_x64-setup.exe" \
-            --arg dl_linux "${DL}_amd64.AppImage" \
-            '{
-              embeds: [{
-                title: $title,
-                url: $url,
-                description: $changes,
-                color: 5814783,
-                fields: [
-                  { name: "Download", value: ("[macOS (Apple Silicon)](" + $dl_mac_arm + ") · [Windows x64](" + $dl_win + ") · [Linux x64](" + $dl_linux + ")"), inline: false }
-                ],
-                footer: { text: "donutbrowser.com" }
-              }]
-            }')
-
-          curl -fsSL -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL"
-
-  deploy-website:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions: {}
-    steps:
-      - name: Trigger Cloudflare Pages deployment
-        env:
-          DEPLOYMENT_HOOK: ${{ secrets.CLOUDFLARE_WEB_DEPLOYMENT_HOOK }}
-        run: curl -fsSL -X POST "$DEPLOYMENT_HOOK"
-
-  docker:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release]
-    uses: ./.github/workflows/docker-sync.yml
-    with:
-      tag: ${{ github.ref_name }}
-    secrets:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-
-  update-flake:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release, changelog]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
-        with:
-          ref: main
-
-      - name: Compute AppImage hashes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          VERSION="${TAG#v}"
-
-          AMD64_URL="https://github.com/donutbrowser/donutbrowser/releases/download/${TAG}/Donut_${VERSION}_amd64.AppImage"
-          AARCH64_URL="https://github.com/donutbrowser/donutbrowser/releases/download/${TAG}/Donut_${VERSION}_aarch64.AppImage"
-
-          echo "Downloading x86_64 AppImage..."
-          curl -fsSL -o /tmp/amd64.AppImage "$AMD64_URL" || { echo "x86_64 AppImage not found"; exit 1; }
-
-          echo "Downloading aarch64 AppImage..."
-          curl -fsSL -o /tmp/aarch64.AppImage "$AARCH64_URL" || { echo "aarch64 AppImage not found"; exit 1; }
-
-          # Compute SRI hashes (sha256-<base64>)
-          AMD64_HASH="sha256-$(sha256sum /tmp/amd64.AppImage | awk '{print $1}' | xxd -r -p | base64 | tr -d '\n')"
-          AARCH64_HASH="sha256-$(sha256sum /tmp/aarch64.AppImage | awk '{print $1}' | xxd -r -p | base64 | tr -d '\n')"
-
-          {
-            echo "VERSION=${VERSION}"
-            echo "AMD64_HASH=${AMD64_HASH}"
-            echo "AARCH64_HASH=${AARCH64_HASH}"
-            echo "AMD64_URL=${AMD64_URL}"
-            echo "AARCH64_URL=${AARCH64_URL}"
-          } >> "$GITHUB_ENV"
-
-          echo "x86_64 hash: ${AMD64_HASH}"
-          echo "aarch64 hash: ${AARCH64_HASH}"
-
-      - name: Update flake.nix
-        run: |
-          # Update releaseVersion
-          sed -i "s/releaseVersion = \"[^\"]*\"/releaseVersion = \"${VERSION}\"/" flake.nix
-
-          # Update x86_64 URL and hash
-          sed -i "s|url = \"https://github.com/donutbrowser/donutbrowser/releases/download/v[^\"]*_amd64.AppImage\"|url = \"${AMD64_URL}\"|" flake.nix
-          sed -i "/amd64.AppImage/{ n; s|hash = \"[^\"]*\"|hash = \"${AMD64_HASH}\"|; }" flake.nix
-
-          # Update aarch64 URL and hash
-          sed -i "s|url = \"https://github.com/donutbrowser/donutbrowser/releases/download/v[^\"]*_aarch64.AppImage\"|url = \"${AARCH64_URL}\"|" flake.nix
-          sed -i "/aarch64.AppImage/{ n; s|hash = \"[^\"]*\"|hash = \"${AARCH64_HASH}\"|; }" flake.nix
-
-          echo "Updated flake.nix:"
-          grep -n "releaseVersion\|AppImage\|hash = " flake.nix
-
-      - name: Create pull request
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          BRANCH="chore/update-flake-${VERSION}"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-          git add flake.nix
-          if git diff --cached --quiet; then
-            echo "No flake changes needed"
-            exit 0
-          fi
-          git commit -m "chore: update flake.nix for v${VERSION} [skip ci]"
-          git push origin "$BRANCH"
-          gh pr create \
-            --title "chore: update flake.nix for v${VERSION}" \
-            --body "Automated update of flake.nix with new AppImage hashes for v${VERSION}." \
-            --base main \
-            --head "$BRANCH"
-          gh pr merge "$BRANCH" --squash --admin
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq '"draft=\(.isDraft) assets=\(.assets | length)"'

@@ -209,7 +209,7 @@ SHA-256 исполняемого файла), снова читает метад
 | Движок Chromium | не блокирует (нативно не проверено) | в бакете есть папка `Mac` (x86_64). Интеграционный тест с `JFT_CHROMIUM_PLATFORM=Mac` скачал снимок (r1778915, r1778925; ~210 МБ), проверил размер/MD5/CRC32C, распаковал, записал установку; Chromium 162.0.8231.0 x86_64 под Rosetta 2 стартует и открывает DevTools, но страницы не загружаются (см. ниже), поэтому тест изоляции для эмулируемой сборки **не проходит**. Unit-тесты движка, собранные под `x86_64-apple-darwin` и запущенные под Rosetta (`cargo test --target x86_64-apple-darwin --lib engines::`): 25 passed, `translated=true` |
 | Xray (сторонний) | исправлено | в `download-xray.mjs` добавлен `x86_64-apple-darwin` → `Xray-macos-64.zip`, SHA-256 `f5b0471d3459eff1b82e48af0aeac186abcc3298210070afbbbd8437a4e8b203`: посчитан по файлу релиза v26.3.27 и совпал со строкой `SHA2-256` в `Xray-macos-64.zip.dgst`. `node src-tauri/download-xray.mjs --target x86_64-apple-darwin` скачал и проверил архив; бинарник `Mach-O x86_64`, `xray version` → `Xray 26.3.27 … darwin/amd64` |
 | donut-proxy (свой sidecar) | не блокирует | собирается под `x86_64-apple-darwin` вместе с приложением |
-| Сборочная система / CI | **блокирует выпуск** | в `.github/workflows/release.yml` матрица macOS только `aarch64-apple-darwin`; шаги подписи/нотаризации и DMG привязаны к `matrix.platform == 'macos-latest'`. Нужна запись матрицы с `--target x86_64-apple-darwin` (или universal-сборка), подпись и нотаризация для неё. В этой ветке CI не менялся |
+| Сборочная система / CI | добавлено, не запускалось | `.github/workflows/build-macos.yml` собирает `aarch64-apple-darwin` и `x86_64-apple-darwin` (кросс-компиляция на Apple Silicon-раннере), подпись и нотаризация — для обоих, если заданы секреты Apple. На GitHub workflow ещё не выполнялся |
 
 Особенность Rosetta 2. Снимок `Mac` (x86_64) на Apple Silicon (macOS 27.0)
 запускается, DevTools отвечает, но GPU-процесс Chromium падает внутри Rosetta
@@ -227,7 +227,7 @@ SHA-256 исполняемого файла), снова читает метад
 
 Итог: на Intel Mac приложение может работать с движком Chromium (снимки
 `Mac` или локальный Chromium); Wayfern там недоступен, пока поставщик не
-выпустит сборку `macos-x64`. Для выпуска нужен CI-таргет x86_64.
+выпустит сборку `macos-x64`. CI-таргет x86_64 добавлен в `build-macos.yml`, но ещё не запускался.
 
 ## Тесты
 

@@ -25,6 +25,10 @@ bui = "bui"
 # German and French words in the tray menu labels (tray.rs).
 Alle = "Alle"
 cours = "cours"
+# Recovery Time Objective (docs/DISASTER_RECOVERY.md).
+RTO = "RTO"
+# The near-miss string of jft-server's constant-time comparison test (util.rs).
+abd = "abd"
 
 [default.extend-identifiers]
 # Chrome Web Store extension name in the known-VPN list.

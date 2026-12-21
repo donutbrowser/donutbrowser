@@ -1,0 +1,34 @@
+name: Dependency review
+
+# Fails a pull request that adds a dependency with a known vulnerability of
+# high or critical severity (pnpm-lock.yaml and the three Cargo.lock files,
+# through GitHub's dependency graph). The weekly OSV scan (osv.yml) catches
+# advisories published after a merge.
+on:
+  pull_request:
+    branches: ["main", "develop"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: New dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # The summary goes to the job summary; a comment would need write access.
+          comment-summary-in-pr: never

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Do not include passwords, access tokens, proxy credentials, personal information, or other secrets. Automated triage sends the title, the body, the comments, your other issues here and the warning and error lines of the logs to an AI model. It redacts common secret patterns first.
+        Do not include passwords, access tokens, proxy credentials, personal information, or other secrets. Issues are public. Report a security vulnerability privately instead (SECURITY.md).
 
   - type: textarea
     id: description
@@ -49,8 +49,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Donut Browser version
-      placeholder: e.g. 0.36.0 or nightly-2026-11-01
+      label: JFT Browser version
+      placeholder: e.g. 0.38.0 or dev-1a2b3c4 (Settings → About)
     validations:
       required: true
 

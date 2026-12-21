@@ -1,0 +1,70 @@
+name: Build Linux
+
+# Linux x64: the .deb and the AppImage. Built on Ubuntu 22.04 so the result
+# runs on distributions with glibc 2.35 and newer. `pnpm tauri build` also
+# takes the Wayland libraries out of the AppImage (scripts/run-with-env.mjs).
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      release:
+        description: Build the stable version named by the tag, with no caches
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-linux-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Linux x64 (deb, AppImage)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup-desktop
+        with:
+          rust-targets: x86_64-unknown-linux-gnu
+          cache: ${{ inputs.release && 'false' || 'true' }}
+          cache-key: build
+
+      - name: Build the packages
+        env:
+          RELEASE: ${{ inputs.release }}
+          TARGET: x86_64-unknown-linux-gnu
+        run: |
+          if [ "$RELEASE" = "true" ]; then
+            export STABLE_RELEASE=true
+          else
+            export BUILD_TAG="dev-${GITHUB_SHA::7}"
+          fi
+          pnpm tauri build --ci --target "$TARGET" --bundles deb,appimage
+
+      - name: Collect the packages
+        run: |
+          node .github/scripts/collect-bundles.mjs \
+            src-tauri/target/x86_64-unknown-linux-gnu/release/bundle artifacts \
+            deb:.deb appimage:.AppImage
+          dpkg-deb --info artifacts/*.deb | sed -n '1,20p'
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jft-linux-x64
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.release && 30 || 7 }}

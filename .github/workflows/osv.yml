@@ -1,29 +1,27 @@
-# Security vulnerability scanning for Donut Browser.
-# Scans dependencies in package managers (npm/pnpm, Cargo) for known
-# vulnerabilities on a weekly schedule, so a new advisory shows up even when
-# nothing is pushed.
+# Weekly vulnerability scan of every lockfile (pnpm and the three Cargo
+# crates) with OSV-Scanner, so an advisory published after a merge shows up
+# in code scanning even when nothing is pushed. Pull requests are covered by
+# dependency-review.yml.
 # https://google.github.io/osv-scanner/github-action/
-#
-# Pull requests and merge groups are scanned by the security-scan job in
-# pr-checks.yml, pushes to main by the one in rolling-release.yml and tags by
-# the one in release.yml. A push trigger of its own scanned each dependency
-# change on main twice.
 
 name: Security Vulnerability Scan
 
 on:
   schedule:
-    # Run weekly on Tuesdays at 2:20 PM UTC
+    # Tuesdays 14:20 UTC.
     - cron: "20 14 * * 2"
+  workflow_dispatch: {}
 
 permissions:
-  security-events: write
   contents: read
-  actions: read
 
 jobs:
   scan-scheduled:
     name: Scheduled Security Scan
+    permissions:
+      security-events: write  # Uploads the SARIF report to code scanning.
+      contents: read  # Checks out the lockfiles.
+      actions: read  # Reads the workflow run (the reusable workflow's SARIF upload needs it).
     uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e" # v2.8.0
     with:
       scan-args: |-
@@ -32,4 +30,5 @@ jobs:
         --lockfile=pnpm-lock.yaml
         --lockfile=src-tauri/Cargo.lock
         --lockfile=donut-sync/Cargo.lock
+        --lockfile=jft-server/Cargo.lock
         ./

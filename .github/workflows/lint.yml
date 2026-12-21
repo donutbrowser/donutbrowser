@@ -1,0 +1,172 @@
+name: Lint
+
+# Formatting, static analysis and spelling for every part of the repository:
+# the frontend (Biome, TypeScript), the desktop crate on all three systems
+# (rustfmt, clippy), the two servers, the locale branding, and the workflows
+# themselves. release.yml calls it before a release is built.
+on:
+  pull_request:
+    branches: ["main", "develop"]
+  push:
+    branches: ["main", "develop"]
+  workflow_call: {}
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # Clippy never needs debug info; the cached target directory stays small.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  frontend:
+    name: Biome, TypeScript and locale branding
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Biome and TypeScript
+        run: pnpm run lint:js
+
+      # Upstream locale merges must not bring the Donut name back.
+      - name: Locale branding
+        run: node scripts/jft/rebrand-locales.mjs --check
+
+  spelling:
+    name: Spelling (typos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run typos
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
+
+  desktop:
+    name: Desktop crate (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each system compiles its own cfg(target_os) code, so each is linted.
+        os: [ubuntu-22.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - name: Keep LF line endings on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup-desktop
+        with:
+          rust-components: clippy, rustfmt
+          cache-key: lint
+
+      # tauri-build needs the donut-proxy and Xray sidecars on disk; this
+      # builds the first (debug) and downloads the second, checking its
+      # pinned SHA-256.
+      - name: Sidecars
+        run: pnpm run copy-proxy-binary
+
+      - name: rustfmt
+        if: runner.os == 'Linux'
+        working-directory: src-tauri
+        run: cargo fmt --all -- --check
+
+      - name: clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets --all-features -- -D warnings -D clippy::all
+
+  servers:
+    name: ${{ matrix.crate }}
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [donut-sync, jft-server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ matrix.crate }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "${{ matrix.crate }} -> target"
+          key: lint
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+
+      - name: clippy
+        run: cargo clippy --all-targets --locked -- -D warnings -D clippy::all
+
+  workflows:
+    name: Workflows and shell scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
+        with:
+          version: 1.7.12
+
+      # Configured in .github/zizmor.yml. Fails on high-severity findings.
+      - name: zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+          min-severity: high
+
+      - name: shellcheck
+        run: shellcheck -S warning .github/scripts/*.sh scripts/*.sh deploy/*.sh

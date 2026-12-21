@@ -1,0 +1,127 @@
+name: Build macOS
+
+# macOS Apple Silicon (aarch64) and Intel (x86_64): the DMG and the .app
+# (zipped). Both are built on an Apple Silicon runner; x86_64 is
+# cross-compiled.
+#
+# Signing and notarization are optional. With the secrets below set, Tauri
+# imports the certificate, signs the app and notarizes it. Without them the
+# build is unsigned and Gatekeeper blocks the first start (INSTALLATION.md).
+#   APPLE_CERTIFICATE           base64 of the Developer ID Application .p12
+#   APPLE_CERTIFICATE_PASSWORD  its password
+#   APPLE_SIGNING_IDENTITY      "Developer ID Application: Name (TEAMID)"
+#   APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID   notarization (app-specific password)
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      release:
+        description: Build the stable version named by the tag, with no caches
+        type: boolean
+        default: false
+    secrets:
+      APPLE_CERTIFICATE:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-macos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: aarch64
+          - target: x86_64-apple-darwin
+            arch: x64
+    runs-on: macos-latest
+    timeout-minutes: 150
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup-desktop
+        with:
+          rust-targets: ${{ matrix.target }}
+          cache: ${{ inputs.release && 'false' || 'true' }}
+          cache-key: build-${{ matrix.target }}
+
+      # Secrets that are not configured arrive as empty strings, and Tauri
+      # treats a set-but-empty APPLE_CERTIFICATE as a certificate to import,
+      # so empty ones are unset: the build is then unsigned instead of failing.
+      - name: Build the app and the DMG
+        env:
+          RELEASE: ${{ inputs.release }}
+          TARGET: ${{ matrix.target }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+                      APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then unset "$name"; fi
+          done
+          if [ -n "${APPLE_CERTIFICATE:-}" ]; then
+            echo "Signing with the configured certificate"
+          else
+            echo "::notice::No Apple certificate configured: building unsigned"
+          fi
+          if [ "$RELEASE" = "true" ]; then
+            export STABLE_RELEASE=true
+          else
+            export BUILD_TAG="dev-${GITHUB_SHA::7}"
+          fi
+          pnpm tauri build --ci --target "$TARGET" --bundles app,dmg
+
+      - name: Collect the DMG and the app
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          BUNDLE="src-tauri/target/$TARGET/release/bundle"
+          VERSION=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          APP="$BUNDLE/macos/JFT Browser.app"
+          SIGNATURE=$(codesign -dv "$APP" 2>&1 || true)
+          if [[ "$SIGNATURE" == *"Authority=Developer ID"* ]]; then
+            codesign --verify --strict --deep "$APP"
+          fi
+          # ditto keeps the bundle's symlinks, extended attributes and signature.
+          ditto -c -k --sequesterRsrc --keepParent "$APP" \
+            "$BUNDLE/macos/JFT Browser_${VERSION}_${ARCH}.app.zip"
+          node .github/scripts/collect-bundles.mjs "$BUNDLE" artifacts dmg:.dmg macos:.app.zip
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jft-macos-${{ matrix.arch }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.release && 30 || 7 }}

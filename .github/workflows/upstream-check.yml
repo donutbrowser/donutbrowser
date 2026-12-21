@@ -1,0 +1,98 @@
+name: Upstream check
+
+# Weekly (and on demand): which commits of donutbrowser/donutbrowser main are
+# not yet in develop. The list goes to the job summary and to one open issue
+# labelled `upstream-sync`, updated in place. It never merges anything:
+# syncing is a manual pull request, see docs/UPSTREAM_SYNC.md.
+on:
+  schedule:
+    # Mondays 06:17 UTC.
+    - cron: "17 6 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-check
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/donutbrowser/donutbrowser.git
+  LABEL: upstream-sync
+  TITLE: "Upstream: new Donut Browser commits"
+
+jobs:
+  check:
+    name: New upstream commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read  # Fetches develop's history.
+      issues: write  # Opens or updates the tracking issue and its label.
+    steps:
+      - name: Check out develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compare with upstream main
+        id: compare
+        run: |
+          git fetch --no-tags --quiet "$UPSTREAM_URL" "+refs/heads/main:refs/remotes/upstream/main"
+          BASE=$(git merge-base HEAD upstream/main || true)
+          COUNT=$(git rev-list --count --no-merges HEAD..upstream/main)
+          UPSTREAM_SHA=$(git rev-parse upstream/main)
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+
+          # Upstream subjects are untrusted text: they go into a code block,
+          # where Markdown, @mentions and #references do nothing.
+          {
+            echo "Upstream \`donutbrowser/donutbrowser@${UPSTREAM_SHA:0:12}\`, JFT \`develop@$(git rev-parse --short=12 HEAD)\`, merge base \`${BASE:0:12}\`."
+            echo
+            echo "**$COUNT** upstream commits (merges excluded) are not in \`develop\`."
+            if [ "$COUNT" -gt 0 ]; then
+              echo
+              echo "Newest 200:"
+              echo
+              echo '```text'
+              git log --no-merges --format='%h %ad %s' --date=short -n 200 HEAD..upstream/main \
+                | sed 's/```/'"'''"'/g'
+              echo '```'
+              echo
+              echo "Files changed:"
+              echo
+              echo '```text'
+              git diff --stat=120 "${BASE:-HEAD}" upstream/main | tail -n 1
+              echo '```'
+            fi
+            echo
+            echo "Nothing was merged. To sync, follow docs/UPSTREAM_SYNC.md (a pull request into develop)."
+          } > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the tracking issue
+        if: github.repository == 'JFT-git/donutbrowser'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COUNT: ${{ steps.compare.outputs.count }}
+        run: |
+          gh label create "$LABEL" --repo "$GITHUB_REPOSITORY" --color 0E8A16 \
+            --description "New commits in upstream Donut Browser" 2>/dev/null || true
+          NUMBER=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$LABEL" --state open \
+            --json number --jq '.[0].number // empty')
+          if [ "$COUNT" -eq 0 ]; then
+            if [ -n "$NUMBER" ]; then
+              gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY" \
+                --comment "develop has every upstream commit as of this run."
+            fi
+            exit 0
+          fi
+          if [ -n "$NUMBER" ]; then
+            gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label "$LABEL" \
+              --body-file "$RUNNER_TEMP/report.md"
+          fi

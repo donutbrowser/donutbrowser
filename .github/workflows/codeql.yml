@@ -1,11 +1,19 @@
 name: "CodeQL"
 
-# Pushes to main reach this through rolling-release.yml and tags through
-# release.yml. A push trigger of its own analyzed each push to main twice.
+# GitHub code scanning for JavaScript/TypeScript, Rust and the workflows
+# (security-extended queries, .github/codeql/codeql-config.yml): pull
+# requests, pushes to main and develop, and once a week.
 on:
   workflow_call: {}
+  push:
+    branches: ["main", "develop"]
+    paths-ignore:
+      - "**/*.md"
+      - "LICENSE"
+      - "assets/**"
+      - ".github/ISSUE_TEMPLATE/**"
   pull_request:
-    branches: ["main"]
+    branches: ["main", "develop"]
     paths-ignore:
       - "**/*.md"
       - "LICENSE"
@@ -29,10 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      security-events: write
-      packages: read
-      actions: read
-      contents: read
+      security-events: write  # Uploads the analysis to code scanning.
+      packages: read  # Downloads CodeQL query packs.
+      actions: read  # Reads the workflow run (required by codeql-action on private repos).
+      contents: read  # Checks out the code.
 
     strategy:
       fail-fast: false
