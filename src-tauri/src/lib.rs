@@ -241,6 +241,7 @@ mod recorder;
 mod remote_exit;
 mod remote_handoff;
 mod remote_session;
+mod session_tests;
 mod settings_manager;
 mod site_storage;
 pub mod socks5_local;
@@ -2884,6 +2885,7 @@ pub fn run_with_builder(
         log::warn!("Setting the global event emitter failed err=\"{e}\"");
       }
       agent_tasks::init(&handle);
+      session_tests::init(&handle);
       sync::lease::init(&handle);
 
       #[cfg(all(windows, not(feature = "e2e")))]
@@ -3593,6 +3595,24 @@ pub fn run_with_builder(
       engines::commands::verify_engine_version,
       engines::commands::get_engine_version_info,
       engines::commands::add_local_chromium,
+      session_tests::list_session_tasks,
+      session_tests::save_session_task,
+      session_tests::delete_session_task,
+      session_tests::set_session_task_paused,
+      session_tests::list_session_scenarios,
+      session_tests::save_session_scenario,
+      session_tests::delete_session_scenario,
+      session_tests::run_session_task,
+      session_tests::pause_session_run,
+      session_tests::resume_session_run,
+      session_tests::stop_session_run,
+      session_tests::list_session_runs,
+      session_tests::clear_session_runs,
+      session_tests::get_session_test_stats,
+      session_tests::export_session_report,
+      session_tests::get_session_test_settings,
+      session_tests::save_session_test_settings,
+      session_tests::get_session_test_server,
       delete_profile,
       list_trashed_profiles,
       restore_trashed_profile,

@@ -3047,3 +3047,126 @@ test("with no browser to ask, the profile creation allowance is unknown", async 
     assert.equal(await app.invoke("get_profile_creation_allowance"), null);
   });
 });
+
+test("Cookie Bot session tests: tasks, scenarios, runs, reports, settings and the local test server", async () => {
+  await withApp("session-tests", async (app) => {
+    const profile = await createProfile(app, "Session Test Profile");
+
+    const scenarios = await app.invoke("list_session_scenarios");
+    assert.equal(scenarios.filter((s) => s.builtin).length, 14);
+    assert.ok(scenarios.some((s) => s.id === "builtin:same_site"));
+
+    // The test server answers on loopback and echoes cookie names only.
+    const server = await app.invoke("get_session_test_server");
+    assert.match(server.base_url, /^http:\/\/127\.0\.0\.1:\d+$/);
+    assert.equal(
+      server.alt_url.replace("localhost", "127.0.0.1"),
+      server.base_url,
+    );
+    const echo = await fetch(`${server.base_url}/echo.json`, {
+      headers: { cookie: "jft_ct_probe=secret-value" },
+    }).then((r) => r.json());
+    assert.deepEqual(echo, { names: ["jft_ct_probe"] });
+
+    const draft = {
+      name: "E2E session task",
+      target: { kind: "profile", id: profile.id },
+      allowed_domains: ["example.com"],
+      scenario_id: "builtin:secure",
+      schedule: { kind: "interval", minutes: 30 },
+      concurrency: 1,
+      retries: 0,
+      time_limit_secs: 10,
+      headless: true,
+    };
+    assert.match(
+      await app.invokeError("save_session_task", {
+        task: { ...draft, allowed_domains: ["*.com"] },
+      }),
+      /SESSION_TEST_INVALID.*wildcard_too_broad/,
+    );
+    const task = await app.invoke("save_session_task", { task: draft });
+    assert.equal(task.name, draft.name);
+    assert.ok(task.next_run_at > Date.now());
+    assert.equal((await app.invoke("list_session_tasks")).length, 1);
+    const paused = await app.invoke("set_session_task_paused", {
+      taskId: task.id,
+      paused: true,
+    });
+    assert.equal(paused.paused, true);
+
+    assert.match(
+      await app.invokeError("save_session_scenario", { json: "{" }),
+      /SESSION_TEST_INVALID.*invalid_json/,
+    );
+    const custom = await app.invoke("save_session_scenario", {
+      json: JSON.stringify({
+        name: "Custom",
+        steps: [{ type: "navigate", url: "{{server}}/echo" }],
+      }),
+    });
+    assert.equal(custom.builtin, false);
+
+    // A run in a stand-in browser ends one way or another, and is recorded.
+    const queued = await app.invoke("run_session_task", { taskId: task.id });
+    assert.equal(queued.status, "queued");
+    let run = queued;
+    for (
+      let i = 0;
+      i < 120 && ["queued", "running", "paused"].includes(run.status);
+      i++
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      run = (await app.invoke("list_session_runs")).find(
+        (r) => r.id === queued.id,
+      );
+    }
+    assert.ok(
+      ["passed", "failed", "error", "timed_out"].includes(run.status),
+      run.status,
+    );
+    assert.match(
+      await app.invokeError("pause_session_run", { runId: run.id }),
+      /SESSION_TEST_INVALID.*not_running/,
+    );
+    assert.match(
+      await app.invokeError("resume_session_run", { runId: run.id }),
+      /SESSION_TEST_INVALID.*not_paused/,
+    );
+    assert.equal(
+      (await app.invoke("stop_session_run", { runId: run.id })).status,
+      run.status,
+    );
+
+    const stats = await app.invoke("get_session_test_stats");
+    assert.equal(stats.total_tasks, 1);
+    assert.equal(stats.completed_runs, 1);
+    for (const format of ["json", "csv", "html"]) {
+      const report = await app.invoke("export_session_report", {
+        runIds: [run.id],
+        format,
+        title: "E2E",
+      });
+      assert.ok(report.includes("E2E session task"), format);
+      assert.ok(!report.includes("secret-value"), format);
+    }
+
+    const settings = await app.invoke("get_session_test_settings");
+    assert.equal(settings.max_parallel_jobs, 2);
+    assert.match(
+      await app.invokeError("save_session_test_settings", {
+        settings: { ...settings, max_parallel_jobs: 0 },
+      }),
+      /SESSION_TEST_INVALID/,
+    );
+    const saved = await app.invoke("save_session_test_settings", {
+      settings: { ...settings, max_parallel_jobs: 3 },
+    });
+    assert.equal(saved.max_parallel_jobs, 3);
+
+    assert.equal(await app.invoke("clear_session_runs"), 1);
+    await app.invoke("delete_session_scenario", { scenarioId: custom.id });
+    await app.invoke("delete_session_task", { taskId: task.id });
+    assert.deepEqual(await app.invoke("list_session_tasks"), []);
+  });
+});
