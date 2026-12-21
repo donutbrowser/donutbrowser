@@ -1055,9 +1055,9 @@ mod linux {
     fn the_installed_desktop_entry_is_found_by_its_real_name() {
       let empty = tempfile::tempdir().unwrap();
       let packaged = tempfile::tempdir().unwrap();
-      std::fs::write(packaged.path().join("Donut.desktop"), "").unwrap();
+      std::fs::write(packaged.path().join("JFT Browser.desktop"), "").unwrap();
       let dirs = [empty.path().to_path_buf(), packaged.path().to_path_buf()];
-      assert_eq!(installed_desktop_name(&dirs), Some("Donut.desktop"));
+      assert_eq!(installed_desktop_name(&dirs), Some("JFT Browser.desktop"));
       assert_eq!(installed_desktop_name(&dirs[..1]), None);
     }
 
@@ -1065,7 +1065,7 @@ mod linux {
     fn snapd_gets_the_desktop_name_without_its_snap_prefix() {
       assert_eq!(
         snap_settings_args("check"),
-        ["check", "default-web-browser", "donutbrowser.desktop"]
+        ["check", "default-web-browser", "jftbrowser.desktop"]
       );
     }
   }

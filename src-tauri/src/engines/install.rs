@@ -512,6 +512,8 @@ pub fn register_local(binaries_dir: &Path, path: &Path) -> Result<InstallRecord,
 
 /// Whether a symlink at `link` (relative to the extraction root) pointing at
 /// `target` stays inside the root. Absolute targets never do.
+/// Only Unix extraction restores symlinks; the tests cover every platform.
+#[cfg_attr(not(unix), allow(dead_code))]
 pub fn symlink_stays_inside(link: &Path, target: &Path) -> bool {
   let mut depth: Vec<&std::ffi::OsStr> = Vec::new();
   if let Some(parent) = link.parent() {
