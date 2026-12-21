@@ -1,0 +1,80 @@
+name: Build Windows
+
+# Windows x64: the NSIS installer (.exe) and the MSI. Unsigned: no
+# Authenticode certificate is configured, so SmartScreen warns on first start.
+# release.yml calls it with `release: true`; other runs build a development
+# version (dev-<commit>) and keep the files as a workflow artifact.
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      release:
+        description: Build the stable version named by the tag, with no caches
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Windows x64 (NSIS, MSI)
+    runs-on: windows-latest
+    # A release build takes most of an hour; this only stops a hung runner.
+    timeout-minutes: 150
+    steps:
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup-desktop
+        with:
+          rust-targets: x86_64-pc-windows-msvc
+          cache: ${{ inputs.release && 'false' || 'true' }}
+          cache-key: build
+
+      # `tauri build` runs beforeBuildCommand: the release donut-proxy
+      # sidecar, the pinned Xray download (TARGET picks its asset) and the
+      # frontend. STABLE_RELEASE must be absent, not empty, for a dev build:
+      # the app checks only whether it is set.
+      - name: Build the installers
+        shell: bash
+        env:
+          RELEASE: ${{ inputs.release }}
+          TARGET: x86_64-pc-windows-msvc
+        run: |
+          if [ "$RELEASE" = "true" ]; then
+            export STABLE_RELEASE=true
+          else
+            export BUILD_TAG="dev-${GITHUB_SHA::7}"
+          fi
+          pnpm tauri build --ci --target "$TARGET" --bundles nsis,msi
+
+      - name: Collect the installers
+        shell: bash
+        run: |
+          node .github/scripts/collect-bundles.mjs \
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle artifacts \
+            nsis:-setup.exe msi:.msi
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jft-windows-x64
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.release && 30 || 7 }}

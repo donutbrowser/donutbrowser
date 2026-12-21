@@ -1,0 +1,92 @@
+name: Build servers
+
+# Release builds of jft-server and donut-sync for Linux x86_64 and arm64,
+# kept as workflow artifacts (binary + LICENSE). The supported way to run
+# them is the container images (docker.yml) and deploy/. They are not
+# attached to the desktop release: the app's updater would take a
+# "*-aarch64-*.tar.gz" there for an update of itself.
+on:
+  push:
+    branches: ["main", "develop"]
+    paths:
+      - "jft-server/**"
+      - "donut-sync/**"
+      - ".github/workflows/build-server.yml"
+  pull_request:
+    branches: ["main", "develop"]
+    paths:
+      - "jft-server/**"
+      - "donut-sync/**"
+      - ".github/workflows/build-server.yml"
+  workflow_dispatch: {}
+  workflow_call: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-server-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.crate }} (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [jft-server, donut-sync]
+        target: [x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu]
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "${{ matrix.crate }} -> target"
+          key: release
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' }}
+
+      - name: cargo build --release
+        working-directory: ${{ matrix.crate }}
+        env:
+          JFT_GIT_COMMIT: ${{ github.sha }}
+        run: cargo build --release --locked
+
+      - name: Package
+        env:
+          CRATE: ${{ matrix.crate }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p "artifacts/$CRATE"
+          cp "$CRATE/target/release/$CRATE" LICENSE "artifacts/$CRATE/"
+          file "artifacts/$CRATE/$CRATE"
+          tar -C artifacts -czf "$CRATE-$TARGET.tar.gz" "$CRATE"
+          sha256sum "$CRATE-$TARGET.tar.gz" | tee "$CRATE-$TARGET.tar.gz.sha256"
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.crate }}-${{ matrix.target }}
+          path: |
+            ${{ matrix.crate }}-${{ matrix.target }}.tar.gz
+            ${{ matrix.crate }}-${{ matrix.target }}.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
