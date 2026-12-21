@@ -3,7 +3,8 @@ name: Release
 # A v* tag builds JFT Browser for every platform and attaches the files to a
 # DRAFT GitHub release, with SHA256SUMS.txt, CycloneDX SBOMs, build
 # provenance and notes from CHANGELOG.md. A person reviews the draft and
-# publishes it; the app's updater sees only published releases.
+# publishes it; the app's updater sees only published releases. The server
+# images for the tag are pushed to GHCR (docker.yml) once lint and test pass.
 #
 # Before tagging: the version in package.json, src-tauri/tauri.conf.json and
 # src-tauri/Cargo.toml equals the tag (v1.2.3 -> 1.2.3), and CHANGELOG.md has
@@ -112,6 +113,15 @@ jobs:
       contents: read
     with:
       release: true
+
+  # Server images for the tag: ghcr.io/jft-git/{jft-server,donut-sync}.
+  docker:
+    name: Docker images
+    needs: [lint, test]
+    uses: ./.github/workflows/docker.yml
+    permissions:
+      contents: read  # Checks out the Dockerfiles.
+      packages: write  # Pushes the images to GHCR.
 
   sbom:
     name: SBOM

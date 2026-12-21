@@ -4,14 +4,14 @@ name: Docker images
 # and linux/arm64. Each architecture builds natively on its own runner and is
 # pushed by digest; the merge job then publishes one multi-arch tag list.
 # Images are pushed only for main and for v* tags of JFT-git/donutbrowser;
-# pull requests and develop only build them.
+# pull requests and develop only build them. A tag reaches this workflow
+# through release.yml (after lint and test), so no path filter can skip it.
 #
 # Tags: main -> `main` and `sha-<short>`; v1.2.3 -> `1.2.3`, `1.2`, `latest`
 # (no `latest` for a pre-release such as v1.3.0-beta.1).
 on:
   push:
     branches: ["main", "develop"]
-    tags: ["v*"]
     paths:
       - "jft-server/**"
       - "donut-sync/**"
@@ -23,6 +23,7 @@ on:
       - "donut-sync/**"
       - ".github/workflows/docker.yml"
   workflow_dispatch: {}
+  workflow_call: {}
 
 permissions:
   contents: read

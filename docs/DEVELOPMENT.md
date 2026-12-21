@@ -139,8 +139,8 @@ build, style, revert). Подробно — `AGENTS.md`.
 | `build-macos.yml` | то же | DMG + `.app.zip` для aarch64 и x86_64; подпись и нотаризация при наличии секретов |
 | `build-linux.yml` | то же | `.deb` + AppImage (x64) на Ubuntu 22.04 |
 | `build-server.yml` | изменения `jft-server/`, `donut-sync/` | release-сборки серверов для Linux x86_64 и arm64 (артефакты) |
-| `docker.yml` | изменения серверов, теги `v*` | образы `ghcr.io/jft-git/jft-server` и `ghcr.io/jft-git/donut-sync` (amd64 + arm64); публикация только из `main` и тегов |
-| `release.yml` | тег `v*` | проверка версии → lint + test → сборки трёх ОС → SBOM → `SHA256SUMS.txt`, attestation → **черновик** релиза |
+| `docker.yml` | изменения серверов (PR, `main`, `develop`), вызов из `release.yml` для тегов | образы `ghcr.io/jft-git/jft-server` и `ghcr.io/jft-git/donut-sync` (amd64 + arm64); публикация только из `main` и тегов |
+| `release.yml` | тег `v*` | проверка версии → lint + test → сборки трёх ОС и Docker-образы → SBOM → `SHA256SUMS.txt`, attestation → **черновик** релиза |
 | `dependency-review.yml` | PR | новые зависимости с уязвимостями high/critical |
 | `codeql.yml` | PR, push, раз в неделю | CodeQL (JS/TS, Rust, Actions) |
 | `osv.yml` | раз в неделю | OSV-Scanner по всем lock-файлам |
@@ -174,7 +174,7 @@ flowchart LR
   D --> E["release.yml:<br/>lint, test, сборки, SBOM"]
   E --> F["Черновик релиза<br/>+ SHA256SUMS.txt"]
   F --> G["Проверка человеком<br/>→ Publish"]
-  D --> H["docker.yml:<br/>образы :X.Y.Z, :X.Y, :latest"]
+  E --> H["docker.yml:<br/>образы :X.Y.Z, :X.Y, :latest"]
 ```
 
 1. Поднимите версию в `package.json`, `src-tauri/tauri.conf.json` и
