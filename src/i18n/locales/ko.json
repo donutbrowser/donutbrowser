@@ -626,6 +626,12 @@
       "size": "{{width}} × {{height}}",
       "search": "화면 크기 검색...",
       "notFound": "화면 크기를 찾을 수 없습니다."
+    },
+    "engine": {
+      "label": "엔진",
+      "chromiumHint": "오픈 소스 Chromium, 지문 보호 없음",
+      "none": "아직 설치된 Chromium 빌드가 없습니다.",
+      "build": "Chromium 빌드"
     }
   },
   "deleteDialog": {
@@ -3006,7 +3012,17 @@
     "donutCloudDisabled": "JFT Browser에서는 JFT Browser 공급업체 클라우드 로그인이 꺼져 있습니다. 로컬 모드나 조직의 JFT Server를 사용하세요.",
     "invalidServerUrl": "https:// 또는 http://로 시작하는 서버 주소를 입력하세요.",
     "enterpriseServerUrlRequired": "엔터프라이즈 모드에는 JFT Server 주소가 필요합니다.",
-    "settingsSaveFailed": "설정을 저장할 수 없습니다."
+    "settingsSaveFailed": "설정을 저장할 수 없습니다.",
+    "engineUnknown": "알 수 없는 브라우저 엔진: {{engine}}.",
+    "engineActionUnsupported": "{{engine}} 빌드는 앱이 관리하므로 여기서 변경할 수 없습니다.",
+    "enginePlatformUnsupported": "이 컴퓨터({{platform}})용 {{engine}} 빌드가 없습니다.",
+    "engineVersionInvalid": "\"{{version}}\"은(는) 유효한 엔진 빌드가 아닙니다.",
+    "engineVersionNotInstalled": "{{engine}} 빌드 {{version}}이(가) 설치되어 있지 않습니다. 설정 → 브라우저 엔진에서 설치하세요.",
+    "engineVersionInUse": "빌드 {{version}}이(가) 아직 사용 중이거나 다운로드 중입니다(프로필: {{profiles}}, 휴지통 포함). 먼저 해당 프로필을 옮기거나 삭제하세요.",
+    "chromiumSnapshotUnavailable": "Chromium 스냅숏을 사용할 수 없습니다: {{detail}}",
+    "chromiumLocalInvalid": "이 경로는 Chromium으로 사용할 수 없습니다: {{detail}}",
+    "chromiumLocalNotChromium": "이것은 {{product}}이며 오픈 소스 Chromium이 아닙니다. Chromium 또는 ungoogled-chromium 같은 Chromium 빌드만 추가할 수 있습니다.",
+    "chromiumLaunchFailed": "Chromium이 시작되지 않았습니다: {{detail}}"
   },
   "rail": {
     "profiles": "프로필",
@@ -5568,5 +5584,57 @@
     "syncStopped": "동기화가 멈췄습니다",
     "browserQuit": "브라우저가 실행 직후 종료되었습니다",
     "logoLabel": "JFT Browser 로고: {{what}}"
+  },
+  "engines": {
+    "title": "브라우저 엔진",
+    "description": "프로필이 실행되는 엔진입니다. Wayfern은 앱이 관리하고, Chromium 빌드는 여기서 설치, 검증, 제거합니다.",
+    "wayfernSummary": "Chromium의 독점 안티 디텍트 빌드입니다. 다운로드, 업데이트, 약관은 앱이 처리합니다.",
+    "chromiumSummary": "오픈 소스 Chromium: 공개 Chromium 빌드 버킷의 스냅숏 빌드 또는 이 컴퓨터에 이미 있는 Chromium입니다. 지문 보호가 없습니다.",
+    "license": {
+      "proprietary": "독점 라이선스",
+      "bsd": "오픈 소스(BSD-3-Clause)"
+    },
+    "managedByApp": "앱이 관리",
+    "noVersions": "설치된 빌드가 없습니다.",
+    "unsupportedPlatform": "이 컴퓨터용 빌드가 없습니다.",
+    "installLatest": "최신 버전 설치",
+    "checkUpdates": "업데이트 확인",
+    "updateAvailable": "리비전 {{latest}}을(를) 사용할 수 있습니다({{size}}).",
+    "upToDate": "최신 상태: 리비전 {{latest}}이(가) 최신입니다.",
+    "verify": "검증",
+    "remove": "제거",
+    "details": "세부 정보",
+    "addLocal": "추가",
+    "addLocalLabel": "이 컴퓨터의 Chromium",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Chromium 또는 ungoogled-chromium 실행 파일이나 앱 번들의 경로입니다. Google Chrome은 허용되지 않습니다.",
+    "added": "Chromium {{version}}을(를) 추가했습니다.",
+    "removed": "빌드 {{version}}을(를) 제거했습니다.",
+    "revision": "리비전 {{revision}}",
+    "local": "로컬",
+    "usage": "프로필: {{profiles}}",
+    "signature": {
+      "signed": "서명 유효",
+      "adhoc": "애드혹 서명: 출처 미확인",
+      "unsigned": "서명되지 않음",
+      "invalid": "서명 무효",
+      "not_checked": "이 플랫폼에서는 서명을 확인하지 않음"
+    },
+    "verifyOk": "검증됨: 모든 파일이 설치 시 기록과 일치합니다.",
+    "verifyFailed": "검증 실패: 파일이 설치 시 기록과 다릅니다.",
+    "upstream": {
+      "match": "Chromium 버킷이 여전히 같은 아카이브를 제공합니다.",
+      "changed": "Chromium 버킷이 이 리비전에 대해 다른 아카이브를 제공합니다.",
+      "missing": "Chromium 버킷에 이 리비전이 더 이상 없습니다.",
+      "unreachable": "Chromium 버킷에 연결할 수 없습니다.",
+      "not_applicable": "로컬 빌드에는 비교할 다운로드가 없습니다."
+    },
+    "fields": {
+      "executable": "실행 파일",
+      "reports": "자체 보고",
+      "archiveSha256": "아카이브 SHA-256",
+      "digests": "Cloud Storage의 MD5 / CRC32C",
+      "installDir": "폴더"
+    }
   }
 }

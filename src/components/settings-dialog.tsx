@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  LuAppWindow,
   LuArrowUpRight,
   LuBell,
   LuBellDot,
@@ -37,6 +38,7 @@ import { DnsBlocklistDialog } from "@/components/dns-blocklist-dialog";
 import { LoadingButton } from "@/components/loading-button";
 import { LogViewer } from "@/components/log-viewer";
 import { EncryptionSettings } from "@/components/settings/encryption-settings";
+import { EngineManager } from "@/components/settings/engine-manager";
 import {
   ChoiceCard,
   ChoiceGroup,
@@ -165,6 +167,12 @@ const SECTIONS: Array<{
       "settings.privacy.vpnExtensionWarning",
       "settings.privacy.vpnExtensionWarningDescription",
     ],
+  },
+  {
+    id: "engines",
+    title: "engines.title",
+    icon: <LuAppWindow />,
+    search: ["engines"],
   },
   {
     id: "network",
@@ -1072,6 +1080,10 @@ export function SettingsDialog({
                     }
                   />
                 </SettingsCard>
+              </SettingsSection>
+
+              <SettingsSection {...sectionProps("engines")}>
+                <EngineManager />
               </SettingsSection>
 
               <SettingsSection {...sectionProps("network")}>

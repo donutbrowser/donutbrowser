@@ -627,6 +627,12 @@
       "size": "{{width}} × {{height}}",
       "search": "Buscar tamaños de pantalla...",
       "notFound": "No se encontró ningún tamaño de pantalla."
+    },
+    "engine": {
+      "label": "Motor",
+      "chromiumHint": "Chromium de código abierto, sin protección de huella",
+      "none": "Todavía no hay ninguna compilación de Chromium instalada.",
+      "build": "Compilación de Chromium"
     }
   },
   "deleteDialog": {
@@ -3026,7 +3032,17 @@
     "donutCloudDisabled": "El inicio de sesión en la nube del proveedor JFT Browser está desactivado en JFT Browser. Usa el modo local o el JFT Server de tu organización.",
     "invalidServerUrl": "Introduce una dirección de servidor que empiece por https:// o http://.",
     "enterpriseServerUrlRequired": "El modo Enterprise necesita la dirección de tu JFT Server.",
-    "settingsSaveFailed": "No se pudo guardar la configuración."
+    "settingsSaveFailed": "No se pudo guardar la configuración.",
+    "engineUnknown": "Motor de navegador desconocido: {{engine}}.",
+    "engineActionUnsupported": "Las compilaciones de {{engine}} las gestiona la aplicación y no se pueden cambiar aquí.",
+    "enginePlatformUnsupported": "{{engine}} no tiene compilaciones para este equipo ({{platform}}).",
+    "engineVersionInvalid": "«{{version}}» no es una compilación de motor válida.",
+    "engineVersionNotInstalled": "La compilación {{version}} de {{engine}} no está instalada. Instálala en Ajustes → Motores de navegador.",
+    "engineVersionInUse": "La compilación {{version}} todavía está en uso o descargándose (perfiles: {{profiles}}, incluida la papelera). Mueve o elimina primero esos perfiles.",
+    "chromiumSnapshotUnavailable": "La instantánea de Chromium no está disponible: {{detail}}",
+    "chromiumLocalInvalid": "Esta ruta no se puede usar como Chromium: {{detail}}",
+    "chromiumLocalNotChromium": "Esto es {{product}}, no Chromium de código abierto. Solo se pueden añadir compilaciones de Chromium, como Chromium o ungoogled-chromium.",
+    "chromiumLaunchFailed": "Chromium no se inició: {{detail}}"
   },
   "rail": {
     "profiles": "Perfiles",
@@ -5624,5 +5640,57 @@
     "syncStopped": "Sincronización detenida",
     "browserQuit": "Un navegador se cerró poco después de iniciarse",
     "logoLabel": "Logotipo de JFT Browser: {{what}}"
+  },
+  "engines": {
+    "title": "Motores de navegador",
+    "description": "El motor con el que funciona un perfil. Wayfern lo gestiona la aplicación; las compilaciones de Chromium se instalan, verifican y eliminan aquí.",
+    "wayfernSummary": "Compilación antidetección propietaria de Chromium. Sus descargas, actualizaciones y condiciones las gestiona la aplicación.",
+    "chromiumSummary": "Chromium de código abierto: compilaciones instantáneas del bucket público de compilaciones de Chromium o un Chromium ya instalado en este equipo. No tiene protección de huella.",
+    "license": {
+      "proprietary": "Licencia propietaria",
+      "bsd": "Código abierto (BSD-3-Clause)"
+    },
+    "managedByApp": "Gestionado por la aplicación",
+    "noVersions": "No hay compilaciones instaladas.",
+    "unsupportedPlatform": "No hay compilaciones para este equipo.",
+    "installLatest": "Instalar la última",
+    "checkUpdates": "Buscar actualizaciones",
+    "updateAvailable": "La revisión {{latest}} está disponible ({{size}}).",
+    "upToDate": "Al día: la revisión {{latest}} es la más reciente.",
+    "verify": "Verificar",
+    "remove": "Eliminar",
+    "details": "Detalles",
+    "addLocal": "Añadir",
+    "addLocalLabel": "Chromium en este equipo",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Ruta a un ejecutable o paquete de aplicación de Chromium o ungoogled-chromium. Google Chrome no se acepta.",
+    "added": "Chromium {{version}} añadido.",
+    "removed": "Compilación {{version}} eliminada.",
+    "revision": "Revisión {{revision}}",
+    "local": "Local",
+    "usage": "Perfiles: {{profiles}}",
+    "signature": {
+      "signed": "Firma válida",
+      "adhoc": "Firma ad hoc: origen no verificado",
+      "unsigned": "Sin firmar",
+      "invalid": "Firma no válida",
+      "not_checked": "Firma no comprobada en esta plataforma"
+    },
+    "verifyOk": "Verificado: todos los archivos coinciden con lo registrado al instalar.",
+    "verifyFailed": "La verificación falló: los archivos difieren de lo registrado al instalar.",
+    "upstream": {
+      "match": "El bucket de Chromium sigue ofreciendo el mismo archivo.",
+      "changed": "El bucket de Chromium ofrece ahora otro archivo para esta revisión.",
+      "missing": "El bucket de Chromium ya no tiene esta revisión.",
+      "unreachable": "No se pudo acceder al bucket de Chromium.",
+      "not_applicable": "Una compilación local no tiene descarga con la que comparar."
+    },
+    "fields": {
+      "executable": "Ejecutable",
+      "reports": "Se identifica como",
+      "archiveSha256": "SHA-256 del archivo",
+      "digests": "MD5 / CRC32C de Cloud Storage",
+      "installDir": "Carpeta"
+    }
   }
 }

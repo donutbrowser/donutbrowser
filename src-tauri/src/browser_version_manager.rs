@@ -136,13 +136,14 @@ impl BrowserVersionManager {
             .any(|(key, _)| *key == platform_key),
         )
       }
+      "chromium" => Ok(crate::engines::snapshots::platform_for(&os, &arch).is_some()),
       _ => Err(format!("Unknown browser: {browser}").into()),
     }
   }
 
   /// Get list of browsers supported on the current platform
   pub fn get_supported_browsers(&self) -> Vec<String> {
-    let all_browsers = vec!["wayfern"];
+    let all_browsers = vec!["wayfern", "chromium"];
 
     all_browsers
       .into_iter()
@@ -188,7 +189,7 @@ impl BrowserVersionManager {
     &self,
     browser: &str,
   ) -> Result<BrowserReleaseTypes, Box<dyn std::error::Error + Send + Sync>> {
-    if browser != "wayfern" {
+    if browser != "wayfern" && browser != "chromium" {
       return Err(format!("Unsupported browser: {browser}").into());
     }
 
@@ -246,6 +247,10 @@ impl BrowserVersionManager {
     // Fetch fresh versions from API
     let fresh_versions = match browser {
       "wayfern" => self.fetch_wayfern_versions(true).await?,
+      "chromium" => vec![crate::engines::latest_snapshot()
+        .await?
+        .revision
+        .to_string()],
       _ => return Err(format!("Unsupported browser: {browser}").into()),
     };
 
@@ -308,7 +313,7 @@ impl BrowserVersionManager {
     // Since we don't have detailed date/prerelease info for cached versions,
     // we'll fetch fresh detailed info and map it to our merged versions
     let detailed_info: Vec<BrowserVersionInfo> = match browser {
-      "wayfern" => merged_versions
+      "wayfern" | "chromium" => merged_versions
         .into_iter()
         .map(|version| BrowserVersionInfo {
           version: version.clone(),
@@ -391,6 +396,25 @@ impl BrowserVersionManager {
           url: format!("https://download.wayfern.com/{filename}"),
           filename,
           is_archive,
+        })
+      }
+      "chromium" => {
+        // A registered local Chromium is never downloaded; only a snapshot
+        // revision has an archive. The download itself is pinned to the
+        // object generation its metadata names, in `downloader.rs`.
+        let platform = crate::engines::snapshots::platform_for(&os, &arch)
+          .ok_or_else(crate::engines::platform_unsupported)?;
+        let revision = crate::engines::snapshots::parse_revision(version)
+          .filter(|_| crate::engines::snapshots::is_revision_version(version))
+          .ok_or_else(|| format!("Not a Chromium snapshot revision: {version}"))?;
+        Ok(DownloadInfo {
+          url: format!(
+            "https://storage.googleapis.com/{}/{}",
+            crate::engines::snapshots::BUCKET,
+            crate::engines::snapshots::object_name(&platform, revision)
+          ),
+          filename: platform.archive.to_string(),
+          is_archive: true,
         })
       }
       _ => Err(format!("Unsupported browser: {browser}").into()),
@@ -490,6 +514,33 @@ mod tests {
         "Error should mention unsupported browser"
       );
     }
+  }
+
+  #[test]
+  fn chromium_download_info_names_the_snapshot_archive() {
+    let service = BrowserVersionManager::instance();
+    let (os, arch) = host_platform();
+    match crate::engines::snapshots::platform_for(&os, &arch) {
+      Some(platform) => {
+        let info = service.get_download_info("chromium", "1778897").unwrap();
+        assert_eq!(info.filename, platform.archive);
+        assert!(info.is_archive);
+        assert!(info.url.ends_with(&format!(
+          "chromium-browser-snapshots/{}/1778897/{}",
+          platform.folder, platform.archive
+        )));
+        assert!(service.is_browser_supported("chromium").unwrap());
+        assert!(service
+          .get_supported_browsers()
+          .contains(&"chromium".to_string()));
+      }
+      None => assert!(service.get_download_info("chromium", "1778897").is_err()),
+    }
+    // A local Chromium is never downloaded, and a version is never a path.
+    assert!(service
+      .get_download_info("chromium", "local-0123456789ab")
+      .is_err());
+    assert!(service.get_download_info("chromium", "../1").is_err());
   }
 
   #[test]

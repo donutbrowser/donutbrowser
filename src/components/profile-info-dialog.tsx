@@ -114,7 +114,11 @@ import { useInputModality } from "@/hooks/use-input-modality";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { confirmLeave, useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { translateBackendError } from "@/lib/backend-errors";
-import { getProfileIcon, getProfileNativeOs } from "@/lib/browser-utils";
+import {
+  getBrowserDisplayName,
+  getProfileIcon,
+  getProfileNativeOs,
+} from "@/lib/browser-utils";
 import { linesFromText } from "@/lib/lines";
 import { MOTION_DURATION, MOTION_EASE_OUT, MOTION_SPRING } from "@/lib/motion";
 import { rotateProxyIps } from "@/lib/proxy-rotation";
@@ -1426,6 +1430,12 @@ function ProfileInfoLayout({
                       </h3>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span
+                        data-slot="profile-engine"
+                        className="text-muted-foreground"
+                      >
+                        {getBrowserDisplayName(profile.browser)}
+                      </span>
                       <span className="font-mono text-muted-foreground">
                         {profile.version}
                       </span>

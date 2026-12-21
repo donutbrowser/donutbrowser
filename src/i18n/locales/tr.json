@@ -626,6 +626,12 @@
       "size": "{{width}} × {{height}}",
       "search": "Ekran boyutu ara...",
       "notFound": "Ekran boyutu bulunamadı."
+    },
+    "engine": {
+      "label": "Motor",
+      "chromiumHint": "Açık kaynaklı Chromium, parmak izi koruması yok",
+      "none": "Henüz Chromium derlemesi kurulu değil.",
+      "build": "Chromium derlemesi"
     }
   },
   "deleteDialog": {
@@ -3006,7 +3012,17 @@
     "donutCloudDisabled": "JFT Browser'da JFT Browser satıcı bulutuna giriş kapalıdır. Yerel modu veya kuruluşunuzun JFT Server'ını kullanın.",
     "invalidServerUrl": "https:// veya http:// ile başlayan bir sunucu adresi girin.",
     "enterpriseServerUrlRequired": "Kurumsal mod, JFT Server adresinizi gerektirir.",
-    "settingsSaveFailed": "Ayarlar kaydedilemedi."
+    "settingsSaveFailed": "Ayarlar kaydedilemedi.",
+    "engineUnknown": "Bilinmeyen tarayıcı motoru: {{engine}}.",
+    "engineActionUnsupported": "{{engine}} derlemelerini uygulama yönetir; burada değiştirilemezler.",
+    "enginePlatformUnsupported": "{{engine}} için bu bilgisayara ({{platform}}) uygun derleme yok.",
+    "engineVersionInvalid": "\"{{version}}\" geçerli bir motor derlemesi değil.",
+    "engineVersionNotInstalled": "{{engine}} {{version}} derlemesi kurulu değil. Ayarlar → Tarayıcı motorları bölümünden kurun.",
+    "engineVersionInUse": "{{version}} derlemesi hâlâ kullanımda veya indiriliyor (profil: {{profiles}}, çöp kutusu dahil). Önce bu profilleri taşıyın veya silin.",
+    "chromiumSnapshotUnavailable": "Chromium anlık derlemesi kullanılamıyor: {{detail}}",
+    "chromiumLocalInvalid": "Bu yol Chromium olarak kullanılamaz: {{detail}}",
+    "chromiumLocalNotChromium": "Bu {{product}}, açık kaynaklı Chromium değil. Yalnızca Chromium veya ungoogled-chromium gibi Chromium derlemeleri eklenebilir.",
+    "chromiumLaunchFailed": "Chromium başlamadı: {{detail}}"
   },
   "rail": {
     "profiles": "Profiller",
@@ -5568,5 +5584,57 @@
     "syncStopped": "Eşitleme durdu",
     "browserQuit": "Bir tarayıcı başlatıldıktan kısa süre sonra kapandı",
     "logoLabel": "JFT Browser logosu: {{what}}"
+  },
+  "engines": {
+    "title": "Tarayıcı motorları",
+    "description": "Bir profilin çalıştığı motor. Wayfern'i uygulama yönetir; Chromium derlemeleri burada kurulur, doğrulanır ve kaldırılır.",
+    "wayfernSummary": "Chromium'un tescilli anti-detect derlemesi. İndirmelerini, güncellemelerini ve koşullarını uygulama yönetir.",
+    "chromiumSummary": "Açık kaynaklı Chromium: herkese açık Chromium derleme deposundan anlık derlemeler veya bu bilgisayarda zaten kurulu bir Chromium. Parmak izi koruması yoktur.",
+    "license": {
+      "proprietary": "Tescilli lisans",
+      "bsd": "Açık kaynak (BSD-3-Clause)"
+    },
+    "managedByApp": "Uygulama tarafından yönetilir",
+    "noVersions": "Kurulu derleme yok.",
+    "unsupportedPlatform": "Bu bilgisayar için derleme yok.",
+    "installLatest": "En yenisini kur",
+    "checkUpdates": "Güncellemeleri denetle",
+    "updateAvailable": "{{latest}} revizyonu kullanılabilir ({{size}}).",
+    "upToDate": "Güncel: {{latest}} revizyonu en yenisi.",
+    "verify": "Doğrula",
+    "remove": "Kaldır",
+    "details": "Ayrıntılar",
+    "addLocal": "Ekle",
+    "addLocalLabel": "Bu bilgisayardaki Chromium",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Chromium veya ungoogled-chromium yürütülebilir dosyasının ya da uygulama paketinin yolu. Google Chrome kabul edilmez.",
+    "added": "Chromium {{version}} eklendi.",
+    "removed": "{{version}} derlemesi kaldırıldı.",
+    "revision": "Revizyon {{revision}}",
+    "local": "Yerel",
+    "usage": "Profil: {{profiles}}",
+    "signature": {
+      "signed": "İmza geçerli",
+      "adhoc": "Ad-hoc imza: kaynak doğrulanmadı",
+      "unsigned": "İmzasız",
+      "invalid": "İmza geçersiz",
+      "not_checked": "Bu platformda imza denetlenmez"
+    },
+    "verifyOk": "Doğrulandı: tüm dosyalar kurulumda kaydedilenle eşleşiyor.",
+    "verifyFailed": "Doğrulama başarısız: dosyalar kurulumda kaydedilenden farklı.",
+    "upstream": {
+      "match": "Chromium deposu hâlâ aynı arşivi sunuyor.",
+      "changed": "Chromium deposu bu revizyon için artık farklı bir arşiv sunuyor.",
+      "missing": "Chromium deposunda bu revizyon artık yok.",
+      "unreachable": "Chromium deposuna ulaşılamadı.",
+      "not_applicable": "Yerel derlemenin karşılaştırılacak bir indirmesi yok."
+    },
+    "fields": {
+      "executable": "Yürütülebilir dosya",
+      "reports": "Kendini şöyle tanıtıyor",
+      "archiveSha256": "Arşiv SHA-256",
+      "digests": "Cloud Storage'dan MD5 / CRC32C",
+      "installDir": "Klasör"
+    }
   }
 }

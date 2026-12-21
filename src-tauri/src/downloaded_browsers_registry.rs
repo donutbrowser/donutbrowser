@@ -283,6 +283,10 @@ impl DownloadedBrowsersRegistry {
     {
       let data = self.data.lock().unwrap();
       for (browser, versions) in &data.browsers {
+        // A pinned engine's installs (Chromium) are removed only by the user.
+        if !crate::browser::engine_auto_updates(browser) {
+          continue;
+        }
         for version in versions.keys() {
           let browser_version = (browser.clone(), version.clone());
 
@@ -771,6 +775,10 @@ impl DownloadedBrowsersRegistry {
     }
 
     for (browser_name, browser_profiles) in browser_profiles.iter() {
+      // A pinned engine's profiles (Chromium) stay on the install they name.
+      if !crate::browser::engine_auto_updates(browser_name) {
+        continue;
+      }
       // Find the latest version among all profiles for this browser that actually exists on disk
       let mut available_versions: Vec<String> = Vec::new();
 
@@ -950,6 +958,9 @@ impl DownloadedBrowsersRegistry {
     browser: &str,
     version: &str,
   ) -> Result<Vec<String>, Box<dyn std::error::Error + Send + Sync>> {
+    if !crate::browser::engine_auto_updates(browser) {
+      return Ok(Vec::new());
+    }
     let profiles = self
       .profile_manager
       .list_profiles()
@@ -1334,17 +1345,20 @@ mod tests {
       file_path: PathBuf::from("/test/testbrowser/139.0"),
     });
 
-    // Add two versions for "chromium"
-    registry.add_browser(DownloadedBrowserInfo {
-      browser: "chromium".to_string(),
-      version: "120.0".to_string(),
-      file_path: PathBuf::from("/test/chromium/120.0"),
-    });
-    registry.add_browser(DownloadedBrowserInfo {
-      browser: "chromium".to_string(),
-      version: "121.0".to_string(),
-      file_path: PathBuf::from("/test/chromium/121.0"),
-    });
+    // Two versions of an engine the app keeps current, and two Chromium
+    // builds the user installed.
+    for (browser, version) in [
+      ("wayfern", "120.0"),
+      ("wayfern", "121.0"),
+      ("chromium", "1778800"),
+      ("chromium", "1778905"),
+    ] {
+      registry.add_browser(DownloadedBrowserInfo {
+        browser: browser.to_string(),
+        version: version.to_string(),
+        file_path: PathBuf::from(format!("/test/{browser}/{version}")),
+      });
+    }
 
     // No active or running profiles
     let result = registry
@@ -1356,8 +1370,11 @@ mod tests {
       !result.contains(&"testbrowser 139.0".to_string()),
       "Last version of testbrowser should not be cleaned up"
     );
-    assert!(result.contains(&"chromium 120.0".to_string()), "{result:?}");
-    assert!(registry.is_browser_registered("chromium", "121.0"));
+    assert!(result.contains(&"wayfern 120.0".to_string()), "{result:?}");
+    assert!(registry.is_browser_registered("wayfern", "121.0"));
+    // Chromium builds are removed by the user only, even unused.
+    assert!(registry.is_browser_registered("chromium", "1778800"));
+    assert!(registry.is_browser_registered("chromium", "1778905"));
 
     // Verify testbrowser is still registered
     assert!(

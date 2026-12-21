@@ -546,6 +546,19 @@ export const commandCoverage = {
       "download_and_prepare_app_update",
     ],
   },
+  engines: {
+    suite: "browser",
+    level: "contract",
+    commands: [
+      "engines::commands::list_browser_engines",
+      "engines::commands::install_engine_version",
+      "engines::commands::remove_engine_version",
+      "engines::commands::check_engine_updates",
+      "engines::commands::verify_engine_version",
+      "engines::commands::get_engine_version_info",
+      "engines::commands::add_local_chromium",
+    ],
+  },
   hostMutating: {
     suite: "full",
     level: "host-mutating",

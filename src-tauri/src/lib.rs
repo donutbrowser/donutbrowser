@@ -190,6 +190,7 @@ mod dialer;
 pub mod dns_blocklist;
 mod downloaded_browsers_registry;
 mod downloader;
+mod engines;
 mod entity_trash;
 mod ephemeral_dirs;
 mod extension_fetch;
@@ -3585,6 +3586,13 @@ pub fn run_with_builder(
       is_browser_supported_on_platform,
       download_browser,
       cancel_download,
+      engines::commands::list_browser_engines,
+      engines::commands::install_engine_version,
+      engines::commands::remove_engine_version,
+      engines::commands::check_engine_updates,
+      engines::commands::verify_engine_version,
+      engines::commands::get_engine_version_info,
+      engines::commands::add_local_chromium,
       delete_profile,
       list_trashed_profiles,
       restore_trashed_profile,

@@ -628,6 +628,12 @@
       "size": "{{width}} × {{height}}",
       "search": "Поиск размеров экрана...",
       "notFound": "Размер экрана не найден."
+    },
+    "engine": {
+      "label": "Движок",
+      "chromiumHint": "Chromium с открытым кодом, без защиты отпечатка",
+      "none": "Сборка Chromium ещё не установлена.",
+      "build": "Сборка Chromium"
     }
   },
   "deleteDialog": {
@@ -3046,7 +3052,17 @@
     "donutCloudDisabled": "Вход в облако вендора JFT Browser отключён в JFT Browser. Используйте локальный режим или JFT Server вашей организации.",
     "invalidServerUrl": "Введите адрес сервера, начинающийся с https:// или http://.",
     "enterpriseServerUrlRequired": "Для режима Enterprise укажите адрес вашего JFT Server.",
-    "settingsSaveFailed": "Не удалось сохранить настройки."
+    "settingsSaveFailed": "Не удалось сохранить настройки.",
+    "engineUnknown": "Неизвестный браузерный движок: {{engine}}.",
+    "engineActionUnsupported": "Сборками {{engine}} управляет приложение, здесь их изменить нельзя.",
+    "enginePlatformUnsupported": "Для этого компьютера ({{platform}}) нет сборок {{engine}}.",
+    "engineVersionInvalid": "«{{version}}» — недопустимая сборка движка.",
+    "engineVersionNotInstalled": "Сборка {{engine}} {{version}} не установлена. Установите её в разделе «Настройки → Браузерные движки».",
+    "engineVersionInUse": "Сборка {{version}} ещё используется или загружается (профилей: {{profiles}}, включая корзину). Сначала перенесите или удалите эти профили.",
+    "chromiumSnapshotUnavailable": "Снимок Chromium недоступен: {{detail}}",
+    "chromiumLocalInvalid": "Этот путь нельзя использовать как Chromium: {{detail}}",
+    "chromiumLocalNotChromium": "Это {{product}}, а не Chromium с открытым исходным кодом. Добавить можно только сборки Chromium, например Chromium или ungoogled-chromium.",
+    "chromiumLaunchFailed": "Chromium не запустился: {{detail}}"
   },
   "rail": {
     "profiles": "Профили",
@@ -5690,5 +5706,57 @@
     "syncStopped": "Синхронизация остановлена",
     "browserQuit": "Браузер закрылся вскоре после запуска",
     "logoLabel": "Логотип JFT Browser: {{what}}"
+  },
+  "engines": {
+    "title": "Браузерные движки",
+    "description": "Движок, на котором работает профиль. Wayfern управляется приложением; сборки Chromium устанавливаются, проверяются и удаляются здесь.",
+    "wayfernSummary": "Проприетарная антидетект-сборка Chromium. Загрузками, обновлениями и условиями использования управляет приложение.",
+    "chromiumSummary": "Chromium с открытым исходным кодом: снимки из публичного хранилища сборок Chromium или Chromium, уже установленный на этом компьютере. Защиты отпечатка нет.",
+    "license": {
+      "proprietary": "Проприетарная лицензия",
+      "bsd": "Открытый код (BSD-3-Clause)"
+    },
+    "managedByApp": "Управляется приложением",
+    "noVersions": "Сборки не установлены.",
+    "unsupportedPlatform": "Для этого компьютера сборок нет.",
+    "installLatest": "Установить последнюю",
+    "checkUpdates": "Проверить обновления",
+    "updateAvailable": "Доступна ревизия {{latest}} ({{size}}).",
+    "upToDate": "Обновлений нет: ревизия {{latest}} — последняя.",
+    "verify": "Проверить",
+    "remove": "Удалить",
+    "details": "Подробнее",
+    "addLocal": "Добавить",
+    "addLocalLabel": "Chromium на этом компьютере",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Путь к исполняемому файлу или пакету приложения Chromium или ungoogled-chromium. Google Chrome не принимается.",
+    "added": "Chromium {{version}} добавлен.",
+    "removed": "Сборка {{version}} удалена.",
+    "revision": "Ревизия {{revision}}",
+    "local": "Локальная",
+    "usage": "Профилей: {{profiles}}",
+    "signature": {
+      "signed": "Подпись действительна",
+      "adhoc": "Подпись ad-hoc: происхождение не подтверждено",
+      "unsigned": "Не подписано",
+      "invalid": "Подпись недействительна",
+      "not_checked": "Подпись на этой платформе не проверяется"
+    },
+    "verifyOk": "Проверено: все файлы совпадают с записанными при установке.",
+    "verifyFailed": "Проверка не пройдена: файлы отличаются от записанных при установке.",
+    "upstream": {
+      "match": "Хранилище Chromium по-прежнему отдаёт тот же архив.",
+      "changed": "Хранилище Chromium теперь отдаёт для этой ревизии другой архив.",
+      "missing": "В хранилище Chromium больше нет этой ревизии.",
+      "unreachable": "Не удалось связаться с хранилищем Chromium.",
+      "not_applicable": "У локальной сборки нет загрузки для сравнения."
+    },
+    "fields": {
+      "executable": "Исполняемый файл",
+      "reports": "Сообщает о себе",
+      "archiveSha256": "SHA-256 архива",
+      "digests": "MD5 / CRC32C из Cloud Storage",
+      "installDir": "Папка"
+    }
   }
 }

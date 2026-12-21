@@ -626,6 +626,12 @@
       "size": "{{width}} × {{height}}",
       "search": "画面サイズを検索...",
       "notFound": "画面サイズが見つかりません。"
+    },
+    "engine": {
+      "label": "エンジン",
+      "chromiumHint": "オープンソースの Chromium、フィンガープリント保護なし",
+      "none": "Chromium ビルドはまだインストールされていません。",
+      "build": "Chromium ビルド"
     }
   },
   "deleteDialog": {
@@ -3006,7 +3012,17 @@
     "donutCloudDisabled": "JFT Browser では JFT Browser ベンダークラウドへのサインインは無効です。ローカルモードまたは組織の JFT Server を使用してください。",
     "invalidServerUrl": "https:// または http:// で始まるサーバーアドレスを入力してください。",
     "enterpriseServerUrlRequired": "エンタープライズモードには JFT Server のアドレスが必要です。",
-    "settingsSaveFailed": "設定を保存できませんでした。"
+    "settingsSaveFailed": "設定を保存できませんでした。",
+    "engineUnknown": "不明なブラウザエンジンです: {{engine}}。",
+    "engineActionUnsupported": "{{engine}} のビルドはアプリが管理しているため、ここでは変更できません。",
+    "enginePlatformUnsupported": "このコンピューター ({{platform}}) 向けの {{engine}} ビルドはありません。",
+    "engineVersionInvalid": "「{{version}}」は有効なエンジンビルドではありません。",
+    "engineVersionNotInstalled": "{{engine}} ビルド {{version}} はインストールされていません。設定 → ブラウザエンジンでインストールしてください。",
+    "engineVersionInUse": "ビルド {{version}} はまだ使用中またはダウンロード中です (プロファイル: {{profiles}}、ゴミ箱を含む)。先にそれらのプロファイルを移動または削除してください。",
+    "chromiumSnapshotUnavailable": "Chromium のスナップショットを利用できません: {{detail}}",
+    "chromiumLocalInvalid": "このパスは Chromium として使用できません: {{detail}}",
+    "chromiumLocalNotChromium": "これは {{product}} で、オープンソースの Chromium ではありません。追加できるのは Chromium や ungoogled-chromium などの Chromium ビルドだけです。",
+    "chromiumLaunchFailed": "Chromium が起動しませんでした: {{detail}}"
   },
   "rail": {
     "profiles": "プロファイル",
@@ -5568,5 +5584,57 @@
     "syncStopped": "同期が停止しました",
     "browserQuit": "ブラウザが起動直後に終了しました",
     "logoLabel": "JFT Browser ロゴ: {{what}}"
+  },
+  "engines": {
+    "title": "ブラウザエンジン",
+    "description": "プロファイルを実行するエンジンです。Wayfern はアプリが管理し、Chromium ビルドはここでインストール、検証、削除します。",
+    "wayfernSummary": "Chromium のプロプライエタリなアンチ検出ビルドです。ダウンロード、更新、利用規約はアプリが管理します。",
+    "chromiumSummary": "オープンソースの Chromium: 公開されている Chromium ビルドバケットのスナップショット、またはこのコンピューターにすでにある Chromium。フィンガープリント保護はありません。",
+    "license": {
+      "proprietary": "プロプライエタリライセンス",
+      "bsd": "オープンソース (BSD-3-Clause)"
+    },
+    "managedByApp": "アプリが管理",
+    "noVersions": "インストール済みのビルドはありません。",
+    "unsupportedPlatform": "このコンピューター向けのビルドはありません。",
+    "installLatest": "最新をインストール",
+    "checkUpdates": "更新を確認",
+    "updateAvailable": "リビジョン {{latest}} を利用できます ({{size}})。",
+    "upToDate": "最新です: リビジョン {{latest}} が最新です。",
+    "verify": "検証",
+    "remove": "削除",
+    "details": "詳細",
+    "addLocal": "追加",
+    "addLocalLabel": "このコンピューターの Chromium",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Chromium または ungoogled-chromium の実行ファイルかアプリバンドルへのパス。Google Chrome は使用できません。",
+    "added": "Chromium {{version}} を追加しました。",
+    "removed": "ビルド {{version}} を削除しました。",
+    "revision": "リビジョン {{revision}}",
+    "local": "ローカル",
+    "usage": "プロファイル: {{profiles}}",
+    "signature": {
+      "signed": "署名は有効",
+      "adhoc": "アドホック署名: 出所は未確認",
+      "unsigned": "未署名",
+      "invalid": "署名が無効",
+      "not_checked": "このプラットフォームでは署名を確認しません"
+    },
+    "verifyOk": "検証済み: すべてのファイルがインストール時の記録と一致します。",
+    "verifyFailed": "検証に失敗しました: ファイルがインストール時の記録と異なります。",
+    "upstream": {
+      "match": "Chromium バケットは同じアーカイブを提供しています。",
+      "changed": "Chromium バケットはこのリビジョンに別のアーカイブを提供しています。",
+      "missing": "Chromium バケットにこのリビジョンはもうありません。",
+      "unreachable": "Chromium バケットに接続できませんでした。",
+      "not_applicable": "ローカルビルドには比較するダウンロードがありません。"
+    },
+    "fields": {
+      "executable": "実行ファイル",
+      "reports": "自己申告",
+      "archiveSha256": "アーカイブの SHA-256",
+      "digests": "Cloud Storage の MD5 / CRC32C",
+      "installDir": "フォルダー"
+    }
   }
 }

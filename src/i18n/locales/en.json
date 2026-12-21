@@ -626,6 +626,12 @@
       "size": "{{width}} × {{height}}",
       "search": "Search screen sizes...",
       "notFound": "No screen size found."
+    },
+    "engine": {
+      "label": "Engine",
+      "chromiumHint": "Open-source Chromium, no fingerprint protection",
+      "none": "No Chromium build is installed yet.",
+      "build": "Chromium build"
     }
   },
   "deleteDialog": {
@@ -3006,7 +3012,17 @@
     "donutCloudDisabled": "Signing in to the Donut vendor cloud is turned off in JFT Browser. Use Local mode or your organisation's JFT Server.",
     "invalidServerUrl": "Enter a server address that starts with https:// or http://.",
     "enterpriseServerUrlRequired": "Enterprise mode needs the address of your JFT Server.",
-    "settingsSaveFailed": "Could not save the settings."
+    "settingsSaveFailed": "Could not save the settings.",
+    "engineUnknown": "Unknown browser engine: {{engine}}.",
+    "engineActionUnsupported": "{{engine}} builds are managed by the app and cannot be changed here.",
+    "enginePlatformUnsupported": "{{engine}} has no builds for this computer ({{platform}}).",
+    "engineVersionInvalid": "\"{{version}}\" is not a valid engine build.",
+    "engineVersionNotInstalled": "{{engine}} build {{version}} is not installed. Install it under Settings → Browser engines.",
+    "engineVersionInUse": "Build {{version}} is still in use or downloading (profiles: {{profiles}}, including the trash). Move or delete those profiles first.",
+    "chromiumSnapshotUnavailable": "The Chromium snapshot is not available: {{detail}}",
+    "chromiumLocalInvalid": "This path cannot be used as Chromium: {{detail}}",
+    "chromiumLocalNotChromium": "This is {{product}}, not open-source Chromium. Only Chromium builds such as Chromium or ungoogled-chromium can be added.",
+    "chromiumLaunchFailed": "Chromium did not start: {{detail}}"
   },
   "rail": {
     "profiles": "Profiles",
@@ -5568,5 +5584,57 @@
     "syncStopped": "Sync stopped",
     "browserQuit": "A browser closed soon after launch",
     "logoLabel": "JFT Browser logo: {{what}}"
+  },
+  "engines": {
+    "title": "Browser engines",
+    "description": "The engine a profile runs on. Wayfern is managed by the app; Chromium builds are installed, checked and removed here.",
+    "wayfernSummary": "Proprietary anti-detect build of Chromium. Its downloads, updates and terms are handled by the app.",
+    "chromiumSummary": "Open-source Chromium: snapshot builds from the public Chromium build bucket, or a Chromium already on this computer. It has no fingerprint protection.",
+    "license": {
+      "proprietary": "Proprietary license",
+      "bsd": "Open source (BSD-3-Clause)"
+    },
+    "managedByApp": "Managed by the app",
+    "noVersions": "No builds installed.",
+    "unsupportedPlatform": "No builds for this computer.",
+    "installLatest": "Install latest",
+    "checkUpdates": "Check for updates",
+    "updateAvailable": "Revision {{latest}} is available ({{size}}).",
+    "upToDate": "Up to date: revision {{latest}} is the newest.",
+    "verify": "Verify",
+    "remove": "Remove",
+    "details": "Details",
+    "addLocal": "Add",
+    "addLocalLabel": "Chromium on this computer",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Path to a Chromium or ungoogled-chromium executable or app bundle. Google Chrome is not accepted.",
+    "added": "Chromium {{version}} added.",
+    "removed": "Build {{version}} removed.",
+    "revision": "Revision {{revision}}",
+    "local": "Local",
+    "usage": "Profiles: {{profiles}}",
+    "signature": {
+      "signed": "Signature valid",
+      "adhoc": "Ad-hoc signature: origin not verified",
+      "unsigned": "Not signed",
+      "invalid": "Signature invalid",
+      "not_checked": "Signature not checked on this platform"
+    },
+    "verifyOk": "Verified: every file matches what was recorded at install.",
+    "verifyFailed": "Verification failed: the files differ from what was recorded at install.",
+    "upstream": {
+      "match": "The Chromium bucket still serves the same archive.",
+      "changed": "The Chromium bucket now serves a different archive for this revision.",
+      "missing": "The Chromium bucket no longer has this revision.",
+      "unreachable": "The Chromium bucket could not be reached.",
+      "not_applicable": "A local build has no download to compare."
+    },
+    "fields": {
+      "executable": "Executable",
+      "reports": "Reports itself as",
+      "archiveSha256": "Archive SHA-256",
+      "digests": "MD5 / CRC32C from Cloud Storage",
+      "installDir": "Folder"
+    }
   }
 }

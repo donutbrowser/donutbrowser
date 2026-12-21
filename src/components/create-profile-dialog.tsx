@@ -38,6 +38,7 @@ import { DnsServerField } from "@/components/dns-server-field";
 import { EphemeralStorageNotice } from "@/components/ephemeral-storage-notice";
 import type { ProfileCreateJob } from "@/components/profile-create-jobs";
 import { ProxyFormDialog } from "@/components/proxy-form-dialog";
+import { SegmentedControl } from "@/components/settings/settings-primitives";
 import {
   AnimatedDisclosureChevron,
   AnimatedDisclosureContent,
@@ -79,6 +80,10 @@ import {
 } from "@/components/ui/tooltip";
 import { WayfernConfigForm } from "@/components/wayfern-config-form";
 import { useBrowserDownload } from "@/hooks/use-browser-download";
+import {
+  engineVersionLabel,
+  useBrowserEngines,
+} from "@/hooks/use-browser-engines";
 import { useGroupEvents } from "@/hooks/use-group-events";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { useProfileTemplates } from "@/hooks/use-profile-templates";
@@ -86,7 +91,11 @@ import { useProxyEvents } from "@/hooks/use-proxy-events";
 import { useEntityTrash } from "@/hooks/use-trash-events";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { translateBackendError } from "@/lib/backend-errors";
-import { getOSDisplayName, getOSIcon } from "@/lib/browser-utils";
+import {
+  getBrowserDisplayName,
+  getOSDisplayName,
+  getOSIcon,
+} from "@/lib/browser-utils";
 import { clearCreateDraft, useCreateDraft } from "@/lib/create-drafts";
 import { DNS_BLOCKLIST_LEVELS } from "@/lib/dns-blocklist-levels";
 import { linesFromText } from "@/lib/lines";
@@ -94,6 +103,7 @@ import { MOTION_DURATION, MOTION_EASE_OUT, MOTION_SPRING } from "@/lib/motion";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 import type {
+  BrowserEngineId,
   BrowserReleaseTypes,
   ProfileTemplate,
   ScreenSize,
@@ -107,6 +117,7 @@ const PASSWORD_MIN_LEN = 8;
 const MAX_BULK_CREATE = 100;
 
 const OS_OPTIONS: WayfernOS[] = ["windows", "macos", "linux", "android", "ios"];
+const ENGINES: BrowserEngineId[] = ["wayfern", "chromium"];
 /** The claims whose screen can be chosen; a phone's screen follows its model. */
 const SCREEN_CHOICE_OS: WayfernOS[] = ["windows", "macos", "linux"];
 /** More screens than this get a search field. */
@@ -142,6 +153,10 @@ interface ProfileDraft {
   startPages: string;
   launchHook: string;
   wayfernConfig: WayfernConfig;
+  /** Absent in a draft from before engines could be chosen: Wayfern. */
+  engine?: BrowserEngineId;
+  /** The Chromium build picked; absent: the newest installed. */
+  chromiumVersion?: string;
   ephemeral: boolean;
   appliedTemplate: ProfileTemplate | null;
   count: number;
@@ -248,6 +263,8 @@ export function CreateProfileForm({
       startPages: field("startPages"),
       launchHook: field("launchHook"),
       wayfernConfig: field("wayfernConfig"),
+      engine: field("engine"),
+      chromiumVersion: field("chromiumVersion"),
       ephemeral: field("ephemeral"),
       appliedTemplate: field("appliedTemplate"),
       count: field("count"),
@@ -283,6 +300,22 @@ export function CreateProfileForm({
   const setLaunchHook = set.launchHook;
   const wayfernConfig = draft.wayfernConfig;
   const setWayfernConfig = set.wayfernConfig;
+  // Chromium has no fingerprint, OS choice, allowance or terms: those parts
+  // of the form are Wayfern's alone.
+  const { engines, chromium: chromiumEngine } = useBrowserEngines();
+  // Where Wayfern has no build (an Intel Mac), a new form starts on Chromium.
+  const wayfernUnavailable =
+    engines.find((candidate) => candidate.id === "wayfern")
+      ?.platform_supported === false;
+  const engine: BrowserEngineId =
+    draft.engine ?? (wayfernUnavailable ? "chromium" : "wayfern");
+  const isChromium = engine === "chromium";
+  const setChromiumVersion = set.chromiumVersion;
+  const chromiumVersions = chromiumEngine?.versions ?? [];
+  const chromiumVersion =
+    chromiumVersions.find((build) => build.version === draft.chromiumVersion)
+      ?.version ?? chromiumVersions[0]?.version;
+  const [installingChromium, setInstallingChromium] = useState(false);
   const ephemeral = draft.ephemeral;
   const setEphemeral = set.ephemeral;
   const templates = useProfileTemplates();
@@ -440,12 +473,15 @@ export function CreateProfileForm({
     (many || appliedTemplate !== null) &&
     count > allowance.remaining;
   const browserReady = Boolean(creatableVersion) && !downloading;
-  const isCreateDisabled =
-    !profileName.trim() ||
-    (!creatableVersion && !latestVersion && !downloading) ||
-    hourlyCapReached ||
-    batchRefused ||
-    !dnsServerValid;
+  const isCreateDisabled = isChromium
+    ? !profileName.trim() || !chromiumVersion || !dnsServerValid
+    : !profileName.trim() ||
+      (!creatableVersion && !latestVersion && !downloading) ||
+      hourlyCapReached ||
+      batchRefused ||
+      !dnsServerValid;
+  const chromiumDownloading =
+    installingChromium || isBrowserDownloading("chromium");
   const selectedVpn = selectedProxyId?.startsWith("vpn-")
     ? vpnConfigs.find((vpn) => vpn.id === selectedProxyId.slice(4))
     : undefined;
@@ -502,9 +538,31 @@ export function CreateProfileForm({
     };
   };
 
+  const chooseEngine = (next: BrowserEngineId) => {
+    set.engine(next);
+    // Templates carry a Wayfern fingerprint, and Chromium makes one profile
+    // at a time.
+    if (next === "chromium") {
+      setAppliedTemplate(null);
+      setCount(1);
+    }
+  };
+
+  const installChromium = async () => {
+    setInstallingChromium(true);
+    try {
+      await invoke<string>("install_engine_version", { engine: "chromium" });
+    } catch (error) {
+      showErrorToast(translateBackendError(t, error));
+    } finally {
+      setInstallingChromium(false);
+    }
+  };
+
   const applyTemplate = (template: ProfileTemplate | null) => {
     setAppliedTemplate(template);
     if (!template) return;
+    set.engine("wayfern");
     const settings = template.settings;
     setSelectedProxyId(
       settings.vpn_id
@@ -599,7 +657,7 @@ export function CreateProfileForm({
       label: name,
       // Several profiles, or one from a template: one backend run for both.
       request:
-        many || appliedTemplate
+        !isChromium && (many || appliedTemplate)
           ? {
               kind: "batch",
               settings: formSettings(),
@@ -611,9 +669,10 @@ export function CreateProfileForm({
               kind: "one",
               profile: {
                 name,
+                browser: engine,
                 proxyId: isVpnSelection ? undefined : selectedProxyId,
                 vpnId: isVpnSelection ? selectedProxyId?.slice(4) : undefined,
-                wayfernConfig,
+                wayfernConfig: isChromium ? undefined : wayfernConfig,
                 groupId: groupIdForCreate ?? undefined,
                 extensionGroupId: selectedExtensionGroupId,
                 ephemeral,
@@ -624,8 +683,12 @@ export function CreateProfileForm({
                 password: withPassword ? password : undefined,
               },
             },
-      version: browserReady ? creatableVersion : undefined,
-      latestVersion,
+      version: isChromium
+        ? chromiumVersion
+        : browserReady
+          ? creatableVersion
+          : undefined,
+      latestVersion: isChromium ? undefined : latestVersion,
       draft: { ...draft, profileName, destinationGroupId },
     });
     clearCreateDraft("profile");
@@ -769,93 +832,120 @@ export function CreateProfileForm({
               className="h-9 text-base font-medium md:text-base"
             />
           </label>
-          <span id={osLabelId} className="sr-only">
-            {t("fingerprint.osLabel")}
-          </span>
-          <Popover open={osPopoverOpen} onOpenChange={setOsPopoverOpen}>
-            <PopoverTrigger asChild>
-              <button
-                id="profile-os"
-                type="button"
-                role="combobox"
-                aria-expanded={osPopoverOpen}
-                aria-controls={osListboxId}
-                aria-labelledby={`${osLabelId} ${osValueId}`}
-                className={cn(optionPill(crossOs), "shrink-0")}
-              >
-                <PillIcon on={crossOs} animate={animateEntry}>
-                  <SelectedOsIcon />
-                </PillIcon>
-                <PillLabel
-                  id={osValueId}
-                  label={getOSDisplayName(selectedOs)}
+          {!isChromium && (
+            <>
+              <span id={osLabelId} className="sr-only">
+                {t("fingerprint.osLabel")}
+              </span>
+              <Popover open={osPopoverOpen} onOpenChange={setOsPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    id="profile-os"
+                    type="button"
+                    role="combobox"
+                    aria-expanded={osPopoverOpen}
+                    aria-controls={osListboxId}
+                    aria-labelledby={`${osLabelId} ${osValueId}`}
+                    className={cn(optionPill(crossOs), "shrink-0")}
+                  >
+                    <PillIcon on={crossOs} animate={animateEntry}>
+                      <SelectedOsIcon />
+                    </PillIcon>
+                    <PillLabel
+                      id={osValueId}
+                      label={getOSDisplayName(selectedOs)}
+                      animate={animateEntry}
+                    />
+                    <LuChevronDown
+                      className={cn(
+                        "-mr-0.5 opacity-60 transition-transform duration-200 motion-reduce:transition-none",
+                        osPopoverOpen && "rotate-180",
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-52 p-0" align="end" sideOffset={6}>
+                  <Command>
+                    <CommandList id={osListboxId}>
+                      <CommandGroup>
+                        {OS_OPTIONS.map((os) => {
+                          const locked = os !== hostOs && !crossOsUnlocked;
+                          const Icon = getOSIcon(os);
+                          return (
+                            <CommandItem
+                              key={os}
+                              value={os}
+                              disabled={locked}
+                              onSelect={() => {
+                                setWayfernConfig((previous) => ({
+                                  ...previous,
+                                  os,
+                                  screen:
+                                    previous.os === os
+                                      ? previous.screen
+                                      : undefined,
+                                }));
+                                setOsPopoverOpen(false);
+                              }}
+                            >
+                              <LuCheck
+                                className={cn(
+                                  "size-4 shrink-0",
+                                  selectedOs === os
+                                    ? "opacity-100"
+                                    : "opacity-0",
+                                )}
+                                aria-hidden="true"
+                              />
+                              <Icon
+                                className="size-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">
+                                {getOSDisplayName(os)}
+                              </span>
+                              {locked && <ProBadge className="ml-auto" />}
+                            </CommandItem>
+                          );
+                        })}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+              {creatableVersion && SCREEN_CHOICE_OS.includes(selectedOs) && (
+                <ScreenPicker
+                  version={creatableVersion}
+                  os={selectedOs}
+                  screen={wayfernConfig.screen}
+                  onChange={chooseScreen}
                   animate={animateEntry}
                 />
-                <LuChevronDown
-                  className={cn(
-                    "-mr-0.5 opacity-60 transition-transform duration-200 motion-reduce:transition-none",
-                    osPopoverOpen && "rotate-180",
-                  )}
-                  aria-hidden="true"
-                />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-52 p-0" align="end" sideOffset={6}>
-              <Command>
-                <CommandList id={osListboxId}>
-                  <CommandGroup>
-                    {OS_OPTIONS.map((os) => {
-                      const locked = os !== hostOs && !crossOsUnlocked;
-                      const Icon = getOSIcon(os);
-                      return (
-                        <CommandItem
-                          key={os}
-                          value={os}
-                          disabled={locked}
-                          onSelect={() => {
-                            setWayfernConfig((previous) => ({
-                              ...previous,
-                              os,
-                              screen:
-                                previous.os === os
-                                  ? previous.screen
-                                  : undefined,
-                            }));
-                            setOsPopoverOpen(false);
-                          }}
-                        >
-                          <LuCheck
-                            className={cn(
-                              "size-4 shrink-0",
-                              selectedOs === os ? "opacity-100" : "opacity-0",
-                            )}
-                            aria-hidden="true"
-                          />
-                          <Icon
-                            className="size-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">
-                            {getOSDisplayName(os)}
-                          </span>
-                          {locked && <ProBadge className="ml-auto" />}
-                        </CommandItem>
-                      );
-                    })}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-          {creatableVersion && SCREEN_CHOICE_OS.includes(selectedOs) && (
-            <ScreenPicker
-              version={creatableVersion}
-              os={selectedOs}
-              screen={wayfernConfig.screen}
-              onChange={chooseScreen}
-              animate={animateEntry}
-            />
+              )}
+            </>
           )}
+        </motion.div>
+
+        <motion.div
+          className="flex flex-wrap items-center gap-2 px-1"
+          {...rise(0.02)}
+        >
+          <SegmentedControl
+            label={t("createProfile.engine.label")}
+            value={engine}
+            onValueChange={chooseEngine}
+            options={ENGINES.map((id) => ({
+              value: id,
+              label: getBrowserDisplayName(id),
+            }))}
+            slot="profile-engine"
+          />
+          <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+            {isChromium
+              ? t("createProfile.engine.chromiumHint")
+              : t("createProfile.antiDetect.badge")}
+          </span>
         </motion.div>
 
         <motion.div className="flex items-center gap-1.5" {...rise(0.04)}>
@@ -1198,7 +1288,63 @@ export function CreateProfileForm({
           </motion.div>
         )}
 
-        {downloading ? (
+        {isChromium ? (
+          chromiumVersions.length > 0 ? (
+            chromiumVersions.length > 1 && (
+              <div className={cn(STATUS_CLASS, "py-1.5 pr-1.5")}>
+                <p className="flex-1">{t("createProfile.engine.build")}</p>
+                <Select
+                  value={chromiumVersion}
+                  onValueChange={setChromiumVersion}
+                >
+                  <SelectTrigger
+                    variant="soft"
+                    size="sm"
+                    className="min-w-40 text-xs"
+                    aria-label={t("createProfile.engine.build")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {chromiumVersions.map((build) => (
+                      <SelectItem key={build.version} value={build.version}>
+                        {engineVersionLabel(t, "chromium", build)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )
+          ) : chromiumEngine && !chromiumEngine.platform_supported ? (
+            <p role="status" className={cn(STATUS_CLASS, "text-warning-text")}>
+              {t("createProfile.platformUnavailable", {
+                browser: getBrowserDisplayName("chromium"),
+              })}
+            </p>
+          ) : (
+            <motion.div
+              role="status"
+              className={cn(STATUS_CLASS, "py-1.5 pr-1.5")}
+              {...reveal}
+            >
+              <p className="flex-1">{t("createProfile.engine.none")}</p>
+              <Button
+                onClick={() => void installChromium()}
+                disabled={chromiumDownloading}
+                size="sm"
+                className="h-7 rounded-md text-xs"
+              >
+                {chromiumDownloading && (
+                  <LuLoaderCircle
+                    className="size-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                )}
+                {t("engines.installLatest")}
+              </Button>
+            </motion.div>
+          )
+        ) : downloading ? (
           <motion.p role="status" className={STATUS_CLASS} {...reveal}>
             <LuLoaderCircle
               className="size-3.5 shrink-0 animate-spin"
@@ -1264,7 +1410,7 @@ export function CreateProfileForm({
           ))
         )}
 
-        {hourlyCapReached && (
+        {hourlyCapReached && !isChromium && (
           <motion.p
             role="status"
             data-slot="hourly-limit"
@@ -1413,7 +1559,7 @@ export function CreateProfileForm({
                     {t("startPages.description")}
                   </p>
                 </div>
-                <div className="space-y-4 pt-1">
+                <div className="space-y-4 pt-1" hidden={isChromium}>
                   {creatableVersion && (
                     <p className="text-xs text-muted-foreground">
                       {t("createProfile.version.available", {
@@ -1483,12 +1629,14 @@ export function CreateProfileForm({
           <Button variant="subtle" onClick={onCancel}>
             {t("common.buttons.cancel")}
           </Button>
-          <CountStepper
-            value={count}
-            max={maxCount}
-            onChange={changeCount}
-            hint={countHint}
-          />
+          {!isChromium && (
+            <CountStepper
+              value={count}
+              max={maxCount}
+              onChange={changeCount}
+              hint={countHint}
+            />
+          )}
           {createButton}
         </div>
       </DialogFooter>

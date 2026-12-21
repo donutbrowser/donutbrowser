@@ -104,6 +104,11 @@ cbc = "0.2"
 ring = "0.17"
 subtle = "2"
 sha2 = "0.11"
+# Chromium snapshot archives are published with only the MD5 and CRC32C that
+# Cloud Storage keeps for every object; both are checked after the download.
+# Both crates are already in the tree through other dependencies.
+md-5 = "0.11"
+crc32c = "0.6"
 # From 1.25 the `aead-cipher` feature builds the aws-lc crypto backend, next to
 # the `ring` that boringtun brings. On Windows it needs `prebuilt-nasm`, below.
 shadowsocks = { version = "1.25", default-features = false, features = ["aead-cipher"] }

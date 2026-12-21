@@ -28,6 +28,7 @@ export { getCurrentOS } from "@/lib/platform";
 export function getBrowserDisplayName(browserType: string): string {
   const browserNames: Record<string, string> = {
     wayfern: "Wayfern",
+    chromium: "Chromium",
   };
 
   return browserNames[browserType] || browserType;
@@ -42,6 +43,8 @@ export function getBrowserIcon(browserType: string) {
   switch (browserType) {
     case "wayfern":
       return FaChrome;
+    case "chromium":
+      return LuGlobe;
     default:
       return FaExclamationTriangle;
   }

@@ -121,6 +121,17 @@ export type BackendErrorCode =
   | "UPDATE_CHECKSUM_MISMATCH"
   | "BROWSER_CHECKSUM_UNAVAILABLE"
   | "BROWSER_CHECKSUM_MISMATCH"
+  // Browser engines (`engines/` in the backend).
+  | "ENGINE_UNKNOWN"
+  | "ENGINE_ACTION_UNSUPPORTED"
+  | "ENGINE_PLATFORM_UNSUPPORTED"
+  | "ENGINE_VERSION_INVALID"
+  | "ENGINE_VERSION_NOT_INSTALLED"
+  | "ENGINE_VERSION_IN_USE"
+  | "CHROMIUM_SNAPSHOT_UNAVAILABLE"
+  | "CHROMIUM_LOCAL_INVALID"
+  | "CHROMIUM_LOCAL_NOT_CHROMIUM"
+  | "CHROMIUM_LAUNCH_FAILED"
   | "SYSTEM_PROXY_UNREACHABLE"
   | "PROFILE_ROUTE_REQUIRED"
   | "PROFILE_ROUTE_UNAVAILABLE"
@@ -809,6 +820,49 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.browserChecksumMismatch", {
         browser: parsed.params?.browser ?? "",
         version: parsed.params?.version ?? "",
+      });
+    case "ENGINE_UNKNOWN":
+      return t("backendErrors.engineUnknown", {
+        engine: parsed.params?.engine ?? "",
+      });
+    case "ENGINE_ACTION_UNSUPPORTED":
+      return t("backendErrors.engineActionUnsupported", {
+        engine: parsed.params?.engine ?? "",
+      });
+    case "ENGINE_PLATFORM_UNSUPPORTED":
+      return t("backendErrors.enginePlatformUnsupported", {
+        engine: parsed.params?.engine ?? "",
+        platform: parsed.params?.platform ?? "",
+      });
+    case "ENGINE_VERSION_INVALID":
+      return t("backendErrors.engineVersionInvalid", {
+        version: parsed.params?.version ?? "",
+      });
+    case "ENGINE_VERSION_NOT_INSTALLED":
+      return t("backendErrors.engineVersionNotInstalled", {
+        engine: parsed.params?.engine ?? "",
+        version: parsed.params?.version ?? "",
+      });
+    case "ENGINE_VERSION_IN_USE":
+      return t("backendErrors.engineVersionInUse", {
+        version: parsed.params?.version ?? "",
+        profiles: parsed.params?.profiles ?? "0",
+      });
+    case "CHROMIUM_SNAPSHOT_UNAVAILABLE":
+      return t("backendErrors.chromiumSnapshotUnavailable", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "CHROMIUM_LOCAL_INVALID":
+      return t("backendErrors.chromiumLocalInvalid", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "CHROMIUM_LOCAL_NOT_CHROMIUM":
+      return t("backendErrors.chromiumLocalNotChromium", {
+        product: parsed.params?.product ?? "",
+      });
+    case "CHROMIUM_LAUNCH_FAILED":
+      return t("backendErrors.chromiumLaunchFailed", {
+        detail: parsed.params?.detail ?? "",
       });
     case "UPDATE_PROFILES_RUNNING":
       return t("backendErrors.updateProfilesRunning");
