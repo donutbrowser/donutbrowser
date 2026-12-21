@@ -1,8 +1,8 @@
 [package]
 name = "donutbrowser"
 version = "0.38.0"
-description = "The Most Private Anti-Detect Browser"
-authors = ["zhom@github"]
+description = "JFT Browser: isolated browser profiles for private and corporate work"
+authors = ["JFT", "zhom@github (Donut Browser)"]
 edition = "2021"
 default-run = "donutbrowser"
 

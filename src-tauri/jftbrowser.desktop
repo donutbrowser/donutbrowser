@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=JFT Browser
+Name[en]=JFT Browser
+GenericName=Web Browser
+X-GNOME-FullName=JFT Browser
+Comment=Isolated browser profiles for private and corporate work
+Exec=jft-browser %u
+Icon=jft-browser
+StartupNotify=true
+NoDisplay=false
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;
+StartupWMClass=jft-browser
+Keywords=browser;web;internet;privacy;profiles;

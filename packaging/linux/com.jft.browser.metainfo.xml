@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- JFT Browser is a fork of Donut Browser (AGPL-3.0). -->
+<component type="desktop-application">
+  <id>com.jft.browser</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>JFT Browser</name>
+  <summary>Isolated browser profiles for private and corporate work</summary>
+  <developer id="com.jft">
+    <name>JFT</name>
+  </developer>
+
+  <description>
+    <p>
+      JFT Browser manages any number of isolated browser profiles. Each profile
+      keeps its own cookies, storage, extensions and network route. Profiles run
+      on an open-source Chromium engine or, optionally, on Wayfern.
+    </p>
+    <ul>
+      <li>Per-profile HTTP, HTTPS, SOCKS5 proxies and WireGuard tunnels</li>
+      <li>Local mode with no account, or a self-hosted JFT Server for sync, backups and teams</li>
+      <li>Local REST API bound to localhost</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">com.jft.browser.desktop</launchable>
+  <provides>
+    <binary>jft-browser</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/JFT-git/donutbrowser</url>
+  <url type="bugtracker">https://github.com/JFT-git/donutbrowser/issues</url>
+  <url type="vcs-browser">https://github.com/JFT-git/donutbrowser</url>
+  <url type="contribute">https://github.com/JFT-git/donutbrowser/blob/develop/docs/DEVELOPMENT.md</url>
+
+  <categories>
+    <category>Network</category>
+    <category>WebBrowser</category>
+  </categories>
+
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.38.0" date="2026-12-21">
+      <url type="details">https://github.com/JFT-git/donutbrowser/releases</url>
+    </release>
+  </releases>
+</component>
