@@ -3022,7 +3022,19 @@
     "chromiumSnapshotUnavailable": "Chromium 스냅숏을 사용할 수 없습니다: {{detail}}",
     "chromiumLocalInvalid": "이 경로는 Chromium으로 사용할 수 없습니다: {{detail}}",
     "chromiumLocalNotChromium": "이것은 {{product}}이며 오픈 소스 Chromium이 아닙니다. Chromium 또는 ungoogled-chromium 같은 Chromium 빌드만 추가할 수 있습니다.",
-    "chromiumLaunchFailed": "Chromium이 시작되지 않았습니다: {{detail}}"
+    "chromiumLaunchFailed": "Chromium이 시작되지 않았습니다: {{detail}}",
+    "sessionTestInvalid": "Cookie Bot: {{field}} {{reason}}",
+    "sessionTestNotFound": "Cookie Bot: {{kind}}을(를) 찾을 수 없습니다",
+    "sessionTestStorageFailed": "Cookie Bot이 데이터를 저장하지 못했습니다: {{detail}}",
+    "sessionTestBrowserFailed": "세션 테스트 브라우저가 실패했습니다: {{detail}}",
+    "sessionTestServerFailed": "로컬 테스트 서버가 시작되지 않았습니다: {{detail}}",
+    "sessionTestExportFailed": "보고서를 만들 수 없습니다: {{detail}}",
+    "sessionTestBusy": "이 작업은 이미 대기 중이거나 실행 중입니다",
+    "sessionTestProfileRunning": "프로필이 열려 있습니다. 세션 테스트를 실행하기 전에 닫으세요.",
+    "sessionTestEngineUnsupported": "세션 테스트는 Chromium 기반 프로필에서만 실행됩니다",
+    "sessionTestScratchUnavailable": "격리 검사에는 설치된 Chromium 또는 다른 프로필이 필요합니다",
+    "sessionTestTimeLimit": "시간 제한으로 중지됨({{seconds}}초)",
+    "sessionTestInterrupted": "이 실행 중에 앱이 닫혔습니다"
   },
   "rail": {
     "profiles": "프로필",
@@ -5635,6 +5647,269 @@
       "archiveSha256": "아카이브 SHA-256",
       "digests": "Cloud Storage의 MD5 / CRC32C",
       "installDir": "폴더"
+    }
+  },
+  "sessionTests": {
+    "title": "Cookie Bot",
+    "description": "내 사이트와 내장 테스트 서버에서 쿠키와 세션을 기능 테스트합니다",
+    "tabs": {
+      "dashboard": "대시보드",
+      "tasks": "작업",
+      "scenarios": "시나리오",
+      "schedule": "일정",
+      "running": "실행 중",
+      "history": "기록",
+      "reports": "보고서",
+      "settings": "설정"
+    },
+    "dashboard": {
+      "scope": "Cookie Bot은 내가 소유하거나 테스트가 허용된 사이트에서 세션이 어떻게 동작하는지 확인합니다. 쿠키와 속성, 로그인, 프로필 간 격리를 확인합니다. 모든 요청은 작업의 허용 도메인과 대조되며 나머지는 차단됩니다. 쿠키 값은 저장되지 않습니다.",
+      "totalTasks": "작업",
+      "activeTasks": "활성 작업",
+      "runningJobs": "실행 중인 작업",
+      "completedRuns": "완료된 실행",
+      "errorRuns": "실패 또는 오류",
+      "averageDuration": "평균 소요 시간",
+      "passedChecks": "통과한 검사",
+      "failedChecks": "실패한 검사",
+      "recentRuns": "최근 실행",
+      "noRuns": "아직 실행이 없습니다",
+      "noRunsHint": "내장 시나리오로 작업을 만들고 실행하면 여기에 결과가 표시됩니다."
+    },
+    "tasks": {
+      "new": "새 작업",
+      "empty": "아직 작업이 없습니다",
+      "emptyHint": "작업은 프로필이나 그룹에서 시나리오를 실행합니다. 필요할 때 또는 일정에 따라 실행합니다.",
+      "target": "프로필 또는 그룹",
+      "scenario": "시나리오",
+      "lastRun": "마지막 결과",
+      "run": "지금 실행",
+      "queued": "실행이 대기열에 추가됨",
+      "testServerOnly": "테스트 서버만",
+      "deleteTitle": "작업 삭제",
+      "deleteDescription": "“{{name}}”을(를) 삭제할까요? 실행 기록은 남습니다."
+    },
+    "taskEditor": {
+      "titleNew": "새 작업",
+      "titleEdit": "작업 편집",
+      "description": "시나리오를 실행할 위치와 접근할 수 있는 호스트를 선택하세요.",
+      "namePlaceholder": "야간 세션 점검",
+      "target": "실행 위치",
+      "profile": "프로필",
+      "group": "그룹",
+      "chooseTarget": "선택…",
+      "scenario": "시나리오",
+      "allowedDomains": "허용 도메인",
+      "allowedDomainsHint": "한 줄에 하나씩: example.com, *.example.com(하위 도메인만), example.com:8443 또는 IP 주소. 내장 테스트 서버는 항상 허용됩니다.",
+      "schedule": "일정",
+      "interval": "간격",
+      "daily": "매일",
+      "intervalMinutes": "간격(분)",
+      "dailyTime": "시각",
+      "concurrency": "동시 프로필 수",
+      "retries": "재시도",
+      "timeLimit": "시간 제한(초)",
+      "limitsHint": "재시도는 검사 실패가 아닌 기술적 오류 후에 프로필을 다시 실행합니다. 시간 제한은 각 시도에 적용됩니다.",
+      "headless": "창 없이",
+      "headlessHint": "창 없이 브라우저를 실행합니다.",
+      "saved": "작업이 저장되었습니다"
+    },
+    "scenarios": {
+      "new": "새 시나리오",
+      "builtin": "내장",
+      "steps": "단계",
+      "view": "보기",
+      "duplicate": "복제",
+      "viewTitle": "내장 시나리오",
+      "editTitle": "시나리오",
+      "editorHint": "시나리오는 이름, 설명, 단계 목록으로 된 JSON입니다. 내장 시나리오는 읽기 전용이므로 변경하려면 복제하세요.",
+      "json": "시나리오 JSON",
+      "stepTypes": "단계 유형",
+      "placeholdersHint": "URL에는 {{server}}와 {{serverAlt}}(테스트 서버), 값에는 {{user}}와 {{password}}를 쓸 수 있습니다.",
+      "saved": "시나리오가 저장되었습니다",
+      "deleteTitle": "시나리오 삭제",
+      "deleteDescription": "“{{name}}”을(를) 삭제할까요?"
+    },
+    "schedule": {
+      "empty": "예약할 작업이 없습니다",
+      "task": "작업",
+      "when": "시점",
+      "nextRun": "다음 실행",
+      "lastRun": "마지막 실행",
+      "enabled": "켜짐",
+      "enabledFor": "{{name}} 일정",
+      "manual": "수동",
+      "everyMinutes": "{{minutes}}분마다",
+      "dailyAt": "매일 {{time}}"
+    },
+    "running": {
+      "empty": "실행 중인 것이 없습니다",
+      "progress": "진행률",
+      "steps": "{{total}}단계 중 {{done}}단계",
+      "pause": "일시 중지",
+      "resume": "재개"
+    },
+    "history": {
+      "empty": "완료된 실행이 없습니다",
+      "clear": "기록 지우기",
+      "clearTitle": "기록 지우기",
+      "clearDescription": "완료된 실행을 모두 삭제할까요? 실행 중이거나 대기 중인 작업은 남습니다.",
+      "cleared": "삭제된 실행: {{count}}",
+      "started": "시작",
+      "duration": "소요 시간",
+      "checks": "통과 / 실패",
+      "blocked": "차단됨",
+      "trigger": {
+        "manual": "수동",
+        "schedule": "예약"
+      }
+    },
+    "runDetails": {
+      "summary": "{{scenario}} · {{started}} · {{duration}}",
+      "attempts": "시도 횟수: {{count}}",
+      "steps": "단계",
+      "step": "단계",
+      "result": "결과",
+      "duration": "시간",
+      "observed": "확인된 쿠키(이름과 속성)",
+      "blocked": "차단된 요청",
+      "noBlocked": "없음",
+      "blockedRedirect": "리디렉션"
+    },
+    "reports": {
+      "description": "보고서에는 단계, 결과, 소요 시간, 쿠키 이름과 속성, 차단된 호스트가 포함됩니다. 쿠키 값, 입력한 값, URL 쿼리는 포함되지 않습니다.",
+      "format": "형식",
+      "allRuns": "완료된 모든 실행({{count}})",
+      "selectedRuns": "선택한 실행: {{count}}",
+      "exported": "보고서가 저장되었습니다",
+      "reportTitle": "Cookie Bot 보고서"
+    },
+    "settings": {
+      "maxParallelJobs": "동시 작업 수",
+      "maxParallelJobsHint": "동시에 실행할 수 있는 작업 수(1–8).",
+      "historyLimit": "기록 크기",
+      "historyLimitHint": "보관할 완료된 실행 수(10–1000).",
+      "scheduler": "예약된 작업 실행",
+      "schedulerHint": "앱이 열려 있는 동안 예약된 작업이 자동으로 시작됩니다.",
+      "testServer": "테스트 서버",
+      "testServerHint": "내장 시나리오가 사용하는 이 컴퓨터의 로컬 서버입니다.",
+      "testUser": "테스트 사용자",
+      "testUserHint": "비밀번호는 앱을 시작할 때마다 새로 만들어지며 자동으로 입력됩니다."
+    },
+    "status": {
+      "queued": "대기 중",
+      "running": "실행 중",
+      "paused": "일시 중지됨",
+      "passed": "통과",
+      "failed": "실패",
+      "error": "오류",
+      "stopped": "중지됨",
+      "timedOut": "시간 초과",
+      "skipped": "건너뜀"
+    },
+    "failures": {
+      "cookieMissing": "쿠키를 찾을 수 없음",
+      "cookiePresent": "쿠키가 아직 남아 있음",
+      "elementMissing": "요소를 찾을 수 없음",
+      "elementPresent": "요소가 아직 남아 있음",
+      "invalidSelector": "잘못된 선택자",
+      "scriptError": "페이지 스크립트 오류",
+      "timeout": "시간 초과",
+      "blockedByAllowlist": "허용 도메인에 의해 차단됨",
+      "navigationFailed": "페이지가 로드되지 않음",
+      "notBlocked": "요청이 차단되지 않음",
+      "notLoggedIn": "로그인되지 않음",
+      "stillLoggedIn": "아직 로그인 상태임",
+      "visibleInOtherProfile": "다른 프로필에서 보임",
+      "technicalError": "기술적 오류",
+      "attribute": "속성이 다름: {{name}}"
+    },
+    "reasons": {
+      "empty": "이(가) 비어 있습니다",
+      "tooLong": "이(가) 너무 깁니다",
+      "tooMany": "의 항목이 너무 많습니다",
+      "outOfRange": "이(가) 범위를 벗어났습니다",
+      "invalidDomain": "은(는) 올바른 도메인이 아닙니다",
+      "wildcardTooBroad": "의 와일드카드가 너무 넓습니다",
+      "invalidPort": "의 포트가 잘못되었습니다",
+      "invalidUrl": "은(는) 올바른 URL이 아닙니다",
+      "urlHasCredentials": "에 사용자 이름이나 비밀번호가 있습니다",
+      "schemeNotAllowed": "은(는) http 또는 https여야 합니다",
+      "hostNotAllowed": "이(가) 허용 도메인 밖의 호스트를 엽니다",
+      "invalidCookieName": "은(는) 올바른 쿠키 이름이 아닙니다",
+      "invalidPath": "은(는) /로 시작해야 합니다",
+      "invalidJson": "은(는) 올바른 시나리오 JSON이 아닙니다",
+      "invalidProfile": "은(는) 프로필 ID가 아닙니다",
+      "isolationNeedsProfile": "은(는) 테스트 서버 외의 사이트에서 다른 프로필이 필요합니다",
+      "notFound": "을(를) 찾을 수 없습니다",
+      "builtinReadonly": "은(는) 내장 시나리오라 변경할 수 없습니다",
+      "inUse": "은(는) 작업에서 사용 중입니다",
+      "noProfiles": "에 프로필이 없습니다",
+      "notRunning": "은(는) 실행 중이 아닙니다",
+      "notPaused": "은(는) 일시 중지 상태가 아닙니다"
+    },
+    "kinds": {
+      "task": "작업",
+      "scenario": "시나리오",
+      "run": "실행"
+    },
+    "builtin": {
+      "cookie_creation": {
+        "name": "쿠키 생성",
+        "description": "모든 속성 조합의 쿠키가 해당 속성으로 저장됩니다."
+      },
+      "persistence_restart": {
+        "name": "재시작 후 유지",
+        "description": "영구 쿠키는 브라우저를 다시 시작해도 남고 세션 쿠키는 남지 않습니다."
+      },
+      "expiry": {
+        "name": "만료",
+        "description": "Max-Age와 Expires가 만료를 정하며 만료된 쿠키는 사라집니다."
+      },
+      "secure": {
+        "name": "Secure",
+        "description": "Secure 쿠키는 Secure로 저장됩니다. 루프백은 보안 컨텍스트로 취급됩니다."
+      },
+      "http_only": {
+        "name": "HttpOnly",
+        "description": "HttpOnly 쿠키는 서버로 전송되지만 페이지 스크립트에서는 보이지 않습니다."
+      },
+      "same_site": {
+        "name": "SameSite",
+        "description": "Strict, Lax, None 쿠키가 교차 사이트 요청에서 전송되거나 보류됩니다."
+      },
+      "domain": {
+        "name": "Domain",
+        "description": "호스트 전용 쿠키는 해당 호스트에 머물고, 다른 Domain 속성은 거부됩니다."
+      },
+      "path": {
+        "name": "Path",
+        "description": "Path가 있는 쿠키는 해당 경로 아래에서만 전송됩니다."
+      },
+      "consent": {
+        "name": "동의 배너",
+        "description": "동의 전과 거부 후에는 분석 쿠키가 없고, 수락 후에는 있습니다."
+      },
+      "clear_cookies": {
+        "name": "쿠키 지우기",
+        "description": "지우면 쿠키가 저장소와 요청에서 제거됩니다."
+      },
+      "auth_persistence": {
+        "name": "테스트 사용자 로그인 유지",
+        "description": "테스트 사용자의 로그인 쿠키는 HttpOnly이며 재시작 후에도 남습니다."
+      },
+      "session_end": {
+        "name": "세션 종료",
+        "description": "로그아웃하면 세션이 끝나고 쿠키가 삭제됩니다."
+      },
+      "isolation": {
+        "name": "프로필 간 격리",
+        "description": "이 프로필에서 설정한 쿠키는 다른 프로필에서 보이지 않습니다."
+      },
+      "allowlist_redirect": {
+        "name": "허용 도메인과 리디렉션",
+        "description": "목록 안의 리디렉션은 동작하고, 목록 밖으로의 요청과 리디렉션은 차단됩니다."
+      }
     }
   }
 }

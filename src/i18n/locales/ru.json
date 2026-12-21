@@ -3062,7 +3062,19 @@
     "chromiumSnapshotUnavailable": "Снимок Chromium недоступен: {{detail}}",
     "chromiumLocalInvalid": "Этот путь нельзя использовать как Chromium: {{detail}}",
     "chromiumLocalNotChromium": "Это {{product}}, а не Chromium с открытым исходным кодом. Добавить можно только сборки Chromium, например Chromium или ungoogled-chromium.",
-    "chromiumLaunchFailed": "Chromium не запустился: {{detail}}"
+    "chromiumLaunchFailed": "Chromium не запустился: {{detail}}",
+    "sessionTestInvalid": "Cookie Bot: {{field}} — {{reason}}",
+    "sessionTestNotFound": "Cookie Bot: {{kind}} не найдено",
+    "sessionTestStorageFailed": "Cookie Bot не смог сохранить данные: {{detail}}",
+    "sessionTestBrowserFailed": "Сбой браузера во время теста сессии: {{detail}}",
+    "sessionTestServerFailed": "Локальный тестовый сервер не запустился: {{detail}}",
+    "sessionTestExportFailed": "Не удалось сформировать отчёт: {{detail}}",
+    "sessionTestBusy": "Эта задача уже в очереди или выполняется",
+    "sessionTestProfileRunning": "Профиль открыт. Закройте его перед запуском теста сессии.",
+    "sessionTestEngineUnsupported": "Тесты сессий работают только в профилях на основе Chromium",
+    "sessionTestScratchUnavailable": "Для проверки изоляции нужен установленный Chromium или другой профиль",
+    "sessionTestTimeLimit": "Остановлено по лимиту времени ({{seconds}} с)",
+    "sessionTestInterrupted": "Приложение было закрыто во время этого запуска"
   },
   "rail": {
     "profiles": "Профили",
@@ -5757,6 +5769,269 @@
       "archiveSha256": "SHA-256 архива",
       "digests": "MD5 / CRC32C из Cloud Storage",
       "installDir": "Папка"
+    }
+  },
+  "sessionTests": {
+    "title": "Cookie Bot",
+    "description": "Функциональные тесты cookie и сессий на ваших сайтах и встроенном тестовом сервере",
+    "tabs": {
+      "dashboard": "Обзор",
+      "tasks": "Задачи",
+      "scenarios": "Сценарии",
+      "schedule": "Расписание",
+      "running": "Выполняются",
+      "history": "История",
+      "reports": "Отчёты",
+      "settings": "Настройки"
+    },
+    "dashboard": {
+      "scope": "Cookie Bot проверяет поведение сессий на сайтах, которые принадлежат вам или которые вам разрешено тестировать: cookie и их атрибуты, вход и изоляцию профилей. Каждый запрос сверяется с разрешёнными доменами задачи, всё остальное блокируется. Значения cookie никогда не сохраняются.",
+      "totalTasks": "Задачи",
+      "activeTasks": "Активные задачи",
+      "runningJobs": "Выполняются",
+      "completedRuns": "Завершённые запуски",
+      "errorRuns": "С ошибками",
+      "averageDuration": "Средняя длительность",
+      "passedChecks": "Пройдено проверок",
+      "failedChecks": "Не пройдено проверок",
+      "recentRuns": "Последние запуски",
+      "noRuns": "Запусков пока нет",
+      "noRunsHint": "Создайте задачу со встроенным сценарием и запустите её, чтобы увидеть результаты здесь."
+    },
+    "tasks": {
+      "new": "Новая задача",
+      "empty": "Задач пока нет",
+      "emptyHint": "Задача выполняет сценарий в профиле или группе — по запросу или по расписанию.",
+      "target": "Профиль или группа",
+      "scenario": "Сценарий",
+      "lastRun": "Последний результат",
+      "run": "Запустить",
+      "queued": "Запуск поставлен в очередь",
+      "testServerOnly": "Только тестовый сервер",
+      "deleteTitle": "Удалить задачу",
+      "deleteDescription": "Удалить «{{name}}»? Её запуски останутся в истории."
+    },
+    "taskEditor": {
+      "titleNew": "Новая задача",
+      "titleEdit": "Изменить задачу",
+      "description": "Выберите, где выполняется сценарий и к каким хостам он может обращаться.",
+      "namePlaceholder": "Ночная проверка сессий",
+      "target": "Где выполнять",
+      "profile": "Профиль",
+      "group": "Группа",
+      "chooseTarget": "Выберите…",
+      "scenario": "Сценарий",
+      "allowedDomains": "Разрешённые домены",
+      "allowedDomainsHint": "По одному в строке: example.com, *.example.com (только поддомены), example.com:8443 или IP-адрес. Встроенный тестовый сервер разрешён всегда.",
+      "schedule": "Расписание",
+      "interval": "Интервал",
+      "daily": "Ежедневно",
+      "intervalMinutes": "Каждые, минут",
+      "dailyTime": "В",
+      "concurrency": "Профилей одновременно",
+      "retries": "Повторы",
+      "timeLimit": "Лимит времени, с",
+      "limitsHint": "Повтор выполняется после технической ошибки, а не после непройденной проверки. Лимит времени действует на каждую попытку.",
+      "headless": "Без окна",
+      "headlessHint": "Запускать браузер без окна.",
+      "saved": "Задача сохранена"
+    },
+    "scenarios": {
+      "new": "Новый сценарий",
+      "builtin": "Встроенный",
+      "steps": "Шаги",
+      "view": "Открыть",
+      "duplicate": "Копировать",
+      "viewTitle": "Встроенный сценарий",
+      "editTitle": "Сценарий",
+      "editorHint": "Сценарий — это JSON: имя, описание и список шагов. Встроенные сценарии только для чтения: скопируйте сценарий, чтобы изменить его.",
+      "json": "JSON сценария",
+      "stepTypes": "Типы шагов",
+      "placeholdersHint": "В URL можно использовать {{server}} и {{serverAlt}} (тестовый сервер), в значениях — {{user}} и {{password}}.",
+      "saved": "Сценарий сохранён",
+      "deleteTitle": "Удалить сценарий",
+      "deleteDescription": "Удалить «{{name}}»?"
+    },
+    "schedule": {
+      "empty": "Нет задач для расписания",
+      "task": "Задача",
+      "when": "Когда",
+      "nextRun": "Следующий запуск",
+      "lastRun": "Последний запуск",
+      "enabled": "Вкл.",
+      "enabledFor": "Расписание «{{name}}»",
+      "manual": "Вручную",
+      "everyMinutes": "Каждые {{minutes}} мин",
+      "dailyAt": "Ежедневно в {{time}}"
+    },
+    "running": {
+      "empty": "Сейчас ничего не выполняется",
+      "progress": "Ход выполнения",
+      "steps": "{{done}} из {{total}} шагов",
+      "pause": "Приостановить",
+      "resume": "Продолжить"
+    },
+    "history": {
+      "empty": "Завершённых запусков нет",
+      "clear": "Очистить историю",
+      "clearTitle": "Очистить историю",
+      "clearDescription": "Удалить все завершённые запуски? Выполняющиеся и ожидающие останутся.",
+      "cleared": "Удалено запусков: {{count}}",
+      "started": "Начало",
+      "duration": "Длительность",
+      "checks": "Пройдено / нет",
+      "blocked": "Заблокировано",
+      "trigger": {
+        "manual": "вручную",
+        "schedule": "по расписанию"
+      }
+    },
+    "runDetails": {
+      "summary": "{{scenario}} · {{started}} · {{duration}}",
+      "attempts": "Попыток: {{count}}",
+      "steps": "Шаги",
+      "step": "Шаг",
+      "result": "Результат",
+      "duration": "Время",
+      "observed": "Найденные cookie (имена и атрибуты)",
+      "blocked": "Заблокированные запросы",
+      "noBlocked": "Нет",
+      "blockedRedirect": "редирект"
+    },
+    "reports": {
+      "description": "Отчёты содержат шаги, результаты, длительность, имена и атрибуты cookie и заблокированные хосты. Значения cookie, введённые значения и параметры URL в отчёты не попадают.",
+      "format": "Формат",
+      "allRuns": "Все завершённые запуски ({{count}})",
+      "selectedRuns": "Выбрано запусков: {{count}}",
+      "exported": "Отчёт сохранён",
+      "reportTitle": "Отчёт Cookie Bot"
+    },
+    "settings": {
+      "maxParallelJobs": "Задач одновременно",
+      "maxParallelJobsHint": "Сколько задач может выполняться одновременно (1–8).",
+      "historyLimit": "Размер истории",
+      "historyLimitHint": "Сколько завершённых запусков хранить (10–1000).",
+      "scheduler": "Выполнять задачи по расписанию",
+      "schedulerHint": "Задачи по расписанию запускаются сами, пока приложение открыто.",
+      "testServer": "Тестовый сервер",
+      "testServerHint": "Локальный сервер на этом компьютере, который используют встроенные сценарии.",
+      "testUser": "Тестовый пользователь",
+      "testUserHint": "Пароль создаётся заново при каждом запуске приложения и подставляется автоматически."
+    },
+    "status": {
+      "queued": "В очереди",
+      "running": "Выполняется",
+      "paused": "Приостановлено",
+      "passed": "Пройдено",
+      "failed": "Не пройдено",
+      "error": "Ошибка",
+      "stopped": "Остановлено",
+      "timedOut": "Превышено время",
+      "skipped": "Пропущено"
+    },
+    "failures": {
+      "cookieMissing": "Cookie не найдена",
+      "cookiePresent": "Cookie всё ещё есть",
+      "elementMissing": "Элемент не найден",
+      "elementPresent": "Элемент всё ещё есть",
+      "invalidSelector": "Неверный селектор",
+      "scriptError": "Ошибка скрипта на странице",
+      "timeout": "Время ожидания истекло",
+      "blockedByAllowlist": "Заблокировано списком разрешённых доменов",
+      "navigationFailed": "Страница не загрузилась",
+      "notBlocked": "Запрос не был заблокирован",
+      "notLoggedIn": "Вход не выполнен",
+      "stillLoggedIn": "Пользователь всё ещё в системе",
+      "visibleInOtherProfile": "Видна в другом профиле",
+      "technicalError": "Техническая ошибка",
+      "attribute": "Атрибут отличается: {{name}}"
+    },
+    "reasons": {
+      "empty": "не заполнено",
+      "tooLong": "слишком длинное",
+      "tooMany": "слишком много элементов",
+      "outOfRange": "вне допустимого диапазона",
+      "invalidDomain": "не является корректным доменом",
+      "wildcardTooBroad": "маска слишком широкая",
+      "invalidPort": "содержит неверный порт",
+      "invalidUrl": "не является корректным URL",
+      "urlHasCredentials": "содержит имя пользователя или пароль",
+      "schemeNotAllowed": "должен быть http или https",
+      "hostNotAllowed": "открывает хост вне разрешённых доменов",
+      "invalidCookieName": "не является корректным именем cookie",
+      "invalidPath": "должен начинаться с /",
+      "invalidJson": "не является корректным JSON сценария",
+      "invalidProfile": "не является идентификатором профиля",
+      "isolationNeedsProfile": "для сайтов, кроме тестового сервера, нужен другой профиль",
+      "notFound": "не найдено",
+      "builtinReadonly": "встроенный сценарий, изменить нельзя",
+      "inUse": "используется задачей",
+      "noProfiles": "не содержит профилей",
+      "notRunning": "не выполняется",
+      "notPaused": "не приостановлено"
+    },
+    "kinds": {
+      "task": "Задача",
+      "scenario": "Сценарий",
+      "run": "Запуск"
+    },
+    "builtin": {
+      "cookie_creation": {
+        "name": "Создание cookie",
+        "description": "Cookie со всеми сочетаниями атрибутов сохраняются с этими атрибутами."
+      },
+      "persistence_restart": {
+        "name": "Сохранение после перезапуска",
+        "description": "Постоянная cookie переживает перезапуск браузера, сессионная — нет."
+      },
+      "expiry": {
+        "name": "Срок действия",
+        "description": "Max-Age и Expires задают срок; истёкшая cookie исчезает."
+      },
+      "secure": {
+        "name": "Secure",
+        "description": "Cookie с Secure сохраняется как Secure; loopback считается защищённым контекстом."
+      },
+      "http_only": {
+        "name": "HttpOnly",
+        "description": "Cookie с HttpOnly отправляется на сервер, но скрыта от скриптов страницы."
+      },
+      "same_site": {
+        "name": "SameSite",
+        "description": "Cookie Strict, Lax и None отправляются или не отправляются в межсайтовых запросах."
+      },
+      "domain": {
+        "name": "Domain",
+        "description": "Cookie без Domain остаётся на своём хосте; чужой атрибут Domain отклоняется."
+      },
+      "path": {
+        "name": "Path",
+        "description": "Cookie с Path отправляется только в пределах этого пути."
+      },
+      "consent": {
+        "name": "Баннер согласия",
+        "description": "До согласия и после отказа аналитической cookie нет; после принятия — есть."
+      },
+      "clear_cookies": {
+        "name": "Очистка cookie",
+        "description": "Очистка удаляет cookie из хранилища и из запросов."
+      },
+      "auth_persistence": {
+        "name": "Сохранение входа тестового пользователя",
+        "description": "Cookie входа тестового пользователя — HttpOnly и переживает перезапуск."
+      },
+      "session_end": {
+        "name": "Завершение сессии",
+        "description": "Выход завершает сессию и удаляет её cookie."
+      },
+      "isolation": {
+        "name": "Изоляция профилей",
+        "description": "Cookie, установленная в этом профиле, не видна в другом профиле."
+      },
+      "allowlist_redirect": {
+        "name": "Список доменов и редиректы",
+        "description": "Редиректы внутри списка работают; запросы и редиректы за его пределами блокируются."
+      }
     }
   }
 }

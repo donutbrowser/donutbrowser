@@ -175,3 +175,47 @@ test("every engine error code resolves to a sentence with its details, in every 
     }
   }
 });
+
+/** The codes `src-tauri/src/session_tests` (Cookie Bot) emits, with params. */
+const SESSION_TEST_CODES = [
+  [
+    "SESSION_TEST_INVALID",
+    { field: "allowed_domains[1]", reason: "wildcard_too_broad" },
+  ],
+  ["SESSION_TEST_NOT_FOUND", { kind: "task" }],
+  ["SESSION_TEST_STORAGE_FAILED", { detail: "disk full" }],
+  ["SESSION_TEST_BROWSER_FAILED", { detail: "DevTools endpoint unavailable" }],
+  ["SESSION_TEST_SERVER_FAILED", { detail: "address in use" }],
+  ["SESSION_TEST_EXPORT_FAILED", { detail: "serializer" }],
+  ["SESSION_TEST_BUSY", {}],
+  ["SESSION_TEST_PROFILE_RUNNING", {}],
+  ["SESSION_TEST_ENGINE_UNSUPPORTED", {}],
+  ["SESSION_TEST_SCRATCH_UNAVAILABLE", {}],
+  ["SESSION_TEST_TIME_LIMIT", { seconds: "300" }],
+  ["SESSION_TEST_INTERRUPTED", {}],
+];
+
+test("every Cookie Bot error code resolves to a sentence in every locale", () => {
+  for (const [locale, bundle] of localeFiles()) {
+    const t = translatorFor(bundle, locale);
+    for (const [code, params] of SESSION_TEST_CODES) {
+      const rendered = translateBackendError(
+        t,
+        JSON.stringify({ code, params }),
+      );
+      assert.ok(!rendered.includes(code), `${locale}/${code}: ${rendered}`);
+      assert.ok(!rendered.includes("{{"), `${locale}/${code}: ${rendered}`);
+      for (const [name, value] of Object.entries(params)) {
+        // Reason and kind codes are translated, never shown raw.
+        if (name === "reason" || name === "kind") {
+          assert.ok(
+            !rendered.includes(value),
+            `${locale}/${code}: ${rendered}`,
+          );
+        } else {
+          assert.ok(rendered.includes(value), `${locale}/${code}: ${rendered}`);
+        }
+      }
+    }
+  }
+});

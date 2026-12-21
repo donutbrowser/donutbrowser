@@ -3022,7 +3022,19 @@
     "chromiumSnapshotUnavailable": "Bản snapshot Chromium không khả dụng: {{detail}}",
     "chromiumLocalInvalid": "Không thể dùng đường dẫn này làm Chromium: {{detail}}",
     "chromiumLocalNotChromium": "Đây là {{product}}, không phải Chromium mã nguồn mở. Chỉ có thể thêm các bản dựng Chromium như Chromium hoặc ungoogled-chromium.",
-    "chromiumLaunchFailed": "Chromium không khởi động được: {{detail}}"
+    "chromiumLaunchFailed": "Chromium không khởi động được: {{detail}}",
+    "sessionTestInvalid": "Cookie Bot: {{field}} {{reason}}",
+    "sessionTestNotFound": "Cookie Bot: không tìm thấy {{kind}}",
+    "sessionTestStorageFailed": "Cookie Bot không lưu được dữ liệu: {{detail}}",
+    "sessionTestBrowserFailed": "Trình duyệt của bài kiểm tra phiên bị lỗi: {{detail}}",
+    "sessionTestServerFailed": "Máy chủ thử nghiệm cục bộ không khởi động được: {{detail}}",
+    "sessionTestExportFailed": "Không tạo được báo cáo: {{detail}}",
+    "sessionTestBusy": "Tác vụ này đã ở trong hàng chờ hoặc đang chạy",
+    "sessionTestProfileRunning": "Hồ sơ đang mở. Hãy đóng nó trước khi chạy kiểm tra phiên trong đó.",
+    "sessionTestEngineUnsupported": "Kiểm tra phiên chỉ chạy trong hồ sơ dựa trên Chromium",
+    "sessionTestScratchUnavailable": "Kiểm tra cách ly cần Chromium đã cài hoặc một hồ sơ khác",
+    "sessionTestTimeLimit": "Đã dừng do giới hạn thời gian ({{seconds}} giây)",
+    "sessionTestInterrupted": "Ứng dụng đã đóng khi lần chạy này đang diễn ra"
   },
   "rail": {
     "profiles": "Profile",
@@ -5635,6 +5647,269 @@
       "archiveSha256": "SHA-256 của tệp lưu trữ",
       "digests": "MD5 / CRC32C từ Cloud Storage",
       "installDir": "Thư mục"
+    }
+  },
+  "sessionTests": {
+    "title": "Cookie Bot",
+    "description": "Kiểm thử chức năng cookie và phiên trên trang web của bạn và máy chủ thử nghiệm tích hợp",
+    "tabs": {
+      "dashboard": "Tổng quan",
+      "tasks": "Tác vụ",
+      "scenarios": "Kịch bản",
+      "schedule": "Lịch",
+      "running": "Đang chạy",
+      "history": "Lịch sử",
+      "reports": "Báo cáo",
+      "settings": "Cài đặt"
+    },
+    "dashboard": {
+      "scope": "Cookie Bot kiểm tra cách phiên hoạt động trên các trang web bạn sở hữu hoặc được phép kiểm thử: cookie và thuộc tính, đăng nhập và cách ly giữa các hồ sơ. Mọi yêu cầu đều được đối chiếu với các tên miền được phép của tác vụ, mọi thứ khác bị chặn. Giá trị cookie không bao giờ được lưu.",
+      "totalTasks": "Tác vụ",
+      "activeTasks": "Tác vụ đang bật",
+      "runningJobs": "Công việc đang chạy",
+      "completedRuns": "Lần chạy hoàn tất",
+      "errorRuns": "Thất bại hoặc lỗi",
+      "averageDuration": "Thời lượng trung bình",
+      "passedChecks": "Kiểm tra đạt",
+      "failedChecks": "Kiểm tra không đạt",
+      "recentRuns": "Lần chạy gần đây",
+      "noRuns": "Chưa có lần chạy nào",
+      "noRunsHint": "Hãy tạo một tác vụ với kịch bản tích hợp và chạy nó để xem kết quả tại đây."
+    },
+    "tasks": {
+      "new": "Tác vụ mới",
+      "empty": "Chưa có tác vụ nào",
+      "emptyHint": "Một tác vụ chạy kịch bản trong một hồ sơ hoặc một nhóm, theo yêu cầu hoặc theo lịch.",
+      "target": "Hồ sơ hoặc nhóm",
+      "scenario": "Kịch bản",
+      "lastRun": "Kết quả gần nhất",
+      "run": "Chạy ngay",
+      "queued": "Đã xếp hàng lần chạy",
+      "testServerOnly": "Chỉ máy chủ thử nghiệm",
+      "deleteTitle": "Xóa tác vụ",
+      "deleteDescription": "Xóa “{{name}}”? Các lần chạy vẫn được giữ trong lịch sử."
+    },
+    "taskEditor": {
+      "titleNew": "Tác vụ mới",
+      "titleEdit": "Sửa tác vụ",
+      "description": "Chọn nơi kịch bản chạy và những máy chủ nó được truy cập.",
+      "namePlaceholder": "Kiểm tra phiên ban đêm",
+      "target": "Chạy trong",
+      "profile": "Hồ sơ",
+      "group": "Nhóm",
+      "chooseTarget": "Chọn…",
+      "scenario": "Kịch bản",
+      "allowedDomains": "Tên miền được phép",
+      "allowedDomainsHint": "Mỗi dòng một mục: example.com, *.example.com (chỉ tên miền con), example.com:8443 hoặc địa chỉ IP. Máy chủ thử nghiệm tích hợp luôn được phép.",
+      "schedule": "Lịch",
+      "interval": "Khoảng thời gian",
+      "daily": "Hằng ngày",
+      "intervalMinutes": "Mỗi, phút",
+      "dailyTime": "Lúc",
+      "concurrency": "Số hồ sơ cùng lúc",
+      "retries": "Số lần thử lại",
+      "timeLimit": "Giới hạn thời gian, giây",
+      "limitsHint": "Thử lại sẽ chạy lại hồ sơ sau lỗi kỹ thuật, không phải sau kiểm tra không đạt. Giới hạn thời gian áp dụng cho từng lần thử.",
+      "headless": "Không cửa sổ",
+      "headlessHint": "Chạy trình duyệt không có cửa sổ.",
+      "saved": "Đã lưu tác vụ"
+    },
+    "scenarios": {
+      "new": "Kịch bản mới",
+      "builtin": "Tích hợp",
+      "steps": "Bước",
+      "view": "Xem",
+      "duplicate": "Nhân bản",
+      "viewTitle": "Kịch bản tích hợp",
+      "editTitle": "Kịch bản",
+      "editorHint": "Kịch bản là JSON gồm tên, mô tả và danh sách bước. Kịch bản tích hợp chỉ đọc; hãy nhân bản để thay đổi.",
+      "json": "JSON kịch bản",
+      "stepTypes": "Loại bước",
+      "placeholdersHint": "URL có thể dùng {{server}} và {{serverAlt}} (máy chủ thử nghiệm); giá trị có thể dùng {{user}} và {{password}}.",
+      "saved": "Đã lưu kịch bản",
+      "deleteTitle": "Xóa kịch bản",
+      "deleteDescription": "Xóa “{{name}}”?"
+    },
+    "schedule": {
+      "empty": "Không có tác vụ để lên lịch",
+      "task": "Tác vụ",
+      "when": "Khi nào",
+      "nextRun": "Lần chạy tiếp theo",
+      "lastRun": "Lần chạy gần nhất",
+      "enabled": "Bật",
+      "enabledFor": "Lịch của {{name}}",
+      "manual": "Thủ công",
+      "everyMinutes": "Mỗi {{minutes}} phút",
+      "dailyAt": "Hằng ngày lúc {{time}}"
+    },
+    "running": {
+      "empty": "Không có gì đang chạy",
+      "progress": "Tiến độ",
+      "steps": "{{done}} trên {{total}} bước",
+      "pause": "Tạm dừng",
+      "resume": "Tiếp tục"
+    },
+    "history": {
+      "empty": "Không có lần chạy đã hoàn tất",
+      "clear": "Xóa lịch sử",
+      "clearTitle": "Xóa lịch sử",
+      "clearDescription": "Xóa mọi lần chạy đã hoàn tất? Công việc đang chạy và đang chờ vẫn được giữ.",
+      "cleared": "Đã xóa lần chạy: {{count}}",
+      "started": "Bắt đầu",
+      "duration": "Thời lượng",
+      "checks": "Đạt / không đạt",
+      "blocked": "Bị chặn",
+      "trigger": {
+        "manual": "thủ công",
+        "schedule": "theo lịch"
+      }
+    },
+    "runDetails": {
+      "summary": "{{scenario}} · {{started}} · {{duration}}",
+      "attempts": "Số lần thử: {{count}}",
+      "steps": "Bước",
+      "step": "Bước",
+      "result": "Kết quả",
+      "duration": "Thời gian",
+      "observed": "Cookie đã thấy (tên và thuộc tính)",
+      "blocked": "Yêu cầu bị chặn",
+      "noBlocked": "Không có",
+      "blockedRedirect": "chuyển hướng"
+    },
+    "reports": {
+      "description": "Báo cáo gồm các bước, kết quả, thời lượng, tên và thuộc tính cookie cùng các máy chủ bị chặn. Giá trị cookie, giá trị đã nhập và tham số URL không bao giờ có trong báo cáo.",
+      "format": "Định dạng",
+      "allRuns": "Tất cả lần chạy đã hoàn tất ({{count}})",
+      "selectedRuns": "Lần chạy đã chọn: {{count}}",
+      "exported": "Đã lưu báo cáo",
+      "reportTitle": "Báo cáo Cookie Bot"
+    },
+    "settings": {
+      "maxParallelJobs": "Số công việc cùng lúc",
+      "maxParallelJobsHint": "Số tác vụ có thể chạy cùng lúc (1–8).",
+      "historyLimit": "Kích thước lịch sử",
+      "historyLimitHint": "Số lần chạy đã hoàn tất được giữ (10–1000).",
+      "scheduler": "Chạy tác vụ theo lịch",
+      "schedulerHint": "Tác vụ theo lịch tự bắt đầu khi ứng dụng đang mở.",
+      "testServer": "Máy chủ thử nghiệm",
+      "testServerHint": "Máy chủ cục bộ trên máy tính này mà các kịch bản tích hợp sử dụng.",
+      "testUser": "Người dùng thử nghiệm",
+      "testUserHint": "Mật khẩu được tạo mới mỗi lần khởi động ứng dụng và được điền tự động."
+    },
+    "status": {
+      "queued": "Đang chờ",
+      "running": "Đang chạy",
+      "paused": "Tạm dừng",
+      "passed": "Đạt",
+      "failed": "Không đạt",
+      "error": "Lỗi",
+      "stopped": "Đã dừng",
+      "timedOut": "Hết thời gian",
+      "skipped": "Bỏ qua"
+    },
+    "failures": {
+      "cookieMissing": "Không tìm thấy cookie",
+      "cookiePresent": "Cookie vẫn còn",
+      "elementMissing": "Không tìm thấy phần tử",
+      "elementPresent": "Phần tử vẫn còn",
+      "invalidSelector": "Bộ chọn không hợp lệ",
+      "scriptError": "Lỗi script trên trang",
+      "timeout": "Hết thời gian chờ",
+      "blockedByAllowlist": "Bị chặn bởi tên miền được phép",
+      "navigationFailed": "Trang không tải được",
+      "notBlocked": "Yêu cầu không bị chặn",
+      "notLoggedIn": "Chưa đăng nhập",
+      "stillLoggedIn": "Vẫn đang đăng nhập",
+      "visibleInOtherProfile": "Hiển thị trong hồ sơ khác",
+      "technicalError": "Lỗi kỹ thuật",
+      "attribute": "Thuộc tính khác: {{name}}"
+    },
+    "reasons": {
+      "empty": "đang trống",
+      "tooLong": "quá dài",
+      "tooMany": "có quá nhiều mục",
+      "outOfRange": "nằm ngoài phạm vi",
+      "invalidDomain": "không phải tên miền hợp lệ",
+      "wildcardTooBroad": "ký tự đại diện quá rộng",
+      "invalidPort": "có cổng không hợp lệ",
+      "invalidUrl": "không phải URL hợp lệ",
+      "urlHasCredentials": "chứa tên người dùng hoặc mật khẩu",
+      "schemeNotAllowed": "phải là http hoặc https",
+      "hostNotAllowed": "mở máy chủ nằm ngoài tên miền được phép",
+      "invalidCookieName": "không phải tên cookie hợp lệ",
+      "invalidPath": "phải bắt đầu bằng /",
+      "invalidJson": "không phải JSON kịch bản hợp lệ",
+      "invalidProfile": "không phải mã hồ sơ",
+      "isolationNeedsProfile": "cần hồ sơ khác cho các trang ngoài máy chủ thử nghiệm",
+      "notFound": "không tìm thấy",
+      "builtinReadonly": "là kịch bản tích hợp, không thể thay đổi",
+      "inUse": "đang được một tác vụ sử dụng",
+      "noProfiles": "không có hồ sơ nào",
+      "notRunning": "không đang chạy",
+      "notPaused": "không đang tạm dừng"
+    },
+    "kinds": {
+      "task": "Tác vụ",
+      "scenario": "Kịch bản",
+      "run": "Lần chạy"
+    },
+    "builtin": {
+      "cookie_creation": {
+        "name": "Tạo cookie",
+        "description": "Cookie với mọi tổ hợp thuộc tính được lưu với đúng các thuộc tính đó."
+      },
+      "persistence_restart": {
+        "name": "Giữ lại sau khi khởi động lại",
+        "description": "Cookie lâu dài còn lại sau khi khởi động lại trình duyệt, cookie phiên thì không."
+      },
+      "expiry": {
+        "name": "Hết hạn",
+        "description": "Max-Age và Expires đặt thời hạn; cookie hết hạn sẽ biến mất."
+      },
+      "secure": {
+        "name": "Secure",
+        "description": "Cookie Secure được lưu là Secure; loopback được coi là ngữ cảnh an toàn."
+      },
+      "http_only": {
+        "name": "HttpOnly",
+        "description": "Cookie HttpOnly được gửi tới máy chủ nhưng ẩn với script của trang."
+      },
+      "same_site": {
+        "name": "SameSite",
+        "description": "Cookie Strict, Lax và None được gửi hoặc giữ lại trong yêu cầu liên trang."
+      },
+      "domain": {
+        "name": "Domain",
+        "description": "Cookie chỉ của máy chủ ở lại máy chủ đó; thuộc tính Domain lạ bị từ chối."
+      },
+      "path": {
+        "name": "Path",
+        "description": "Cookie có Path chỉ được gửi trong đường dẫn đó."
+      },
+      "consent": {
+        "name": "Biểu ngữ đồng ý",
+        "description": "Không có cookie phân tích trước khi đồng ý hoặc sau khi từ chối; có sau khi chấp nhận."
+      },
+      "clear_cookies": {
+        "name": "Xóa cookie",
+        "description": "Xóa sẽ loại bỏ cookie khỏi kho lưu trữ và khỏi yêu cầu."
+      },
+      "auth_persistence": {
+        "name": "Giữ đăng nhập của người dùng thử nghiệm",
+        "description": "Cookie đăng nhập của người dùng thử nghiệm là HttpOnly và còn lại sau khi khởi động lại."
+      },
+      "session_end": {
+        "name": "Kết thúc phiên",
+        "description": "Đăng xuất kết thúc phiên và xóa cookie của nó."
+      },
+      "isolation": {
+        "name": "Cách ly giữa các hồ sơ",
+        "description": "Cookie đặt trong hồ sơ này không hiển thị trong hồ sơ khác."
+      },
+      "allowlist_redirect": {
+        "name": "Danh sách tên miền và chuyển hướng",
+        "description": "Chuyển hướng trong danh sách hoạt động; yêu cầu và chuyển hướng ra ngoài danh sách bị chặn."
+      }
     }
   }
 }

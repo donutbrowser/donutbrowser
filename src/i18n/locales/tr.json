@@ -3022,7 +3022,19 @@
     "chromiumSnapshotUnavailable": "Chromium anlık derlemesi kullanılamıyor: {{detail}}",
     "chromiumLocalInvalid": "Bu yol Chromium olarak kullanılamaz: {{detail}}",
     "chromiumLocalNotChromium": "Bu {{product}}, açık kaynaklı Chromium değil. Yalnızca Chromium veya ungoogled-chromium gibi Chromium derlemeleri eklenebilir.",
-    "chromiumLaunchFailed": "Chromium başlamadı: {{detail}}"
+    "chromiumLaunchFailed": "Chromium başlamadı: {{detail}}",
+    "sessionTestInvalid": "Cookie Bot: {{field}} {{reason}}",
+    "sessionTestNotFound": "Cookie Bot: {{kind}} bulunamadı",
+    "sessionTestStorageFailed": "Cookie Bot verilerini kaydedemedi: {{detail}}",
+    "sessionTestBrowserFailed": "Oturum testinin tarayıcısı başarısız oldu: {{detail}}",
+    "sessionTestServerFailed": "Yerel test sunucusu başlamadı: {{detail}}",
+    "sessionTestExportFailed": "Rapor oluşturulamadı: {{detail}}",
+    "sessionTestBusy": "Bu görev zaten sırada veya çalışıyor",
+    "sessionTestProfileRunning": "Profil açık. İçinde oturum testi çalıştırmadan önce kapatın.",
+    "sessionTestEngineUnsupported": "Oturum testleri yalnızca Chromium tabanlı profillerde çalışır",
+    "sessionTestScratchUnavailable": "Yalıtım denetimi yüklü bir Chromium veya başka bir profil gerektirir",
+    "sessionTestTimeLimit": "Süre sınırında durduruldu ({{seconds}} sn)",
+    "sessionTestInterrupted": "Bu çalıştırma sürerken uygulama kapatıldı"
   },
   "rail": {
     "profiles": "Profiller",
@@ -5635,6 +5647,269 @@
       "archiveSha256": "Arşiv SHA-256",
       "digests": "Cloud Storage'dan MD5 / CRC32C",
       "installDir": "Klasör"
+    }
+  },
+  "sessionTests": {
+    "title": "Cookie Bot",
+    "description": "Kendi sitelerinizde ve yerleşik test sunucusunda çerezlerin ve oturumların işlevsel testleri",
+    "tabs": {
+      "dashboard": "Pano",
+      "tasks": "Görevler",
+      "scenarios": "Senaryolar",
+      "schedule": "Zamanlama",
+      "running": "Çalışanlar",
+      "history": "Geçmiş",
+      "reports": "Raporlar",
+      "settings": "Ayarlar"
+    },
+    "dashboard": {
+      "scope": "Cookie Bot, size ait olan veya test etmenize izin verilen sitelerde oturumların nasıl davrandığını denetler: çerezler ve öznitelikleri, oturum açma ve profiller arası yalıtım. Her istek görevin izin verilen alan adlarıyla karşılaştırılır, geri kalan her şey engellenir. Çerez değerleri asla saklanmaz.",
+      "totalTasks": "Görevler",
+      "activeTasks": "Etkin görevler",
+      "runningJobs": "Çalışan işler",
+      "completedRuns": "Tamamlanan çalıştırmalar",
+      "errorRuns": "Başarısız veya hatalı",
+      "averageDuration": "Ortalama süre",
+      "passedChecks": "Geçen denetimler",
+      "failedChecks": "Kalan denetimler",
+      "recentRuns": "Son çalıştırmalar",
+      "noRuns": "Henüz çalıştırma yok",
+      "noRunsHint": "Sonuçları burada görmek için yerleşik bir senaryoyla görev oluşturup çalıştırın."
+    },
+    "tasks": {
+      "new": "Yeni görev",
+      "empty": "Henüz görev yok",
+      "emptyHint": "Bir görev, bir senaryoyu bir profilde veya grupta isteğe bağlı ya da zamanlamayla çalıştırır.",
+      "target": "Profil veya grup",
+      "scenario": "Senaryo",
+      "lastRun": "Son sonuç",
+      "run": "Şimdi çalıştır",
+      "queued": "Çalıştırma sıraya alındı",
+      "testServerOnly": "Yalnızca test sunucusu",
+      "deleteTitle": "Görevi sil",
+      "deleteDescription": "“{{name}}” silinsin mi? Çalıştırmaları geçmişte kalır."
+    },
+    "taskEditor": {
+      "titleNew": "Yeni görev",
+      "titleEdit": "Görevi düzenle",
+      "description": "Senaryonun nerede çalışacağını ve hangi ana bilgisayarlara erişebileceğini seçin.",
+      "namePlaceholder": "Gece oturum denetimi",
+      "target": "Çalıştırılacak yer",
+      "profile": "Profil",
+      "group": "Grup",
+      "chooseTarget": "Seçin…",
+      "scenario": "Senaryo",
+      "allowedDomains": "İzin verilen alan adları",
+      "allowedDomainsHint": "Her satıra bir tane: example.com, *.example.com (yalnızca alt alan adları), example.com:8443 veya bir IP adresi. Yerleşik test sunucusuna her zaman izin verilir.",
+      "schedule": "Zamanlama",
+      "interval": "Aralık",
+      "daily": "Günlük",
+      "intervalMinutes": "Her, dakika",
+      "dailyTime": "Saat",
+      "concurrency": "Aynı anda profil",
+      "retries": "Yeniden denemeler",
+      "timeLimit": "Süre sınırı, sn",
+      "limitsHint": "Yeniden denemeler, başarısız bir denetimden sonra değil, teknik bir hatadan sonra profili tekrarlar. Süre sınırı her denemeye uygulanır.",
+      "headless": "Penceresiz",
+      "headlessHint": "Tarayıcıyı pencere olmadan çalıştır.",
+      "saved": "Görev kaydedildi"
+    },
+    "scenarios": {
+      "new": "Yeni senaryo",
+      "builtin": "Yerleşik",
+      "steps": "Adımlar",
+      "view": "Görüntüle",
+      "duplicate": "Çoğalt",
+      "viewTitle": "Yerleşik senaryo",
+      "editTitle": "Senaryo",
+      "editorHint": "Senaryo bir JSON'dur: ad, açıklama ve adım listesi. Yerleşik senaryolar salt okunurdur; değiştirmek için birini çoğaltın.",
+      "json": "Senaryo JSON'u",
+      "stepTypes": "Adım türleri",
+      "placeholdersHint": "URL'ler {{server}} ve {{serverAlt}} (test sunucusu), değerler {{user}} ve {{password}} kullanabilir.",
+      "saved": "Senaryo kaydedildi",
+      "deleteTitle": "Senaryoyu sil",
+      "deleteDescription": "“{{name}}” silinsin mi?"
+    },
+    "schedule": {
+      "empty": "Zamanlanacak görev yok",
+      "task": "Görev",
+      "when": "Ne zaman",
+      "nextRun": "Sonraki çalıştırma",
+      "lastRun": "Son çalıştırma",
+      "enabled": "Açık",
+      "enabledFor": "{{name}} zamanlaması",
+      "manual": "Elle",
+      "everyMinutes": "Her {{minutes}} dk",
+      "dailyAt": "Her gün {{time}}"
+    },
+    "running": {
+      "empty": "Çalışan bir şey yok",
+      "progress": "İlerleme",
+      "steps": "{{total}} adımdan {{done}}",
+      "pause": "Duraklat",
+      "resume": "Sürdür"
+    },
+    "history": {
+      "empty": "Tamamlanan çalıştırma yok",
+      "clear": "Geçmişi temizle",
+      "clearTitle": "Geçmişi temizle",
+      "clearDescription": "Tamamlanan tüm çalıştırmalar kaldırılsın mı? Çalışan ve sıradaki işler kalır.",
+      "cleared": "Kaldırılan çalıştırmalar: {{count}}",
+      "started": "Başlangıç",
+      "duration": "Süre",
+      "checks": "Geçen / kalan",
+      "blocked": "Engellenen",
+      "trigger": {
+        "manual": "elle",
+        "schedule": "zamanlanmış"
+      }
+    },
+    "runDetails": {
+      "summary": "{{scenario}} · {{started}} · {{duration}}",
+      "attempts": "Deneme: {{count}}",
+      "steps": "Adımlar",
+      "step": "Adım",
+      "result": "Sonuç",
+      "duration": "Süre",
+      "observed": "Görülen çerezler (adlar ve öznitelikler)",
+      "blocked": "Engellenen istekler",
+      "noBlocked": "Yok",
+      "blockedRedirect": "yönlendirme"
+    },
+    "reports": {
+      "description": "Raporlar adımları, sonuçları, süreleri, çerez adlarını ve özniteliklerini ve engellenen ana bilgisayarları içerir. Çerez değerleri, girilen değerler ve URL sorguları asla yer almaz.",
+      "format": "Biçim",
+      "allRuns": "Tamamlanan tüm çalıştırmalar ({{count}})",
+      "selectedRuns": "Seçilen çalıştırmalar: {{count}}",
+      "exported": "Rapor kaydedildi",
+      "reportTitle": "Cookie Bot raporu"
+    },
+    "settings": {
+      "maxParallelJobs": "Aynı anda iş",
+      "maxParallelJobsHint": "Aynı anda kaç görevin çalışabileceği (1–8).",
+      "historyLimit": "Geçmiş boyutu",
+      "historyLimitHint": "Saklanacak tamamlanmış çalıştırma sayısı (10–1000).",
+      "scheduler": "Zamanlanmış görevleri çalıştır",
+      "schedulerHint": "Uygulama açıkken zamanlanmış görevler kendiliğinden başlar.",
+      "testServer": "Test sunucusu",
+      "testServerHint": "Yerleşik senaryoların kullandığı, bu bilgisayardaki yerel sunucu.",
+      "testUser": "Test kullanıcısı",
+      "testUserHint": "Parolası uygulama her başladığında yeniden oluşturulur ve otomatik olarak doldurulur."
+    },
+    "status": {
+      "queued": "Sırada",
+      "running": "Çalışıyor",
+      "paused": "Duraklatıldı",
+      "passed": "Geçti",
+      "failed": "Kaldı",
+      "error": "Hata",
+      "stopped": "Durduruldu",
+      "timedOut": "Süre doldu",
+      "skipped": "Atlandı"
+    },
+    "failures": {
+      "cookieMissing": "Çerez bulunamadı",
+      "cookiePresent": "Çerez hâlâ duruyor",
+      "elementMissing": "Öğe bulunamadı",
+      "elementPresent": "Öğe hâlâ duruyor",
+      "invalidSelector": "Geçersiz seçici",
+      "scriptError": "Sayfa betiği hatası",
+      "timeout": "Zaman aşımı",
+      "blockedByAllowlist": "İzin verilen alan adlarınca engellendi",
+      "navigationFailed": "Sayfa yüklenmedi",
+      "notBlocked": "İstek engellenmedi",
+      "notLoggedIn": "Oturum açılmamış",
+      "stillLoggedIn": "Oturum hâlâ açık",
+      "visibleInOtherProfile": "Diğer profilde görünüyor",
+      "technicalError": "Teknik hata",
+      "attribute": "Öznitelik farklı: {{name}}"
+    },
+    "reasons": {
+      "empty": "boş",
+      "tooLong": "çok uzun",
+      "tooMany": "çok fazla öğe içeriyor",
+      "outOfRange": "aralık dışında",
+      "invalidDomain": "geçerli bir alan adı değil",
+      "wildcardTooBroad": "joker karakter çok geniş",
+      "invalidPort": "geçersiz bir bağlantı noktası içeriyor",
+      "invalidUrl": "geçerli bir URL değil",
+      "urlHasCredentials": "kullanıcı adı veya parola içeriyor",
+      "schemeNotAllowed": "http veya https olmalı",
+      "hostNotAllowed": "izin verilen alan adları dışında bir ana bilgisayar açıyor",
+      "invalidCookieName": "geçerli bir çerez adı değil",
+      "invalidPath": "/ ile başlamalı",
+      "invalidJson": "geçerli bir senaryo JSON'u değil",
+      "invalidProfile": "bir profil kimliği değil",
+      "isolationNeedsProfile": "test sunucusu dışındaki siteler için başka bir profil gerektiriyor",
+      "notFound": "bulunamadı",
+      "builtinReadonly": "yerleşik bir senaryo, değiştirilemez",
+      "inUse": "bir görev tarafından kullanılıyor",
+      "noProfiles": "profil içermiyor",
+      "notRunning": "çalışmıyor",
+      "notPaused": "duraklatılmamış"
+    },
+    "kinds": {
+      "task": "Görev",
+      "scenario": "Senaryo",
+      "run": "Çalıştırma"
+    },
+    "builtin": {
+      "cookie_creation": {
+        "name": "Çerez oluşturma",
+        "description": "Her öznitelik birleşimine sahip çerezler bu özniteliklerle saklanır."
+      },
+      "persistence_restart": {
+        "name": "Yeniden başlatmadan sonra kalıcılık",
+        "description": "Kalıcı çerez tarayıcının yeniden başlatılmasından sağ çıkar, oturum çerezi çıkmaz."
+      },
+      "expiry": {
+        "name": "Süre sonu",
+        "description": "Max-Age ve Expires süre sonunu belirler; süresi dolan çerez kaybolur."
+      },
+      "secure": {
+        "name": "Secure",
+        "description": "Secure çerez Secure olarak saklanır; geri döngü güvenli bağlam sayılır."
+      },
+      "http_only": {
+        "name": "HttpOnly",
+        "description": "HttpOnly çerez sunucuya gönderilir ama sayfa betiklerinden gizlenir."
+      },
+      "same_site": {
+        "name": "SameSite",
+        "description": "Strict, Lax ve None çerezler siteler arası isteklerde gönderilir veya tutulur."
+      },
+      "domain": {
+        "name": "Domain",
+        "description": "Yalnızca ana bilgisayara ait çerez kendi ana bilgisayarında kalır; yabancı Domain özniteliği reddedilir."
+      },
+      "path": {
+        "name": "Path",
+        "description": "Path içeren çerez yalnızca o yolun altında gönderilir."
+      },
+      "consent": {
+        "name": "Onay afişi",
+        "description": "Onaydan önce ve retten sonra analiz çerezi yok; kabulden sonra var."
+      },
+      "clear_cookies": {
+        "name": "Çerezleri temizleme",
+        "description": "Temizleme, çerezleri depodan ve isteklerden kaldırır."
+      },
+      "auth_persistence": {
+        "name": "Test kullanıcısı oturumunun kalıcılığı",
+        "description": "Test kullanıcısının oturum çerezi HttpOnly'dir ve yeniden başlatmadan sağ çıkar."
+      },
+      "session_end": {
+        "name": "Oturumun sonu",
+        "description": "Oturumu kapatmak oturumu bitirir ve çerezini kaldırır."
+      },
+      "isolation": {
+        "name": "Profiller arası yalıtım",
+        "description": "Bu profilde ayarlanan çerez başka bir profilde görünmez."
+      },
+      "allowlist_redirect": {
+        "name": "İzin listesi ve yönlendirmeler",
+        "description": "Liste içindeki yönlendirmeler çalışır; liste dışındaki istekler ve yönlendirmeler engellenir."
+      }
     }
   }
 }

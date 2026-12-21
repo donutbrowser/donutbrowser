@@ -23,7 +23,6 @@ import type { AgentView } from "@/components/agent-page";
 import { CloneProfileDialog } from "@/components/clone-profile-dialog";
 import { CloseConfirmDialog } from "@/components/close-confirm-dialog";
 import { CommandPalette } from "@/components/command-palette";
-import type { CookieBotTab } from "@/components/cookie-bot-page";
 import { CookieCopyDialog } from "@/components/cookie-copy-dialog";
 import { CookieManagementDialog } from "@/components/cookie-management-dialog";
 import { CreateSurface, NewButton } from "@/components/create-surface";
@@ -66,6 +65,7 @@ import { ProxyAssignmentDialog } from "@/components/proxy-assignment-dialog";
 import { ProxyDistributionDialog } from "@/components/proxy-distribution-dialog";
 import { ProxyManagementDialog } from "@/components/proxy-management-dialog";
 import { type AppPage, pageDirection, RailNav } from "@/components/rail-nav";
+import type { SessionTestsTab } from "@/components/session-tests/session-tests-page";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { ShortcutsPage } from "@/components/shortcuts-page";
 import { SyncAllDialog } from "@/components/sync-all-dialog";
@@ -103,6 +103,7 @@ import { useProfileEvents } from "@/hooks/use-profile-events";
 import { useProfileStatuses } from "@/hooks/use-profile-statuses";
 import { useProfileTableFilters } from "@/hooks/use-profile-table-filters";
 import { useProxyEvents } from "@/hooks/use-proxy-events";
+import { useSessionTestsBusy } from "@/hooks/use-session-tests";
 import { useSiteStorageNotices } from "@/hooks/use-site-storage-notices";
 import { useSyncHealth } from "@/hooks/use-sync-health";
 import { useSyncSessions } from "@/hooks/use-sync-session";
@@ -174,9 +175,9 @@ const AgentPage = lazyNamed(
   () => import("@/components/agent-page"),
   "AgentPage",
 );
-const CookieBotPage = lazyNamed(
-  () => import("@/components/cookie-bot-page"),
-  "CookieBotPage",
+const SessionTestsPage = lazyNamed(
+  () => import("@/components/session-tests/session-tests-page"),
+  "SessionTestsPage",
 );
 
 type LaunchResult = {
@@ -400,6 +401,7 @@ export default function Home() {
     schedules: cookieBotSchedules,
     isLoading: cookieBotLoading,
   } = useCookieBot(canUseCookieBot(cloudUser), cookieBotScopeFor(cloudUser));
+  const sessionTestsBusy = useSessionTestsBusy();
 
   const [selfHostedSyncConfigured, setSelfHostedSyncConfigured] =
     useState(false);
@@ -481,7 +483,7 @@ export default function Home() {
   const [cookieBotDialogOpen, setCookieBotDialogOpen] = useState(false);
   const [totpToolOpen, setTotpToolOpen] = useState(false);
   const [cookieBotInitialTab, setCookieBotInitialTab] =
-    useState<CookieBotTab>("overview");
+    useState<SessionTestsTab>("dashboard");
   const [agentDialogOpen, setAgentDialogOpen] = useState(false);
   // Null until a view is asked for: chats lead when the agent is on.
   const [agentView, setAgentView] = useState<AgentView | null>(null);
@@ -1031,10 +1033,10 @@ export default function Home() {
           // there, matching how Mod+I flips the integrations tabs.
           if (currentPage === "cookieBot") {
             setCookieBotInitialTab((cur) =>
-              cur === "overview" ? "activity" : "overview",
+              cur === "dashboard" ? "running" : "dashboard",
             );
           } else {
-            setCookieBotInitialTab("overview");
+            setCookieBotInitialTab("dashboard");
             handleRailNavigate("cookieBot");
           }
           break;
@@ -3167,7 +3169,7 @@ export default function Home() {
             onOpenFeedback={() => {
               setFeedbackDialogOpen(true);
             }}
-            cookieBotRunning={Object.keys(cookieBotLiveSessions).length > 0}
+            cookieBotRunning={sessionTestsBusy}
             agentRequests={
               agentConsole.openRequests.length + agentInbox.waits.length
             }
@@ -3396,7 +3398,7 @@ export default function Home() {
 
               {cookieBotDialogOpen && (
                 <Suspense fallback={null}>
-                  <CookieBotPage
+                  <SessionTestsPage
                     isOpen={cookieBotDialogOpen}
                     onClose={() => {
                       closeSubPage(() => setCookieBotDialogOpen(false));
@@ -3404,15 +3406,7 @@ export default function Home() {
                     subPage={currentPage === "cookieBot"}
                     initialTab={cookieBotInitialTab}
                     profiles={profiles}
-                    cloudUser={cloudUser}
-                    onOpenProfileSync={handleOpenProfileSyncDialog}
-                    onAssignProxy={handleAssignProfilesToProxy}
-                    onOpenSignIn={() => {
-                      closeSubPage(() => {
-                        setCookieBotDialogOpen(false);
-                        setDeviceCodeDialogOpen(true);
-                      });
-                    }}
+                    groups={groupsData}
                   />
                 </Suspense>
               )}
