@@ -189,6 +189,24 @@ function Launches({ orgId }: { orgId: string }) {
     enabled: can(me, "profiles.view"),
     refetchInterval: 15_000,
   });
+  const running = useQuery({
+    queryKey: ["profiles", orgId, "running-names"],
+    queryFn: () =>
+      call(
+        api.GET("/api/v1/orgs/{org_id}/profiles", {
+          params: {
+            path: { org_id: orgId },
+            query: { running: true, per_page: 200 },
+          },
+        }),
+      ),
+    enabled: can(me, "profiles.view"),
+    refetchInterval: 15_000,
+  });
+  const profileName = useMemo(
+    () => new Map((running.data?.items ?? []).map((p) => [p.id, p.name])),
+    [running.data],
+  );
   const stop = useApiMutation({
     mutationFn: (launch: Launch) =>
       call(
@@ -206,7 +224,10 @@ function Launches({ orgId }: { orgId: string }) {
     return [
       col.accessor("profile_id", {
         header: () => t("tasks.profile"),
-        cell: (info) => <code className="text-xs">{info.getValue()}</code>,
+        cell: (info) =>
+          profileName.get(info.getValue()) ?? (
+            <code className="text-xs">{info.getValue()}</code>
+          ),
       }),
       col.accessor("user_id", {
         header: () => t("tasks.user"),
@@ -245,7 +266,7 @@ function Launches({ orgId }: { orgId: string }) {
           ) : null,
       }),
     ];
-  }, [t, i18n.language, names, me]);
+  }, [t, i18n.language, names, me, profileName]);
   if (launches.error) return <ErrorBlock error={launches.error} />;
   return (
     <>
