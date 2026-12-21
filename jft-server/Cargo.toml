@@ -1,0 +1,54 @@
+[package]
+name = "jft-server"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "AGPL-3.0"
+publish = false
+description = "JFT Browser control server: accounts, organizations, RBAC, quotas, profile registry, audit, backups, updates and sync tokens"
+repository = "https://github.com/JFT-git/donutbrowser"
+
+[lib]
+name = "jft_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "jft-server"
+path = "src/main.rs"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[dependencies]
+anyhow = "1.0.105"
+argon2 = "0.6.0"
+aws-lc-rs = "1.20.0"
+axum = { version = "0.8.9", features = ["macros", "http2"] }
+base64 = "0.23.1"
+chrono = { version = "0.4.46", features = ["serde"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+hex = "0.4.3"
+jsonwebtoken = { version = "12.0.0", features = ["aws_lc_rs"] }
+prometheus = "0.14.0"
+rand = "0.10.5"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "form"] }
+semver = "1.0.28"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "macros", "migrate", "uuid", "chrono", "json"] }
+subtle = "2.6.1"
+thiserror = "2.0.21"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync", "process", "fs", "io-util"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
+url = "2.5.9"
+utoipa = { version = "6.0.0", features = ["axum_extras", "uuid", "chrono"] }
+utoipa-axum = "0.3.0"
+utoipa-swagger-ui = { version = "10.0.2", features = ["axum", "vendored"] }
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
+
+[dev-dependencies]
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "form", "http2"] }

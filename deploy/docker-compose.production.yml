@@ -1,0 +1,268 @@
+# JFT Browser server stack for production. Run ./install.sh rather than this
+# file directly: it creates .env and ./secrets/ first.
+#
+# Only Caddy publishes ports (80 and 443). PostgreSQL, SeaweedFS, donut-sync,
+# jft-server, Prometheus and Grafana live on internal networks; Caddy reaches
+# the ones that are public through their own domain.
+#
+# Images and licenses: caddy (Apache-2.0), postgres (PostgreSQL License),
+# chrislusf/seaweedfs (Apache-2.0), prom/prometheus (Apache-2.0),
+# grafana/grafana-oss (AGPL-3.0). jft-server and donut-sync are built from this
+# repository (AGPL-3.0). No Valkey/Redis: rate limits are kept in jft-server's
+# memory, which is correct for the single jft-server this file runs.
+
+name: jft
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      JFT_DOMAIN: ${JFT_DOMAIN:?set JFT_DOMAIN in .env}
+      SYNC_DOMAIN: ${SYNC_DOMAIN:?set SYNC_DOMAIN in .env}
+      S3_DOMAIN: ${S3_DOMAIN:?set S3_DOMAIN in .env}
+      GRAFANA_DOMAIN: ${GRAFANA_DOMAIN:?set GRAFANA_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      jft-server:
+        condition: service_healthy
+      donut-sync:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jft
+      POSTGRES_DB: jft
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jft -d jft"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    shm_size: 256mb
+    logging: *logging
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command:
+      - server
+      - -dir=/data
+      - -ip=seaweedfs
+      - -ip.bind=0.0.0.0
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/run/secrets/seaweedfs_s3.json
+      - -volume.max=0
+      - -master.volumeSizeLimitMB=1024
+    secrets: [seaweedfs_s3.json]
+    volumes:
+      - seaweedfs_data:/data
+    networks: [backend, edge]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8333"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *logging
+
+  jft-server:
+    build:
+      context: ../jft-server
+    image: jft-server:local
+    restart: unless-stopped
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      JFT_TOKEN_SECRET_FILE: /run/secrets/jft_token_secret
+      JFT_SYNC_JWT_PRIVATE_KEY_FILE: /run/secrets/sync_jwt_private.pem
+      JFT_SYNC_BACKEND_KEY_FILE: /run/secrets/sync_backend_key
+      JFT_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+      JFT_PUBLIC_URL: https://${JFT_DOMAIN}
+      JFT_SYNC_PUBLIC_URL: https://${SYNC_DOMAIN}
+      JFT_TRUST_PROXY_HEADERS: "true"
+      JFT_AUTO_MIGRATE: "true"
+      JFT_LOG: ${JFT_LOG:-info}
+      JFT_LOG_FORMAT: ${JFT_LOG_FORMAT:-json}
+      JFT_ACCESS_TOKEN_TTL_SECS: ${JFT_ACCESS_TOKEN_TTL_SECS:-900}
+      JFT_SESSION_TTL_SECS: ${JFT_SESSION_TTL_SECS:-2592000}
+      JFT_SYNC_TOKEN_TTL_SECS: ${JFT_SYNC_TOKEN_TTL_SECS:-2592000}
+      JFT_SYNC_TOKEN_MAX_TTL_SECS: ${JFT_SYNC_TOKEN_MAX_TTL_SECS:-7776000}
+      JFT_SYNC_NAMESPACE_MODE: ${JFT_SYNC_NAMESPACE_MODE:-team-scope}
+      JFT_RATE_LIMIT_PER_HOUR: ${JFT_RATE_LIMIT_PER_HOUR:-36000}
+      JFT_PUBLIC_RATE_LIMIT_PER_MINUTE: ${JFT_PUBLIC_RATE_LIMIT_PER_MINUTE:-120}
+      JFT_LOGIN_RATE_LIMIT_PER_15MIN: ${JFT_LOGIN_RATE_LIMIT_PER_15MIN:-20}
+      JFT_LEASE_TTL_SECS: ${JFT_LEASE_TTL_SECS:-120}
+      JFT_SOURCE_URL: ${JFT_SOURCE_URL:-https://github.com/JFT-git/donutbrowser}
+      JFT_OIDC_ISSUER: ${JFT_OIDC_ISSUER:-}
+      JFT_OIDC_CLIENT_ID: ${JFT_OIDC_CLIENT_ID:-}
+      JFT_OIDC_REDIRECT_URI: https://${JFT_DOMAIN}/api/v1/auth/oidc/callback
+      JFT_OIDC_SCOPES: ${JFT_OIDC_SCOPES:-openid email profile}
+      JFT_OIDC_LINK_BY_EMAIL: ${JFT_OIDC_LINK_BY_EMAIL:-true}
+    secrets:
+      - database_url
+      - jft_token_secret
+      - sync_jwt_private.pem
+      - sync_backend_key
+      - oidc_client_secret
+    volumes:
+      - jft_backups:/var/lib/jft/backups
+    networks: [backend, edge]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "jft-server", "healthcheck", "--url", "http://127.0.0.1:8080/api/v1/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *logging
+
+  donut-sync:
+    build:
+      context: ../donut-sync
+    image: donut-sync:local
+    restart: unless-stopped
+    # donut-sync reads its secrets from the environment only; the wrapper
+    # loads them from the secret files so they stay out of .env and
+    # `docker inspect`.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        export S3_SECRET_ACCESS_KEY="$$(cat /run/secrets/s3_secret_access_key)"
+        export BACKEND_INTERNAL_KEY="$$(cat /run/secrets/sync_backend_key)"
+        exec donut-sync
+    environment:
+      PORT: "12342"
+      SYNC_JWT_PUBLIC_KEY: ${SYNC_JWT_PUBLIC_KEY:?run install.sh to generate the sync key pair}
+      BACKEND_INTERNAL_URL: http://jft-server:8080
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: https://${S3_DOMAIN}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-jft-sync}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?run install.sh to generate storage keys}
+      S3_FORCE_PATH_STYLE: "true"
+    secrets:
+      - s3_secret_access_key
+      - sync_backend_key
+    networks: [backend, edge]
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+      jft-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:12342/readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *logging
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks: [backend]
+    depends_on: [jft-server]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_SERVER_ROOT_URL: https://${GRAFANA_DOMAIN}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    secrets: [grafana_admin_password]
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [backend, edge]
+    depends_on: [prometheus]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+
+networks:
+  # Caddy and the services it proxies.
+  edge: {}
+  # Databases and storage: no route to the outside.
+  backend:
+    internal: true
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  seaweedfs_data:
+  jft_backups:
+  prometheus_data:
+  grafana_data:
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password
+  database_url:
+    file: ./secrets/database_url
+  jft_token_secret:
+    file: ./secrets/jft_token_secret
+  sync_jwt_private.pem:
+    file: ./secrets/sync_jwt_private.pem
+  sync_backend_key:
+    file: ./secrets/sync_backend_key
+  oidc_client_secret:
+    file: ./secrets/oidc_client_secret
+  s3_secret_access_key:
+    file: ./secrets/s3_secret_access_key
+  seaweedfs_s3.json:
+    file: ./secrets/seaweedfs_s3.json
+  grafana_admin_password:
+    file: ./secrets/grafana_admin_password

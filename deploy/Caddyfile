@@ -1,0 +1,54 @@
+# Caddy terminates TLS for every public name and obtains certificates
+# automatically (ACME HTTP-01/TLS-ALPN-01: ports 80 and 443 must be reachable).
+{
+	email {$ACME_EMAIL}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
+# jft-server: the API, Swagger UI and the update feed.
+{$JFT_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	# Internal endpoints never leave the private network: donut-sync's backend
+	# contract and the Prometheus scrape endpoint.
+	@internal path /metrics /api/auth/internal/*
+	respond @internal "Not found" 404
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy jft-server:8080
+}
+
+# donut-sync: what the desktop app's sync talks to.
+{$SYNC_DOMAIN} {
+	import security_headers
+	@internal path /v1/internal/*
+	respond @internal "Not found" 404
+	# Server-sent events (/v1/objects/subscribe) must not be buffered.
+	reverse_proxy donut-sync:12342 {
+		flush_interval -1
+	}
+}
+
+# S3 (SeaweedFS): presigned URLs from donut-sync point here. Caddy keeps the
+# Host header, which the SigV4 signatures cover.
+{$S3_DOMAIN} {
+	import security_headers
+	reverse_proxy seaweedfs:8333 {
+		flush_interval -1
+	}
+}
+
+# Grafana (its own sign-in; sign-up is off).
+{$GRAFANA_DOMAIN} {
+	import security_headers
+	reverse_proxy grafana:3000
+}
