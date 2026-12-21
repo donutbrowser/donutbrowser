@@ -1,4 +1,4 @@
-name: "Donut Browser CodeQL configuration"
+name: "JFT Browser CodeQL configuration"
 
 queries:
   - uses: security-extended
@@ -10,6 +10,7 @@ paths-ignore:
   - e2e
   - src-tauri/tests
   - donut-sync/tests
+  - jft-server/tests
   - "**/*_tests.rs"
   - "**/*.test.mjs"
   - "**/*.test.ts"
