@@ -3,7 +3,8 @@
 ## P1
 - [ ] Не запрашивать манифест Wayfern (`donutbrowser.com/wayfern.json`) при старте, если Wayfern не установлен и нет Wayfern-профилей.
 - [ ] Chromium в REST API, MCP, шаблонах и массовом создании профилей.
-- [ ] Шифровать `proxy_settings.username/password` через `vault.rs` с миграцией существующих файлов.
+- [x] Шифровать учётные данные прокси с миграцией существующих файлов.
+- [ ] Хранить ключ установки в системном keychain (macOS Keychain / Credential Manager / Secret Service).
 - [ ] Импорт прокси из CSV; срок действия подключения и уведомление.
 - [ ] Отдельный порт локального API по умолчанию (сейчас 10108, как у Donut).
 - [ ] Переименовать строку лога `Donut started` → `JFT Browser started` (с обновлением тестов/доков).
@@ -11,7 +12,8 @@
 ## P2
 - [ ] Запустить Docker-стек `deploy/` целиком и проверить HTTPS, SeaweedFS, Grafana, скрипты.
 - [ ] `jft-server`: шифрование TOTP-секретов, Valkey для rate limit, реестр расширений.
-- [ ] Enterprise-вход в desktop-приложении, получение sync-токена от JFT Server.
+- [x] Enterprise-вход в desktop-приложении, получение sync-токена от JFT Server.
+- [ ] Переводы строк Enterprise-входа на de/es/fr/ja/ko/pt/tr/vi/zh (сейчас английский текст).
 - [ ] Политики организации (обязательный маршрут, запрет прямого подключения) из JFT Server.
 
 ## P3
