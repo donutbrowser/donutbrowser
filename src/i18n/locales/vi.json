@@ -187,15 +187,6 @@
       "ruleLength": "Ít nhất {{min}} ký tự",
       "ruleMatch": "Mật khẩu khớp"
     },
-    "commercial": {
-      "title": "Giấy phép thương mại",
-      "trialActive": "Dùng thử: còn {{days}} ngày, {{hours}} giờ",
-      "trialActiveDescription": "Sử dụng thương mại miễn phí trong thời gian dùng thử. Khi hết hạn, tất cả tính năng vẫn hoạt động. Sử dụng cá nhân miễn phí, chỉ sử dụng thương mại mới cần giấy phép.",
-      "trialExpired": "Đã hết hạn dùng thử",
-      "trialExpiredDescription": "Sử dụng cá nhân vẫn miễn phí. Sử dụng thương mại cần giấy phép.",
-      "subscriptionActive": "Gói {{plan}} đang hoạt động",
-      "subscriptionActiveDescription": "Đăng ký JFT Browser của bạn đang hoạt động. Sử dụng thương mại được cấp phép trong thời hạn gói."
-    },
     "advanced": {
       "title": "Nâng cao",
       "clearCache": "Xóa toàn bộ bộ nhớ đệm phiên bản",
@@ -2320,14 +2311,6 @@
     "acceptFailed": "Chấp nhận điều khoản thất bại",
     "tryAgain": "Thử lại"
   },
-  "commercialTrial": {
-    "title": "Thời gian dùng thử thương mại đã hết",
-    "description": "Thời gian dùng thử thương mại 2 tuần của bạn đã kết thúc.",
-    "body": "Nếu bạn sử dụng JFT Browser cho mục đích thương mại, bạn cần mua giấy phép thương mại để tiếp tục. Bạn vẫn có thể sử dụng miễn phí cho mục đích cá nhân.",
-    "understandButton": "Tôi hiểu",
-    "failed": "Lưu xác nhận thất bại",
-    "tryAgain": "Thử lại"
-  },
   "permissionDialog": {
     "titleMicrophone": "Yêu cầu quyền truy cập micro",
     "titleCamera": "Yêu cầu quyền truy cập camera",
@@ -3337,12 +3320,12 @@
     },
     "license": {
       "title": "Cấp phép",
-      "body": "JFT Browser là mã nguồn mở và miễn phí sử dụng.",
+      "body": "JFT Browser là phần mềm mã nguồn mở theo AGPL-3.0. Công cụ Wayfern tùy chọn có điều khoản riêng.",
       "agree": "Tôi hiểu",
-      "personalTitle": "Sử dụng cá nhân",
-      "personalDesc": "Miễn phí vĩnh viễn.",
-      "commercialTitle": "Sử dụng thương mại",
-      "commercialDesc": "Miễn phí dùng thử 2 tuần. Sau đó, gói trả phí giúp dự án được duy trì và phát triển."
+      "personalTitle": "Sử dụng cá nhân và kinh doanh",
+      "personalDesc": "Miễn phí. Không có thời gian dùng thử và không cần khóa bản quyền.",
+      "commercialTitle": "Mã nguồn",
+      "commercialDesc": "Bạn có thể lấy, sửa đổi và chia sẻ mã nguồn JFT Browser theo AGPL-3.0."
     },
     "progress": "Tiến độ thiết lập"
   },

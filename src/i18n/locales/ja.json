@@ -187,15 +187,6 @@
       "ruleLength": "{{min}} 文字以上",
       "ruleMatch": "パスワードが一致"
     },
-    "commercial": {
-      "title": "商用ライセンス",
-      "trialActive": "トライアル: 残り {{days}} 日 {{hours}} 時間",
-      "trialActiveDescription": "トライアル期間中は商用利用が無料です。期間が終了してもすべての機能はそのまま使用できます。個人利用は引き続き無料で、商用利用のみライセンスが必要になります。",
-      "trialExpired": "トライアル期限切れ",
-      "trialExpiredDescription": "個人利用は引き続き無料です。商用利用にはライセンスが必要です。",
-      "subscriptionActive": "{{plan}} プランが有効です",
-      "subscriptionActiveDescription": "JFT Browser のサブスクリプションが有効です。プランの期間中、商用利用がライセンスされます。"
-    },
     "advanced": {
       "title": "詳細設定",
       "clearCache": "すべてのバージョンキャッシュをクリア",
@@ -2320,14 +2311,6 @@
     "acceptFailed": "規約への同意に失敗しました",
     "tryAgain": "もう一度お試しください"
   },
-  "commercialTrial": {
-    "title": "商用試用期間が終了しました",
-    "description": "2 週間の商用試用期間が終了しました。",
-    "body": "商用目的で JFT Browser を使用する場合は、続行するために商用ライセンスを購入する必要があります。個人利用は引き続き無料でお使いいただけます。",
-    "understandButton": "了解しました",
-    "failed": "確認の保存に失敗しました",
-    "tryAgain": "もう一度お試しください"
-  },
   "permissionDialog": {
     "titleMicrophone": "マイクへのアクセスが必要です",
     "titleCamera": "カメラへのアクセスが必要です",
@@ -3337,12 +3320,12 @@
     },
     "license": {
       "title": "ライセンス",
-      "body": "JFT Browser はオープンソースで、無料で利用できます。",
+      "body": "JFT Browser は AGPL-3.0 のオープンソースです。オプションの Wayfern エンジンには独自の条件があります。",
       "agree": "了解しました",
-      "personalTitle": "個人利用",
-      "personalDesc": "永久に無料です。",
-      "commercialTitle": "商用利用",
-      "commercialDesc": "2週間の評価期間は無料です。その後は有料プランが必要で、これによりプロジェクトの維持と発展が支えられます。"
+      "personalTitle": "個人・商用利用",
+      "personalDesc": "無料。試用期間もライセンスキーもありません。",
+      "commercialTitle": "ソースコード",
+      "commercialDesc": "JFT Browser のソースコードは AGPL-3.0 の下で入手・変更・共有できます。"
     },
     "progress": "セットアップの進行状況"
   },

@@ -187,15 +187,6 @@
       "ruleLength": "En az {{min}} karakter",
       "ruleMatch": "Parolalar eşleşiyor"
     },
-    "commercial": {
-      "title": "Ticari lisans",
-      "trialActive": "Deneme: {{days}} gün, {{hours}} saat kaldı",
-      "trialActiveDescription": "Deneme süresince ticari kullanım ücretsizdir. Süre sona erdiğinde tüm özellikler çalışmaya devam eder. Kişisel kullanım ücretsiz kalır, yalnızca ticari kullanım lisans gerektirir.",
-      "trialExpired": "Deneme süresi doldu",
-      "trialExpiredDescription": "Kişisel kullanım ücretsiz kalır. Ticari kullanım lisans gerektirir.",
-      "subscriptionActive": "{{plan}} planı etkin",
-      "subscriptionActiveDescription": "JFT Browser aboneliğiniz etkin. Ticari kullanım, planınızın süresi boyunca lisanslıdır."
-    },
     "advanced": {
       "title": "Gelişmiş",
       "clearCache": "Tüm sürüm önbelleğini temizle",
@@ -2320,14 +2311,6 @@
     "acceptFailed": "Şartlar kabul edilemedi",
     "tryAgain": "Yeniden deneyin"
   },
-  "commercialTrial": {
-    "title": "Ticari Deneme Süresi Doldu",
-    "description": "2 haftalık ticari deneme süreniz sona erdi.",
-    "body": "JFT Browser'ı iş amaçlı kullanıyorsanız devam etmek için ticari lisans satın almanız gerekir. Kişisel kullanım için ücretsiz olarak kullanmaya devam edebilirsiniz.",
-    "understandButton": "Anladım",
-    "failed": "Onay kaydedilemedi",
-    "tryAgain": "Yeniden deneyin"
-  },
   "permissionDialog": {
     "titleMicrophone": "Mikrofon Erişimi Gerekli",
     "titleCamera": "Kamera Erişimi Gerekli",
@@ -3337,12 +3320,12 @@
     },
     "license": {
       "title": "Lisanslama",
-      "body": "JFT Browser açık kaynaklıdır ve kullanımı ücretsizdir.",
+      "body": "JFT Browser, AGPL-3.0 lisanslı açık kaynaklı bir yazılımdır. İsteğe bağlı Wayfern motorunun kendi koşulları vardır.",
       "agree": "Anladım",
-      "personalTitle": "Kişisel kullanım",
-      "personalDesc": "Sonsuza dek ücretsiz.",
-      "commercialTitle": "Ticari kullanım",
-      "commercialDesc": "2 haftalık değerlendirme için ücretsiz. Sonrasında ücretli bir plan, projenin bakımını ve gelişimini sürdürmesini sağlar."
+      "personalTitle": "Kişisel ve ticari kullanım",
+      "personalDesc": "Ücretsiz. Deneme süresi ve lisans anahtarı yok.",
+      "commercialTitle": "Kaynak kodu",
+      "commercialDesc": "JFT Browser'ın kaynak kodunu AGPL-3.0 kapsamında alabilir, değiştirebilir ve paylaşabilirsiniz."
     },
     "progress": "Kurulum ilerlemesi"
   },

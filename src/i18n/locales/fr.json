@@ -187,15 +187,6 @@
       "ruleLength": "Au moins {{min}} caractères",
       "ruleMatch": "Les mots de passe correspondent"
     },
-    "commercial": {
-      "title": "Licence commerciale",
-      "trialActive": "Essai: {{days}} jours, {{hours}} heures restantes",
-      "trialActiveDescription": "L'utilisation commerciale est gratuite pendant l'essai. À l'expiration, toutes les fonctionnalités continuent de fonctionner. L'utilisation personnelle reste gratuite. Seule l'utilisation commerciale nécessitera une licence.",
-      "trialExpired": "Essai expiré",
-      "trialExpiredDescription": "L'utilisation personnelle reste gratuite. L'utilisation commerciale nécessite une licence.",
-      "subscriptionActive": "L'offre {{plan}} est active",
-      "subscriptionActiveDescription": "Votre abonnement JFT Browser est actif. L'usage commercial est licencié pendant toute la durée de votre formule."
-    },
     "advanced": {
       "title": "Avancé",
       "clearCache": "Effacer tout le cache des versions",
@@ -2339,14 +2330,6 @@
     "acceptFailed": "Échec de l'acceptation des conditions",
     "tryAgain": "Réessayez"
   },
-  "commercialTrial": {
-    "title": "Période d'essai commerciale expirée",
-    "description": "Votre période d'essai commercial de 2 semaines est terminée.",
-    "body": "Si vous utilisez JFT Browser à des fins professionnelles, vous devez acheter une licence commerciale pour continuer. Vous pouvez toujours l'utiliser gratuitement à des fins personnelles.",
-    "understandButton": "J'ai compris",
-    "failed": "Échec de l'enregistrement de la confirmation",
-    "tryAgain": "Réessayez"
-  },
   "permissionDialog": {
     "titleMicrophone": "Accès au microphone requis",
     "titleCamera": "Accès à la caméra requis",
@@ -3357,12 +3340,12 @@
     },
     "license": {
       "title": "Licence",
-      "body": "JFT Browser est open source et gratuit.",
+      "body": "JFT Browser est open source sous AGPL-3.0. Le moteur optionnel Wayfern a ses propres conditions.",
       "agree": "J'ai compris",
-      "personalTitle": "Usage personnel",
-      "personalDesc": "Gratuit à vie.",
-      "commercialTitle": "Usage commercial",
-      "commercialDesc": "Gratuit pendant une évaluation de 2 semaines. Ensuite, un forfait payant permet de maintenir et de faire prospérer le projet."
+      "personalTitle": "Usage personnel et professionnel",
+      "personalDesc": "Gratuit. Sans période d'essai ni clé de licence.",
+      "commercialTitle": "Code source",
+      "commercialDesc": "Vous pouvez obtenir, modifier et partager le code source de JFT Browser sous AGPL-3.0."
     },
     "progress": "Progression de la configuration"
   },

@@ -23,7 +23,6 @@ import type { AgentView } from "@/components/agent-page";
 import { CloneProfileDialog } from "@/components/clone-profile-dialog";
 import { CloseConfirmDialog } from "@/components/close-confirm-dialog";
 import { CommandPalette } from "@/components/command-palette";
-import { CommercialTrialModal } from "@/components/commercial-trial-modal";
 import type { CookieBotTab } from "@/components/cookie-bot-page";
 import { CookieCopyDialog } from "@/components/cookie-copy-dialog";
 import { CookieManagementDialog } from "@/components/cookie-management-dialog";
@@ -90,7 +89,6 @@ import { useAgentAvailability } from "@/hooks/use-agent-tasks";
 import { useAppAttention } from "@/hooks/use-app-attention";
 import { useAppUpdateNotifications } from "@/hooks/use-app-update-notifications";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
-import { useCommercialTrial } from "@/hooks/use-commercial-trial";
 import { cookieBotScopeFor, useCookieBot } from "@/hooks/use-cookie-bot";
 import { useGroupEvents } from "@/hooks/use-group-events";
 import { useGroupOrder } from "@/hooks/use-group-order";
@@ -381,11 +379,6 @@ export default function Home() {
     isLoading: termsLoading,
     checkTerms,
   } = useWayfernTerms();
-  const {
-    trialStatus,
-    hasAcknowledged: trialAcknowledged,
-    checkTrialStatus,
-  } = useCommercialTrial();
 
   // Cloud auth for cross-OS unlock
   const {
@@ -394,13 +387,6 @@ export default function Home() {
     isLoading: cloudAuthLoading,
   } = useCloudAuth();
   const crossOsUnlocked = getEntitlements(cloudUser).crossOsFingerprints;
-  // Shown once when the commercial trial runs out; modal, so it goes first.
-  const commercialTrialModalOpen =
-    !termsLoading &&
-    termsAccepted === true &&
-    trialStatus?.type === "Expired" &&
-    !trialAcknowledged &&
-    !crossOsUnlocked;
   // Bulk run/stop is a paid (browser automation) feature, matching the
   // /v1/profiles/batch/run API gate. Free/solo users see the bulk Run/Stop
   // actions disabled with a Pro badge.
@@ -885,8 +871,7 @@ export default function Home() {
     !welcomeOpen &&
     launchTour === "off" &&
     !termsLoading &&
-    termsAccepted === true &&
-    !commercialTrialModalOpen;
+    termsAccepted === true;
   const tipsFlow = useTips({
     cloudUser,
     accountLoading: cloudAuthLoading,
@@ -3633,7 +3618,6 @@ export default function Home() {
               !welcomeOpen &&
               launchTour === "off" &&
               termsAccepted === true &&
-              !commercialTrialModalOpen &&
               tipsFlow.pageTip === null
             }
             visible={currentPage === "profiles"}
@@ -3919,12 +3903,6 @@ export default function Home() {
         <WayfernTermsDialog
           isOpen={!termsLoading && termsAccepted === false}
           onAccepted={checkTerms}
-        />
-
-        {/* Commercial Trial Modal - shown once when trial expires (skip for paid users) */}
-        <CommercialTrialModal
-          isOpen={commercialTrialModalOpen}
-          onClose={checkTrialStatus}
         />
 
         <WindowResizeWarningDialog

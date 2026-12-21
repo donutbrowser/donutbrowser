@@ -187,15 +187,6 @@
       "ruleLength": "至少 {{min}} 个字符",
       "ruleMatch": "密码一致"
     },
-    "commercial": {
-      "title": "商业许可",
-      "trialActive": "试用期：剩余 {{days}} 天 {{hours}} 小时",
-      "trialActiveDescription": "试用期内商业使用免费。试用期结束后，所有功能继续正常使用。个人使用仍然免费，只有商业使用需要许可证。",
-      "trialExpired": "试用期已过期",
-      "trialExpiredDescription": "个人使用仍然免费。商业使用需要许可证。",
-      "subscriptionActive": "{{plan}} 套餐已生效",
-      "subscriptionActiveDescription": "您的 JFT Browser 订阅已激活。在订阅有效期内允许商业使用。"
-    },
     "advanced": {
       "title": "高级",
       "clearCache": "清除所有版本缓存",
@@ -2320,14 +2311,6 @@
     "acceptFailed": "接受条款失败",
     "tryAgain": "重试"
   },
-  "commercialTrial": {
-    "title": "商业试用期已过期",
-    "description": "你的 2 周商业试用期已结束。",
-    "body": "如果你将 JFT Browser 用于商业目的,需要购买商业许可证才能继续。你仍然可以免费用于个人用途。",
-    "understandButton": "我明白了",
-    "failed": "保存确认失败",
-    "tryAgain": "重试"
-  },
   "permissionDialog": {
     "titleMicrophone": "需要麦克风访问权限",
     "titleCamera": "需要摄像头访问权限",
@@ -3337,12 +3320,12 @@
     },
     "license": {
       "title": "许可",
-      "body": "JFT Browser 是开源软件，可免费使用。",
+      "body": "JFT Browser 是基于 AGPL-3.0 的开源软件。可选的 Wayfern 引擎有其自己的条款。",
       "agree": "我知道了",
-      "personalTitle": "个人使用",
-      "personalDesc": "永久免费。",
-      "commercialTitle": "商业使用",
-      "commercialDesc": "在 2 周评估期内免费。之后需要付费方案，这有助于本项目的持续维护与发展。"
+      "personalTitle": "个人与商业使用",
+      "personalDesc": "免费。没有试用期，也不需要许可证密钥。",
+      "commercialTitle": "源代码",
+      "commercialDesc": "您可以依据 AGPL-3.0 获取、修改和分享 JFT Browser 的源代码。"
     },
     "progress": "设置进度"
   },

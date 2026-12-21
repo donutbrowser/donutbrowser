@@ -3167,10 +3167,6 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
         );
       }
 
-      const trial = await app.invoke("get_commercial_trial_status");
-      assert.ok(trial && typeof trial === "object");
-      await app.invoke("acknowledge_trial_expiration");
-      assert.equal(await app.invoke("has_acknowledged_trial_expiration"), true);
       await app.invoke("cloud_logout");
       assert.equal(await app.invoke("cloud_get_user"), null);
     },

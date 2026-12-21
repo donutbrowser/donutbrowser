@@ -187,15 +187,6 @@
       "ruleLength": "Mindestens {{min}} Zeichen",
       "ruleMatch": "Passwörter stimmen überein"
     },
-    "commercial": {
-      "title": "Kommerzielle Lizenz",
-      "trialActive": "Testphase: noch {{days}} Tage, {{hours}} Stunden",
-      "trialActiveDescription": "Die kommerzielle Nutzung ist während der Testphase kostenlos. Danach funktionieren alle Funktionen weiter: Die private Nutzung bleibt kostenlos, nur für die kommerzielle Nutzung ist dann eine Lizenz nötig.",
-      "trialExpired": "Testphase abgelaufen",
-      "trialExpiredDescription": "Die private Nutzung bleibt kostenlos. Für die kommerzielle Nutzung ist eine Lizenz erforderlich.",
-      "subscriptionActive": "{{plan}}-Tarif ist aktiv",
-      "subscriptionActiveDescription": "Ihr Abonnement für JFT Browser ist aktiv. Die kommerzielle Nutzung ist für die Laufzeit Ihres Tarifs lizenziert."
-    },
     "advanced": {
       "title": "Erweitert",
       "clearCache": "Gesamten Versionscache leeren",
@@ -2320,14 +2311,6 @@
     "acceptFailed": "Die Bedingungen konnten nicht akzeptiert werden",
     "tryAgain": "Versuchen Sie es erneut"
   },
-  "commercialTrial": {
-    "title": "Kommerzielle Testphase abgelaufen",
-    "description": "Ihre zweiwöchige kommerzielle Testphase ist beendet.",
-    "body": "Wenn Sie JFT Browser geschäftlich nutzen, benötigen Sie für die weitere Nutzung eine kommerzielle Lizenz. Für die private Nutzung bleibt die App weiterhin kostenlos.",
-    "understandButton": "Verstanden",
-    "failed": "Die Bestätigung konnte nicht gespeichert werden",
-    "tryAgain": "Versuchen Sie es erneut"
-  },
   "permissionDialog": {
     "titleMicrophone": "Mikrofonzugriff erforderlich",
     "titleCamera": "Kamerazugriff erforderlich",
@@ -3337,12 +3320,12 @@
     },
     "license": {
       "title": "Lizenzierung",
-      "body": "JFT Browser ist Open Source und kostenlos nutzbar.",
+      "body": "JFT Browser ist Open Source unter AGPL-3.0. Die optionale Wayfern-Engine hat eigene Bedingungen.",
       "agree": "Verstanden",
-      "personalTitle": "Private Nutzung",
-      "personalDesc": "Für immer kostenlos.",
-      "commercialTitle": "Kommerzielle Nutzung",
-      "commercialDesc": "Zwei Wochen kostenlos zum Testen. Danach sorgt ein kostenpflichtiger Tarif dafür, dass das Projekt gepflegt wird und weiter wächst."
+      "personalTitle": "Private und geschäftliche Nutzung",
+      "personalDesc": "Kostenlos. Kein Testzeitraum und kein Lizenzschlüssel.",
+      "commercialTitle": "Quellcode",
+      "commercialDesc": "Sie dürfen den Quellcode von JFT Browser unter AGPL-3.0 beziehen, ändern und weitergeben."
     },
     "progress": "Fortschritt der Einrichtung"
   },
