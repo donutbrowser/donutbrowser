@@ -1,0 +1,37 @@
+import {
+  Activity,
+  Archive,
+  Building2,
+  ClipboardList,
+  Cog,
+  Gauge,
+  HardDrive,
+  ListChecks,
+  type LucideIcon,
+  Monitor,
+  Network,
+  PackageOpen,
+  Scale,
+  ScrollText,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import type { SectionId } from "@/lib/permissions";
+
+export const SECTION_ICONS: Record<SectionId, LucideIcon> = {
+  dashboard: Gauge,
+  organizations: Building2,
+  users: Users,
+  roles: ShieldCheck,
+  devices: Monitor,
+  profiles: HardDrive,
+  network: Network,
+  policies: ClipboardList,
+  quotas: Scale,
+  tasks: ListChecks,
+  backups: Archive,
+  audit: ScrollText,
+  monitoring: Activity,
+  updates: PackageOpen,
+  settings: Cog,
+};
