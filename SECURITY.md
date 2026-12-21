@@ -1,48 +1,126 @@
-# Security Policy
+# Политика безопасности JFT Browser
 
-## Reporting Security Issues
+## Как сообщить об уязвимости
 
-Thanks for helping keep Donut Browser safe.
+Не публикуйте уязвимости в открытых issues, обсуждениях или pull request.
 
-I take the security of Donut Browser seriously. If you believe you have found a security vulnerability, report it to me through coordinated disclosure.
+1. Предпочтительно — закрытый отчёт GitHub: вкладка **Security → Report a
+   vulnerability** репозитория <https://github.com/JFT-git/donutbrowser>.
+   На 21.12.2026 закрытые отчёты (private vulnerability reporting) в
+   репозитории **не включены**; пока их не включат, откройте issue без
+   подробностей с просьбой связаться с вами, и сопровождающие предложат
+   закрытый канал.
+2. Если уязвимость есть и в Donut Browser (код upstream, не изменённый в JFT),
+   сообщите о ней и вендору по его политике:
+   <https://github.com/donutbrowser/donutbrowser/blob/main/SECURITY.md>.
 
-Do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.
+Укажите, если можете: тип проблемы, файлы и строки, ветку или коммит, настройки,
+нужные для воспроизведения, шаги, доказательство (PoC), последствия и вашу
+оценку серьёзности.
 
-Instead, send an email to [contact@donutbrowser.com](mailto:contact@donutbrowser.com) with the subject line "Security Vulnerability Report".
+Пользоваться AI для поиска уязвимостей можно. Отчёт пишет и проверяет человек:
+убедитесь, что уязвимость есть в текущем коде по указанным путям и
+воспроизводится, и укажите, участвовал ли AI и что он делал.
 
-Include as much of the following as you can:
+Формальных сроков ответа у проекта пока нет; сопровождающие подтверждают
+получение, сообщают о ходе работы и согласуют с вами время публикации.
 
-- The type of issue (e.g., buffer overflow, injection attack, privilege escalation, or cross-site scripting)
-- Full paths of source file(s) related to the manifestation of the issue
-- The location of the affected source code (tag/branch/commit or direct URL)
-- Any special configuration required to reproduce the issue
-- Step-by-step instructions to reproduce the issue
-- Proof-of-concept or exploit code (if possible)
-- Impact of the issue, including how an attacker might exploit the issue
-- Your assessment of the severity level
+Поддерживается последняя опубликованная версия и ветка `develop`.
 
-This helps me triage your report faster.
+## Как хранятся секреты
 
-## AI-Assisted Reports
+### Настольное приложение
 
-Use AI to find vulnerabilities. Fuzzing, static analysis, a model reading the code: all fine, and some of it works well.
+| Что | Где | Защита |
+| --- | --- | --- |
+| Токен локального API, токены MCP, сессия облака, токен синхронизации, пароль E2E-шифрования синхронизации | `<данные>/settings/*.dat` | AES-256-GCM; ключ файла выводится Argon2id (своя соль на файл) из ключа установки `settings/vault.key` (32 случайных байта). Файлы и ключ пишутся с правами `0600` на Unix; на Windows — защита ACL профиля пользователя (`vault.rs`, `app_dirs.rs`) |
+| Учётные данные прокси | `<данные>/proxies/<id>.json` | **открытым текстом**, права `0600` (см. ниже) |
+| Конфигурации WireGuard/AmneziaWG | `<данные>/vpn/vpn_configs.json` | AES-256-GCM (`vpn/storage.rs`) |
+| Профиль с паролем | `<данные>/profiles/<uuid>/profile/` | каждый файл — AES-256-GCM ключом профиля, имена — HMAC-SHA256 (`profile/encryption.rs`) |
+| Синхронизация с E2E-паролем | сервер `donut-sync` / S3 | Argon2id + AES-GCM на устройстве; сервер хранит шифротекст |
 
-The report itself has to be written by a human, and verified by that human. Before sending, confirm the vulnerability exists in the current code, at the paths you cite, and that you can reproduce it. An unverified model-written report is not a security report; it will be closed without analysis.
+Ключ установки лежит в файле рядом с данными, системное хранилище ключей
+(Keychain, Credential Manager, Secret Service) не используется. Тот, кто может
+читать файлы вашей учётной записи, может расшифровать и секреты.
 
-Say in your email whether AI was involved and what it did. That disclosure is never held against you. Omitting it is what ends the conversation.
+Сборки до введения ключа установки запечатывали файлы общим паролем,
+вкомпилированным в бинарник (`DONUT_BROWSER_VAULT_PASSWORD` при сборке).
+Такие файлы открываются один раз и сразу перезапечатываются ключом установки.
 
-## What to Expect
+### Сеть и процессы
 
-- Response Time: I will acknowledge receipt of your vulnerability report within 72 hours.
-- Investigation: I will investigate the issue and send you updates on my progress.
-- Resolution: I aim to resolve critical security issues as fast as possible, and no later than 30 days after the initial report.
-- Disclosure: I will coordinate with you on the timing of any public disclosure.
+- Локальный REST API слушает только `127.0.0.1`, требует Bearer-токен
+  (сравнение за постоянное время); CORS разрешает любой источник, поэтому
+  токен — единственная защита ([docs/API.md](docs/API.md)).
+- Каждый профиль запускается отдельным процессом движка со своим
+  `--user-data-dir`; трафик идёт через локальный воркер `donut-proxy`
+  (SOCKS5 на `127.0.0.1`). Для Chromium запрещено локальное разрешение имён
+  (`--host-resolver-rules`) и WebRTC вне прокси; профиль, у которого
+  недоступен назначенный прокси/VPN, не запускается напрямую
+  ([docs/ENGINES.md](docs/ENGINES.md#запуск-chromium)).
+- Журналы не содержат учётных данных, имён профилей и посещённых адресов;
+  адреса назначения прокси-воркер пишет только на уровнях debug/trace.
+- Обновления приложения проверяются по SHA-256 из `SHA256SUMS.txt` релиза
+  (и по digest GitHub, если он есть). Релиз без `SHA256SUMS.txt` не
+  устанавливается.
+- Xray-core скачивается при сборке с закреплённой SHA-256
+  (`src-tauri/download-xray.mjs`). Снимки Chromium проверяются по размеру,
+  MD5 и CRC32C из метаданных Google Cloud Storage, после установки — по
+  SHA-256 дерева файлов.
 
-## Contact
+### jft-server
 
-For urgent security matters, contact me at [contact@donutbrowser.com](mailto:contact@donutbrowser.com).
+- Пароли — Argon2id; учётные записи создаёт только администратор.
+- Access-токены — HS256 (`JFT_TOKEN_SECRET`, не короче 32 символов), короткие
+  (15 мин); refresh-токены сессий с ротацией и обнаружением повторного
+  использования; токены синхронизации — RS256 (закрытый ключ только на сервере).
+- API-ключи показываются один раз, в базе хранится SHA-256.
+- Блокировка входа после 10 неудач на 15 минут; ограничение частоты по IP,
+  пользователю, ключу и организации; аудит каждого изменяющего запроса.
+- Секреты передаются файлами (`*_FILE`); `install.sh` хранит их в
+  `deploy/secrets/` (каталог `700`), паролей по умолчанию нет.
+- Caddy не пропускает наружу `/metrics` и `/api/auth/internal/*`; PostgreSQL и
+  Prometheus — во внутренней сети Docker без выхода наружу.
 
-For general questions about this security policy, you can also reach out through:
+Подробнее — [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md).
 
-- [GitHub Issues](https://github.com/donutbrowser/donutbrowser/issues) (for non-security questions only)
-- [GitHub Discussions](https://github.com/donutbrowser/donutbrowser/discussions)
+## Известные ограничения
+
+Из [PROJECT_STATUS.md](PROJECT_STATUS.md) и проверки кода на 21.12.2026:
+
+1. **Учётные данные прокси хранятся открытым текстом** в `proxies/<id>.json`
+   (права `0600`). Шифрование через `vault.rs` — TODO P1.
+2. **Нет проверки цифровой подписи** обновлений приложения — только SHA-256.
+   Скомпрометированный релиз с подменённым `SHA256SUMS.txt` эта проверка не
+   обнаружит.
+3. **Подписи снимков Chromium не проверяются**: `Mac_Arm` подписан ad-hoc,
+   `Mac` (x86_64) не подписан, на Linux и Windows подпись не проверяется.
+   Скомпрометированное хранилище Google эта проверка не обнаружит.
+4. **GeoLite2** скачивается со стороннего зеркала без проверки хеша.
+5. Ключ установки хранится в файле, а не в системном хранилище ключей.
+6. **Обращения к сервисам вендора Donut остались**, хотя вход в его облако
+   отключён:
+   - манифест Wayfern `https://donutbrowser.com/wayfern.json` запрашивается при
+     старте даже без Wayfern-профилей (TODO P1); сам Wayfern загружается с
+     `download.wayfern.com` только для Wayfern-профилей;
+   - **«Ещё → Отправить отзыв» отправляет сообщение (и по выбору —
+     отредактированный фрагмент журналов) на `https://api.donutbrowser.com/api/feedback`**
+     (`src-tauri/src/feedback.rs`). Не пользуйтесь этой формой для данных,
+     которые не должны попасть к вендору Donut.
+7. `jft-server`: TOTP-секреты в базе не зашифрованы; счётчики ограничения
+   частоты хранятся в памяти одного процесса; отдельный токен синхронизации
+   нельзя отозвать (`donut-sync` не проверяет `jti`) — отзыв действует на
+   уровне пользователя через team scope (до 30 с).
+8. Сборки не подписаны: у Windows нет подписи Authenticode, macOS
+   подписывается и нотаризуется только при заданных секретах CI.
+9. В `deploy/` образы SeaweedFS, Prometheus и Grafana указаны тегом `latest`;
+   стек целиком ещё не запускался.
+10. Конвейеры CI (`.github/workflows`) ещё не выполнялись на GitHub.
+11. Имена переменных `DONUTBROWSER_*` и `DONUT_*` не переименованы.
+
+## Сторонние компоненты
+
+Wayfern — проприетарный движок вендора Donut с собственными условиями
+(<https://wayfern.com/tos>). JFT его не изменяет и не обходит его проверки;
+уязвимости самого Wayfern сообщайте его вендору. Лицензии компонентов —
+[docs/LICENSES.md](docs/LICENSES.md).
