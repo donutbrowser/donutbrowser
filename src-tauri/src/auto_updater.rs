@@ -74,7 +74,8 @@ impl AutoUpdater {
     let mut browser_profiles: HashMap<String, Vec<BrowserProfile>> = HashMap::new();
 
     for profile in profiles {
-      if profile.is_cross_os() {
+      // An engine the user pins (Chromium) is never updated behind them.
+      if profile.is_cross_os() || !crate::browser::engine_auto_updates(&profile.browser) {
         continue;
       }
 
@@ -305,6 +306,9 @@ impl AutoUpdater {
     browser: &str,
     new_version: &str,
   ) -> Result<Vec<String>, Box<dyn std::error::Error + Send + Sync>> {
+    if !crate::browser::engine_auto_updates(browser) {
+      return Ok(Vec::new());
+    }
     let profiles = self
       .profile_manager
       .list_profiles()
@@ -528,6 +532,9 @@ impl AutoUpdater {
     app_handle: &tauri::AppHandle,
     profile: &crate::profile::BrowserProfile,
   ) -> Option<crate::profile::BrowserProfile> {
+    if !crate::browser::engine_auto_updates(&profile.browser) {
+      return None;
+    }
     let latest = self.get_latest_installed_version(&profile.browser)?;
 
     if profile_update_step(profile.process_id.is_some(), &profile.version, &latest)
@@ -577,7 +584,7 @@ impl AutoUpdater {
     // Group profiles by browser
     let mut browser_profiles: HashMap<String, Vec<BrowserProfile>> = HashMap::new();
     for profile in profiles {
-      if profile.is_cross_os() {
+      if profile.is_cross_os() || !crate::browser::engine_auto_updates(&profile.browser) {
         continue;
       }
       browser_profiles

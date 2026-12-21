@@ -176,6 +176,21 @@ impl DownloadProgress {
   }
 }
 
+/// What a downloaded archive is checked against.
+enum ExpectedArchive {
+  /// The SHA-256 the asset's `.sha256` sidecar publishes (Wayfern).
+  Sha256(String),
+  /// The Cloud Storage metadata of a Chromium snapshot archive.
+  Snapshot(crate::engines::snapshots::SnapshotObject),
+}
+
+/// A Chromium snapshot archive that matched its metadata, and its digests,
+/// for the install record.
+pub struct VerifiedSnapshot {
+  pub object: crate::engines::snapshots::SnapshotObject,
+  pub digests: crate::engines::snapshots::ArchiveDigests,
+}
+
 pub struct Downloader {
   client: Client,
   api_client: &'static ApiClient,
@@ -311,6 +326,13 @@ impl Downloader {
 
         Ok(download_url)
       }
+      // The generation-pinned link of the snapshot archive, so the bytes are
+      // exactly the object whose metadata the download is checked against.
+      BrowserType::Chromium => Ok(
+        crate::engines::snapshot_object_for(version)
+          .await?
+          .media_link,
+      ),
     }
   }
 
@@ -327,20 +349,30 @@ impl Downloader {
     download_info: &DownloadInfo,
     dest_path: &Path,
     cancel_token: Option<&CancellationToken>,
-  ) -> Result<PathBuf, Box<dyn std::error::Error + Send + Sync>> {
+  ) -> Result<(PathBuf, Option<VerifiedSnapshot>), Box<dyn std::error::Error + Send + Sync>> {
     let file_path = dest_path.join(&download_info.filename);
 
-    // Resolve the actual download URL
-    let download_url = self
-      .resolve_download_url(browser_type.clone(), version, download_info)
-      .await?;
-
-    // Every browser asset is published with a `<asset>.sha256` sidecar. Fetch
-    // it before the transfer starts: an asset nobody can verify costs one small
-    // request to reject here, or a wasted gigabyte to reject later.
-    let expected_sha256 = self
-      .fetch_expected_archive_checksum(&download_url, browser_type.display_name(), version)
-      .await?;
+    // What the archive is checked against, fetched before the transfer
+    // starts: an asset nobody can verify costs one small request to reject
+    // here, or a wasted gigabyte to reject later.
+    let (download_url, expected) = match browser_type {
+      // Every Wayfern asset is published with a `<asset>.sha256` sidecar.
+      BrowserType::Wayfern => {
+        let download_url = self
+          .resolve_download_url(browser_type.clone(), version, download_info)
+          .await?;
+        let expected_sha256 = self
+          .fetch_expected_archive_checksum(&download_url, browser_type.display_name(), version)
+          .await?;
+        (download_url, ExpectedArchive::Sha256(expected_sha256))
+      }
+      // A Chromium snapshot has no sidecar; Cloud Storage's own size, MD5 and
+      // CRC32C of the object are what it is checked against.
+      BrowserType::Chromium => {
+        let object = crate::engines::snapshot_object_for(version).await?;
+        (object.media_link.clone(), ExpectedArchive::Snapshot(object))
+      }
+    };
 
     let file_path = self
       .stream_download(
@@ -368,15 +400,24 @@ impl Downloader {
         error: None,
       },
     );
-    verify_archive_checksum(
-      &file_path,
-      &expected_sha256,
-      browser_type.display_name(),
-      version,
-    )
-    .await?;
+    let verified = match expected {
+      ExpectedArchive::Sha256(expected_sha256) => {
+        verify_archive_checksum(
+          &file_path,
+          &expected_sha256,
+          browser_type.display_name(),
+          version,
+        )
+        .await?;
+        None
+      }
+      ExpectedArchive::Snapshot(object) => {
+        let digests = crate::engines::verify_snapshot_archive(&file_path, &object, version).await?;
+        Some(VerifiedSnapshot { object, digests })
+      }
+    };
 
-    Ok(file_path)
+    Ok((file_path, verified))
   }
 
   /// Fetch `<asset>.sha256` and return the digest it publishes for the asset.
@@ -747,8 +788,13 @@ impl Downloader {
     browser_str: String,
     version: String,
   ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+    // Wayfern's terms govern Wayfern's downloads. Open-source Chromium is not
+    // covered by them and does not wait for them.
     let terms_manager = crate::wayfern_terms::WayfernTermsManager::instance();
-    if terms_manager.is_supported_wayfern_downloaded() && !terms_manager.is_terms_accepted() {
+    if browser_str != "chromium"
+      && terms_manager.is_supported_wayfern_downloaded()
+      && !terms_manager.is_terms_accepted()
+    {
       return Err("Please accept Wayfern Terms and Conditions before downloading browsers".into());
     }
 
@@ -863,7 +909,7 @@ impl Downloader {
 
     // Attempt to download the archive. If the download fails but an archive with the
     // expected filename already exists (manual download), continue using that file.
-    let download_path: PathBuf = match self
+    let (download_path, verified_snapshot) = match self
       .download_browser(
         app_handle,
         browser_type.clone(),
@@ -874,7 +920,7 @@ impl Downloader {
       )
       .await
     {
-      Ok(path) => path,
+      Ok(downloaded) => downloaded,
       Err(e) => {
         // Do NOT continue with extraction on failed downloads. Partial files may exist but are invalid.
         // Clean registry entry and stop here so the UI can show a single, clear error.
@@ -1032,6 +1078,29 @@ impl Downloader {
       let _ = events::emit("download-progress", &progress);
 
       return Err(error_details.into());
+    }
+
+    // A snapshot keeps the record of where it came from and what was checked,
+    // next to its files. Without it the install cannot be verified later, so
+    // it does not count as installed.
+    if let Some(verified) = verified_snapshot {
+      if let Err(e) = crate::engines::finish_snapshot_install(
+        browser_dir.clone(),
+        version.clone(),
+        verified.object,
+        verified.digests,
+      )
+      .await
+      {
+        let _ = std::fs::write(browser_dir.join(crate::browser::INSTALLING_MARKER), b"");
+        let _ = self.registry.remove_browser(&browser_str, &version);
+        let _ = self.registry.save();
+        let _ = events::emit(
+          "download-progress",
+          DownloadProgress::failed(&browser_str, &version, Some(e.clone())),
+        );
+        return Err(e.into());
+      }
     }
 
     // Mark completion in registry - only now add to registry after verification

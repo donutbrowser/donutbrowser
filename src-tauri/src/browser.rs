@@ -15,15 +15,26 @@ pub struct ProxySettings {
   pub vless_uri: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+/// The browser engines a profile can run on. Both are Chromium underneath:
+/// the profile directory layout, `--user-data-dir`, the DevTools protocol and
+/// the process model are the same, so process discovery, stop and CDP work the
+/// same way for either. Everything Wayfern adds on top (its fingerprint
+/// identity, terms, token and generation allowance) belongs to Wayfern alone.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum BrowserType {
   Wayfern,
+  /// Open-source Chromium: a snapshot build from the public
+  /// `chromium-browser-snapshots` bucket, or a Chromium the user installed.
+  Chromium,
 }
 
 impl BrowserType {
+  pub const ALL: [BrowserType; 2] = [BrowserType::Wayfern, BrowserType::Chromium];
+
   pub fn as_str(&self) -> &'static str {
     match self {
       BrowserType::Wayfern => "wayfern",
+      BrowserType::Chromium => "chromium",
     }
   }
 
@@ -32,15 +43,39 @@ impl BrowserType {
   pub fn display_name(&self) -> &'static str {
     match self {
       BrowserType::Wayfern => "Wayfern",
+      BrowserType::Chromium => "Chromium",
     }
   }
 
   pub fn from_str(s: &str) -> Result<Self, String> {
     match s {
       "wayfern" => Ok(BrowserType::Wayfern),
+      "chromium" => Ok(BrowserType::Chromium),
       _ => Err(format!("Unknown browser type: {s}")),
     }
   }
+
+  /// Whether the app moves this engine's profiles to newer installed builds
+  /// and removes builds no profile uses. Wayfern has one current build and the
+  /// app follows it. A Chromium install is the user's choice: a snapshot
+  /// revision they installed, or a Chromium already on the machine, so it is
+  /// never swapped or deleted behind their back.
+  pub fn auto_updates_profiles(&self) -> bool {
+    matches!(self, BrowserType::Wayfern)
+  }
+}
+
+/// `BrowserType::auto_updates_profiles` for a stored browser id. An id this
+/// build does not know (a removed browser's leftovers) is cleaned up as before.
+pub fn engine_auto_updates(browser: &str) -> bool {
+  BrowserType::from_str(browser).map_or(true, |engine| engine.auto_updates_profiles())
+}
+
+/// Whether profiles of `browser` run as a Chromium-family process this app
+/// starts with `--user-data-dir` and a DevTools port, which is what process
+/// discovery, stop and CDP rely on.
+pub fn is_chromium_family(browser: &str) -> bool {
+  BrowserType::from_str(browser).is_ok()
 }
 
 #[allow(dead_code)]
@@ -316,6 +351,45 @@ impl Browser for WayfernBrowser {
   }
 }
 
+/// Open-source Chromium. A version is either a snapshot revision (all digits,
+/// unpacked under `binaries/chromium/<revision>/`) or a Chromium on this
+/// machine registered by path (`local-<id>`), whose version folder holds only
+/// the install record that names the executable.
+pub struct ChromiumBrowser;
+
+impl ChromiumBrowser {
+  pub fn new() -> Self {
+    Self
+  }
+}
+
+impl Browser for ChromiumBrowser {
+  fn get_executable_path(&self, install_dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    crate::engines::chromium_executable_in(install_dir).map_err(Into::into)
+  }
+
+  fn is_version_downloaded(&self, version: &str, binaries_dir: &Path) -> bool {
+    let install_dir = binaries_dir.join("chromium").join(version);
+    if install_dir.join(INSTALLING_MARKER).exists() {
+      return false;
+    }
+    self
+      .get_executable_path(&install_dir)
+      .is_ok_and(|executable| executable.is_file())
+  }
+
+  fn prepare_executable(&self, executable_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "linux")]
+    return linux::prepare_executable(executable_path);
+
+    #[cfg(not(target_os = "linux"))]
+    {
+      let _ = executable_path;
+      Ok(())
+    }
+  }
+}
+
 pub struct BrowserFactory;
 
 impl BrowserFactory {
@@ -330,6 +404,7 @@ impl BrowserFactory {
   pub fn create_browser(&self, browser_type: BrowserType) -> Box<dyn Browser> {
     match browser_type {
       BrowserType::Wayfern => Box::new(WayfernBrowser::new()),
+      BrowserType::Chromium => Box::new(ChromiumBrowser::new()),
     }
   }
 }
@@ -380,7 +455,7 @@ fn has_font_packs(executable: &Path) -> bool {
 /// directory because the payload may sit at the version root or in a `bin/`,
 /// `wayfern/`, `wayfern-win/` or `chrome-win/` subdirectory.
 #[cfg(any(target_os = "windows", test))]
-fn has_sibling_dll(exe_path: &Path) -> bool {
+pub(crate) fn has_sibling_dll(exe_path: &Path) -> bool {
   let Some(dir) = exe_path.parent() else {
     return false;
   };

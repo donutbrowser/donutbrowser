@@ -421,15 +421,28 @@ impl BrowserRunner {
     kind: crate::wayfern_manager::LaunchKind,
     gate: &crate::launch_gate::FingerprintGate,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error + Send + Sync>> {
-    // Handle Wayfern profiles using WayfernManager
-    if profile.browser == "wayfern" {
+    // Wayfern and open-source Chromium share the route, the local proxy
+    // worker, the profile directory, extensions and process tracking. What
+    // Wayfern adds on top (its supported build, the fingerprint identity and
+    // its gate, the WebRTC exit, the token) runs for Wayfern only and is never
+    // stood in for on Chromium.
+    if crate::browser::is_chromium_family(&profile.browser) {
+      let is_wayfern = profile.browser == "wayfern";
       let launch_started = std::time::Instant::now();
-      let profile = &crate::wayfern_manager::on_supported_version(&app_handle, profile)
-        .await
-        .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
+      let supported;
+      let profile = if is_wayfern {
+        supported = crate::wayfern_manager::on_supported_version(&app_handle, profile)
+          .await
+          .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
+        &supported
+      } else {
+        profile
+      };
       // Get or create wayfern config
       let mut wayfern_config = profile.wayfern_config.clone().unwrap_or_else(|| {
-        log::debug!("No wayfern config, using default profile={}", profile.id);
+        if is_wayfern {
+          log::debug!("No wayfern config, using default profile={}", profile.id);
+        }
         WayfernConfig::default()
       });
 
@@ -545,11 +558,15 @@ impl BrowserRunner {
       }
 
       // Before the gate, so it checks the location the launch uses.
-      let resolved_profile = crate::fingerprint_consistency::resolve_location_for_launch(
-        profile,
-        upstream_proxy.as_ref(),
-      )
-      .await;
+      let resolved_profile = if is_wayfern {
+        crate::fingerprint_consistency::resolve_location_for_launch(
+          profile,
+          upstream_proxy.as_ref(),
+        )
+        .await
+      } else {
+        None
+      };
       let profile = match resolved_profile.as_ref() {
         Some(resolved) => {
           if let Some(resolved_config) = resolved.wayfern_config.as_ref() {
@@ -576,14 +593,26 @@ impl BrowserRunner {
       // every spawn needs, including a profile with no route to check.
       crate::launch_gate::enforce_route_required(profile, upstream_proxy.is_some())
         .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
+      // Wayfern's gate measures a route that resolved to nothing before it
+      // lets the launch go direct. Chromium has no gate, so a profile that
+      // names a route it cannot use does not start at all.
+      if !is_wayfern
+        && upstream_proxy.is_none()
+        && (profile.proxy_id.is_some() || profile.vpn_id.is_some())
+      {
+        return Err(crate::backend_error("PROFILE_ROUTE_UNAVAILABLE").into());
+      }
       crate::group_bookmarks::sync_for_launch(profile);
 
       // Run concurrently with the blocklist compile so the added wall clock is
       // max(), not sum().
-      let (blocklist, gate_result) = tokio::join!(
-        Self::resolve_blocklist_file(profile),
-        crate::launch_gate::enforce_fingerprint_gate(profile, upstream_proxy.as_ref(), gate),
-      );
+      let (blocklist, gate_result) = tokio::join!(Self::resolve_blocklist_file(profile), async {
+        if is_wayfern {
+          crate::launch_gate::enforce_fingerprint_gate(profile, upstream_proxy.as_ref(), gate).await
+        } else {
+          Ok(())
+        }
+      },);
       gate_result.map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
       let (blocklist_file, dns_allowlist_mode) = blocklist?;
 
@@ -591,8 +620,9 @@ impl BrowserRunner {
       // address. The gate of a launch from the app has measured it already;
       // a launch from the API, MCP or a run measures it here, alongside the
       // proxy start and the fingerprint, so every launch starts alike.
-      let exit_ip = (crate::wayfern_manager::WebRtcMode::from_config(&wayfern_config)
-        != crate::wayfern_manager::WebRtcMode::Block)
+      let exit_ip = (is_wayfern
+        && crate::wayfern_manager::WebRtcMode::from_config(&wayfern_config)
+          != crate::wayfern_manager::WebRtcMode::Block)
         .then(|| {
           let profile = profile.clone();
           let upstream = upstream_proxy.clone();
@@ -672,7 +702,7 @@ impl BrowserRunner {
       let randomize_requested = wayfern_config.randomize_fingerprint_on_launch == Some(true);
       let needs_device = crate::wayfern_identity_storage::stored_shape(&wayfern_config)
         == crate::wayfern_identity_storage::StoredShape::Empty;
-      let fingerprint_generated = randomize_requested || needs_device;
+      let fingerprint_generated = is_wayfern && (randomize_requested || needs_device);
       if fingerprint_generated {
         // Create a config copy without the existing fingerprint to force generation of a new one
         let mut config_for_generation = wayfern_config.clone();
@@ -843,28 +873,43 @@ impl BrowserRunner {
         None => None,
       };
       emit_launch_stage(profile, "starting", None);
-      let mut launched = self
-        .wayfern_manager
-        .launch_wayfern(
-          &app_handle,
+      let mut launched = if is_wayfern {
+        self
+          .wayfern_manager
+          .launch_wayfern(
+            &app_handle,
+            &updated_profile,
+            &profile_path_str,
+            &wayfern_config,
+            url.as_deref(),
+            proxy_url,
+            profile.ephemeral,
+            &extension_paths,
+            remote_debugging_port,
+            headless,
+            kind,
+            exit_ip.as_deref(),
+          )
+          .await
+      } else {
+        crate::engines::chromium::launch_profile(
           &updated_profile,
           &profile_path_str,
-          &wayfern_config,
-          url.as_deref(),
           proxy_url,
-          profile.ephemeral,
           &extension_paths,
+          url.as_deref(),
           remote_debugging_port,
           headless,
           kind,
-          exit_ip.as_deref(),
         )
-        .await;
+        .await
+      };
       // A plan refusal can come from an old token. One new token, one more
       // try.
-      let refused_for_plan = launched
-        .as_ref()
-        .is_err_and(|e| e.to_string().contains("\"WAYFERN_CROSS_OS_REQUIRES_PLAN\""));
+      let refused_for_plan = is_wayfern
+        && launched
+          .as_ref()
+          .is_err_and(|e| e.to_string().contains("\"WAYFERN_CROSS_OS_REQUIRES_PLAN\""));
       if refused_for_plan
         && crate::cloud_auth::CLOUD_AUTH
           .wayfern_token_after_refusal(None)
@@ -900,7 +945,11 @@ impl BrowserRunner {
         // as raw machine output.
         crate::wrap_backend_error(
           crate::wayfern_manager::explain_cross_os_refusal(e.to_string()),
-          "Failed to launch Wayfern",
+          if is_wayfern {
+            "Failed to launch Wayfern"
+          } else {
+            "Failed to launch Chromium"
+          },
         )
         .into()
       })?;
@@ -916,7 +965,7 @@ impl BrowserRunner {
         return Err(
           crate::backend_error_with_detail(
             "INTERNAL_ERROR",
-            "Wayfern did not report a process identifier",
+            "the browser did not report a process identifier",
           )
           .into(),
         );
@@ -962,8 +1011,9 @@ impl BrowserRunner {
       }
 
       let mut launched = format!(
-        "Browser launched profile={} pid={process_id} browser=wayfern version={} proxy={} vpn={} proxy_worker={}",
+        "Browser launched profile={} pid={process_id} browser={} version={} proxy={} vpn={} proxy_worker={}",
         updated_profile.id,
+        updated_profile.browser,
         crate::log_redaction::Plain(&updated_profile.version),
         profile.proxy_id.as_deref().unwrap_or("none"),
         profile.vpn_id.as_deref().unwrap_or("none"),
@@ -1061,8 +1111,8 @@ impl BrowserRunner {
     url: &str,
     _internal_proxy_settings: Option<&ProxySettings>,
   ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    // Handle Wayfern profiles using WayfernManager
-    if profile.browser == "wayfern" {
+    // Wayfern and Chromium alike: the registry knows both by profile path.
+    if crate::browser::is_chromium_family(&profile.browser) {
       let profiles_dir = self.profile_manager.get_profiles_dir();
       let profile_data_path =
         crate::ephemeral_dirs::get_effective_profile_path(profile, &profiles_dir);
@@ -1083,7 +1133,7 @@ impl BrowserRunner {
           return Ok(());
         }
         None => {
-          return Err("Wayfern browser is not running".into());
+          return Err("The browser is not running".into());
         }
       }
     }
@@ -1288,8 +1338,8 @@ impl BrowserRunner {
     app_handle: tauri::AppHandle,
     profile: &BrowserProfile,
   ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    // Handle Wayfern profiles using WayfernManager
-    if profile.browser == "wayfern" {
+    // Wayfern and Chromium alike: the registry knows both by profile path.
+    if crate::browser::is_chromium_family(&profile.browser) {
       let profiles_dir = self.profile_manager.get_profiles_dir();
       let profile_data_path =
         crate::ephemeral_dirs::get_effective_profile_path(profile, &profiles_dir);
@@ -1472,7 +1522,7 @@ impl BrowserRunner {
         );
         return Err(
           format!(
-            "Failed to stop Wayfern process for profile {} - process may still be running",
+            "Failed to stop the browser process for profile {} - process may still be running",
             profile.name
           )
           .into(),
@@ -1611,7 +1661,7 @@ impl BrowserRunner {
 
     Err(
       format!(
-        "Unsupported browser '{}' for profile '{}' — only Wayfern is supported",
+        "Unsupported browser '{}' for profile '{}'",
         profile.browser, profile.name
       )
       .into(),

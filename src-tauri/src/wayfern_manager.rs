@@ -3955,6 +3955,36 @@ impl WayfernManager {
     })
   }
 
+  /// Track a Chromium-family browser started outside `launch_wayfern` (an
+  /// open-source Chromium profile), so stop, open-URL, CDP lookups and status
+  /// checks find it by its profile path like any other browser.
+  pub(crate) async fn register_instance(
+    &self,
+    process_id: u32,
+    profile_path: &str,
+    url: Option<&str>,
+    cdp_port: u16,
+  ) -> WayfernLaunchResult {
+    let id = uuid::Uuid::new_v4().to_string();
+    self.inner.lock().await.instances.insert(
+      id.clone(),
+      WayfernInstance {
+        process_id: Some(process_id),
+        profile_path: Some(profile_path.to_string()),
+        url: url.map(str::to_string),
+        cdp_port: Some(cdp_port),
+      },
+    );
+    WayfernLaunchResult {
+      id,
+      processId: Some(process_id),
+      profilePath: Some(profile_path.to_string()),
+      url: url.map(str::to_string),
+      cdp_port: Some(cdp_port),
+      stored_profile: None,
+    }
+  }
+
   pub async fn stop_wayfern(
     &self,
     id: &str,
@@ -4381,7 +4411,7 @@ impl WayfernManager {
 /// instance is only registered in `inner.instances` at the very end of
 /// `launch_wayfern`, so a launch that aborts part-way has a live process and no
 /// id to stop it by.
-fn kill_browser_process(pid: u32) {
+pub(crate) fn kill_browser_process(pid: u32) {
   #[cfg(unix)]
   terminate_process(pid);
   #[cfg(windows)]

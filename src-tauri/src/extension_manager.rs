@@ -1774,7 +1774,7 @@ impl ExtensionManager {
   ) -> Result<(), Box<dyn std::error::Error>> {
     let group = self.get_group(group_id)?;
     let browser_type = match browser {
-      "wayfern" => "chromium",
+      "wayfern" | "chromium" => "chromium",
       _ => return Err(format!("Extensions are not supported for browser '{browser}'").into()),
     };
 
@@ -1814,7 +1814,7 @@ impl ExtensionManager {
       return Ok(Vec::new());
     }
 
-    if profile.browser.as_str() != "wayfern" {
+    if !crate::browser::is_chromium_family(&profile.browser) {
       return Ok(Vec::new());
     }
 

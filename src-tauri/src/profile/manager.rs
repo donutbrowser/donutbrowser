@@ -418,6 +418,22 @@ impl ProfileManager {
       version.to_string()
     };
     let version = chosen.as_str();
+    // A Chromium profile runs on the install it names, which the user chose
+    // in the engine manager; nothing is downloaded or swapped for it here.
+    if browser == "chromium" {
+      let installed = create_browser(BrowserType::Chromium)
+        .is_version_downloaded(version, &self.get_binaries_dir());
+      if !crate::engines::install::is_valid_version(version) || !installed {
+        return Err(
+          serde_json::json!({
+            "code": "ENGINE_VERSION_NOT_INSTALLED",
+            "params": { "engine": "Chromium", "version": version }
+          })
+          .to_string()
+          .into(),
+        );
+      }
+    }
     let profiles_dir = self.get_profiles_dir();
     let profile_uuid_dir = profiles_dir.join(profile_id.to_string());
     let profile_data_dir = profile_uuid_dir.join("profile");
@@ -580,7 +596,9 @@ impl ProfileManager {
 
       Some(config)
     } else {
-      wayfern_config.clone()
+      // Only Wayfern has a fingerprint identity; any other engine's profile
+      // carries none rather than a config nothing would apply.
+      None
     };
 
     let profile = BrowserProfile {
@@ -2278,8 +2296,9 @@ impl ProfileManager {
     app_handle: tauri::AppHandle,
     profile: &BrowserProfile,
   ) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
-    // Handle Wayfern profiles using WayfernManager-based status checking
-    if profile.browser == "wayfern" {
+    // Wayfern and Chromium processes are both tracked by the browser
+    // registry, by the profile path they run with.
+    if crate::browser::is_chromium_family(&profile.browser) {
       return self.check_wayfern_status(&app_handle, profile).await;
     }
 

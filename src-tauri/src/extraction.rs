@@ -804,7 +804,36 @@ impl Extractor {
         continue;
       }
 
-      let outpath = dest_dir.join(relative);
+      let outpath = dest_dir.join(&relative);
+
+      // A macOS app bundle's frameworks are linked together by symlinks
+      // (`Versions/Current`, the framework binary); written out as files they
+      // would leave the bundle broken. Only a relative target that stays
+      // inside the extraction root is accepted.
+      #[cfg(unix)]
+      if entry.is_symlink() {
+        let mut target = String::new();
+        io::Read::read_to_string(&mut entry, &mut target)
+          .map_err(|e| format!("Failed to read symlink {}: {e}", outpath.display()))?;
+        if !crate::engines::install::symlink_stays_inside(&relative, Path::new(&target)) {
+          return Err(
+            format!(
+              "ZIP contains a symlink that leaves the archive: {}",
+              relative.display()
+            )
+            .into(),
+          );
+        }
+        if let Some(parent) = outpath.parent() {
+          std::fs::create_dir_all(parent)?;
+        }
+        if std::fs::symlink_metadata(&outpath).is_ok() {
+          std::fs::remove_file(&outpath)?;
+        }
+        std::os::unix::fs::symlink(&target, &outpath)
+          .map_err(|e| format!("Failed to create symlink {}: {e}", outpath.display()))?;
+        continue;
+      }
 
       // Handle directories and files
       if entry.is_dir() {
@@ -1876,6 +1905,64 @@ mod tests {
     );
     assert!(dest_dir.join("wayfern").is_file());
     assert!(!dest_dir.join("wayfern-158_windows_x64").exists());
+  }
+
+  #[cfg(unix)]
+  #[tokio::test]
+  async fn a_zip_keeps_the_symlinks_of_an_app_bundle_and_refuses_escaping_ones() {
+    let temp_dir = TempDir::new().unwrap();
+    let write_zip = |path: &Path, link_target: &str| {
+      let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+      let options = zip::write::SimpleFileOptions::default();
+      let framework = "chrome-mac/Chromium.app/Contents/Frameworks/Chromium Framework.framework";
+      zip
+        .start_file(
+          format!("{framework}/Versions/162.0.8231.0/Chromium Framework"),
+          options,
+        )
+        .unwrap();
+      zip.write_all(b"framework").unwrap();
+      zip
+        .add_symlink(
+          format!("{framework}/Versions/Current"),
+          link_target,
+          options,
+        )
+        .unwrap();
+      zip
+        .start_file("chrome-mac/Chromium.app/Contents/MacOS/Chromium", options)
+        .unwrap();
+      zip.write_all(b"browser").unwrap();
+      zip.finish().unwrap();
+    };
+
+    let dest = temp_dir.path().join("ok");
+    std::fs::create_dir_all(&dest).unwrap();
+    let archive = temp_dir.path().join("ok.zip");
+    write_zip(&archive, "162.0.8231.0");
+    let _ = Extractor::instance()
+      .extract_zip(&archive, &dest, None)
+      .await;
+    let current =
+      dest.join("Chromium.app/Contents/Frameworks/Chromium Framework.framework/Versions/Current");
+    assert!(std::fs::symlink_metadata(&current)
+      .unwrap()
+      .file_type()
+      .is_symlink());
+    assert_eq!(
+      std::fs::read_to_string(current.join("Chromium Framework")).unwrap(),
+      "framework"
+    );
+
+    let dest = temp_dir.path().join("escape");
+    std::fs::create_dir_all(&dest).unwrap();
+    let archive = temp_dir.path().join("escape.zip");
+    write_zip(&archive, "../../../../../../../etc");
+    let error = Extractor::instance()
+      .extract_zip(&archive, &dest, None)
+      .await
+      .unwrap_err();
+    assert!(error.to_string().contains("symlink"), "{error}");
   }
 
   #[test]
