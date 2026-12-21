@@ -16,6 +16,7 @@ use crate::auth::Principal;
 use crate::auth::tokens::new_api_key;
 use crate::error::{ApiJson, ApiPath, AppError, AppResult};
 use crate::rbac::{PermSet, Permission};
+use crate::routes::policies;
 use crate::util::validate_name;
 
 #[derive(Serialize, ToSchema, sqlx::FromRow)]
@@ -68,6 +69,11 @@ pub async fn create_key(
 ) -> AppResult<(StatusCode, Json<CreatedApiKey>)> {
   audit.action("api_key.create");
   principal.require_session()?;
+  if let Some(org_id) = principal.org_id {
+    policies::load(&state.db, org_id)
+      .await?
+      .require_api_keys()?;
+  }
   let name = validate_name("name", &body.name, 200)?;
   let permissions = PermSet::parse_names(&body.permissions).map_err(AppError::validation)?;
   if !permissions.is_subset_of(principal.permissions) {

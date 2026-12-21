@@ -16,7 +16,7 @@ use crate::backup::{BackupManifest, BackupTools};
 use crate::error::{ApiJson, ApiPath, AppError, AppResult};
 use crate::rbac::Permission;
 
-fn tools(state: &AppState) -> BackupTools<'_> {
+pub(crate) fn backup_tools(state: &AppState) -> BackupTools<'_> {
   BackupTools {
     database_url: &state.config.database_url,
     dir: &state.config.backup_dir,
@@ -38,7 +38,7 @@ pub async fn list_backups(
   principal: Principal,
 ) -> AppResult<Json<Vec<BackupManifest>>> {
   require_server(&principal, Permission::BackupsCreate)?;
-  Ok(Json(tools(&state).list().await?))
+  Ok(Json(backup_tools(&state).list().await?))
 }
 
 #[utoipa::path(post, path = "/api/v1/backups", tag = "backups", security(("bearer" = [])),
@@ -51,7 +51,9 @@ pub async fn create_backup(
 ) -> AppResult<(StatusCode, Json<BackupManifest>)> {
   audit.action("backup.create");
   require_server(&principal, Permission::BackupsCreate)?;
-  let manifest = tools(&state).create(Some(principal.email.clone())).await?;
+  let manifest = backup_tools(&state)
+    .create(Some(principal.email.clone()))
+    .await?;
   audit
     .target("backup", manifest.id)
     .details(serde_json::json!({
@@ -90,7 +92,7 @@ pub async fn restore_backup(
   if body.confirm != backup_id {
     return Err(AppError::validation("confirm must equal the backup id"));
   }
-  let tools = tools(&state);
+  let tools = backup_tools(&state);
   let manifest = tools
     .get(backup_id)
     .await?

@@ -17,6 +17,7 @@ use crate::auth::Principal;
 use crate::error::{ApiJson, ApiPath, ApiQuery, AppError, AppResult};
 use crate::quota::{QuotaKind, QuotaScope, ensure_room, lock_org};
 use crate::rbac::Permission;
+use crate::routes::policies;
 use crate::util::{Page, PageParams, validate_name};
 
 fn double_option<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
@@ -305,9 +306,13 @@ pub async fn create_profile(
   if owner.is_some_and(|o| o != principal.user_id) {
     principal.require(Permission::UsersManage)?;
   }
+  let browser = body.browser.unwrap_or_default();
   let id = Uuid::new_v4();
   let mut tx = state.db.begin().await?;
   lock_org(&mut tx, org_id).await?;
+  policies::load(&mut *tx, org_id)
+    .await?
+    .check_browser(&browser)?;
   assert_in_org(
     &mut tx,
     "SELECT 1::int FROM profile_groups WHERE id = $1 AND org_id = $2",
@@ -356,7 +361,7 @@ pub async fn create_profile(
   .bind(id)
   .bind(org_id)
   .bind(name)
-  .bind(body.browser.unwrap_or_default())
+  .bind(browser)
   .bind(body.external_id)
   .bind(body.group_id)
   .bind(body.template_id)
@@ -429,6 +434,13 @@ pub async fn update_profile(
   let mut tx = state.db.begin().await?;
   lock_org(&mut tx, org_id).await?;
   let current = reachable_profile(&mut tx, &principal, org_id, profile_id).await?;
+  if let Some(browser) = body.browser.as_deref()
+    && browser != current.browser
+  {
+    policies::load(&mut *tx, org_id)
+      .await?
+      .check_browser(browser)?;
+  }
 
   let group = body.group_id.unwrap_or(current.group_id);
   if !principal.can_reach_group(group) {
@@ -598,6 +610,9 @@ pub async fn export_profile(
     .target("profile", profile_id);
   principal.require_org_permission(org_id, Permission::ProfilesExport)?;
   let mut conn = state.db.acquire().await?;
+  policies::load(&mut *conn, org_id)
+    .await?
+    .require_profile_export()?;
   let profile = reachable_profile(&mut conn, &principal, org_id, profile_id).await?;
   let group = sqlx::query_as(
     "SELECT id, org_id, name, external_id, description, created_at, updated_at FROM profile_groups WHERE id = $1",

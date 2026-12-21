@@ -45,6 +45,12 @@ enum Command {
   },
   /// Check the configuration and exit.
   CheckConfig,
+  /// Print the OpenAPI document (what /api/v1/openapi.json serves) and exit.
+  Openapi {
+    /// Write to this file instead of standard output.
+    #[arg(long)]
+    out: Option<PathBuf>,
+  },
 }
 
 #[derive(Subcommand)]
@@ -194,6 +200,16 @@ async fn backup(action: BackupAction) -> anyhow::Result<()> {
   Ok(())
 }
 
+fn openapi(out: Option<PathBuf>) -> anyhow::Result<()> {
+  let (_, document) = jft_server::routes::api();
+  let json = document.to_pretty_json()? + "\n";
+  match out {
+    Some(path) => std::fs::write(path, json)?,
+    None => std::io::stdout().write_all(json.as_bytes())?,
+  }
+  Ok(())
+}
+
 async fn healthcheck(url: &str) -> anyhow::Result<()> {
   let response = reqwest::Client::builder()
     .timeout(std::time::Duration::from_secs(5))
@@ -271,6 +287,7 @@ async fn main() -> ExitCode {
     Command::CheckConfig => {
       Config::from_env().map(|config| println!("Configuration is valid: {config:?}"))
     }
+    Command::Openapi { out } => openapi(out),
   };
   match result {
     Ok(()) => ExitCode::SUCCESS,

@@ -5,12 +5,15 @@ pub mod api_keys;
 pub mod audit_log;
 pub mod auth;
 pub mod backups;
+pub mod dashboard;
 pub mod devices;
 pub mod ops;
 pub mod orgs;
+pub mod policies;
 pub mod profiles;
 pub mod registry;
 pub mod sync;
+pub mod system;
 pub mod updates;
 pub mod users;
 
@@ -80,7 +83,10 @@ impl Modify for SecuritySchemes {
     (name = "organizations"), (name = "users"), (name = "roles"), (name = "devices"),
     (name = "quotas"), (name = "registry", description = "Groups, tags, templates, network connections"),
     (name = "profiles"), (name = "tasks"), (name = "api-keys"), (name = "audit"),
-    (name = "backups"), (name = "updates"), (name = "sync", description = "Tokens for donut-sync")
+    (name = "backups"), (name = "updates"), (name = "sync", description = "Tokens for donut-sync"),
+    (name = "policies", description = "Organization policies the server enforces"),
+    (name = "dashboard", description = "Counts for the admin panel"),
+    (name = "system", description = "Server status, metrics and configuration (Super Administrator)")
   )
 )]
 pub struct ApiDoc;
@@ -163,6 +169,11 @@ pub fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
     .routes(routes!(updates::release_checksums))
     .routes(routes!(updates::check_update))
     .routes(routes!(sync::issue_token))
+    .routes(routes!(policies::get_policies, policies::set_policies))
+    .routes(routes!(dashboard::dashboard))
+    .routes(routes!(system::status))
+    .routes(routes!(system::metrics))
+    .routes(routes!(system::settings))
     .split_for_parts()
 }
 
