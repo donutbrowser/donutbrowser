@@ -308,7 +308,17 @@
       "serverUrlDescription": "Этот адрес выдаёт администратор.",
       "updateServerUrl": "Сервер обновлений",
       "updateServerUrlDescription": "Необязательно. Оставьте пустым, чтобы получать обновления из релизов JFT Browser на GitHub.",
-      "saved": "Режим работы сохранён"
+      "saved": "Режим работы сохранён",
+      "signInTitle": "Вход в JFT Server",
+      "signInDescription": "Профили, роли и квоты задаёт ваша организация.",
+      "email": "Email",
+      "password": "Пароль",
+      "totpCode": "Код аутентификатора",
+      "signIn": "Войти",
+      "signOut": "Выйти",
+      "signedInAs": "Вход выполнен: {{email}}",
+      "roleLabel": "Роль: {{role}}",
+      "saveModeFirst": "Сохраните режим Enterprise с адресом сервера, чтобы войти."
     }
   },
   "header": {
@@ -3062,7 +3072,17 @@
     "chromiumSnapshotUnavailable": "Снимок Chromium недоступен: {{detail}}",
     "chromiumLocalInvalid": "Этот путь нельзя использовать как Chromium: {{detail}}",
     "chromiumLocalNotChromium": "Это {{product}}, а не Chromium с открытым исходным кодом. Добавить можно только сборки Chromium, например Chromium или ungoogled-chromium.",
-    "chromiumLaunchFailed": "Chromium не запустился: {{detail}}"
+    "chromiumLaunchFailed": "Chromium не запустился: {{detail}}",
+    "enterpriseNotConfigured": "Сначала выберите режим Enterprise и сохраните адрес JFT Server.",
+    "enterpriseTotpRequired": "Введите код из приложения-аутентификатора.",
+    "enterpriseInvalidTotp": "Код аутентификатора неверен или уже использован.",
+    "enterpriseInvalidCredentials": "Неверный email или пароль.",
+    "enterpriseAccountDisabled": "Учётная запись отключена. Обратитесь к администратору.",
+    "enterpriseRateLimited": "Слишком много попыток. Повторите через несколько минут.",
+    "enterpriseServerUnreachable": "JFT Server недоступен. Проверьте адрес и подключение.",
+    "enterpriseServerError": "JFT Server вернул неожиданный ответ.",
+    "enterpriseSignedOut": "Сеанс JFT Server завершён. Войдите снова.",
+    "enterpriseSyncForbidden": "Ваша роль не разрешает синхронизацию профилей."
   },
   "rail": {
     "profiles": "Профили",

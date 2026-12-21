@@ -5,6 +5,16 @@ import type { TFunction } from "i18next";
  * Keep this list in sync with the codes used in `src-tauri/src/profile/password.rs`.
  */
 export type BackendErrorCode =
+  | "ENTERPRISE_SYNC_FORBIDDEN"
+  | "ENTERPRISE_SIGNED_OUT"
+  | "ENTERPRISE_SERVER_ERROR"
+  | "ENTERPRISE_SERVER_UNREACHABLE"
+  | "ENTERPRISE_RATE_LIMITED"
+  | "ENTERPRISE_ACCOUNT_DISABLED"
+  | "ENTERPRISE_INVALID_CREDENTIALS"
+  | "ENTERPRISE_INVALID_TOTP"
+  | "ENTERPRISE_TOTP_REQUIRED"
+  | "ENTERPRISE_NOT_CONFIGURED"
   | "SETTINGS_SAVE_FAILED"
   | "ENTERPRISE_SERVER_URL_REQUIRED"
   | "INVALID_SERVER_URL"
@@ -703,6 +713,26 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.enterpriseServerUrlRequired");
     case "SETTINGS_SAVE_FAILED":
       return t("backendErrors.settingsSaveFailed");
+    case "ENTERPRISE_NOT_CONFIGURED":
+      return t("backendErrors.enterpriseNotConfigured");
+    case "ENTERPRISE_TOTP_REQUIRED":
+      return t("backendErrors.enterpriseTotpRequired");
+    case "ENTERPRISE_INVALID_TOTP":
+      return t("backendErrors.enterpriseInvalidTotp");
+    case "ENTERPRISE_INVALID_CREDENTIALS":
+      return t("backendErrors.enterpriseInvalidCredentials");
+    case "ENTERPRISE_ACCOUNT_DISABLED":
+      return t("backendErrors.enterpriseAccountDisabled");
+    case "ENTERPRISE_RATE_LIMITED":
+      return t("backendErrors.enterpriseRateLimited");
+    case "ENTERPRISE_SERVER_UNREACHABLE":
+      return t("backendErrors.enterpriseServerUnreachable");
+    case "ENTERPRISE_SERVER_ERROR":
+      return t("backendErrors.enterpriseServerError");
+    case "ENTERPRISE_SIGNED_OUT":
+      return t("backendErrors.enterpriseSignedOut");
+    case "ENTERPRISE_SYNC_FORBIDDEN":
+      return t("backendErrors.enterpriseSyncForbidden");
     case "NAME_CANNOT_BE_EMPTY":
       return t("backendErrors.nameCannotBeEmpty");
     case "WAYFERN_VERSION_NOT_AVAILABLE":

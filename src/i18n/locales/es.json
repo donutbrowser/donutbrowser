@@ -307,7 +307,17 @@
       "serverUrlDescription": "Tu administrador te da esta dirección.",
       "updateServerUrl": "Servidor de actualizaciones",
       "updateServerUrlDescription": "Opcional. Déjalo vacío para recibir actualizaciones de las versiones de JFT Browser en GitHub.",
-      "saved": "Modo de funcionamiento guardado"
+      "saved": "Modo de funcionamiento guardado",
+      "signInTitle": "Sign in to JFT Server",
+      "signInDescription": "Profiles, roles and quotas come from your organisation.",
+      "email": "Email",
+      "password": "Password",
+      "totpCode": "Authenticator code",
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "signedInAs": "Signed in as {{email}}",
+      "roleLabel": "Role: {{role}}",
+      "saveModeFirst": "Save Enterprise mode with the server address to sign in."
     }
   },
   "header": {
@@ -3042,7 +3052,17 @@
     "chromiumSnapshotUnavailable": "La instantánea de Chromium no está disponible: {{detail}}",
     "chromiumLocalInvalid": "Esta ruta no se puede usar como Chromium: {{detail}}",
     "chromiumLocalNotChromium": "Esto es {{product}}, no Chromium de código abierto. Solo se pueden añadir compilaciones de Chromium, como Chromium o ungoogled-chromium.",
-    "chromiumLaunchFailed": "Chromium no se inició: {{detail}}"
+    "chromiumLaunchFailed": "Chromium no se inició: {{detail}}",
+    "enterpriseNotConfigured": "Choose Enterprise mode and save your JFT Server address first.",
+    "enterpriseTotpRequired": "Enter the code from your authenticator app.",
+    "enterpriseInvalidTotp": "The authenticator code is wrong or was already used.",
+    "enterpriseInvalidCredentials": "Wrong email or password.",
+    "enterpriseAccountDisabled": "This account is disabled. Contact your administrator.",
+    "enterpriseRateLimited": "Too many attempts. Try again in a few minutes.",
+    "enterpriseServerUnreachable": "JFT Server is not reachable. Check the address and your connection.",
+    "enterpriseServerError": "JFT Server returned an unexpected answer.",
+    "enterpriseSignedOut": "Your JFT Server session has ended. Sign in again.",
+    "enterpriseSyncForbidden": "Your role does not allow syncing profiles."
   },
   "rail": {
     "profiles": "Perfiles",

@@ -191,6 +191,7 @@ pub mod dns_blocklist;
 mod downloaded_browsers_registry;
 mod downloader;
 mod engines;
+pub mod enterprise;
 mod entity_trash;
 mod ephemeral_dirs;
 mod extension_fetch;
@@ -3579,6 +3580,9 @@ pub fn run_with_builder(
     .invoke_handler(team_roles::guarded(tauri::generate_handler![
       deployment::get_deployment_config,
       deployment::set_deployment_mode,
+      enterprise::enterprise_login,
+      enterprise::enterprise_logout,
+      enterprise::enterprise_status,
       confirm_quit,
       hide_to_tray,
       tray::update_tray_menu,

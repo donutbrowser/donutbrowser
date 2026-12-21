@@ -306,7 +306,17 @@
       "serverUrlDescription": "관리자가 이 주소를 제공합니다.",
       "updateServerUrl": "업데이트 서버",
       "updateServerUrlDescription": "선택 사항입니다. 비워 두면 GitHub의 JFT Browser 릴리스에서 업데이트를 받습니다.",
-      "saved": "작동 모드를 저장했습니다"
+      "saved": "작동 모드를 저장했습니다",
+      "signInTitle": "Sign in to JFT Server",
+      "signInDescription": "Profiles, roles and quotas come from your organisation.",
+      "email": "Email",
+      "password": "Password",
+      "totpCode": "Authenticator code",
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "signedInAs": "Signed in as {{email}}",
+      "roleLabel": "Role: {{role}}",
+      "saveModeFirst": "Save Enterprise mode with the server address to sign in."
     }
   },
   "header": {
@@ -3022,7 +3032,17 @@
     "chromiumSnapshotUnavailable": "Chromium 스냅숏을 사용할 수 없습니다: {{detail}}",
     "chromiumLocalInvalid": "이 경로는 Chromium으로 사용할 수 없습니다: {{detail}}",
     "chromiumLocalNotChromium": "이것은 {{product}}이며 오픈 소스 Chromium이 아닙니다. Chromium 또는 ungoogled-chromium 같은 Chromium 빌드만 추가할 수 있습니다.",
-    "chromiumLaunchFailed": "Chromium이 시작되지 않았습니다: {{detail}}"
+    "chromiumLaunchFailed": "Chromium이 시작되지 않았습니다: {{detail}}",
+    "enterpriseNotConfigured": "Choose Enterprise mode and save your JFT Server address first.",
+    "enterpriseTotpRequired": "Enter the code from your authenticator app.",
+    "enterpriseInvalidTotp": "The authenticator code is wrong or was already used.",
+    "enterpriseInvalidCredentials": "Wrong email or password.",
+    "enterpriseAccountDisabled": "This account is disabled. Contact your administrator.",
+    "enterpriseRateLimited": "Too many attempts. Try again in a few minutes.",
+    "enterpriseServerUnreachable": "JFT Server is not reachable. Check the address and your connection.",
+    "enterpriseServerError": "JFT Server returned an unexpected answer.",
+    "enterpriseSignedOut": "Your JFT Server session has ended. Sign in again.",
+    "enterpriseSyncForbidden": "Your role does not allow syncing profiles."
   },
   "rail": {
     "profiles": "프로필",

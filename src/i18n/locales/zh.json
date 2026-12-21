@@ -306,7 +306,17 @@
       "serverUrlDescription": "此地址由您的管理员提供。",
       "updateServerUrl": "更新服务器",
       "updateServerUrlDescription": "可选。留空则从 GitHub 上的 JFT Browser 版本获取更新。",
-      "saved": "运行模式已保存"
+      "saved": "运行模式已保存",
+      "signInTitle": "Sign in to JFT Server",
+      "signInDescription": "Profiles, roles and quotas come from your organisation.",
+      "email": "Email",
+      "password": "Password",
+      "totpCode": "Authenticator code",
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "signedInAs": "Signed in as {{email}}",
+      "roleLabel": "Role: {{role}}",
+      "saveModeFirst": "Save Enterprise mode with the server address to sign in."
     }
   },
   "header": {
@@ -3022,7 +3032,17 @@
     "chromiumSnapshotUnavailable": "Chromium 快照不可用：{{detail}}",
     "chromiumLocalInvalid": "此路径不能用作 Chromium：{{detail}}",
     "chromiumLocalNotChromium": "这是 {{product}}，不是开源 Chromium。只能添加 Chromium 构建，例如 Chromium 或 ungoogled-chromium。",
-    "chromiumLaunchFailed": "Chromium 未能启动：{{detail}}"
+    "chromiumLaunchFailed": "Chromium 未能启动：{{detail}}",
+    "enterpriseNotConfigured": "Choose Enterprise mode and save your JFT Server address first.",
+    "enterpriseTotpRequired": "Enter the code from your authenticator app.",
+    "enterpriseInvalidTotp": "The authenticator code is wrong or was already used.",
+    "enterpriseInvalidCredentials": "Wrong email or password.",
+    "enterpriseAccountDisabled": "This account is disabled. Contact your administrator.",
+    "enterpriseRateLimited": "Too many attempts. Try again in a few minutes.",
+    "enterpriseServerUnreachable": "JFT Server is not reachable. Check the address and your connection.",
+    "enterpriseServerError": "JFT Server returned an unexpected answer.",
+    "enterpriseSignedOut": "Your JFT Server session has ended. Sign in again.",
+    "enterpriseSyncForbidden": "Your role does not allow syncing profiles."
   },
   "rail": {
     "profiles": "配置文件",

@@ -83,6 +83,8 @@ pub enum SyncCredential {
   Cloud,
   /// The account's token for its own server at this URL.
   Server(String),
+  /// JFT Server (Enterprise mode): the organisation's short-lived token.
+  Enterprise,
   /// Tokens a test hands out: the last one is current, and a refused one is
   /// dropped.
   #[cfg(test)]
@@ -101,6 +103,9 @@ impl SyncCredential {
         .server_sync_token(server)
         .await
         .map(Ok),
+      Self::Enterprise => crate::enterprise::sync_credential()
+        .await
+        .map(|(_, token, _)| Ok(token)),
       #[cfg(test)]
       Self::Scripted(tokens) => {
         return Ok(tokens.lock().unwrap().last().cloned().unwrap_or_default())
@@ -126,6 +131,10 @@ impl SyncCredential {
       }
       Self::Server(_) => {
         crate::cloud_auth::CloudAuthManager::discard_server_sync_token(token);
+        true
+      }
+      Self::Enterprise => {
+        crate::enterprise::discard_sync_token(token);
         true
       }
       #[cfg(test)]

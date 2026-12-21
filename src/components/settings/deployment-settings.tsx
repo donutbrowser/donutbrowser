@@ -5,6 +5,7 @@ import { LoadingButton } from "@/components/loading-button";
 import { Input } from "@/components/ui/input";
 import { translateBackendError } from "@/lib/backend-errors";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
+import { EnterpriseSignIn } from "./enterprise-sign-in";
 import {
   ChoiceCard,
   ChoiceGroup,
@@ -140,6 +141,10 @@ export function DeploymentSettings() {
             onChange={(event) => setServerUrl(event.target.value)}
           />
         </SettingBlock>
+      )}
+
+      {saved?.mode === "enterprise" && saved.enterprise_server_url && (
+        <EnterpriseSignIn />
       )}
 
       <SettingBlock

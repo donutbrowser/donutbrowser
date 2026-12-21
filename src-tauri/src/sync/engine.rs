@@ -736,6 +736,9 @@ fn mark_profile_synced(synced: &BrowserProfile) -> SyncResult<BrowserProfile> {
 
 /// Check if sync is configured (cloud or self-hosted)
 pub fn is_sync_configured() -> bool {
+  if crate::enterprise::is_signed_in() {
+    return true;
+  }
   // Cloud backup is a plan capability. Gating on the capability — not just
   // "is paid" — keeps this correct if a plan without cloud backup is ever
   // added.
@@ -788,6 +791,16 @@ impl SyncEngine {
   }
 
   pub async fn create_from_settings(app_handle: &tauri::AppHandle) -> Result<Self, String> {
+    // JFT Server (Enterprise mode) takes priority over every other source.
+    if crate::enterprise::is_signed_in() {
+      let (url, _, read_only) = crate::enterprise::sync_credential()
+        .await
+        .map_err(|e| format!("Failed to get enterprise sync token: {e}"))?;
+      return Ok(Self {
+        client: SyncClient::with_credential(url, SyncCredential::Enterprise),
+        read_only,
+      });
+    }
     // Cloud auth takes priority
     if crate::cloud_auth::CLOUD_AUTH.is_logged_in().await
       && !super::account_server::self_hosted_picked().await
