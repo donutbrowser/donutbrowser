@@ -55,7 +55,7 @@
     "e2e:sync": "node e2e/run.mjs --suite=sync",
     "e2e:browser": "node e2e/run.mjs --suite=browser",
     "lint": "pnpm lint:js && pnpm lint:rust && pnpm lint:spell",
-    "lint:js": "biome check src/ e2e/ scripts/clips/ scripts/generate-licenses.mjs scripts/generate-licenses.test.mjs scripts/appimage-metainfo.mjs scripts/appimage-metainfo.test.mjs scripts/appimage-system-libs.mjs scripts/appimage-system-libs.test.mjs scripts/run-with-env.mjs src-tauri/download-xray.mjs src-tauri/download-xray.test.mjs src-tauri/copy-proxy-binary.mjs && tsrs --noEmit",
+    "lint:js": "biome check src/ e2e/ scripts/clips/ scripts/generate-licenses.mjs scripts/generate-licenses.test.mjs scripts/appimage-metainfo.mjs scripts/appimage-metainfo.test.mjs scripts/appimage-system-libs.mjs scripts/appimage-system-libs.test.mjs scripts/run-with-env.mjs src-tauri/download-xray.mjs src-tauri/download-xray.test.mjs src-tauri/copy-proxy-binary.mjs .github/scripts/ && tsrs --noEmit",
     "lint:rust": "cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings -D clippy::all && cargo fmt --all && cd ../donut-sync && cargo clippy --all-targets --locked -- -D warnings -D clippy::all && cargo fmt --all",
     "lint:spell": "typos .",
     "tauri": "node scripts/run-with-env.mjs tauri",
