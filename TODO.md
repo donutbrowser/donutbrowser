@@ -1,6 +1,7 @@
 # TODO
 
 ## P1
+- [ ] Не запрашивать манифест Wayfern (`donutbrowser.com/wayfern.json`) при старте, если Wayfern не установлен и нет Wayfern-профилей.
 - [ ] Chromium в REST API, MCP, шаблонах и массовом создании профилей.
 - [ ] Шифровать `proxy_settings.username/password` через `vault.rs` с миграцией существующих файлов.
 - [ ] Импорт прокси из CSV; срок действия подключения и уведомление.
