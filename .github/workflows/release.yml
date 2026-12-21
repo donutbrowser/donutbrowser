@@ -70,6 +70,8 @@ jobs:
     name: Lint
     needs: verify
     uses: ./.github/workflows/lint.yml
+    with:
+      include_macos: false
     permissions:
       contents: read
 
@@ -77,6 +79,8 @@ jobs:
     name: Test
     needs: verify
     uses: ./.github/workflows/test.yml
+    with:
+      include_macos: false
     permissions:
       contents: read
 
@@ -180,7 +184,9 @@ jobs:
 
   draft:
     name: Draft release
-    needs: [verify, windows, macos, linux, sbom]
+    # macOS runners are often unavailable; the draft does not wait for them.
+    # macOS bundles are attached when that build finishes (macos-assets).
+    needs: [verify, windows, linux, sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -262,3 +268,43 @@ jobs:
           fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
             --jq '"draft=\(.isDraft) assets=\(.assets | length)"'
+
+  macos-assets:
+    name: Attach macOS bundles
+    # Runs whenever the macOS build gets a runner, after the draft exists,
+    # and refreshes SHA256SUMS.txt so the updater's check covers every file.
+    needs: [draft, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write  # Uploads the macOS bundles and the refreshed checksums.
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Download the macOS artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: mac
+          pattern: jft-macos-*
+          merge-multiple: true
+
+      - name: Upload and refresh SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mac=(mac/*)
+          if [ "${#mac[@]}" -eq 0 ]; then
+            echo "::error::The macOS build produced no files"
+            exit 1
+          fi
+          for file in "${mac[@]}"; do
+            case "$file" in *" "*) echo "::error::Asset name has a space: $file"; exit 1 ;; esac
+          done
+          mkdir -p all
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir all
+          rm -f all/SHA256SUMS.txt
+          cp "${mac[@]}" all/
+          (cd all && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release upload "$TAG" "${mac[@]}" all/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"

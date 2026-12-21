@@ -9,7 +9,12 @@ on:
     branches: ["main", "develop"]
   push:
     branches: ["main", "develop"]
-  workflow_call: {}
+  workflow_call:
+    inputs:
+      include_macos:
+        description: Run the macOS leg of the desktop matrix
+        type: boolean
+        default: true
   workflow_dispatch: {}
 
 permissions:
@@ -75,7 +80,9 @@ jobs:
       fail-fast: false
       matrix:
         # Each system compiles its own cfg(target_os) code, so each is linted.
-        os: [ubuntu-22.04, macos-latest, windows-latest]
+        # A release does not wait for macOS runners (GitHub capacity); the
+        # macOS build in release.yml and local runs cover that platform.
+        os: ${{ fromJSON(inputs.include_macos == false && '["ubuntu-22.04", "windows-latest"]' || '["ubuntu-22.04", "macos-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
