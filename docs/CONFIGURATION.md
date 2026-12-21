@@ -59,9 +59,12 @@ flowchart TD
   интерфейсе). Токен — общий `SYNC_TOKEN` автономного `donut-sync` или токен,
   выданный `jft-server` (`POST /api/v1/sync/token`, см. [DEPLOYMENT.md](DEPLOYMENT.md#подключение-настольного-приложения)).
 - **Enterprise** — требует адрес JFT Server (`ENTERPRISE_SERVER_URL_REQUIRED`,
-  иначе `INVALID_SERVER_URL`). На 21.12.2026 приложение только сохраняет
-  этот адрес: вход в JFT Server, получение токена синхронизации и политики
-  организации ещё не реализованы (TODO P2).
+  иначе `INVALID_SERVER_URL`). После сохранения в этом же разделе
+  появляется вход (`enterprise_login`): refresh-токен хранится в
+  `settings/jft_enterprise_refresh.dat` (AES-256-GCM), устройство
+  регистрируется, токен синхронизации запрашивается у `POST /api/v1/sync/token`
+  и имеет приоритет над другими источниками. Политики организации в
+  приложении пока не применяются (TODO P2).
 - **Сервер обновлений** — `update_server_url` или переменная
   `JFT_UPDATE_SERVER_URL`. Приложение спрашивает
   `{адрес}/api/v1/updates/releases?channel=stable|nightly` параллельно с GitHub и

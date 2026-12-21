@@ -244,6 +244,11 @@ fn allow_send(sends: &mut VecDeque<Instant>, now: Instant, per_hour: usize) -> b
 /// when the session cannot be used, the feedback is sent without one rather
 /// than lost. An agent's feedback never carries the token.
 pub async fn send(feedback: Feedback) -> Result<FeedbackReceipt, String> {
+  // Feedback goes to the upstream vendor's cloud; JFT Browser does not send
+  // anything there unless that cloud is explicitly allowed.
+  if !crate::deployment::donut_cloud_allowed() {
+    return Err(crate::backend_error("DONUT_CLOUD_DISABLED"));
+  }
   let body = serde_json::to_vec(&Payload::of(&feedback))
     .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
   let logs_bytes = feedback.logs.as_ref().map_or(0, String::len);

@@ -11,7 +11,6 @@ import {
   LuKeyboard,
   LuLayoutGrid,
   LuLightbulb,
-  LuMessageSquareHeart,
   LuPlug,
   LuPuzzle,
   LuSettings,
@@ -335,14 +334,6 @@ export function RailNav({
       hintKey: "rail.more.tipsHint",
       slot: "rail-open-tips",
       run: onOpenTips,
-    },
-    {
-      id: "feedback",
-      Icon: LuMessageSquareHeart,
-      labelKey: "rail.more.feedback",
-      hintKey: "rail.more.feedbackHint",
-      slot: "rail-open-feedback",
-      run: onOpenFeedback,
     },
     {
       id: "about",

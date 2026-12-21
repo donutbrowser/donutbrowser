@@ -108,15 +108,6 @@ export const SHORTCUTS: ShortcutDef[] = [
     shift: true,
   },
   {
-    // Mod+Shift+F, "feedback". Plain Mod+F stays free for find.
-    id: "sendFeedback",
-    labelKey: "shortcuts.sendFeedback",
-    group: "actions",
-    key: "f",
-    mod: true,
-    shift: true,
-  },
-  {
     id: "openTotp",
     labelKey: "shortcuts.openTotp",
     group: "actions",
