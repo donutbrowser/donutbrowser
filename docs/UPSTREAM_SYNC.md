@@ -19,6 +19,8 @@ git merge --no-ff upstream/main
 | `src/i18n/locales/*.json` | Взять версию upstream (`git checkout --theirs`), затем `node scripts/jft/rebrand-locales.mjs` и заново добавить ключи JFT (`settings.deployment.*`, `about.basedOn`, новые `backendErrors.*`) — `pnpm test:i18n-parity` покажет пропуски |
 | `src-tauri/tauri.conf.json` | Сохранить `productName`, `mainBinaryName`, `identifier`, `desktopTemplate` JFT |
 | `src-tauri/icons/*` | Оставить иконки JFT |
+| `.github/workflows/*`, `.github/scripts/*`, `.github/prompts/*`, `.github/triage/*` | Workflows upstream, удалённые в JFT (публикация в инфраструктуру вендора, AI-сервисы), остаются удалёнными: при конфликте «изменено в upstream / удалено у нас» выполните `git rm` для этих файлов. Свои workflows JFT — `lint`, `test`, `build-*`, `docker`, `release`, `dependency-review`, `upstream-check`, `codeql`, `osv` ([DEVELOPMENT.md](DEVELOPMENT.md#ci-github-actions)) |
+| `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md` | Оставить версии JFT; полезные технические правила upstream перенести в `AGENTS.md` вручную |
 | Остальное | Обычное ручное слияние |
 
 После слияния:
