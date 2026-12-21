@@ -5,8 +5,8 @@
 ## Текущий этап
 
 Этап 2 (ребрендинг, режимы работы) — IMPLEMENTED.
-Параллельно: собственный сервер `jft-server` + `deploy/` и движок Chromium —
-IN PROGRESS в отдельных ветках (worktree), ещё не слиты в `develop`.
+Собственный сервер `jft-server` + `deploy/` — TESTED, слит в `develop`.
+Движок Chromium — IN PROGRESS в отдельной ветке.
 
 ## Выполнено
 
@@ -25,6 +25,11 @@ IN PROGRESS в отдельных ветках (worktree), ещё не слит�
 | Нативное «О программе» macOS, разрешения Info.plist, строки журнала `JFT Browser started/exiting` | TESTED | pre-commit хук |
 | Исправлен генератор инвентаря лицензий (фильтр по имени пакета) | TESTED | `test:licenses` 6/6, `licenses:check`, 852 записи |
 
+| `jft-server`: локальные учётные записи, TOTP, OIDC (PKCE), сессии/устройства, организации, 7 ролей + свои роли, 17 прав, квоты org/user/group/device, реестр профилей, аренды запусков, API-ключи, rate limit, аудит, pg_dump-бэкапы, сервер обновлений (stable/beta/nightly, GitHub-совместимая лента + SHA256SUMS), /health, /ready, /metrics, OpenAPI + Swagger UI | TESTED | 15 unit + 40 интеграционных тестов на PostgreSQL 17 (повторено независимо), clippy/fmt |
+| Интеграция с немодифицированным `donut-sync` (RS256-токены JFT, team-scope, лимиты профилей) | TESTED | e2e против `rclone serve s3` (выполнен агентом; по умолчанию `#[ignore]`) |
+| `deploy/`: compose dev/production, Caddy (HTTPS), PostgreSQL, SeaweedFS, donut-sync, Prometheus, Grafana; install/update/backup/restore/healthcheck | IMPLEMENTED | `docker compose config` OK, shellcheck OK; стек целиком не запускался (Docker daemon выключен) |
+| Нагрузочный тест `jft-server` | TESTED | см. `docs/LOAD_TESTING.md`: список профилей 9 572 rps, p99 20,8 мс; создание 4 898 rps, p99 36,9 мс, 0% ошибок (Unix-сокет, общая машина) |
+
 ## Результаты сборки и тестов (последний прогон)
 
 - `pnpm lint:js` (biome + tsc): OK. `cargo clippy --all-targets --all-features -D warnings`: OK.
@@ -39,6 +44,10 @@ IN PROGRESS в отдельных ветках (worktree), ещё не слит�
 ## Обнаруженные проблемы
 
 1. Учётные данные прокси хранятся открытым текстом (`proxies/<id>.json`).
+1a. `jft-server`: TOTP-секреты в БД не зашифрованы; rate limit в памяти процесса (одна реплика);
+    Valkey не подключён; эндпоинтов реестра расширений нет; отзыв отдельного sync-токена невозможен
+    (donut-sync не проверяет `jti`), отзыв работает на уровне пользователя.
+1b. Два сообщения коммитов в ветке сервера длиннее 30 символов (правило репозитория) — история не переписывалась.
 2. Обновления проверяются только по SHA-256, без цифровой подписи.
 3. GeoLite2 скачивается со стороннего зеркала без проверки хеша.
 4. Облачный «Cookie Bot» upstream = прогрев профилей (не используется в JFT).
@@ -73,5 +82,5 @@ IN PROGRESS в отдельных ветках (worktree), ещё не слит�
 
 ## Следующее действие
 
-Слить ветки `jft-server` и Chromium-движка после их проверки, затем: вход в JFT Server
+Проверить и слить ветку Chromium-движка, затем: вход в JFT Server
 в Enterprise-режиме, шифрование учётных данных прокси, локальный Cookie Bot.
