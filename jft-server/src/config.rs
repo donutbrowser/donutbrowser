@@ -77,15 +77,13 @@ fn var(name: &str) -> Option<String> {
     .filter(|v| !v.is_empty())
 }
 
-/// A secret from `<NAME>_FILE` or `<NAME>`.
+/// A secret from `<NAME>_FILE` or `<NAME>`. An empty file counts as unset, so
+/// a deployment can mount the same (empty) file for an unused optional secret.
 pub fn secret(name: &str) -> anyhow::Result<Option<String>> {
   if let Some(path) = var(&format!("{name}_FILE")) {
     let value = std::fs::read_to_string(&path).with_context(|| format!("reading {name}_FILE"))?;
     let value = value.trim().to_string();
-    if value.is_empty() {
-      bail!("{name}_FILE ({path}) is empty");
-    }
-    return Ok(Some(value));
+    return Ok((!value.is_empty()).then_some(value));
   }
   Ok(var(name))
 }

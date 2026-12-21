@@ -53,6 +53,11 @@ enum BackupAction {
   Create,
   /// List the backups in JFT_BACKUP_DIR.
   List,
+  /// Delete all but the newest backups.
+  Prune {
+    #[arg(long, default_value_t = 14)]
+    keep: usize,
+  },
   /// Replace the database contents with a backup. Stop the servers first.
   Restore {
     id: Uuid,
@@ -153,6 +158,14 @@ async fn backup(action: BackupAction) -> anyhow::Result<()> {
           manifest.sha256,
           manifest.file_name
         );
+      }
+    }
+    BackupAction::Prune { keep } => {
+      if keep == 0 {
+        anyhow::bail!("--keep must be at least 1");
+      }
+      for id in tools.prune(keep).await? {
+        println!("removed {id}");
       }
     }
     BackupAction::Restore { id, yes } => {

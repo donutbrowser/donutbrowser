@@ -1,0 +1,140 @@
+# Development stack: PostgreSQL, SeaweedFS (S3), jft-server and donut-sync on
+# this machine only. Every port is bound to 127.0.0.1. No TLS, no Caddy, no
+# monitoring; use docker-compose.production.yml for a server.
+#
+#   ./install.sh --dev        # creates .env and ./secrets/ for localhost
+#   docker compose -f docker-compose.yml up -d --build --wait
+#
+# jft-server:  http://127.0.0.1:8080/api/docs
+# donut-sync:  http://127.0.0.1:12342 (sync address for the desktop app)
+# S3:          http://127.0.0.1:8333
+
+name: jft-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jft
+      POSTGRES_DB: jft
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jft -d jft"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command:
+      - server
+      - -dir=/data
+      - -ip.bind=0.0.0.0
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/run/secrets/seaweedfs_s3.json
+      - -volume.max=0
+      - -master.volumeSizeLimitMB=256
+    secrets: [seaweedfs_s3.json]
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8333"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  jft-server:
+    build:
+      context: ../jft-server
+    image: jft-server:local
+    restart: unless-stopped
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      JFT_TOKEN_SECRET_FILE: /run/secrets/jft_token_secret
+      JFT_SYNC_JWT_PRIVATE_KEY_FILE: /run/secrets/sync_jwt_private.pem
+      JFT_SYNC_BACKEND_KEY_FILE: /run/secrets/sync_backend_key
+      JFT_PUBLIC_URL: http://127.0.0.1:8080
+      JFT_SYNC_PUBLIC_URL: http://127.0.0.1:12342
+      JFT_LOG: ${JFT_LOG:-debug}
+      JFT_LOG_FORMAT: text
+    secrets: [database_url, jft_token_secret, sync_jwt_private.pem, sync_backend_key]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - jft_backups:/var/lib/jft/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "jft-server", "healthcheck", "--url", "http://127.0.0.1:8080/api/v1/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  donut-sync:
+    build:
+      context: ../donut-sync
+    image: donut-sync:local
+    restart: unless-stopped
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        export S3_SECRET_ACCESS_KEY="$$(cat /run/secrets/s3_secret_access_key)"
+        export BACKEND_INTERNAL_KEY="$$(cat /run/secrets/sync_backend_key)"
+        exec donut-sync
+    environment:
+      PORT: "12342"
+      SYNC_JWT_PUBLIC_KEY: ${SYNC_JWT_PUBLIC_KEY:?run ./install.sh --dev first}
+      BACKEND_INTERNAL_URL: http://jft-server:8080
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: http://127.0.0.1:8333
+      S3_BUCKET: ${S3_BUCKET:-jft-sync}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?run ./install.sh --dev first}
+      S3_FORCE_PATH_STYLE: "true"
+    secrets: [s3_secret_access_key, sync_backend_key]
+    ports:
+      - "127.0.0.1:12342:12342"
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+      jft-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:12342/readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
+  seaweedfs_data:
+  jft_backups:
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password
+  database_url:
+    file: ./secrets/database_url
+  jft_token_secret:
+    file: ./secrets/jft_token_secret
+  sync_jwt_private.pem:
+    file: ./secrets/sync_jwt_private.pem
+  sync_backend_key:
+    file: ./secrets/sync_backend_key
+  s3_secret_access_key:
+    file: ./secrets/s3_secret_access_key
+  seaweedfs_s3.json:
+    file: ./secrets/seaweedfs_s3.json

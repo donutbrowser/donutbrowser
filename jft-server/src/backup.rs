@@ -168,6 +168,23 @@ impl BackupTools<'_> {
     Ok(manifests)
   }
 
+  /// Keeps the newest `keep` backups and deletes the rest (dump and manifest).
+  pub async fn prune(&self, keep: usize) -> anyhow::Result<Vec<Uuid>> {
+    let mut removed = Vec::new();
+    for manifest in self.list().await?.into_iter().skip(keep) {
+      if !manifest.file_name.contains('/') && !manifest.file_name.contains("..") {
+        match tokio::fs::remove_file(self.dir.join(&manifest.file_name)).await {
+          Ok(()) => {}
+          Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+          Err(e) => return Err(e.into()),
+        }
+      }
+      tokio::fs::remove_file(manifest_path(self.dir, manifest.id)).await?;
+      removed.push(manifest.id);
+    }
+    Ok(removed)
+  }
+
   pub async fn get(&self, id: Uuid) -> anyhow::Result<Option<BackupManifest>> {
     match tokio::fs::read(manifest_path(self.dir, id)).await {
       Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
