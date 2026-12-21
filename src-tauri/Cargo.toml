@@ -1,6 +1,6 @@
 [package]
 name = "donutbrowser"
-version = "0.38.0"
+version = "0.39.0"
 description = "JFT Browser: isolated browser profiles for private and corporate work"
 authors = ["JFT", "zhom@github (Donut Browser)"]
 edition = "2021"

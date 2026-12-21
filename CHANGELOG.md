@@ -2,16 +2,36 @@
 
 ## JFT Browser — Unreleased (develop)
 
+## JFT Browser v0.39.0 (2026-12-21)
+
+First JFT Browser release: an AGPL-3.0 fork of Donut Browser 0.38.0 that works without the vendor's cloud.
+
 ### Added
-- JFT Browser identity: name, `com.jft.browser`, `jft-browser` executable, new logo and icons, About with Donut Browser attribution (AGPL-3.0).
-- Modes of operation: Local (default), Self-Hosted, Enterprise (`deployment.rs`, Settings → Mode of operation).
+- JFT Browser identity: name, `com.jft.browser`, `jft-browser` executable, new logo and icons, About with Donut Browser attribution (AGPL-3.0). Installs side by side with Donut Browser (own data directories and OS registrations).
+- Modes of operation: Local (default), Self-Hosted, Enterprise (Settings → Mode of operation).
+- Enterprise sign-in to JFT Server (email, password, TOTP); device registration; sync through the organisation's donut-sync with JFT Server tokens.
+- Open-source Chromium engine (default) with an engine manager: Chromium snapshots verified by size/MD5/CRC32C, local Chromium installs, no fingerprint or automation-hiding flags; Wayfern stays optional.
+- Cookie Bot for session testing on allowed domains: per-request allowlist incl. redirects, built-in local test server, 14 scenarios, queue, schedule, JSON/CSV/HTML reports without cookie values.
+- JFT Server (`jft-server/`): accounts, TOTP, OIDC, organisations, 7 roles + custom roles, quotas, profile registry, API keys, audit log, backups, update feed, Prometheus metrics, OpenAPI/Swagger.
+- Web admin panel (`jft-admin/`) with 15 sections; organisation policies enforced by the server.
+- Self-hosted deployment (`deploy/`): Caddy (HTTPS), PostgreSQL, SeaweedFS, donut-sync, jft-server, Prometheus, Grafana; install/update/backup/restore/healthcheck scripts.
 - Updates from JFT releases and an optional JFT update server.
-- Audit documents: `docs/AUDIT.md`, `ARCHITECTURE.md`, `DEPENDENCIES.md`, `FEATURE_MATRIX.md`, `LICENSES.md`, `UPSTREAM_SYNC.md`.
+- CI/CD: lint, test, platform builds, Docker images (GHCR), draft releases with SHA256SUMS and SBOM, upstream check.
+- Russian documentation and audit documents (`docs/`).
 
 ### Changed
-- Data directories `JFTBrowser`/`JFTBrowserDev`, separate OS registrations: installs side by side with Donut Browser.
+- Proxy credentials (login, password, share link, provider URLs) are encrypted on disk; older files are migrated on first load.
 - Dark theme is the default for new installations.
-- Signing in to the Donut vendor cloud is refused; vendor-cloud-only pages are hidden.
+- Wayfern is not downloaded unless a Wayfern profile exists; the local REST API no longer requires Wayfern terms when Wayfern is not installed.
+
+### Removed
+- Donut vendor cloud sign-in, cloud-only pages, the commercial trial and vendor feedback submission.
+- Vendor publishing and AI-triage workflows.
+
+### Known limitations
+- Builds are not code-signed; macOS will warn on first launch.
+- Windows and Linux builds come from CI and were not tested on real machines; the self-hosted Docker stack has not been started end to end.
+- Update signatures are not verified (SHA-256 only); see `SECURITY.md`.
 
 ## Donut Browser (upstream history)
 
