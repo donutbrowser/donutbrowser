@@ -3042,7 +3042,19 @@
     "enterpriseServerUnreachable": "JFT Server is not reachable. Check the address and your connection.",
     "enterpriseServerError": "JFT Server returned an unexpected answer.",
     "enterpriseSignedOut": "Your JFT Server session has ended. Sign in again.",
-    "enterpriseSyncForbidden": "Your role does not allow syncing profiles."
+    "enterpriseSyncForbidden": "Your role does not allow syncing profiles.",
+    "sessionTestInvalid": "Cookie Bot: {{field}} {{reason}}",
+    "sessionTestNotFound": "Cookie Bot: {{kind}} not found",
+    "sessionTestStorageFailed": "Cookie Bot could not save its data: {{detail}}",
+    "sessionTestBrowserFailed": "The browser of the session test failed: {{detail}}",
+    "sessionTestServerFailed": "The local test server did not start: {{detail}}",
+    "sessionTestExportFailed": "The report could not be built: {{detail}}",
+    "sessionTestBusy": "This task is already queued or running",
+    "sessionTestProfileRunning": "The profile is open. Close it before running a session test in it.",
+    "sessionTestEngineUnsupported": "Session tests run in Chromium-based profiles only",
+    "sessionTestScratchUnavailable": "The isolation check needs an installed Chromium or another profile",
+    "sessionTestTimeLimit": "Stopped at the time limit ({{seconds}} s)",
+    "sessionTestInterrupted": "The app closed while this run was in progress"
   },
   "rail": {
     "profiles": "Profiles",
@@ -5655,6 +5667,269 @@
       "archiveSha256": "Archive SHA-256",
       "digests": "MD5 / CRC32C from Cloud Storage",
       "installDir": "Folder"
+    }
+  },
+  "sessionTests": {
+    "title": "Cookie Bot",
+    "description": "Functional tests of cookies and sessions on your own sites and the built-in test server",
+    "tabs": {
+      "dashboard": "Dashboard",
+      "tasks": "Tasks",
+      "scenarios": "Scenarios",
+      "schedule": "Schedule",
+      "running": "Running",
+      "history": "History",
+      "reports": "Reports",
+      "settings": "Settings"
+    },
+    "dashboard": {
+      "scope": "Cookie Bot checks how sessions behave on sites you own or may test: cookies and their attributes, sign-in, and isolation between profiles. Every request is checked against the task's allowed domains, and anything else is blocked. Cookie values are never stored.",
+      "totalTasks": "Tasks",
+      "activeTasks": "Active tasks",
+      "runningJobs": "Running jobs",
+      "completedRuns": "Completed runs",
+      "errorRuns": "Failed or errored",
+      "averageDuration": "Average duration",
+      "passedChecks": "Passed checks",
+      "failedChecks": "Failed checks",
+      "recentRuns": "Recent runs",
+      "noRuns": "No runs yet",
+      "noRunsHint": "Create a task with a built-in scenario and run it to see results here."
+    },
+    "tasks": {
+      "new": "New task",
+      "empty": "No tasks yet",
+      "emptyHint": "A task runs a scenario in a profile or a group, on demand or on a schedule.",
+      "target": "Profile or group",
+      "scenario": "Scenario",
+      "lastRun": "Last result",
+      "run": "Run now",
+      "queued": "Run queued",
+      "testServerOnly": "Test server only",
+      "deleteTitle": "Delete task",
+      "deleteDescription": "Delete “{{name}}”? Its runs stay in the history."
+    },
+    "taskEditor": {
+      "titleNew": "New task",
+      "titleEdit": "Edit task",
+      "description": "Choose where the scenario runs and which hosts it may reach.",
+      "namePlaceholder": "Nightly session check",
+      "target": "Run in",
+      "profile": "Profile",
+      "group": "Group",
+      "chooseTarget": "Choose…",
+      "scenario": "Scenario",
+      "allowedDomains": "Allowed domains",
+      "allowedDomainsHint": "One per line: example.com, *.example.com (subdomains only), example.com:8443 or an IP address. The built-in test server is always allowed.",
+      "schedule": "Schedule",
+      "interval": "Interval",
+      "daily": "Daily",
+      "intervalMinutes": "Every, minutes",
+      "dailyTime": "At",
+      "concurrency": "Profiles at once",
+      "retries": "Retries",
+      "timeLimit": "Time limit, s",
+      "limitsHint": "Retries repeat a profile after a technical error, not after a failed check. The time limit applies to each attempt.",
+      "headless": "Headless",
+      "headlessHint": "Run the browser without a window.",
+      "saved": "Task saved"
+    },
+    "scenarios": {
+      "new": "New scenario",
+      "builtin": "Built-in",
+      "steps": "Steps",
+      "view": "View",
+      "duplicate": "Duplicate",
+      "viewTitle": "Built-in scenario",
+      "editTitle": "Scenario",
+      "editorHint": "A scenario is JSON: a name, a description and a list of steps. Built-in scenarios are read-only; duplicate one to change it.",
+      "json": "Scenario JSON",
+      "stepTypes": "Step types",
+      "placeholdersHint": "URLs may use {{server}} and {{serverAlt}} (the test server); values may use {{user}} and {{password}}.",
+      "saved": "Scenario saved",
+      "deleteTitle": "Delete scenario",
+      "deleteDescription": "Delete “{{name}}”?"
+    },
+    "schedule": {
+      "empty": "No tasks to schedule",
+      "task": "Task",
+      "when": "When",
+      "nextRun": "Next run",
+      "lastRun": "Last run",
+      "enabled": "On",
+      "enabledFor": "Schedule of {{name}}",
+      "manual": "Manual",
+      "everyMinutes": "Every {{minutes}} min",
+      "dailyAt": "Daily at {{time}}"
+    },
+    "running": {
+      "empty": "Nothing is running",
+      "progress": "Progress",
+      "steps": "{{done}} of {{total}} steps",
+      "pause": "Pause",
+      "resume": "Resume"
+    },
+    "history": {
+      "empty": "No finished runs",
+      "clear": "Clear history",
+      "clearTitle": "Clear history",
+      "clearDescription": "Remove every finished run? Running and queued jobs stay.",
+      "cleared": "Runs removed: {{count}}",
+      "started": "Started",
+      "duration": "Duration",
+      "checks": "Passed / failed",
+      "blocked": "Blocked",
+      "trigger": {
+        "manual": "manual",
+        "schedule": "scheduled"
+      }
+    },
+    "runDetails": {
+      "summary": "{{scenario}} · {{started}} · {{duration}}",
+      "attempts": "Attempts: {{count}}",
+      "steps": "Steps",
+      "step": "Step",
+      "result": "Result",
+      "duration": "Time",
+      "observed": "Cookies seen (names and attributes)",
+      "blocked": "Blocked requests",
+      "noBlocked": "None",
+      "blockedRedirect": "redirect"
+    },
+    "reports": {
+      "description": "Reports list steps, results, durations, cookie names and attributes, and blocked hosts. Cookie values, filled-in values and URL queries are never included.",
+      "format": "Format",
+      "allRuns": "All finished runs ({{count}})",
+      "selectedRuns": "Selected runs: {{count}}",
+      "exported": "Report saved",
+      "reportTitle": "Cookie Bot report"
+    },
+    "settings": {
+      "maxParallelJobs": "Jobs at once",
+      "maxParallelJobsHint": "How many tasks may run at the same time (1–8).",
+      "historyLimit": "History size",
+      "historyLimitHint": "How many finished runs to keep (10–1000).",
+      "scheduler": "Run scheduled tasks",
+      "schedulerHint": "Scheduled tasks start by themselves while the app is open.",
+      "testServer": "Test server",
+      "testServerHint": "A local server on this computer that the built-in scenarios use.",
+      "testUser": "Test user",
+      "testUserHint": "Its password is made anew each time the app starts and is filled in automatically."
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "paused": "Paused",
+      "passed": "Passed",
+      "failed": "Failed",
+      "error": "Error",
+      "stopped": "Stopped",
+      "timedOut": "Timed out",
+      "skipped": "Skipped"
+    },
+    "failures": {
+      "cookieMissing": "Cookie not found",
+      "cookiePresent": "Cookie is still there",
+      "elementMissing": "Element not found",
+      "elementPresent": "Element is still there",
+      "invalidSelector": "Invalid selector",
+      "scriptError": "Page script error",
+      "timeout": "Timed out",
+      "blockedByAllowlist": "Blocked by the allowed domains",
+      "navigationFailed": "The page did not load",
+      "notBlocked": "The request was not blocked",
+      "notLoggedIn": "Not signed in",
+      "stillLoggedIn": "Still signed in",
+      "visibleInOtherProfile": "Visible in the other profile",
+      "technicalError": "Technical error",
+      "attribute": "Attribute differs: {{name}}"
+    },
+    "reasons": {
+      "empty": "is empty",
+      "tooLong": "is too long",
+      "tooMany": "has too many items",
+      "outOfRange": "is out of range",
+      "invalidDomain": "is not a valid domain",
+      "wildcardTooBroad": "the wildcard is too broad",
+      "invalidPort": "has an invalid port",
+      "invalidUrl": "is not a valid URL",
+      "urlHasCredentials": "contains a user name or password",
+      "schemeNotAllowed": "must be http or https",
+      "hostNotAllowed": "opens a host outside the allowed domains",
+      "invalidCookieName": "is not a valid cookie name",
+      "invalidPath": "must start with /",
+      "invalidJson": "is not valid scenario JSON",
+      "invalidProfile": "is not a profile id",
+      "isolationNeedsProfile": "needs another profile for sites other than the test server",
+      "notFound": "was not found",
+      "builtinReadonly": "is a built-in scenario and cannot be changed",
+      "inUse": "is used by a task",
+      "noProfiles": "has no profiles",
+      "notRunning": "is not running",
+      "notPaused": "is not paused"
+    },
+    "kinds": {
+      "task": "Task",
+      "scenario": "Scenario",
+      "run": "Run"
+    },
+    "builtin": {
+      "cookie_creation": {
+        "name": "Cookie creation",
+        "description": "Cookies with every attribute combination are stored with those attributes."
+      },
+      "persistence_restart": {
+        "name": "Persistence after restart",
+        "description": "A persistent cookie survives a browser restart; a session cookie does not."
+      },
+      "expiry": {
+        "name": "Expiry",
+        "description": "Max-Age and Expires set the expiry; an expired cookie is gone."
+      },
+      "secure": {
+        "name": "Secure",
+        "description": "A Secure cookie is stored as Secure; loopback counts as a secure context."
+      },
+      "http_only": {
+        "name": "HttpOnly",
+        "description": "An HttpOnly cookie is sent to the server but hidden from page scripts."
+      },
+      "same_site": {
+        "name": "SameSite",
+        "description": "Strict, Lax and None cookies are sent or withheld on cross-site requests."
+      },
+      "domain": {
+        "name": "Domain",
+        "description": "A host-only cookie stays on its host; a foreign Domain attribute is refused."
+      },
+      "path": {
+        "name": "Path",
+        "description": "A cookie with a Path is sent under that path only."
+      },
+      "consent": {
+        "name": "Consent banner",
+        "description": "No analytics cookie before consent or after a refusal; one after accepting."
+      },
+      "clear_cookies": {
+        "name": "Clearing cookies",
+        "description": "Clearing removes the cookies from the jar and from requests."
+      },
+      "auth_persistence": {
+        "name": "Test user sign-in persistence",
+        "description": "The test user's sign-in cookie is HttpOnly and survives a restart."
+      },
+      "session_end": {
+        "name": "Session end",
+        "description": "Signing out ends the session and removes its cookie."
+      },
+      "isolation": {
+        "name": "Cross-profile isolation",
+        "description": "A cookie set in this profile is not visible in another profile."
+      },
+      "allowlist_redirect": {
+        "name": "Allowlist and redirects",
+        "description": "Redirects inside the allowlist work; requests and redirects outside it are blocked."
+      }
     }
   }
 }

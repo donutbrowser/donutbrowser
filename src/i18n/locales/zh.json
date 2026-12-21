@@ -3042,7 +3042,19 @@
     "enterpriseServerUnreachable": "JFT Server is not reachable. Check the address and your connection.",
     "enterpriseServerError": "JFT Server returned an unexpected answer.",
     "enterpriseSignedOut": "Your JFT Server session has ended. Sign in again.",
-    "enterpriseSyncForbidden": "Your role does not allow syncing profiles."
+    "enterpriseSyncForbidden": "Your role does not allow syncing profiles.",
+    "sessionTestInvalid": "Cookie Bot：{{field}} {{reason}}",
+    "sessionTestNotFound": "Cookie Bot：未找到{{kind}}",
+    "sessionTestStorageFailed": "Cookie Bot 无法保存数据：{{detail}}",
+    "sessionTestBrowserFailed": "会话测试的浏览器出错：{{detail}}",
+    "sessionTestServerFailed": "本地测试服务器未能启动：{{detail}}",
+    "sessionTestExportFailed": "无法生成报告：{{detail}}",
+    "sessionTestBusy": "该任务已在队列中或正在运行",
+    "sessionTestProfileRunning": "配置文件已打开。请先关闭它再运行会话测试。",
+    "sessionTestEngineUnsupported": "会话测试仅适用于基于 Chromium 的配置文件",
+    "sessionTestScratchUnavailable": "隔离检查需要已安装的 Chromium 或另一个配置文件",
+    "sessionTestTimeLimit": "已因时间限制停止（{{seconds}} 秒）",
+    "sessionTestInterrupted": "此次运行进行时应用已关闭"
   },
   "rail": {
     "profiles": "配置文件",
@@ -5655,6 +5667,269 @@
       "archiveSha256": "归档 SHA-256",
       "digests": "来自 Cloud Storage 的 MD5 / CRC32C",
       "installDir": "文件夹"
+    }
+  },
+  "sessionTests": {
+    "title": "Cookie Bot",
+    "description": "在您自己的网站和内置测试服务器上对 Cookie 和会话进行功能测试",
+    "tabs": {
+      "dashboard": "概览",
+      "tasks": "任务",
+      "scenarios": "场景",
+      "schedule": "计划",
+      "running": "运行中",
+      "history": "历史",
+      "reports": "报告",
+      "settings": "设置"
+    },
+    "dashboard": {
+      "scope": "Cookie Bot 检查会话在您拥有或获准测试的网站上的行为：Cookie 及其属性、登录以及配置文件之间的隔离。每个请求都会与任务的允许域名进行比对，其余一律拦截。Cookie 的值从不保存。",
+      "totalTasks": "任务",
+      "activeTasks": "启用的任务",
+      "runningJobs": "运行中的作业",
+      "completedRuns": "已完成的运行",
+      "errorRuns": "失败或出错",
+      "averageDuration": "平均耗时",
+      "passedChecks": "通过的检查",
+      "failedChecks": "未通过的检查",
+      "recentRuns": "最近的运行",
+      "noRuns": "暂无运行",
+      "noRunsHint": "使用内置场景创建任务并运行，即可在此查看结果。"
+    },
+    "tasks": {
+      "new": "新建任务",
+      "empty": "暂无任务",
+      "emptyHint": "任务在配置文件或分组中运行场景，可手动运行，也可按计划运行。",
+      "target": "配置文件或分组",
+      "scenario": "场景",
+      "lastRun": "上次结果",
+      "run": "立即运行",
+      "queued": "已加入运行队列",
+      "testServerOnly": "仅测试服务器",
+      "deleteTitle": "删除任务",
+      "deleteDescription": "删除“{{name}}”？其运行记录会保留在历史中。"
+    },
+    "taskEditor": {
+      "titleNew": "新建任务",
+      "titleEdit": "编辑任务",
+      "description": "选择场景的运行位置以及可访问的主机。",
+      "namePlaceholder": "夜间会话检查",
+      "target": "运行于",
+      "profile": "配置文件",
+      "group": "分组",
+      "chooseTarget": "选择…",
+      "scenario": "场景",
+      "allowedDomains": "允许的域名",
+      "allowedDomainsHint": "每行一个：example.com、*.example.com（仅子域名）、example.com:8443 或 IP 地址。内置测试服务器始终允许。",
+      "schedule": "计划",
+      "interval": "间隔",
+      "daily": "每天",
+      "intervalMinutes": "间隔（分钟）",
+      "dailyTime": "时间",
+      "concurrency": "同时运行的配置文件数",
+      "retries": "重试次数",
+      "timeLimit": "时间限制（秒）",
+      "limitsHint": "重试会在技术错误后重新运行配置文件，而不是在检查未通过后。时间限制适用于每次尝试。",
+      "headless": "无窗口",
+      "headlessHint": "以无窗口模式运行浏览器。",
+      "saved": "任务已保存"
+    },
+    "scenarios": {
+      "new": "新建场景",
+      "builtin": "内置",
+      "steps": "步骤",
+      "view": "查看",
+      "duplicate": "复制",
+      "viewTitle": "内置场景",
+      "editTitle": "场景",
+      "editorHint": "场景是 JSON：名称、描述和步骤列表。内置场景为只读；如需修改请先复制。",
+      "json": "场景 JSON",
+      "stepTypes": "步骤类型",
+      "placeholdersHint": "URL 可使用 {{server}} 和 {{serverAlt}}（测试服务器）；值可使用 {{user}} 和 {{password}}。",
+      "saved": "场景已保存",
+      "deleteTitle": "删除场景",
+      "deleteDescription": "删除“{{name}}”？"
+    },
+    "schedule": {
+      "empty": "没有可计划的任务",
+      "task": "任务",
+      "when": "时间",
+      "nextRun": "下次运行",
+      "lastRun": "上次运行",
+      "enabled": "开启",
+      "enabledFor": "{{name}} 的计划",
+      "manual": "手动",
+      "everyMinutes": "每 {{minutes}} 分钟",
+      "dailyAt": "每天 {{time}}"
+    },
+    "running": {
+      "empty": "没有正在运行的内容",
+      "progress": "进度",
+      "steps": "第 {{done}} / {{total}} 步",
+      "pause": "暂停",
+      "resume": "继续"
+    },
+    "history": {
+      "empty": "没有已完成的运行",
+      "clear": "清除历史",
+      "clearTitle": "清除历史",
+      "clearDescription": "删除所有已完成的运行？运行中和排队中的作业会保留。",
+      "cleared": "已删除运行：{{count}}",
+      "started": "开始",
+      "duration": "耗时",
+      "checks": "通过 / 未通过",
+      "blocked": "已拦截",
+      "trigger": {
+        "manual": "手动",
+        "schedule": "计划"
+      }
+    },
+    "runDetails": {
+      "summary": "{{scenario}} · {{started}} · {{duration}}",
+      "attempts": "尝试次数：{{count}}",
+      "steps": "步骤",
+      "step": "步骤",
+      "result": "结果",
+      "duration": "时间",
+      "observed": "观察到的 Cookie（名称和属性）",
+      "blocked": "已拦截的请求",
+      "noBlocked": "无",
+      "blockedRedirect": "重定向"
+    },
+    "reports": {
+      "description": "报告包含步骤、结果、耗时、Cookie 名称和属性以及被拦截的主机。绝不包含 Cookie 值、填写的值和 URL 查询参数。",
+      "format": "格式",
+      "allRuns": "所有已完成的运行（{{count}}）",
+      "selectedRuns": "已选择的运行：{{count}}",
+      "exported": "报告已保存",
+      "reportTitle": "Cookie Bot 报告"
+    },
+    "settings": {
+      "maxParallelJobs": "同时运行的作业数",
+      "maxParallelJobsHint": "可同时运行的任务数（1–8）。",
+      "historyLimit": "历史大小",
+      "historyLimitHint": "保留的已完成运行数（10–1000）。",
+      "scheduler": "运行计划任务",
+      "schedulerHint": "应用打开期间，计划任务会自动开始。",
+      "testServer": "测试服务器",
+      "testServerHint": "内置场景使用的本机本地服务器。",
+      "testUser": "测试用户",
+      "testUserHint": "密码在每次启动应用时重新生成，并自动填写。"
+    },
+    "status": {
+      "queued": "排队中",
+      "running": "运行中",
+      "paused": "已暂停",
+      "passed": "通过",
+      "failed": "未通过",
+      "error": "错误",
+      "stopped": "已停止",
+      "timedOut": "超时",
+      "skipped": "已跳过"
+    },
+    "failures": {
+      "cookieMissing": "未找到 Cookie",
+      "cookiePresent": "Cookie 仍然存在",
+      "elementMissing": "未找到元素",
+      "elementPresent": "元素仍然存在",
+      "invalidSelector": "选择器无效",
+      "scriptError": "页面脚本错误",
+      "timeout": "超时",
+      "blockedByAllowlist": "被允许域名拦截",
+      "navigationFailed": "页面未加载",
+      "notBlocked": "请求未被拦截",
+      "notLoggedIn": "未登录",
+      "stillLoggedIn": "仍处于登录状态",
+      "visibleInOtherProfile": "在另一个配置文件中可见",
+      "technicalError": "技术错误",
+      "attribute": "属性不同：{{name}}"
+    },
+    "reasons": {
+      "empty": "为空",
+      "tooLong": "太长",
+      "tooMany": "项目太多",
+      "outOfRange": "超出范围",
+      "invalidDomain": "不是有效的域名",
+      "wildcardTooBroad": "通配符范围过大",
+      "invalidPort": "端口无效",
+      "invalidUrl": "不是有效的 URL",
+      "urlHasCredentials": "包含用户名或密码",
+      "schemeNotAllowed": "必须是 http 或 https",
+      "hostNotAllowed": "打开了允许域名之外的主机",
+      "invalidCookieName": "不是有效的 Cookie 名称",
+      "invalidPath": "必须以 / 开头",
+      "invalidJson": "不是有效的场景 JSON",
+      "invalidProfile": "不是配置文件 ID",
+      "isolationNeedsProfile": "对测试服务器以外的网站需要另一个配置文件",
+      "notFound": "未找到",
+      "builtinReadonly": "是内置场景，无法更改",
+      "inUse": "正被任务使用",
+      "noProfiles": "没有配置文件",
+      "notRunning": "未在运行",
+      "notPaused": "未暂停"
+    },
+    "kinds": {
+      "task": "任务",
+      "scenario": "场景",
+      "run": "运行"
+    },
+    "builtin": {
+      "cookie_creation": {
+        "name": "Cookie 创建",
+        "description": "具有各种属性组合的 Cookie 会按这些属性保存。"
+      },
+      "persistence_restart": {
+        "name": "重启后的保留",
+        "description": "持久 Cookie 在浏览器重启后仍然存在，会话 Cookie 则不会。"
+      },
+      "expiry": {
+        "name": "过期",
+        "description": "Max-Age 和 Expires 决定过期时间；过期的 Cookie 会消失。"
+      },
+      "secure": {
+        "name": "Secure",
+        "description": "Secure Cookie 会以 Secure 保存；环回地址被视为安全上下文。"
+      },
+      "http_only": {
+        "name": "HttpOnly",
+        "description": "HttpOnly Cookie 会发送到服务器，但对页面脚本不可见。"
+      },
+      "same_site": {
+        "name": "SameSite",
+        "description": "Strict、Lax 和 None Cookie 在跨站请求中会被发送或被保留。"
+      },
+      "domain": {
+        "name": "Domain",
+        "description": "仅主机 Cookie 留在其主机上；外部的 Domain 属性会被拒绝。"
+      },
+      "path": {
+        "name": "Path",
+        "description": "带 Path 的 Cookie 只在该路径下发送。"
+      },
+      "consent": {
+        "name": "同意横幅",
+        "description": "同意之前和拒绝之后没有分析 Cookie；接受之后才有。"
+      },
+      "clear_cookies": {
+        "name": "清除 Cookie",
+        "description": "清除会把 Cookie 从存储和请求中移除。"
+      },
+      "auth_persistence": {
+        "name": "测试用户登录保留",
+        "description": "测试用户的登录 Cookie 为 HttpOnly，并在重启后仍然存在。"
+      },
+      "session_end": {
+        "name": "会话结束",
+        "description": "退出登录会结束会话并删除其 Cookie。"
+      },
+      "isolation": {
+        "name": "配置文件隔离",
+        "description": "在此配置文件中设置的 Cookie 在另一个配置文件中不可见。"
+      },
+      "allowlist_redirect": {
+        "name": "允许域名与重定向",
+        "description": "列表内的重定向正常工作；列表外的请求和重定向会被拦截。"
+      }
     }
   }
 }

@@ -3042,7 +3042,19 @@
     "enterpriseServerUnreachable": "JFT Server is not reachable. Check the address and your connection.",
     "enterpriseServerError": "JFT Server returned an unexpected answer.",
     "enterpriseSignedOut": "Your JFT Server session has ended. Sign in again.",
-    "enterpriseSyncForbidden": "Your role does not allow syncing profiles."
+    "enterpriseSyncForbidden": "Your role does not allow syncing profiles.",
+    "sessionTestInvalid": "Cookie Bot: {{field}} {{reason}}",
+    "sessionTestNotFound": "Cookie Bot: {{kind}} が見つかりません",
+    "sessionTestStorageFailed": "Cookie Bot はデータを保存できませんでした: {{detail}}",
+    "sessionTestBrowserFailed": "セッションテストのブラウザーが失敗しました: {{detail}}",
+    "sessionTestServerFailed": "ローカルのテストサーバーが起動しませんでした: {{detail}}",
+    "sessionTestExportFailed": "レポートを作成できませんでした: {{detail}}",
+    "sessionTestBusy": "このタスクはすでにキューにあるか実行中です",
+    "sessionTestProfileRunning": "プロファイルが開いています。セッションテストを実行する前に閉じてください。",
+    "sessionTestEngineUnsupported": "セッションテストは Chromium ベースのプロファイルでのみ実行できます",
+    "sessionTestScratchUnavailable": "分離チェックにはインストール済みの Chromium か別のプロファイルが必要です",
+    "sessionTestTimeLimit": "制限時間で停止しました（{{seconds}} 秒）",
+    "sessionTestInterrupted": "この実行中にアプリが閉じられました"
   },
   "rail": {
     "profiles": "プロファイル",
@@ -5655,6 +5667,269 @@
       "archiveSha256": "アーカイブの SHA-256",
       "digests": "Cloud Storage の MD5 / CRC32C",
       "installDir": "フォルダー"
+    }
+  },
+  "sessionTests": {
+    "title": "Cookie Bot",
+    "description": "自分のサイトと内蔵テストサーバーで Cookie とセッションを機能テストします",
+    "tabs": {
+      "dashboard": "ダッシュボード",
+      "tasks": "タスク",
+      "scenarios": "シナリオ",
+      "schedule": "スケジュール",
+      "running": "実行中",
+      "history": "履歴",
+      "reports": "レポート",
+      "settings": "設定"
+    },
+    "dashboard": {
+      "scope": "Cookie Bot は、あなたが所有する、またはテストを許可されたサイトでセッションの動作を確認します。Cookie とその属性、サインイン、プロファイル間の分離が対象です。すべてのリクエストはタスクの許可ドメインと照合され、それ以外はブロックされます。Cookie の値は保存されません。",
+      "totalTasks": "タスク",
+      "activeTasks": "有効なタスク",
+      "runningJobs": "実行中のジョブ",
+      "completedRuns": "完了した実行",
+      "errorRuns": "失敗またはエラー",
+      "averageDuration": "平均所要時間",
+      "passedChecks": "合格したチェック",
+      "failedChecks": "不合格のチェック",
+      "recentRuns": "最近の実行",
+      "noRuns": "まだ実行がありません",
+      "noRunsHint": "内蔵シナリオでタスクを作成して実行すると、ここに結果が表示されます。"
+    },
+    "tasks": {
+      "new": "新しいタスク",
+      "empty": "まだタスクがありません",
+      "emptyHint": "タスクはプロファイルまたはグループでシナリオを実行します。手動でもスケジュールでも実行できます。",
+      "target": "プロファイルまたはグループ",
+      "scenario": "シナリオ",
+      "lastRun": "前回の結果",
+      "run": "今すぐ実行",
+      "queued": "実行をキューに追加しました",
+      "testServerOnly": "テストサーバーのみ",
+      "deleteTitle": "タスクを削除",
+      "deleteDescription": "「{{name}}」を削除しますか？実行履歴は残ります。"
+    },
+    "taskEditor": {
+      "titleNew": "新しいタスク",
+      "titleEdit": "タスクを編集",
+      "description": "シナリオを実行する場所と、アクセスできるホストを選びます。",
+      "namePlaceholder": "夜間のセッションチェック",
+      "target": "実行先",
+      "profile": "プロファイル",
+      "group": "グループ",
+      "chooseTarget": "選択…",
+      "scenario": "シナリオ",
+      "allowedDomains": "許可ドメイン",
+      "allowedDomainsHint": "1 行に 1 つ: example.com、*.example.com（サブドメインのみ）、example.com:8443、または IP アドレス。内蔵テストサーバーは常に許可されます。",
+      "schedule": "スケジュール",
+      "interval": "間隔",
+      "daily": "毎日",
+      "intervalMinutes": "間隔（分）",
+      "dailyTime": "時刻",
+      "concurrency": "同時プロファイル数",
+      "retries": "再試行",
+      "timeLimit": "制限時間（秒）",
+      "limitsHint": "再試行は技術的なエラーの後に行われ、チェック不合格の後には行われません。制限時間は各試行に適用されます。",
+      "headless": "ウィンドウなし",
+      "headlessHint": "ブラウザーをウィンドウなしで実行します。",
+      "saved": "タスクを保存しました"
+    },
+    "scenarios": {
+      "new": "新しいシナリオ",
+      "builtin": "内蔵",
+      "steps": "ステップ",
+      "view": "表示",
+      "duplicate": "複製",
+      "viewTitle": "内蔵シナリオ",
+      "editTitle": "シナリオ",
+      "editorHint": "シナリオは JSON です。名前、説明、ステップの一覧から成ります。内蔵シナリオは読み取り専用です。変更するには複製してください。",
+      "json": "シナリオ JSON",
+      "stepTypes": "ステップの種類",
+      "placeholdersHint": "URL では {{server}} と {{serverAlt}}（テストサーバー）、値では {{user}} と {{password}} を使えます。",
+      "saved": "シナリオを保存しました",
+      "deleteTitle": "シナリオを削除",
+      "deleteDescription": "「{{name}}」を削除しますか？"
+    },
+    "schedule": {
+      "empty": "スケジュールするタスクがありません",
+      "task": "タスク",
+      "when": "タイミング",
+      "nextRun": "次回の実行",
+      "lastRun": "前回の実行",
+      "enabled": "オン",
+      "enabledFor": "{{name}} のスケジュール",
+      "manual": "手動",
+      "everyMinutes": "{{minutes}} 分ごと",
+      "dailyAt": "毎日 {{time}}"
+    },
+    "running": {
+      "empty": "実行中のものはありません",
+      "progress": "進行状況",
+      "steps": "{{total}} ステップ中 {{done}}",
+      "pause": "一時停止",
+      "resume": "再開"
+    },
+    "history": {
+      "empty": "完了した実行はありません",
+      "clear": "履歴を消去",
+      "clearTitle": "履歴を消去",
+      "clearDescription": "完了した実行をすべて削除しますか？実行中と待機中のジョブは残ります。",
+      "cleared": "削除した実行: {{count}}",
+      "started": "開始",
+      "duration": "所要時間",
+      "checks": "合格 / 不合格",
+      "blocked": "ブロック",
+      "trigger": {
+        "manual": "手動",
+        "schedule": "スケジュール"
+      }
+    },
+    "runDetails": {
+      "summary": "{{scenario}} · {{started}} · {{duration}}",
+      "attempts": "試行回数: {{count}}",
+      "steps": "ステップ",
+      "step": "ステップ",
+      "result": "結果",
+      "duration": "時間",
+      "observed": "確認した Cookie（名前と属性）",
+      "blocked": "ブロックしたリクエスト",
+      "noBlocked": "なし",
+      "blockedRedirect": "リダイレクト"
+    },
+    "reports": {
+      "description": "レポートにはステップ、結果、所要時間、Cookie の名前と属性、ブロックしたホストが含まれます。Cookie の値、入力した値、URL のクエリは含まれません。",
+      "format": "形式",
+      "allRuns": "完了したすべての実行（{{count}}）",
+      "selectedRuns": "選択した実行: {{count}}",
+      "exported": "レポートを保存しました",
+      "reportTitle": "Cookie Bot レポート"
+    },
+    "settings": {
+      "maxParallelJobs": "同時ジョブ数",
+      "maxParallelJobsHint": "同時に実行できるタスクの数（1〜8）。",
+      "historyLimit": "履歴のサイズ",
+      "historyLimitHint": "保持する完了済みの実行の数（10〜1000）。",
+      "scheduler": "スケジュールされたタスクを実行",
+      "schedulerHint": "アプリが開いている間、スケジュールされたタスクは自動で開始します。",
+      "testServer": "テストサーバー",
+      "testServerHint": "内蔵シナリオが使う、このコンピューター上のローカルサーバー。",
+      "testUser": "テストユーザー",
+      "testUserHint": "パスワードはアプリの起動ごとに新しく作られ、自動で入力されます。"
+    },
+    "status": {
+      "queued": "待機中",
+      "running": "実行中",
+      "paused": "一時停止",
+      "passed": "合格",
+      "failed": "不合格",
+      "error": "エラー",
+      "stopped": "停止",
+      "timedOut": "時間切れ",
+      "skipped": "スキップ"
+    },
+    "failures": {
+      "cookieMissing": "Cookie が見つかりません",
+      "cookiePresent": "Cookie がまだ残っています",
+      "elementMissing": "要素が見つかりません",
+      "elementPresent": "要素がまだ残っています",
+      "invalidSelector": "無効なセレクター",
+      "scriptError": "ページのスクリプトエラー",
+      "timeout": "タイムアウト",
+      "blockedByAllowlist": "許可ドメインによりブロック",
+      "navigationFailed": "ページが読み込まれませんでした",
+      "notBlocked": "リクエストはブロックされませんでした",
+      "notLoggedIn": "サインインしていません",
+      "stillLoggedIn": "まだサインインしています",
+      "visibleInOtherProfile": "別のプロファイルで見えています",
+      "technicalError": "技術的なエラー",
+      "attribute": "属性が異なります: {{name}}"
+    },
+    "reasons": {
+      "empty": "が空です",
+      "tooLong": "が長すぎます",
+      "tooMany": "の項目が多すぎます",
+      "outOfRange": "が範囲外です",
+      "invalidDomain": "は有効なドメインではありません",
+      "wildcardTooBroad": "のワイルドカードが広すぎます",
+      "invalidPort": "のポートが無効です",
+      "invalidUrl": "は有効な URL ではありません",
+      "urlHasCredentials": "にユーザー名またはパスワードが含まれています",
+      "schemeNotAllowed": "は http または https である必要があります",
+      "hostNotAllowed": "が許可ドメイン外のホストを開きます",
+      "invalidCookieName": "は有効な Cookie 名ではありません",
+      "invalidPath": "は / で始まる必要があります",
+      "invalidJson": "は有効なシナリオ JSON ではありません",
+      "invalidProfile": "はプロファイル ID ではありません",
+      "isolationNeedsProfile": "はテストサーバー以外のサイトでは別のプロファイルが必要です",
+      "notFound": "が見つかりません",
+      "builtinReadonly": "は内蔵シナリオのため変更できません",
+      "inUse": "はタスクで使用されています",
+      "noProfiles": "にプロファイルがありません",
+      "notRunning": "は実行中ではありません",
+      "notPaused": "は一時停止していません"
+    },
+    "kinds": {
+      "task": "タスク",
+      "scenario": "シナリオ",
+      "run": "実行"
+    },
+    "builtin": {
+      "cookie_creation": {
+        "name": "Cookie の作成",
+        "description": "すべての属性の組み合わせの Cookie が、その属性で保存されます。"
+      },
+      "persistence_restart": {
+        "name": "再起動後の保持",
+        "description": "永続 Cookie はブラウザーの再起動後も残り、セッション Cookie は残りません。"
+      },
+      "expiry": {
+        "name": "有効期限",
+        "description": "Max-Age と Expires が期限を決め、期限切れの Cookie は消えます。"
+      },
+      "secure": {
+        "name": "Secure",
+        "description": "Secure の Cookie は Secure として保存されます。ループバックは安全なコンテキストとして扱われます。"
+      },
+      "http_only": {
+        "name": "HttpOnly",
+        "description": "HttpOnly の Cookie はサーバーに送られますが、ページのスクリプトからは見えません。"
+      },
+      "same_site": {
+        "name": "SameSite",
+        "description": "Strict、Lax、None の Cookie がクロスサイトのリクエストで送られるか、送られないかを確認します。"
+      },
+      "domain": {
+        "name": "Domain",
+        "description": "ホスト限定の Cookie はそのホストに留まり、他のドメインの Domain 属性は拒否されます。"
+      },
+      "path": {
+        "name": "Path",
+        "description": "Path を持つ Cookie はそのパスの下でのみ送られます。"
+      },
+      "consent": {
+        "name": "同意バナー",
+        "description": "同意前と拒否後は分析 Cookie がなく、承諾後にあります。"
+      },
+      "clear_cookies": {
+        "name": "Cookie の消去",
+        "description": "消去すると Cookie が保存領域とリクエストから取り除かれます。"
+      },
+      "auth_persistence": {
+        "name": "テストユーザーのサインイン保持",
+        "description": "テストユーザーのサインイン Cookie は HttpOnly で、再起動後も残ります。"
+      },
+      "session_end": {
+        "name": "セッションの終了",
+        "description": "サインアウトでセッションが終わり、その Cookie が削除されます。"
+      },
+      "isolation": {
+        "name": "プロファイル間の分離",
+        "description": "このプロファイルで設定した Cookie は別のプロファイルでは見えません。"
+      },
+      "allowlist_redirect": {
+        "name": "許可ドメインとリダイレクト",
+        "description": "許可リスト内のリダイレクトは動作し、リスト外へのリクエストとリダイレクトはブロックされます。"
+      }
     }
   }
 }

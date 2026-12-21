@@ -142,6 +142,18 @@ export type BackendErrorCode =
   | "CHROMIUM_LOCAL_INVALID"
   | "CHROMIUM_LOCAL_NOT_CHROMIUM"
   | "CHROMIUM_LAUNCH_FAILED"
+  | "SESSION_TEST_INVALID"
+  | "SESSION_TEST_NOT_FOUND"
+  | "SESSION_TEST_STORAGE_FAILED"
+  | "SESSION_TEST_BROWSER_FAILED"
+  | "SESSION_TEST_SERVER_FAILED"
+  | "SESSION_TEST_EXPORT_FAILED"
+  | "SESSION_TEST_BUSY"
+  | "SESSION_TEST_PROFILE_RUNNING"
+  | "SESSION_TEST_ENGINE_UNSUPPORTED"
+  | "SESSION_TEST_SCRATCH_UNAVAILABLE"
+  | "SESSION_TEST_TIME_LIMIT"
+  | "SESSION_TEST_INTERRUPTED"
   | "SYSTEM_PROXY_UNREACHABLE"
   | "PROFILE_ROUTE_REQUIRED"
   | "PROFILE_ROUTE_UNAVAILABLE"
@@ -532,6 +544,48 @@ function remoteOsLabel(platform: string): string {
   }
 }
 
+/** Validation reason codes of SESSION_TEST_INVALID, translated. */
+const REASON_KEYS: Record<string, string> = {
+  empty: "sessionTests.reasons.empty",
+  too_long: "sessionTests.reasons.tooLong",
+  too_many: "sessionTests.reasons.tooMany",
+  out_of_range: "sessionTests.reasons.outOfRange",
+  invalid_domain: "sessionTests.reasons.invalidDomain",
+  wildcard_too_broad: "sessionTests.reasons.wildcardTooBroad",
+  invalid_port: "sessionTests.reasons.invalidPort",
+  invalid_url: "sessionTests.reasons.invalidUrl",
+  url_has_credentials: "sessionTests.reasons.urlHasCredentials",
+  scheme_not_allowed: "sessionTests.reasons.schemeNotAllowed",
+  host_not_allowed: "sessionTests.reasons.hostNotAllowed",
+  invalid_cookie_name: "sessionTests.reasons.invalidCookieName",
+  invalid_path: "sessionTests.reasons.invalidPath",
+  invalid_json: "sessionTests.reasons.invalidJson",
+  invalid_profile: "sessionTests.reasons.invalidProfile",
+  isolation_needs_profile: "sessionTests.reasons.isolationNeedsProfile",
+  not_found: "sessionTests.reasons.notFound",
+  builtin_readonly: "sessionTests.reasons.builtinReadonly",
+  in_use: "sessionTests.reasons.inUse",
+  no_profiles: "sessionTests.reasons.noProfiles",
+  not_running: "sessionTests.reasons.notRunning",
+  not_paused: "sessionTests.reasons.notPaused",
+};
+
+function sessionTestReason(t: TFunction, reason: string): string {
+  const key = REASON_KEYS[reason];
+  return key ? t(key) : reason;
+}
+
+const KIND_KEYS: Record<string, string> = {
+  task: "sessionTests.kinds.task",
+  scenario: "sessionTests.kinds.scenario",
+  run: "sessionTests.kinds.run",
+};
+
+function sessionTestKind(t: TFunction, kind: string): string {
+  const key = KIND_KEYS[kind];
+  return key ? t(key) : kind;
+}
+
 export function translateBackendError(t: TFunction, err: unknown): string {
   const parsed = parseBackendError(err);
   if (!parsed) {
@@ -894,6 +948,45 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.chromiumLaunchFailed", {
         detail: parsed.params?.detail ?? "",
       });
+    case "SESSION_TEST_INVALID":
+      return t("backendErrors.sessionTestInvalid", {
+        field: parsed.params?.field ?? "",
+        reason: sessionTestReason(t, parsed.params?.reason ?? ""),
+      });
+    case "SESSION_TEST_NOT_FOUND":
+      return t("backendErrors.sessionTestNotFound", {
+        kind: sessionTestKind(t, parsed.params?.kind ?? ""),
+      });
+    case "SESSION_TEST_STORAGE_FAILED":
+      return t("backendErrors.sessionTestStorageFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "SESSION_TEST_BROWSER_FAILED":
+      return t("backendErrors.sessionTestBrowserFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "SESSION_TEST_SERVER_FAILED":
+      return t("backendErrors.sessionTestServerFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "SESSION_TEST_EXPORT_FAILED":
+      return t("backendErrors.sessionTestExportFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "SESSION_TEST_BUSY":
+      return t("backendErrors.sessionTestBusy");
+    case "SESSION_TEST_PROFILE_RUNNING":
+      return t("backendErrors.sessionTestProfileRunning");
+    case "SESSION_TEST_ENGINE_UNSUPPORTED":
+      return t("backendErrors.sessionTestEngineUnsupported");
+    case "SESSION_TEST_SCRATCH_UNAVAILABLE":
+      return t("backendErrors.sessionTestScratchUnavailable");
+    case "SESSION_TEST_TIME_LIMIT":
+      return t("backendErrors.sessionTestTimeLimit", {
+        seconds: parsed.params?.seconds ?? "",
+      });
+    case "SESSION_TEST_INTERRUPTED":
+      return t("backendErrors.sessionTestInterrupted");
     case "UPDATE_PROFILES_RUNNING":
       return t("backendErrors.updateProfilesRunning");
     case "UPDATE_PREPARATION_FAILED":

@@ -3062,7 +3062,19 @@
     "enterpriseServerUnreachable": "JFT Server is not reachable. Check the address and your connection.",
     "enterpriseServerError": "JFT Server returned an unexpected answer.",
     "enterpriseSignedOut": "Your JFT Server session has ended. Sign in again.",
-    "enterpriseSyncForbidden": "Your role does not allow syncing profiles."
+    "enterpriseSyncForbidden": "Your role does not allow syncing profiles.",
+    "sessionTestInvalid": "Cookie Bot: {{field}} {{reason}}",
+    "sessionTestNotFound": "Cookie Bot: {{kind}} no encontrado",
+    "sessionTestStorageFailed": "Cookie Bot no pudo guardar sus datos: {{detail}}",
+    "sessionTestBrowserFailed": "El navegador de la prueba de sesión falló: {{detail}}",
+    "sessionTestServerFailed": "El servidor de pruebas local no se inició: {{detail}}",
+    "sessionTestExportFailed": "No se pudo generar el informe: {{detail}}",
+    "sessionTestBusy": "Esta tarea ya está en cola o en curso",
+    "sessionTestProfileRunning": "El perfil está abierto. Ciérralo antes de ejecutar en él una prueba de sesión.",
+    "sessionTestEngineUnsupported": "Las pruebas de sesión solo funcionan en perfiles basados en Chromium",
+    "sessionTestScratchUnavailable": "La comprobación de aislamiento necesita Chromium instalado u otro perfil",
+    "sessionTestTimeLimit": "Detenido por el límite de tiempo ({{seconds}} s)",
+    "sessionTestInterrupted": "La aplicación se cerró mientras esta ejecución estaba en curso"
   },
   "rail": {
     "profiles": "Perfiles",
@@ -5711,6 +5723,269 @@
       "archiveSha256": "SHA-256 del archivo",
       "digests": "MD5 / CRC32C de Cloud Storage",
       "installDir": "Carpeta"
+    }
+  },
+  "sessionTests": {
+    "title": "Cookie Bot",
+    "description": "Pruebas funcionales de cookies y sesiones en tus propios sitios y en el servidor de pruebas integrado",
+    "tabs": {
+      "dashboard": "Resumen",
+      "tasks": "Tareas",
+      "scenarios": "Escenarios",
+      "schedule": "Programación",
+      "running": "En curso",
+      "history": "Historial",
+      "reports": "Informes",
+      "settings": "Ajustes"
+    },
+    "dashboard": {
+      "scope": "Cookie Bot comprueba cómo se comportan las sesiones en sitios que te pertenecen o que puedes probar: cookies y sus atributos, inicio de sesión y aislamiento entre perfiles. Cada solicitud se compara con los dominios permitidos de la tarea y todo lo demás se bloquea. Los valores de las cookies nunca se guardan.",
+      "totalTasks": "Tareas",
+      "activeTasks": "Tareas activas",
+      "runningJobs": "Trabajos en curso",
+      "completedRuns": "Ejecuciones completadas",
+      "errorRuns": "Fallidas o con error",
+      "averageDuration": "Duración media",
+      "passedChecks": "Comprobaciones superadas",
+      "failedChecks": "Comprobaciones fallidas",
+      "recentRuns": "Ejecuciones recientes",
+      "noRuns": "Aún no hay ejecuciones",
+      "noRunsHint": "Crea una tarea con un escenario integrado y ejecútala para ver aquí los resultados."
+    },
+    "tasks": {
+      "new": "Nueva tarea",
+      "empty": "Aún no hay tareas",
+      "emptyHint": "Una tarea ejecuta un escenario en un perfil o un grupo, a petición o según una programación.",
+      "target": "Perfil o grupo",
+      "scenario": "Escenario",
+      "lastRun": "Último resultado",
+      "run": "Ejecutar ahora",
+      "queued": "Ejecución en cola",
+      "testServerOnly": "Solo servidor de pruebas",
+      "deleteTitle": "Eliminar tarea",
+      "deleteDescription": "¿Eliminar «{{name}}»? Sus ejecuciones permanecen en el historial."
+    },
+    "taskEditor": {
+      "titleNew": "Nueva tarea",
+      "titleEdit": "Editar tarea",
+      "description": "Elige dónde se ejecuta el escenario y a qué hosts puede acceder.",
+      "namePlaceholder": "Comprobación nocturna de sesiones",
+      "target": "Ejecutar en",
+      "profile": "Perfil",
+      "group": "Grupo",
+      "chooseTarget": "Elegir…",
+      "scenario": "Escenario",
+      "allowedDomains": "Dominios permitidos",
+      "allowedDomainsHint": "Uno por línea: example.com, *.example.com (solo subdominios), example.com:8443 o una dirección IP. El servidor de pruebas integrado siempre está permitido.",
+      "schedule": "Programación",
+      "interval": "Intervalo",
+      "daily": "Diaria",
+      "intervalMinutes": "Cada, minutos",
+      "dailyTime": "A las",
+      "concurrency": "Perfiles a la vez",
+      "retries": "Reintentos",
+      "timeLimit": "Límite de tiempo, s",
+      "limitsHint": "Los reintentos repiten un perfil tras un error técnico, no tras una comprobación fallida. El límite de tiempo se aplica a cada intento.",
+      "headless": "Sin ventana",
+      "headlessHint": "Ejecutar el navegador sin ventana.",
+      "saved": "Tarea guardada"
+    },
+    "scenarios": {
+      "new": "Nuevo escenario",
+      "builtin": "Integrado",
+      "steps": "Pasos",
+      "view": "Ver",
+      "duplicate": "Duplicar",
+      "viewTitle": "Escenario integrado",
+      "editTitle": "Escenario",
+      "editorHint": "Un escenario es JSON: un nombre, una descripción y una lista de pasos. Los escenarios integrados son de solo lectura; duplica uno para cambiarlo.",
+      "json": "JSON del escenario",
+      "stepTypes": "Tipos de paso",
+      "placeholdersHint": "Las URL pueden usar {{server}} y {{serverAlt}} (el servidor de pruebas); los valores pueden usar {{user}} y {{password}}.",
+      "saved": "Escenario guardado",
+      "deleteTitle": "Eliminar escenario",
+      "deleteDescription": "¿Eliminar «{{name}}»?"
+    },
+    "schedule": {
+      "empty": "No hay tareas que programar",
+      "task": "Tarea",
+      "when": "Cuándo",
+      "nextRun": "Próxima ejecución",
+      "lastRun": "Última ejecución",
+      "enabled": "Activa",
+      "enabledFor": "Programación de {{name}}",
+      "manual": "Manual",
+      "everyMinutes": "Cada {{minutes}} min",
+      "dailyAt": "Diaria a las {{time}}"
+    },
+    "running": {
+      "empty": "No hay nada en curso",
+      "progress": "Progreso",
+      "steps": "{{done}} de {{total}} pasos",
+      "pause": "Pausar",
+      "resume": "Reanudar"
+    },
+    "history": {
+      "empty": "No hay ejecuciones finalizadas",
+      "clear": "Borrar historial",
+      "clearTitle": "Borrar historial",
+      "clearDescription": "¿Eliminar todas las ejecuciones finalizadas? Los trabajos en curso y en cola se mantienen.",
+      "cleared": "Ejecuciones eliminadas: {{count}}",
+      "started": "Inicio",
+      "duration": "Duración",
+      "checks": "Superadas / fallidas",
+      "blocked": "Bloqueadas",
+      "trigger": {
+        "manual": "manual",
+        "schedule": "programada"
+      }
+    },
+    "runDetails": {
+      "summary": "{{scenario}} · {{started}} · {{duration}}",
+      "attempts": "Intentos: {{count}}",
+      "steps": "Pasos",
+      "step": "Paso",
+      "result": "Resultado",
+      "duration": "Tiempo",
+      "observed": "Cookies vistas (nombres y atributos)",
+      "blocked": "Solicitudes bloqueadas",
+      "noBlocked": "Ninguna",
+      "blockedRedirect": "redirección"
+    },
+    "reports": {
+      "description": "Los informes incluyen pasos, resultados, duraciones, nombres y atributos de cookies y hosts bloqueados. Nunca incluyen valores de cookies, valores introducidos ni parámetros de URL.",
+      "format": "Formato",
+      "allRuns": "Todas las ejecuciones finalizadas ({{count}})",
+      "selectedRuns": "Ejecuciones seleccionadas: {{count}}",
+      "exported": "Informe guardado",
+      "reportTitle": "Informe de Cookie Bot"
+    },
+    "settings": {
+      "maxParallelJobs": "Trabajos a la vez",
+      "maxParallelJobsHint": "Cuántas tareas pueden ejecutarse al mismo tiempo (1–8).",
+      "historyLimit": "Tamaño del historial",
+      "historyLimitHint": "Cuántas ejecuciones finalizadas se conservan (10–1000).",
+      "scheduler": "Ejecutar tareas programadas",
+      "schedulerHint": "Las tareas programadas se inician solas mientras la aplicación está abierta.",
+      "testServer": "Servidor de pruebas",
+      "testServerHint": "Un servidor local en este equipo que usan los escenarios integrados.",
+      "testUser": "Usuario de prueba",
+      "testUserHint": "Su contraseña se crea de nuevo cada vez que se inicia la aplicación y se rellena automáticamente."
+    },
+    "status": {
+      "queued": "En cola",
+      "running": "En curso",
+      "paused": "En pausa",
+      "passed": "Superada",
+      "failed": "Fallida",
+      "error": "Error",
+      "stopped": "Detenida",
+      "timedOut": "Tiempo agotado",
+      "skipped": "Omitido"
+    },
+    "failures": {
+      "cookieMissing": "Cookie no encontrada",
+      "cookiePresent": "La cookie sigue ahí",
+      "elementMissing": "Elemento no encontrado",
+      "elementPresent": "El elemento sigue ahí",
+      "invalidSelector": "Selector no válido",
+      "scriptError": "Error de script en la página",
+      "timeout": "Tiempo agotado",
+      "blockedByAllowlist": "Bloqueado por los dominios permitidos",
+      "navigationFailed": "La página no se cargó",
+      "notBlocked": "La solicitud no se bloqueó",
+      "notLoggedIn": "Sesión no iniciada",
+      "stillLoggedIn": "La sesión sigue iniciada",
+      "visibleInOtherProfile": "Visible en el otro perfil",
+      "technicalError": "Error técnico",
+      "attribute": "El atributo difiere: {{name}}"
+    },
+    "reasons": {
+      "empty": "está vacío",
+      "tooLong": "es demasiado largo",
+      "tooMany": "tiene demasiados elementos",
+      "outOfRange": "está fuera de rango",
+      "invalidDomain": "no es un dominio válido",
+      "wildcardTooBroad": "el comodín es demasiado amplio",
+      "invalidPort": "tiene un puerto no válido",
+      "invalidUrl": "no es una URL válida",
+      "urlHasCredentials": "contiene un usuario o una contraseña",
+      "schemeNotAllowed": "debe ser http o https",
+      "hostNotAllowed": "abre un host fuera de los dominios permitidos",
+      "invalidCookieName": "no es un nombre de cookie válido",
+      "invalidPath": "debe empezar por /",
+      "invalidJson": "no es un JSON de escenario válido",
+      "invalidProfile": "no es un id de perfil",
+      "isolationNeedsProfile": "necesita otro perfil para sitios distintos del servidor de pruebas",
+      "notFound": "no se encontró",
+      "builtinReadonly": "es un escenario integrado y no se puede cambiar",
+      "inUse": "lo usa una tarea",
+      "noProfiles": "no tiene perfiles",
+      "notRunning": "no está en curso",
+      "notPaused": "no está en pausa"
+    },
+    "kinds": {
+      "task": "Tarea",
+      "scenario": "Escenario",
+      "run": "Ejecución"
+    },
+    "builtin": {
+      "cookie_creation": {
+        "name": "Creación de cookies",
+        "description": "Las cookies con cada combinación de atributos se guardan con esos atributos."
+      },
+      "persistence_restart": {
+        "name": "Persistencia tras reiniciar",
+        "description": "Una cookie persistente sobrevive a un reinicio del navegador; una de sesión no."
+      },
+      "expiry": {
+        "name": "Caducidad",
+        "description": "Max-Age y Expires fijan la caducidad; una cookie caducada desaparece."
+      },
+      "secure": {
+        "name": "Secure",
+        "description": "Una cookie Secure se guarda como Secure; loopback cuenta como contexto seguro."
+      },
+      "http_only": {
+        "name": "HttpOnly",
+        "description": "Una cookie HttpOnly se envía al servidor pero queda oculta a los scripts de la página."
+      },
+      "same_site": {
+        "name": "SameSite",
+        "description": "Las cookies Strict, Lax y None se envían o se retienen en solicitudes entre sitios."
+      },
+      "domain": {
+        "name": "Domain",
+        "description": "Una cookie solo de host se queda en su host; un atributo Domain ajeno se rechaza."
+      },
+      "path": {
+        "name": "Path",
+        "description": "Una cookie con Path solo se envía bajo esa ruta."
+      },
+      "consent": {
+        "name": "Banner de consentimiento",
+        "description": "Sin cookie de analítica antes del consentimiento ni tras un rechazo; con ella tras aceptar."
+      },
+      "clear_cookies": {
+        "name": "Borrado de cookies",
+        "description": "Borrar elimina las cookies del almacén y de las solicitudes."
+      },
+      "auth_persistence": {
+        "name": "Persistencia del inicio de sesión de prueba",
+        "description": "La cookie de inicio de sesión del usuario de prueba es HttpOnly y sobrevive a un reinicio."
+      },
+      "session_end": {
+        "name": "Fin de sesión",
+        "description": "Cerrar sesión termina la sesión y elimina su cookie."
+      },
+      "isolation": {
+        "name": "Aislamiento entre perfiles",
+        "description": "Una cookie creada en este perfil no es visible en otro perfil."
+      },
+      "allowlist_redirect": {
+        "name": "Dominios permitidos y redirecciones",
+        "description": "Las redirecciones dentro de la lista funcionan; las solicitudes y redirecciones fuera de ella se bloquean."
+      }
     }
   }
 }
