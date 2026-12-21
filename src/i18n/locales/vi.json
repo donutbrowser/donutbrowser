@@ -618,6 +618,12 @@
       "size": "{{width}} × {{height}}",
       "search": "Tìm kích thước màn hình...",
       "notFound": "Không tìm thấy kích thước màn hình."
+    },
+    "engine": {
+      "label": "Công cụ",
+      "chromiumHint": "Chromium mã nguồn mở, không bảo vệ dấu vân tay",
+      "none": "Chưa cài đặt bản dựng Chromium nào.",
+      "build": "Bản dựng Chromium"
     }
   },
   "deleteDialog": {
@@ -3002,7 +3008,17 @@
     "agentRoutineDisabled": "Quy trình đang tắt.",
     "agentActionCap": "Đã đạt giới hạn thao tác hằng ngày.",
     "noteIconInvalid": "Biểu tượng ghi chú này không có sẵn.",
-    "noteColorInvalid": "Màu ghi chú này không có sẵn."
+    "noteColorInvalid": "Màu ghi chú này không có sẵn.",
+    "engineUnknown": "Công cụ trình duyệt không xác định: {{engine}}.",
+    "engineActionUnsupported": "Các bản dựng {{engine}} do ứng dụng quản lý và không thể thay đổi ở đây.",
+    "enginePlatformUnsupported": "{{engine}} không có bản dựng cho máy tính này ({{platform}}).",
+    "engineVersionInvalid": "\"{{version}}\" không phải là bản dựng công cụ hợp lệ.",
+    "engineVersionNotInstalled": "Bản dựng {{engine}} {{version}} chưa được cài đặt. Hãy cài đặt trong Cài đặt → Công cụ trình duyệt.",
+    "engineVersionInUse": "Bản dựng {{version}} vẫn đang được dùng hoặc đang tải xuống (hồ sơ: {{profiles}}, kể cả thùng rác). Hãy chuyển hoặc xóa các hồ sơ đó trước.",
+    "chromiumSnapshotUnavailable": "Bản snapshot Chromium không khả dụng: {{detail}}",
+    "chromiumLocalInvalid": "Không thể dùng đường dẫn này làm Chromium: {{detail}}",
+    "chromiumLocalNotChromium": "Đây là {{product}}, không phải Chromium mã nguồn mở. Chỉ có thể thêm các bản dựng Chromium như Chromium hoặc ungoogled-chromium.",
+    "chromiumLaunchFailed": "Chromium không khởi động được: {{detail}}"
   },
   "rail": {
     "profiles": "Profile",
@@ -5563,5 +5579,57 @@
     "syncStopped": "Đồng bộ đã dừng",
     "browserQuit": "Một trình duyệt đã đóng ngay sau khi khởi chạy",
     "logoLabel": "Logo Donut Browser: {{what}}"
+  },
+  "engines": {
+    "title": "Công cụ trình duyệt",
+    "description": "Công cụ mà hồ sơ chạy trên đó. Wayfern do ứng dụng quản lý; các bản dựng Chromium được cài đặt, kiểm tra và gỡ bỏ tại đây.",
+    "wayfernSummary": "Bản dựng chống phát hiện độc quyền của Chromium. Việc tải xuống, cập nhật và điều khoản do ứng dụng quản lý.",
+    "chromiumSummary": "Chromium mã nguồn mở: bản dựng snapshot từ kho bản dựng Chromium công khai, hoặc Chromium đã có trên máy tính này. Không có bảo vệ dấu vân tay.",
+    "license": {
+      "proprietary": "Giấy phép độc quyền",
+      "bsd": "Mã nguồn mở (BSD-3-Clause)"
+    },
+    "managedByApp": "Do ứng dụng quản lý",
+    "noVersions": "Chưa cài đặt bản dựng nào.",
+    "unsupportedPlatform": "Không có bản dựng cho máy tính này.",
+    "installLatest": "Cài bản mới nhất",
+    "checkUpdates": "Kiểm tra cập nhật",
+    "updateAvailable": "Đã có bản sửa đổi {{latest}} ({{size}}).",
+    "upToDate": "Đã cập nhật: bản sửa đổi {{latest}} là mới nhất.",
+    "verify": "Kiểm tra",
+    "remove": "Gỡ bỏ",
+    "details": "Chi tiết",
+    "addLocal": "Thêm",
+    "addLocalLabel": "Chromium trên máy tính này",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Đường dẫn tới tệp thực thi hoặc gói ứng dụng Chromium hoặc ungoogled-chromium. Không chấp nhận Google Chrome.",
+    "added": "Đã thêm Chromium {{version}}.",
+    "removed": "Đã gỡ bản dựng {{version}}.",
+    "revision": "Bản sửa đổi {{revision}}",
+    "local": "Cục bộ",
+    "usage": "Hồ sơ: {{profiles}}",
+    "signature": {
+      "signed": "Chữ ký hợp lệ",
+      "adhoc": "Chữ ký ad-hoc: chưa xác minh nguồn gốc",
+      "unsigned": "Chưa ký",
+      "invalid": "Chữ ký không hợp lệ",
+      "not_checked": "Không kiểm tra chữ ký trên nền tảng này"
+    },
+    "verifyOk": "Đã kiểm tra: mọi tệp khớp với dữ liệu ghi lại khi cài đặt.",
+    "verifyFailed": "Kiểm tra thất bại: các tệp khác với dữ liệu ghi lại khi cài đặt.",
+    "upstream": {
+      "match": "Kho Chromium vẫn cung cấp đúng tệp lưu trữ đó.",
+      "changed": "Kho Chromium giờ cung cấp tệp lưu trữ khác cho bản sửa đổi này.",
+      "missing": "Kho Chromium không còn bản sửa đổi này.",
+      "unreachable": "Không thể kết nối tới kho Chromium.",
+      "not_applicable": "Bản dựng cục bộ không có tệp tải xuống để so sánh."
+    },
+    "fields": {
+      "executable": "Tệp thực thi",
+      "reports": "Tự nhận là",
+      "archiveSha256": "SHA-256 của tệp lưu trữ",
+      "digests": "MD5 / CRC32C từ Cloud Storage",
+      "installDir": "Thư mục"
+    }
   }
 }

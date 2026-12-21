@@ -619,6 +619,12 @@
       "size": "{{width}} × {{height}}",
       "search": "Rechercher une taille d'écran...",
       "notFound": "Aucune taille d'écran trouvée."
+    },
+    "engine": {
+      "label": "Moteur",
+      "chromiumHint": "Chromium open source, sans protection d’empreinte",
+      "none": "Aucun build Chromium n’est encore installé.",
+      "build": "Build Chromium"
     }
   },
   "deleteDialog": {
@@ -3022,7 +3028,17 @@
     "agentRoutineDisabled": "La routine est désactivée.",
     "agentActionCap": "La limite quotidienne d’actions est atteinte.",
     "noteIconInvalid": "Cette icône de note n'est pas disponible.",
-    "noteColorInvalid": "Cette couleur de note n'est pas disponible."
+    "noteColorInvalid": "Cette couleur de note n'est pas disponible.",
+    "engineUnknown": "Moteur de navigateur inconnu : {{engine}}.",
+    "engineActionUnsupported": "Les builds de {{engine}} sont gérés par l’application et ne peuvent pas être modifiés ici.",
+    "enginePlatformUnsupported": "{{engine}} n’a pas de build pour cet ordinateur ({{platform}}).",
+    "engineVersionInvalid": "« {{version}} » n’est pas un build de moteur valide.",
+    "engineVersionNotInstalled": "Le build {{version}} de {{engine}} n’est pas installé. Installez-le dans Réglages → Moteurs de navigateur.",
+    "engineVersionInUse": "Le build {{version}} est encore utilisé ou en cours de téléchargement (profils : {{profiles}}, corbeille comprise). Déplacez ou supprimez d’abord ces profils.",
+    "chromiumSnapshotUnavailable": "Le snapshot Chromium n’est pas disponible : {{detail}}",
+    "chromiumLocalInvalid": "Ce chemin ne peut pas être utilisé comme Chromium : {{detail}}",
+    "chromiumLocalNotChromium": "Il s’agit de {{product}}, pas de Chromium open source. Seuls les builds Chromium, comme Chromium ou ungoogled-chromium, peuvent être ajoutés.",
+    "chromiumLaunchFailed": "Chromium n’a pas démarré : {{detail}}"
   },
   "rail": {
     "profiles": "Profils",
@@ -5619,5 +5635,57 @@
     "syncStopped": "Synchronisation arrêtée",
     "browserQuit": "Un navigateur s'est fermé peu après le lancement",
     "logoLabel": "Logo de Donut Browser : {{what}}"
+  },
+  "engines": {
+    "title": "Moteurs de navigateur",
+    "description": "Le moteur sur lequel tourne un profil. Wayfern est géré par l’application ; les builds Chromium sont installés, vérifiés et supprimés ici.",
+    "wayfernSummary": "Build anti-détection propriétaire de Chromium. Ses téléchargements, mises à jour et conditions sont gérés par l’application.",
+    "chromiumSummary": "Chromium open source : builds snapshot du bucket public de builds Chromium, ou un Chromium déjà présent sur cet ordinateur. Sans protection d’empreinte.",
+    "license": {
+      "proprietary": "Licence propriétaire",
+      "bsd": "Open source (BSD-3-Clause)"
+    },
+    "managedByApp": "Géré par l’application",
+    "noVersions": "Aucun build installé.",
+    "unsupportedPlatform": "Aucun build pour cet ordinateur.",
+    "installLatest": "Installer le dernier",
+    "checkUpdates": "Rechercher des mises à jour",
+    "updateAvailable": "La révision {{latest}} est disponible ({{size}}).",
+    "upToDate": "À jour : la révision {{latest}} est la plus récente.",
+    "verify": "Vérifier",
+    "remove": "Supprimer",
+    "details": "Détails",
+    "addLocal": "Ajouter",
+    "addLocalLabel": "Chromium sur cet ordinateur",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Chemin d’un exécutable ou d’un paquet d’application Chromium ou ungoogled-chromium. Google Chrome n’est pas accepté.",
+    "added": "Chromium {{version}} ajouté.",
+    "removed": "Build {{version}} supprimé.",
+    "revision": "Révision {{revision}}",
+    "local": "Local",
+    "usage": "Profils : {{profiles}}",
+    "signature": {
+      "signed": "Signature valide",
+      "adhoc": "Signature ad hoc : origine non vérifiée",
+      "unsigned": "Non signé",
+      "invalid": "Signature invalide",
+      "not_checked": "Signature non vérifiée sur cette plateforme"
+    },
+    "verifyOk": "Vérifié : chaque fichier correspond à ce qui a été enregistré à l’installation.",
+    "verifyFailed": "Échec de la vérification : les fichiers diffèrent de ce qui a été enregistré à l’installation.",
+    "upstream": {
+      "match": "Le bucket Chromium sert toujours la même archive.",
+      "changed": "Le bucket Chromium sert désormais une autre archive pour cette révision.",
+      "missing": "Le bucket Chromium n’a plus cette révision.",
+      "unreachable": "Le bucket Chromium est injoignable.",
+      "not_applicable": "Un build local n’a pas de téléchargement à comparer."
+    },
+    "fields": {
+      "executable": "Exécutable",
+      "reports": "Se déclare comme",
+      "archiveSha256": "SHA-256 de l’archive",
+      "digests": "MD5 / CRC32C de Cloud Storage",
+      "installDir": "Dossier"
+    }
   }
 }

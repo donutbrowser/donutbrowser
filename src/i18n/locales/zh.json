@@ -618,6 +618,12 @@
       "size": "{{width}} × {{height}}",
       "search": "搜索屏幕尺寸...",
       "notFound": "未找到屏幕尺寸。"
+    },
+    "engine": {
+      "label": "引擎",
+      "chromiumHint": "开源 Chromium，无指纹保护",
+      "none": "尚未安装 Chromium 构建。",
+      "build": "Chromium 构建"
     }
   },
   "deleteDialog": {
@@ -3002,7 +3008,17 @@
     "agentRoutineDisabled": "例程已关闭。",
     "agentActionCap": "已达到每日操作上限。",
     "noteIconInvalid": "此备注图标不可用。",
-    "noteColorInvalid": "此备注颜色不可用。"
+    "noteColorInvalid": "此备注颜色不可用。",
+    "engineUnknown": "未知的浏览器引擎：{{engine}}。",
+    "engineActionUnsupported": "{{engine}} 构建由应用管理，无法在此处更改。",
+    "enginePlatformUnsupported": "{{engine}} 没有适用于此电脑（{{platform}}）的构建。",
+    "engineVersionInvalid": "“{{version}}”不是有效的引擎构建。",
+    "engineVersionNotInstalled": "{{engine}} 构建 {{version}} 未安装。请在“设置 → 浏览器引擎”中安装。",
+    "engineVersionInUse": "构建 {{version}} 仍在使用或正在下载（配置文件：{{profiles}}，含回收站）。请先移动或删除这些配置文件。",
+    "chromiumSnapshotUnavailable": "Chromium 快照不可用：{{detail}}",
+    "chromiumLocalInvalid": "此路径不能用作 Chromium：{{detail}}",
+    "chromiumLocalNotChromium": "这是 {{product}}，不是开源 Chromium。只能添加 Chromium 构建，例如 Chromium 或 ungoogled-chromium。",
+    "chromiumLaunchFailed": "Chromium 未能启动：{{detail}}"
   },
   "rail": {
     "profiles": "配置文件",
@@ -5563,5 +5579,57 @@
     "syncStopped": "同步已停止",
     "browserQuit": "浏览器启动后不久就关闭了",
     "logoLabel": "Donut Browser 标识：{{what}}"
+  },
+  "engines": {
+    "title": "浏览器引擎",
+    "description": "配置文件运行所用的引擎。Wayfern 由应用管理；Chromium 构建在此处安装、校验和移除。",
+    "wayfernSummary": "Chromium 的专有反检测构建。其下载、更新和条款由应用处理。",
+    "chromiumSummary": "开源 Chromium：来自公开 Chromium 构建存储桶的快照构建，或此电脑上已安装的 Chromium。没有指纹保护。",
+    "license": {
+      "proprietary": "专有许可",
+      "bsd": "开源（BSD-3-Clause）"
+    },
+    "managedByApp": "由应用管理",
+    "noVersions": "未安装任何构建。",
+    "unsupportedPlatform": "没有适用于此电脑的构建。",
+    "installLatest": "安装最新版",
+    "checkUpdates": "检查更新",
+    "updateAvailable": "修订版 {{latest}} 可用（{{size}}）。",
+    "upToDate": "已是最新：修订版 {{latest}} 为最新。",
+    "verify": "校验",
+    "remove": "移除",
+    "details": "详情",
+    "addLocal": "添加",
+    "addLocalLabel": "此电脑上的 Chromium",
+    "addLocalPlaceholder": "/Applications/Chromium.app",
+    "addLocalHint": "Chromium 或 ungoogled-chromium 可执行文件或应用包的路径。不接受 Google Chrome。",
+    "added": "已添加 Chromium {{version}}。",
+    "removed": "已移除构建 {{version}}。",
+    "revision": "修订版 {{revision}}",
+    "local": "本地",
+    "usage": "配置文件：{{profiles}}",
+    "signature": {
+      "signed": "签名有效",
+      "adhoc": "临时签名：来源未验证",
+      "unsigned": "未签名",
+      "invalid": "签名无效",
+      "not_checked": "此平台不检查签名"
+    },
+    "verifyOk": "已校验：所有文件与安装时记录的一致。",
+    "verifyFailed": "校验失败：文件与安装时记录的不一致。",
+    "upstream": {
+      "match": "Chromium 存储桶仍提供相同的归档。",
+      "changed": "Chromium 存储桶现在为此修订版提供了不同的归档。",
+      "missing": "Chromium 存储桶已不再有此修订版。",
+      "unreachable": "无法连接 Chromium 存储桶。",
+      "not_applicable": "本地构建没有可比较的下载。"
+    },
+    "fields": {
+      "executable": "可执行文件",
+      "reports": "自报版本",
+      "archiveSha256": "归档 SHA-256",
+      "digests": "来自 Cloud Storage 的 MD5 / CRC32C",
+      "installDir": "文件夹"
+    }
   }
 }

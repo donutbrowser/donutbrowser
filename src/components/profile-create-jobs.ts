@@ -16,6 +16,7 @@ import {
   showUndoToast,
 } from "@/lib/toast-utils";
 import type {
+  BrowserEngineId,
   BrowserProfile,
   BulkCreateResult,
   TemplateSettings,
@@ -25,6 +26,8 @@ import type {
 /** One profile as the create form describes it; the version comes later. */
 export interface NewProfileInput {
   name: string;
+  /** Absent: Wayfern. A Chromium create names its build in the job. */
+  browser?: BrowserEngineId;
   proxyId?: string;
   vpnId?: string;
   wayfernConfig?: WayfernConfig;
@@ -273,7 +276,7 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
       () =>
         invoke<BrowserProfile>("create_browser_profile_new", {
           name: input.name,
-          browserStr: "wayfern",
+          browserStr: input.browser ?? "wayfern",
           version,
           releaseType: "stable",
           proxyId: input.proxyId,

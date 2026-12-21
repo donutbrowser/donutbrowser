@@ -561,6 +561,104 @@ export interface BrowserReleaseTypes {
   stable?: string;
 }
 
+/** The engines a profile can run on: `engines/commands.rs`. */
+export type BrowserEngineId = "wayfern" | "chromium";
+
+export type EngineInstallSource = "snapshot" | "local";
+
+export type EngineSignatureStatus =
+  "signed" | "adhoc" | "unsigned" | "invalid" | "not_checked";
+
+export interface EngineSignatureCheck {
+  status: EngineSignatureStatus;
+  authority?: string;
+  team_id?: string;
+  detail?: string;
+}
+
+export interface EngineVersion {
+  version: string;
+  source?: EngineInstallSource;
+  browser_version?: string;
+  revision?: number;
+  signature?: EngineSignatureStatus;
+  installed_at?: number;
+  profiles: number;
+  running: number;
+}
+
+export interface EngineSummary {
+  id: BrowserEngineId;
+  name: string;
+  open_source: boolean;
+  license: "bsd-3-clause" | "proprietary";
+  source_url: string;
+  managed_by_app: boolean;
+  requires_terms: boolean;
+  fingerprint_engine: boolean;
+  platform_supported: boolean;
+  platform?: string;
+  can_add_local: boolean;
+  versions: EngineVersion[];
+}
+
+export interface EngineUpdateCheck {
+  engine: string;
+  latest: string;
+  archive_size: number;
+  newest_installed?: string;
+  update_available: boolean;
+}
+
+export type EngineUpstreamStatus =
+  "match" | "changed" | "missing" | "unreachable" | "not_applicable";
+
+export interface EngineVerifyReport {
+  engine: string;
+  version: string;
+  source?: EngineInstallSource;
+  executable_present: boolean;
+  files_match: boolean;
+  recorded_sha256?: string;
+  current_sha256?: string;
+  upstream: EngineUpstreamStatus;
+  signature: EngineSignatureCheck;
+  ok: boolean;
+}
+
+export interface EngineInstallRecord {
+  engine: string;
+  version: string;
+  source: EngineInstallSource;
+  snapshot?: {
+    platform: string;
+    revision: number;
+    object: string;
+    generation: string;
+    url: string;
+    archive_size: number;
+    archive_md5: string;
+    archive_crc32c: string;
+    archive_sha256: string;
+  };
+  executable: string;
+  files_sha256: string;
+  browser_version?: string;
+  signature: EngineSignatureCheck;
+  installed_at: number;
+}
+
+export interface EngineVersionDetails {
+  engine: string;
+  version: string;
+  install_dir: string;
+  executable?: string;
+  reported_version?: string;
+  record?: EngineInstallRecord;
+  profiles: number;
+  running: number;
+}
+
 export interface AppUpdateInfo {
   current_version: string;
   new_version: string;

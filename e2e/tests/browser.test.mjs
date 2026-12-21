@@ -1,14 +1,23 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
-import { appFromEnvironment, wayfernTermsPath } from "../lib/app.mjs";
+import { appFromEnvironment, wayfernTermsPath, withApp } from "../lib/app.mjs";
 import { CdpClient } from "../lib/cdp.mjs";
 import {
   cachedFixtureVersion,
@@ -213,7 +222,7 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
     assert.deepEqual(await app.invoke("check_missing_binaries"), []);
     assert.deepEqual(await app.invoke("ensure_all_binaries_exist"), []);
     assert.deepEqual(await app.invoke("ensure_active_browsers_downloaded"), []);
-    assert.deepEqual(await app.invoke("get_supported_browsers"), ["wayfern"]);
+    assert.ok((await app.invoke("get_supported_browsers")).includes("wayfern"));
     assert.equal(
       await app.invoke("is_browser_supported_on_platform", {
         browserStr: "wayfern",
@@ -4132,3 +4141,99 @@ function jpegSize(base64) {
   }
   return { width: 0, height: 0 };
 }
+
+test("the engine manager lists Chromium, keeps a local build and refuses what is not its to change", async (t) => {
+  await withApp("browser-engines", async (app) => {
+    const engines = await app.invoke("list_browser_engines");
+    assert.deepEqual(
+      engines.map((engine) => engine.id),
+      ["wayfern", "chromium"],
+    );
+    const chromium = engines.find((engine) => engine.id === "chromium");
+    assert.equal(chromium.open_source, true);
+    assert.equal(chromium.requires_terms, false);
+    assert.equal(chromium.fingerprint_engine, false);
+    assert.deepEqual(chromium.versions, []);
+    const wayfern = engines.find((engine) => engine.id === "wayfern");
+    assert.equal(wayfern.managed_by_app, true);
+    assert.equal(wayfern.requires_terms, true);
+
+    // Wayfern's downloads, updates and terms stay with the app's own flow.
+    assert.match(
+      await app.invokeError("install_engine_version", { engine: "wayfern" }),
+      /ENGINE_ACTION_UNSUPPORTED/,
+    );
+    assert.match(
+      await app.invokeError("check_engine_updates", { engine: "wayfern" }),
+      /ENGINE_ACTION_UNSUPPORTED/,
+    );
+    assert.match(
+      await app.invokeError("verify_engine_version", {
+        engine: "chromium",
+        version: "1",
+      }),
+      /ENGINE_VERSION_NOT_INSTALLED/,
+    );
+    assert.match(
+      await app.invokeError("remove_engine_version", {
+        engine: "chromium",
+        version: "../x",
+      }),
+      /ENGINE_VERSION_INVALID/,
+    );
+    assert.match(
+      await app.invokeError("get_engine_version_info", {
+        engine: "chromium",
+        version: "1",
+      }),
+      /ENGINE_VERSION_NOT_INSTALLED/,
+    );
+    assert.match(
+      await app.invokeError("add_local_chromium", {
+        path: "relative/chromium",
+      }),
+      /CHROMIUM_LOCAL_INVALID/,
+    );
+
+    if (process.platform === "win32") return;
+    // Stand-ins that answer --version the way the real browsers do.
+    const dir = await mkdtemp(path.join(os.tmpdir(), "donut-engines-"));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const fake = async (name, says) => {
+      const file = path.join(dir, name);
+      await writeFile(file, `#!/bin/sh\necho '${says}'\n`);
+      await chmod(file, 0o755);
+      return file;
+    };
+    const local = await fake("chromium", "Chromium 131.0.6778.85");
+    const added = await app.invoke("add_local_chromium", { path: local });
+    assert.equal(added.source, "local");
+    assert.equal(added.browser_version, "131.0.6778.85");
+    const info = await app.invoke("get_engine_version_info", {
+      engine: "chromium",
+      version: added.version,
+    });
+    assert.equal(info.record.source, "local");
+    const report = await app.invoke("verify_engine_version", {
+      engine: "chromium",
+      version: added.version,
+    });
+    assert.equal(report.ok, true);
+    assert.equal(report.upstream, "not_applicable");
+    assert.match(
+      await app.invokeError("add_local_chromium", {
+        path: await fake("chrome", "Google Chrome 131.0.6778.85"),
+      }),
+      /CHROMIUM_LOCAL_NOT_CHROMIUM/,
+    );
+    await app.invoke("remove_engine_version", {
+      engine: "chromium",
+      version: added.version,
+    });
+    const after = await app.invoke("list_browser_engines");
+    assert.deepEqual(
+      after.find((engine) => engine.id === "chromium").versions,
+      [],
+    );
+  });
+});

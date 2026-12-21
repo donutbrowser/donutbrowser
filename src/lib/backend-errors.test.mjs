@@ -137,3 +137,41 @@ test("an unknown code still renders something rather than throwing", () => {
   assert.equal(typeof rendered, "string");
   assert.ok(rendered.length > 0);
 });
+
+/** The codes the engine manager and a Chromium launch emit (`engines/`). */
+const ENGINE_CODES = [
+  ["ENGINE_UNKNOWN", { engine: "firefox" }],
+  ["ENGINE_ACTION_UNSUPPORTED", { engine: "Wayfern" }],
+  [
+    "ENGINE_PLATFORM_UNSUPPORTED",
+    { engine: "Chromium", platform: "linux-arm64" },
+  ],
+  ["ENGINE_VERSION_INVALID", { version: "../1" }],
+  ["ENGINE_VERSION_NOT_INSTALLED", { engine: "Chromium", version: "1778905" }],
+  ["ENGINE_VERSION_IN_USE", { version: "1778905", profiles: "2" }],
+  ["CHROMIUM_SNAPSHOT_UNAVAILABLE", { detail: "HTTP 503" }],
+  ["CHROMIUM_LOCAL_INVALID", { detail: "no executable at this path" }],
+  ["CHROMIUM_LOCAL_NOT_CHROMIUM", { product: "Google Chrome" }],
+  ["CHROMIUM_LAUNCH_FAILED", { detail: "DevTools did not answer" }],
+];
+
+test("every engine error code resolves to a sentence with its details, in every locale", () => {
+  for (const [locale, bundle] of localeFiles()) {
+    const t = translatorFor(bundle, locale);
+    for (const [code, params] of ENGINE_CODES) {
+      const rendered = translateBackendError(
+        t,
+        JSON.stringify({ code, params }),
+      );
+      assert.ok(!rendered.includes(code), `${locale}/${code}: ${rendered}`);
+      assert.ok(!rendered.startsWith("{"), `${locale}/${code}: ${rendered}`);
+      assert.ok(!rendered.includes("{{"), `${locale}/${code}: ${rendered}`);
+      for (const value of Object.values(params)) {
+        assert.ok(
+          rendered.includes(value),
+          `${locale}/${code} drops ${value}: ${rendered}`,
+        );
+      }
+    }
+  }
+});
