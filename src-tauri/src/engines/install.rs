@@ -218,7 +218,9 @@ pub fn detect_browser_version(executable: &Path) -> Option<(String, String)> {
     .stderr(std::process::Stdio::null())
     .spawn()
     .ok()?;
-  let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+  // An Intel build's first start under Rosetta 2 is translated first, which
+  // takes far longer than the answer itself.
+  let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
   loop {
     match child.try_wait() {
       Ok(Some(_)) => break,
@@ -255,9 +257,18 @@ pub fn classify_codesign(
   let detail = Some(if verify_ok {
     "codesign --verify --strict: valid".to_string()
   } else {
+    let said: Vec<&str> = verify_output
+      .lines()
+      .map(str::trim)
+      .filter(|line| !line.is_empty())
+      .collect();
     format!(
       "codesign --verify --strict: {}",
-      verify_output.lines().last().unwrap_or("failed").trim()
+      if said.is_empty() {
+        "failed".to_string()
+      } else {
+        said.join("; ")
+      }
     )
   });
   if display_output.contains("not signed at all") || verify_output.contains("not signed at all") {

@@ -12,7 +12,8 @@
 //! `JFT_CHROMIUM_PLATFORM=Mac` takes another bucket platform (the Intel macOS
 //! build, which an Apple silicon Mac runs under Rosetta 2).
 //! `JFT_CHROMIUM_WORKDIR=<dir>` keeps the download there between runs; a kept
-//! archive is verified again before it is used.
+//! archive is verified again before it is used. `JFT_CHROMIUM_REVISION=<n>`
+//! takes that revision instead of the newest.
 
 use super::chromium::{self, LaunchPlan};
 use super::install;
@@ -171,7 +172,35 @@ async fn seen(port: u16, read_url: &str) -> (String, Value, Vec<String>) {
   )
 }
 
-async fn start_profile(executable: &Path, dir: &Path) -> chromium::StartedChromium {
+/// A browser the test started, killed if the test fails before it stops it.
+struct Running(Option<chromium::StartedChromium>);
+
+impl Running {
+  fn pid(&self) -> u32 {
+    self.0.as_ref().map_or(0, |started| started.pid)
+  }
+  fn port(&self) -> u16 {
+    self.0.as_ref().map_or(0, |started| started.port)
+  }
+}
+
+impl Drop for Running {
+  fn drop(&mut self) {
+    let Some(started) = self.0.take() else {
+      return;
+    };
+    // Killed outright: a browser stuck in startup can ignore SIGTERM.
+    #[cfg(unix)]
+    let _ = nix::sys::signal::kill(
+      nix::unistd::Pid::from_raw(started.pid as i32),
+      nix::sys::signal::Signal::SIGKILL,
+    );
+    #[cfg(windows)]
+    crate::wayfern_manager::kill_browser_process(started.pid);
+  }
+}
+
+async fn start_profile(executable: &Path, dir: &Path, extra: &[&str]) -> Running {
   let port = WayfernManager::find_free_port().await.unwrap();
   let user_data_dir = dir.to_string_lossy().to_string();
   let plan = LaunchPlan {
@@ -183,12 +212,15 @@ async fn start_profile(executable: &Path, dir: &Path) -> chromium::StartedChromi
     extensions: &[],
     pages: &[],
   };
-  chromium::start(executable, &plan)
-    .await
-    .unwrap_or_else(|e| panic!("Chromium did not start: {e}"))
+  Running(Some(
+    chromium::start_with(executable, &plan, extra)
+      .await
+      .unwrap_or_else(|e| panic!("Chromium did not start: {e}")),
+  ))
 }
 
-async fn stop(started: chromium::StartedChromium) {
+async fn stop(mut running: Running) {
+  let started = running.0.take().expect("a running browser");
   let outcome = WayfernManager::instance()
     .stop_browser_process(started.pid, Some(started.port))
     .await;
@@ -209,10 +241,20 @@ async fn two_chromium_profiles_share_no_cookies_or_local_storage() {
     .unwrap_or_else(|_| scratch.path().to_path_buf());
   std::fs::create_dir_all(&work).unwrap();
 
-  let object = SnapshotClient::new()
-    .latest(&platform)
-    .await
-    .expect("latest snapshot");
+  // `JFT_CHROMIUM_REVISION` pins one revision, so a rerun reuses its archive
+  // (and, for an emulated build, Rosetta 2's translation of it).
+  let client = SnapshotClient::new();
+  let object = match std::env::var("JFT_CHROMIUM_REVISION") {
+    Ok(revision) => client
+      .object(
+        &platform,
+        snapshots::parse_revision(&revision).expect("a revision number"),
+      )
+      .await
+      .expect("snapshot metadata")
+      .expect("the revision has a browser archive"),
+    Err(_) => client.latest(&platform).await.expect("latest snapshot"),
+  };
   println!(
     "snapshot {} size={} md5={} crc32c={} generation={}",
     object.name, object.size, object.md5_base64, object.crc32c_base64, object.generation
@@ -271,23 +313,33 @@ async fn two_chromium_profiles_share_no_cookies_or_local_storage() {
   std::fs::create_dir_all(&dir_a).unwrap();
   std::fs::create_dir_all(&dir_b).unwrap();
 
-  let a = start_profile(&executable, &dir_a).await;
-  let b = start_profile(&executable, &dir_b).await;
+  // An Intel build on Apple silicon runs under Rosetta 2, where Chromium's
+  // GPU process crashes (a Rosetta assertion) and no page ever commits.
+  let emulated = snapshots::host_platform() != Some(platform);
+  let extra: &[&str] = if emulated { &["--disable-gpu"] } else { &[] };
+  if emulated {
+    println!("emulated build: starting with {extra:?}");
+  }
+  let a = start_profile(&executable, &dir_a, extra).await;
+  let b = start_profile(&executable, &dir_b, extra).await;
   println!(
     "profile A pid={} port={}, profile B pid={} port={}",
-    a.pid, a.port, b.pid, b.port
+    a.pid(),
+    a.port(),
+    b.pid(),
+    b.port()
   );
-  assert_ne!(a.pid, b.pid);
+  assert_ne!(a.pid(), b.pid());
 
-  let page_a = page_socket(a.port).await;
+  let page_a = page_socket(a.port()).await;
   open(&page_a, &set_url).await;
-  let (cookie_a, local_a, jar_a) = seen(a.port, &read_url).await;
+  let (cookie_a, local_a, jar_a) = seen(a.port(), &read_url).await;
   println!("A sees cookie={cookie_a:?} local={local_a} jar={jar_a:?}");
   assert_eq!(cookie_a, "jft_session=A");
   assert_eq!(local_a, json!("A"));
   assert!(jar_a.contains(&"jft_session".to_string()));
 
-  let (cookie_b, local_b, jar_b) = seen(b.port, &read_url).await;
+  let (cookie_b, local_b, jar_b) = seen(b.port(), &read_url).await;
   println!("B sees cookie={cookie_b:?} local={local_b} jar={jar_b:?}");
   assert_eq!(cookie_b, "", "profile B sees profile A's cookie");
   assert_eq!(
@@ -301,8 +353,8 @@ async fn two_chromium_profiles_share_no_cookies_or_local_storage() {
   stop(b).await;
 
   // A profile keeps its own data on disk across a restart.
-  let again = start_profile(&executable, &dir_a).await;
-  let (cookie_again, local_again, _) = seen(again.port, &read_url).await;
+  let again = start_profile(&executable, &dir_a, extra).await;
+  let (cookie_again, local_again, _) = seen(again.port(), &read_url).await;
   println!("A after restart sees cookie={cookie_again:?} local={local_again}");
   assert_eq!(cookie_again, "jft_session=A");
   assert_eq!(local_again, json!("A"));

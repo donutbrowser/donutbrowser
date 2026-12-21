@@ -130,7 +130,19 @@ async fn wait_for_devtools(
 /// Start `executable` with the plan's command line and wait until its
 /// DevTools endpoint answers. A browser that does not get there is stopped.
 pub async fn start(executable: &Path, plan: &LaunchPlan<'_>) -> Result<StartedChromium, String> {
-  let args = launch_args(plan);
+  start_with(executable, plan, &[]).await
+}
+
+/// `start` with switches after the plan's own. Only the emulated-build test
+/// uses it: Chromium's GPU process crashes under Rosetta 2, which a real
+/// Intel Mac never runs.
+pub(crate) async fn start_with(
+  executable: &Path,
+  plan: &LaunchPlan<'_>,
+  extra: &[&str],
+) -> Result<StartedChromium, String> {
+  let mut args = launch_args(plan);
+  args.extend(extra.iter().map(|arg| arg.to_string()));
   let mut child = tokio::process::Command::new(executable)
     .args(&args)
     .stdin(Stdio::null())
@@ -142,7 +154,11 @@ pub async fn start(executable: &Path, plan: &LaunchPlan<'_>) -> Result<StartedCh
   let pid = child.id().ok_or("the browser exited at once")?;
   let output = BrowserOutput::watch(&mut child);
   if let Err(e) = wait_for_devtools(&mut child, plan.debugging_port, DEVTOOLS_READY_LIMIT).await {
-    crate::wayfern_manager::kill_browser_process(pid);
+    // A browser stuck in startup can ignore a termination request; this one
+    // escalates to a kill.
+    WayfernManager::instance()
+      .stop_browser_process(pid, None)
+      .await;
     let summary = output.settle(crate::browser_output::EXIT_OUTPUT_WAIT).await;
     return Err(format!("{e} {summary}"));
   }

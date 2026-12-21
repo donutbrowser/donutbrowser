@@ -83,10 +83,39 @@ pub fn platform_by_folder(folder: &str) -> Option<SnapshotPlatform> {
     .map(|(_, _, platform)| *platform)
 }
 
-/// The bucket platform of this machine.
+/// The bucket platform of this machine. An Intel build of the app running
+/// under Rosetta 2 still takes the Apple silicon browser: Chromium's own x64
+/// build is not maintained under Rosetta, and its GPU process crashes there.
 pub fn host_platform() -> Option<SnapshotPlatform> {
   let (os, arch) = crate::browser_version_manager::host_platform();
+  if os == "macos" && arch == "x64" && running_under_rosetta() {
+    return platform_for("macos", "arm64");
+  }
   platform_for(&os, &arch)
+}
+
+/// Whether this process is an x86_64 binary translated by Rosetta 2.
+#[cfg(target_os = "macos")]
+fn running_under_rosetta() -> bool {
+  let mut translated: libc::c_int = 0;
+  let mut size = std::mem::size_of::<libc::c_int>();
+  // SAFETY: the name is a NUL-terminated literal and the output buffer is a
+  // c_int whose size is passed alongside it.
+  let found = unsafe {
+    libc::sysctlbyname(
+      c"sysctl.proc_translated".as_ptr(),
+      (&mut translated as *mut libc::c_int).cast(),
+      &mut size,
+      std::ptr::null_mut(),
+      0,
+    )
+  };
+  found == 0 && translated == 1
+}
+
+#[cfg(not(target_os = "macos"))]
+fn running_under_rosetta() -> bool {
+  false
 }
 
 /// A revision number as the bucket names its folders: decimal digits only,
@@ -470,6 +499,22 @@ mod tests {
     assert_eq!(platform_by_folder("Mac"), Some(intel));
     assert_eq!(platform_by_folder("Mac_Arm"), Some(MAC_ARM));
     assert_eq!(platform_by_folder("Android"), None);
+  }
+
+  #[cfg(target_os = "macos")]
+  #[test]
+  fn an_intel_build_under_rosetta_takes_the_apple_silicon_browser() {
+    let translated = running_under_rosetta();
+    println!("arch={} translated={translated}", std::env::consts::ARCH);
+    let expected = if cfg!(target_arch = "aarch64") || translated {
+      "Mac_Arm"
+    } else {
+      "Mac"
+    };
+    assert_eq!(host_platform().map(|p| p.folder), Some(expected));
+    if cfg!(target_arch = "aarch64") {
+      assert!(!translated);
+    }
   }
 
   #[test]
