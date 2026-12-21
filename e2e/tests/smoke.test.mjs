@@ -426,11 +426,11 @@ test("tray labels, hide-to-tray, and confirmed quit follow the native lifecycle"
     ).join("\n");
     assert.match(
       logText,
-      /\[app\]\[INFO\] Donut started version=\S+ os="[^"]+" arch=\S+ pid=\d+ /,
+      /\[app\]\[INFO\] JFT Browser started version=\S+ os="[^"]+" arch=\S+ pid=\d+ /,
     );
     assert.match(
       logText,
-      /\[app\]\[INFO\] Donut exiting browsers=\[\] proxy_workers=\[\] vpn_workers=\[\] xray_workers=\[\]/,
+      /\[app\]\[INFO\] JFT Browser exiting browsers=\[\] proxy_workers=\[\] vpn_workers=\[\] xray_workers=\[\]/,
     );
     assert.doesNotMatch(logText, /donutbrowser_lib::/);
   } catch (error) {

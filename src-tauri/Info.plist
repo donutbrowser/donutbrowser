@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Donut needs camera access to enable camera functionality in web browsers. Each website will still ask for your permission individually.</string>
+	<string>JFT Browser needs camera access to enable camera functionality in web browsers. Each website will still ask for your permission individually.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Donut needs microphone access to enable microphone functionality in web browsers. Each website will still ask for your permission individually.</string>
+	<string>JFT Browser needs microphone access to enable microphone functionality in web browsers. Each website will still ask for your permission individually.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Donut needs Bluetooth access so websites can use nearby devices, such as a phone for passkey sign-in. Each website will still ask for your permission individually.</string>
+	<string>JFT Browser needs Bluetooth access so websites can use nearby devices, such as a phone for passkey sign-in. Each website will still ask for your permission individually.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>Donut needs Bluetooth access so websites can use nearby devices, such as a phone for passkey sign-in. Each website will still ask for your permission individually.</string>
+	<string>JFT Browser needs Bluetooth access so websites can use nearby devices, such as a phone for passkey sign-in. Each website will still ask for your permission individually.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Donut has proxy functionality that requires local network access. You can deny this functionality if you don't plan on setting proxies for browser profiles.</string>
+	<string>JFT Browser has proxy functionality that requires local network access. You can deny this functionality if you don't plan on setting proxies for browser profiles.</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Copyright © 2026 Donut</string>
+	<string>© 2026 JFT. Based on Donut Browser by zhom (AGPL-3.0).</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
