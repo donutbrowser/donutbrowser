@@ -105,5 +105,30 @@ async fn backup_then_restore_brings_the_data_back() {
   std::fs::write(&dump, b"PGDMP tampered").unwrap();
   let (status, _) = server.post(&restore, &root, json!({ "confirm": id })).await;
   assert_eq!(status, StatusCode::CONFLICT);
+
+  // Retention keeps the newest and removes dump and manifest of the rest.
+  for _ in 0..2 {
+    assert_eq!(
+      server.post("/api/v1/backups", &root, json!({})).await.0,
+      StatusCode::CREATED
+    );
+  }
+  let tools = jft_server::backup::BackupTools {
+    database_url: &server.config.database_url,
+    dir: &server.config.backup_dir,
+    pg_dump: &server.config.pg_dump_path,
+    pg_restore: &server.config.pg_restore_path,
+  };
+  let newest = tools.list().await.unwrap()[0].id;
+  let removed = tools.prune(1).await.unwrap();
+  assert_eq!(removed.len(), 2);
+  assert!(removed.contains(&id.parse().unwrap()));
+  let left = tools.list().await.unwrap();
+  assert_eq!(left.len(), 1);
+  assert_eq!(left[0].id, newest);
+  let files = std::fs::read_dir(&server.config.backup_dir)
+    .unwrap()
+    .count();
+  assert_eq!(files, 2, "one dump and its manifest");
   let _ = std::fs::remove_dir_all(&server.config.backup_dir);
 }
