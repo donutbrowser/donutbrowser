@@ -1,14 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Question or idea
-    url: https://github.com/donutbrowser/donutbrowser/discussions
-    about: Ask how to do something, or discuss an idea before you request it.
   - name: Documentation
-    url: https://donutbrowser.com/docs
-    about: Quickstart, automation, MCP and self-hosted sync.
+    url: https://github.com/JFT-git/donutbrowser/tree/main/docs
+    about: Installation, configuration, user guide, API and troubleshooting (in Russian).
   - name: Security vulnerability
-    url: https://github.com/donutbrowser/donutbrowser/security/policy
+    url: https://github.com/JFT-git/donutbrowser/security/policy
     about: Report it in private. Never open a public issue for it.
-  - name: Account or billing
-    url: https://donutbrowser.com
-    about: Email contact@donutbrowser.com. Never post account data here.
