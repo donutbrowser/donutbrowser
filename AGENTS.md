@@ -134,6 +134,7 @@ donutbrowser/                         # JFT Browser (the repository keeps the up
 │   │                               # at_rest.rs + sealed_store.rs + transfer.rs (optional encryption at rest, SYNC_AT_REST_KEY), migrate.rs (migrate/verify-at-rest)
 │   └── tests/                      # End-to-end tests: the binary against the compose S3 server
 ├── jft-server/                     # JFT control server (axum + sqlx/PostgreSQL 17): accounts, TOTP, OIDC, orgs, RBAC, quotas, profile registry, API keys, audit, backups, update feed, sync tokens for donut-sync
+├── jft-admin/                      # Web admin panel (Vite + React 19 + Tailwind 4 + shadcn/ui + TanStack Query/Table + Zod), served by Caddy at /admin/; `pnpm build && pnpm test && pnpm lint`, Playwright e2e in `e2e/`
 │   ├── src/                        # routes/, auth/, rbac.rs, quota.rs, ratelimit.rs, audit.rs, backup.rs, config.rs (env), main.rs (CLI: serve, migrate, create-admin, backup, healthcheck)
 │   ├── migrations/                 # Embedded SQL migrations
 │   └── tests/                      # Integration tests, one database per test (JFT_TEST_DATABASE_URL); donut_sync_e2e.rs is #[ignore]

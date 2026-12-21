@@ -38,16 +38,20 @@
 | Шифрование учётных данных прокси на диске (логин, пароль, share-ссылка, URL провайдера) AES-256-GCM от ключа установки; миграция старых файлов при загрузке; корзина сущностей | TESTED | 7 тестов `proxy_secrets` (вкл. миграцию на реальных файлах), 92 теста прокси/корзины |
 | Enterprise-вход в JFT Server: вход с TOTP, регистрация устройства, refresh-токен в зашифрованном хранилище с ротацией, RS256 sync-токен для `donut-sync`, приоритет над другими источниками синхронизации, выход | TESTED | 4 unit-теста + сквозной тест против запущенного `jft-server` и PostgreSQL 17 |
 
-## Результаты сборки и тестов (последний прогон)
+| Cookie Bot (локальное тестирование сессий): allowlist доменов с перехватом каждого запроса и редиректа через CDP, локальный тестовый сервер (48 вариантов cookies, consent, вход/выход), 14 встроенных сценариев, очередь/пауза/повторы/таймаут, расписание, отчёты JSON/CSV/HTML без значений cookies, страница с 8 вкладками | TESTED | 45 unit-тестов; интеграционный тест на реальном Chromium (выполнен агентом): все 14 сценариев, блокировка редиректа на неразрешённый домен, отчёты без значений; UI в запущенном приложении не открывался |
+| Web Admin Panel `jft-admin/` (15 разделов, вход с TOTP, RBAC-скрытие разделов) + эндпоинты сервера: dashboard, политики организации (применяются сервером), статус/метрики/настройки системы | TESTED | `pnpm build`, Biome, 46 Vitest-тестов (повторено мной); Playwright 3/3 против живого сервера и PostgreSQL (выполнен агентом); образ Caddy не собирался |
+| CI/CD: lint, test, build-windows/macos/linux, build-server, docker (GHCR), release (черновик, SHA256SUMS, SBOM), dependency-review, upstream-check; 18 вендорских workflows удалены | IMPLEMENTED | actionlint, zizmor, shellcheck чистые; на GitHub не запускались |
+| Документация на русском: README, INSTALLATION, DEVELOPMENT, CONFIGURATION, USER_GUIDE, API, SECURITY, TROUBLESHOOTING, CONTRIBUTING, AGENTS, COOKIE_BOT, ADMIN_PANEL | COMPLETED | ссылки проверены агентом; устаревшие утверждения исправлены после слияния |
+| Отправка отзывов в облако вендора отключена (меню, горячая клавиша, backend) | TESTED | 127 тестов feedback/MCP |
 
-- `pnpm lint:js` (biome + tsc): OK. `cargo clippy --all-targets --all-features -D warnings`: OK.
-- `cargo test --lib`: 2162 passed / 1 failed / 7 ignored; упавший тест проходит отдельно
-  (см. «Технические ограничения»).
-- JS: i18n parity 6/6, backend-errors 3/3, appimage-metainfo 4/4, rebrand-locales 4/4.
-- `pnpm tauri build --debug --bundles app`: `JFT Browser.app` (`CFBundleIdentifier=com.jft.browser`,
-  исполняемый `jft-browser`, сайдкары `donut-proxy`, `xray`). Запуск: окно показано за 1,0 с
-  (`Main window shown ready=true elapsed_ms=1004`), лог `JFTBrowserDev.log`.
-- E2E-наборы (`pnpm e2e:*`) не запускались.
+## Результаты сборки и тестов (последний прогон, после слияния всех веток)
+
+- `src-tauri`: clippy `-D warnings` OK; `cargo test --lib` 2243 passed + сетевой набор `connect_udp` 21/21 при последовательном запуске (единственный упавший в общем прогоне — известная проблема системного прокси этой машины).
+- `jft-server`: clippy/fmt OK; 66 тестов (19 unit + 47 интеграционных) на PostgreSQL 17 — 0 падений.
+- `donut-sync`: 112/112. JS: 30/30 скриптов `pnpm test` + 15 (coverage, release-scripts, rebrand). `lint:js`, `typos`, проверка бренда — OK.
+- `jft-admin`: build, Biome, Vitest 46/46.
+- Сквозные: изоляция профилей на Chromium, Enterprise-вход против живого `jft-server` — пройдены.
+- Не запускались: нативные E2E-наборы (`pnpm e2e:*`), Docker-стек, workflows на GitHub, сборки Windows/Linux.
 
 ## Обнаруженные проблемы
 

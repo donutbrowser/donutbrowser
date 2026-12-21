@@ -19,13 +19,15 @@
 - [ ] Политики организации (обязательный маршрут, запрет прямого подключения) из JFT Server.
 
 ## P3
-- [ ] Локальный Cookie Bot: задания, сценарии, расписание, отчёты JSON/CSV/HTML без значений cookies.
+- [x] Локальный Cookie Bot.
+- [ ] Cookie Bot: открыть UI в запущенном приложении, прогнать `pnpm e2e:entities`; удалить мёртвые motion-тесты вендорского Cookie Bot.
 - [ ] Swagger UI и `/api/v1` для локального API; квоты и права API-ключей.
 - [ ] Переименовать SDK (`jftbrowser`, `@jft/sdk`).
 - [ ] Корпоративные allow/deny-списки расширений.
 
 ## P4–P5
-- [ ] Web Admin Panel.
+- [x] Web Admin Panel.
+- [ ] Собрать образ Caddy с панелью и поднять Docker-стек; QR-код для TOTP в панели.
 - [ ] CPU/RAM на профиль, очередь и задержка запусков.
-- [ ] JFT-workflows: lint, test, build-{windows,macos,linux,server}, docker, release, dependency-review, upstream-check.
+- [x] JFT-workflows созданы. - [ ] Прогнать их на GitHub (включить Actions в форке), настроить секреты подписи.
 - [ ] Проверка цифровой подписи обновлений.
