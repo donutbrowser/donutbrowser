@@ -110,11 +110,45 @@ impl TestServer {
     Self::start_with(|_| {}).await
   }
 
+  /// A server on a Unix socket: no TCP connects, which some hosts intercept
+  /// or drop under load. The client address is then unknown.
   pub async fn start_with(adjust: impl FnOnce(&mut Config)) -> Self {
-    Self::start_at(|config, _| adjust(config)).await
+    let (url, pool) = fresh_database().await;
+    db::migrate(&pool)
+      .await
+      .expect("migrations apply to an empty database");
+    let mut config = test_config(url);
+    adjust(&mut config);
+    let state = AppState::new(config.clone(), pool.clone()).expect("state");
+    let socket = PathBuf::from(format!("/tmp/jft-t-{}.sock", Uuid::new_v4().simple()));
+    let listener = tokio::net::UnixListener::bind(&socket).unwrap();
+    let (tx, rx) = tokio::sync::oneshot::channel::<()>();
+    let path = socket.clone();
+    tokio::spawn(async move {
+      jft_server::serve_unix(listener, state, async {
+        let _ = rx.await;
+      })
+      .await
+      .unwrap();
+      let _ = std::fs::remove_file(path);
+    });
+    let http = reqwest::Client::builder()
+      .redirect(reqwest::redirect::Policy::none())
+      .unix_socket(socket)
+      .build()
+      .unwrap();
+    Self {
+      url: "http://localhost".to_string(),
+      http,
+      db: pool,
+      config,
+      shutdown: Some(tx),
+    }
   }
 
-  /// Like `start_with`, and `adjust` also gets the server's own URL.
+  /// A server on TCP (127.0.0.1); `adjust` also gets the server's own URL.
+  /// For what a Unix socket cannot show: client addresses, redirects that a
+  /// separate client follows.
   pub async fn start_at(adjust: impl FnOnce(&mut Config, &str)) -> Self {
     let (url, pool) = fresh_database().await;
     db::migrate(&pool)

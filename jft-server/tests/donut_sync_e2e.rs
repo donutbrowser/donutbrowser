@@ -160,7 +160,8 @@ async fn device(server: &TestServer, sync_url: &str, user_token: &str) -> Device
 #[tokio::test]
 #[ignore = "needs a donut-sync binary and an S3 server; see the file header"]
 async fn donut_sync_authorizes_jft_users() {
-  let server = TestServer::start().await;
+  // TCP: donut-sync calls this server's team-scope endpoint.
+  let server = TestServer::start_at(|_, _| {}).await;
   let bucket = format!("jft-e2e-{}", &Uuid::new_v4().simple().to_string()[..12]);
   let sync = start_donut_sync(&server.url, &bucket).await;
 

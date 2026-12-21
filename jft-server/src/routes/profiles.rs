@@ -297,8 +297,12 @@ pub async fn create_profile(
       "You can create profiles only in your groups",
     ));
   }
-  let owner = body.owner_id.unwrap_or(principal.user_id);
-  if owner != principal.user_id {
+  // A Super Administrator belongs to no organization: their profiles have no
+  // owner unless they name one.
+  let owner = body
+    .owner_id
+    .or(principal.org_id.map(|_| principal.user_id));
+  if owner.is_some_and(|o| o != principal.user_id) {
     principal.require(Permission::UsersManage)?;
   }
   let id = Uuid::new_v4();
@@ -331,12 +335,15 @@ pub async fn create_profile(
   assert_in_org(
     &mut tx,
     "SELECT 1::int FROM users WHERE id = $1 AND org_id = $2",
-    Some(owner),
+    owner,
     org_id,
     "owner",
   )
   .await?;
-  let mut scopes = vec![(QuotaScope::Org, org_id), (QuotaScope::User, owner)];
+  let mut scopes = vec![(QuotaScope::Org, org_id)];
+  if let Some(owner) = owner {
+    scopes.push((QuotaScope::User, owner));
+  }
   if let Some(group) = body.group_id {
     scopes.push((QuotaScope::Group, group));
   }

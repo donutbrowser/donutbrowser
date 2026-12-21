@@ -383,7 +383,7 @@ async fn organizations_are_isolated() {
   assert_eq!(list["total"], 1);
   let (_, list) = server.get("/api/v1/orgs", &root).await;
   assert_eq!(list["total"], 2);
-  // The super administrator reaches both.
+  // The super administrator reaches both, and can create without being a member.
   assert_eq!(
     server
       .get(&format!("/api/v1/orgs/{org_a}/profiles/{profile}"), &root)
@@ -391,6 +391,9 @@ async fn organizations_are_isolated() {
       .0,
     StatusCode::OK
   );
+  let (status, created) = server.create_profile(org_b, &root, "by-root").await;
+  assert_eq!(status, StatusCode::CREATED, "{created}");
+  assert_eq!(created["owner_id"], serde_json::Value::Null);
 }
 
 #[tokio::test]

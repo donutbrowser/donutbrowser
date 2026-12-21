@@ -56,6 +56,9 @@ cargo run            # то же, что `cargo run -- serve`
 
 Swagger UI: <http://127.0.0.1:8080/api/docs>.
 
+`JFT_LISTEN_ADDR=unix:/run/jft/jft.sock` — слушать Unix-сокет вместо TCP
+(для обратного прокси на том же хосте).
+
 Команды CLI: `serve`, `migrate`, `create-admin --email` (пароль из
 `JFT_ADMIN_PASSWORD` или stdin, не короче 12 символов), `backup create|list|prune --keep N|restore <id> --yes`,
 `healthcheck [--url]`, `check-config`.
@@ -102,7 +105,9 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-Каждый тест создаёт собственную базу данных и сервер на свободном порту.
+Каждый тест создаёт собственную базу данных и собственный сервер: на
+Unix-сокете в `/tmp`, а тесты, которым нужен TCP (адрес клиента в аудите,
+OIDC-перенаправления, donut-sync), — на свободном порту `127.0.0.1`.
 Сквозной тест с настоящим `donut-sync` и S3 (`tests/donut_sync_e2e.rs`)
 помечен `#[ignore]`; порядок запуска — в заголовке файла.
 

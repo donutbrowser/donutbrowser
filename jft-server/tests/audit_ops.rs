@@ -9,7 +9,8 @@ use serde_json::{Value, json};
 
 #[tokio::test]
 async fn mutations_leave_audit_entries_with_actor_request_id_ip_and_result() {
-  let server = TestServer::start().await;
+  // TCP, so the client address is known.
+  let server = TestServer::start_at(|_, _| {}).await;
   let root = server.super_admin().await;
   let (org, owner) = server.org_with_owner(&root).await;
   let (_, auditor) = server.member(org, &owner, "auditor").await;
