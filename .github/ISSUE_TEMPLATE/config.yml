@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://github.com/JFT-git/donutbrowser/tree/main/docs
+    url: https://github.com/JFT-git/donutbrowser/tree/develop/docs
     about: Installation, configuration, user guide, API and troubleshooting (in Russian).
   - name: Security vulnerability
     url: https://github.com/JFT-git/donutbrowser/security/policy
