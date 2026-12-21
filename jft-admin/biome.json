@@ -1,0 +1,16 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "root": false,
+  "extends": "//",
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!src/api/schema.d.ts",
+      "!openapi.json",
+      "!test-results",
+      "!playwright-report"
+    ]
+  }
+}

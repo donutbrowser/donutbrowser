@@ -56,6 +56,7 @@ if [ "$COMPOSE_FILE" = "docker-compose.yml" ]; then
   probe "http://127.0.0.1:12342/readyz"
 else
   probe "https://$(get_env JFT_DOMAIN)/api/v1/ready"
+  probe "https://$(get_env JFT_DOMAIN)/admin/"
   probe "https://$(get_env SYNC_DOMAIN)/health"
   probe "https://$(get_env GRAFANA_DOMAIN)/api/health"
   # The internal endpoints must not be reachable from outside.

@@ -103,6 +103,9 @@ pub async fn issue_token(
     AppError::forbidden("Sync belongs to an organization; Super Administrators have none")
   })?;
   principal.require(Permission::ProfilesView)?;
+  crate::routes::policies::load(&state.db, org_id)
+    .await?
+    .require_sync()?;
   let body = body.map(|ApiJson(b)| b).unwrap_or_default();
   let ttl = body
     .ttl_seconds

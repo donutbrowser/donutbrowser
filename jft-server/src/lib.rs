@@ -41,6 +41,8 @@ pub struct StateInner {
   pub metrics: Metrics,
   pub limiter: RateLimiter,
   pub oidc: Option<OidcClient>,
+  /// Outgoing HTTP (OIDC provider, donut-sync status probe).
+  pub http: reqwest::Client,
 }
 
 #[derive(Clone)]
@@ -74,6 +76,7 @@ impl AppState {
       metrics: Metrics::new()?,
       limiter: RateLimiter::default(),
       oidc,
+      http,
       config,
       db,
     })))

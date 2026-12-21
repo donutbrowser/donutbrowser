@@ -86,13 +86,13 @@ refresh-токена отзывает всю сессию (признак кра
 `profiles.launch`, `profiles.stop`, `profiles.export`, `groups.manage`,
 `network.manage`, `extensions.manage`, `tasks.manage`, `users.manage`,
 `roles.manage`, `server.manage`, `audit.view`, `backups.create`,
-`backups.restore`.
+`backups.restore`, `policies.manage`.
 
 | Роль (`role`) | Права |
 | --- | --- |
 | Super Administrator (`super_admin`) | все; вне организаций; создаётся только CLI |
 | Organization Owner (`org_owner`) | все, кроме `server.manage`, `backups.*` |
-| Administrator (`admin`) | как владелец, но без `roles.manage` (не может выдать роль владельца) |
+| Administrator (`admin`) | как владелец, но без `roles.manage` (не может выдать роль владельца); `policies.manage` есть |
 | Manager (`manager`) | `profiles.*`, `groups.manage`, `network.manage`, `extensions.manage`, `tasks.manage` |
 | Operator (`operator`) | `profiles.view`, `profiles.launch`, `profiles.stop`, `tasks.manage` |
 | Auditor (`auditor`) | `profiles.view`, `audit.view` |
@@ -188,6 +188,61 @@ refresh-токена отзывает всю сессию (признак кра
 
 Член организации, ограниченный группами, видит и меняет только профили в
 своих группах, не может создавать профили вне них и создавать/удалять группы.
+
+## Политики организации
+
+Правила, которые организация задаёт своим участникам. Сервер применяет их
+там, где происходит действие, а не только показывает.
+
+| Метод и путь | Право |
+| --- | --- |
+| `GET /orgs/{org}/policies` | член организации (Super Administrator — любая) |
+| `PUT /orgs/{org}/policies` | `policies.manage` (запись в аудите `policy.update`) |
+
+```json
+{ "allow_profile_export": true, "allow_api_keys": true, "allow_sync": true,
+  "allowed_browsers": ["wayfern", "chromium"], "max_session_hours": 12 }
+```
+
+| Поле | Где проверяется | Ответ при нарушении |
+| --- | --- | --- |
+| `allow_profile_export` | `GET …/profiles/{id}/export` (для всех, включая Super Administrator) | `403` |
+| `allow_api_keys` | `POST /api-keys` для участников организации | `403` |
+| `allow_sync` | `POST /sync/token` | `403` |
+| `allowed_browsers` (`null` — любой; иначе 1–50 имён) | создание профиля и смена `browser` | `422` |
+| `max_session_hours` (1–8760 или `null`) | срок новых сессий участников (вход паролем и OIDC); политика только сокращает `JFT_SESSION_TTL_SECS` | — |
+
+Нет строки политики — действуют значения по умолчанию (всё разрешено,
+`updated_at: null`). Неизвестные поля в `PUT` отклоняются (`422`).
+
+## Обзор (панель администратора)
+
+`GET /dashboard?org_id=` — счётчики одним запросом. Участник видит свою
+организацию; Super Administrator без `org_id` — весь сервер (`scope: "server"`),
+с `org_id` — одну организацию. Раздел ответа равен `null`, если у вызывающего
+нет права читать те же данные в другом месте, — так клиент отличает «нет
+доступа» от нуля.
+
+| Раздел | Право | Что считается |
+| --- | --- | --- |
+| `organizations` | только `scope: "server"` | организации |
+| `users` | `users.manage` или `audit.view` | всего, не отключённых, активных за 24 ч (сессия или API-ключ использовались) |
+| `profiles` | `profiles.view` | профили и живые аренды запуска (с учётом ограничения групп) |
+| `storage` | `profiles.view` | сумма `storage_bytes` профилей (как сообщают клиенты) и лимит `storage_bytes` организации |
+| `devices` | `users.manage` | неотозванные и «на связи» (видны за последние 15 мин) |
+| `tasks` | `tasks.manage` или `profiles.view` | выполняются, `failed` и `expired` за 24 ч |
+| `sync` | `audit.view` | токены синхронизации выдано/отказано за 24 ч (по журналу аудита), время последнего отчёта donut-sync |
+| `backups` | Super Administrator | число, объём, последняя копия |
+
+## Сервер: состояние, метрики, настройки
+
+Только Super Administrator (`server.manage`):
+
+| Путь | Ответ |
+| --- | --- |
+| `GET /system/status` | версия, время запуска; компоненты `api`, `database` (задержка), `migrations`, `sync_tokens`, `sync_backend`, `donut_sync` (`GET {JFT_SYNC_PUBLIC_URL}/readyz`, 3 с), `oidc`, `backups` (каталог и `pg_dump`); статусы `ok`, `degraded`, `down`, `disabled`; `overall` |
+| `GET /system/metrics` | счётчики процесса с момента запуска: запросы, 4xx/5xx, 429, входы, сбои записи аудита, 30 самых нагруженных маршрутов; сессии, запуски, задачи, пул БД; задержка (среднее и верхние границы корзин p50/p95/p99) |
+| `GET /system/settings` | действующая конфигурация без секретов (только признаки `*_set`) |
 
 ## API-ключи
 
@@ -327,7 +382,7 @@ GitHub Releases, новые первыми (stable/beta — по версии, n
 | `GET /api/v1/ready` | база доступна и миграции применены (иначе `503`) |
 | `GET /api/v1/version` | версия, лицензия, `source_url` (AGPL §13) |
 | `GET /metrics` | Prometheus; снаружи закрыт Caddy, опционально `JFT_METRICS_TOKEN` |
-| `GET /api/v1/openapi.json`, `/api/docs` | OpenAPI и Swagger UI |
+| `GET /api/v1/openapi.json`, `/api/docs` | OpenAPI и Swagger UI (тот же документ печатает `jft-server openapi [--out FILE]`) |
 
 Метрики: `jft_http_requests_total{method,route,status}`,
 `jft_http_request_duration_seconds` (гистограмма), `jft_http_errors_total{route,class}`,

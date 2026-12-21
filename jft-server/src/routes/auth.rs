@@ -51,8 +51,13 @@ pub async fn start_session(
 ) -> AppResult<TokenResponse> {
   let session_id = Uuid::new_v4();
   let (refresh_token, refresh_hash) = new_refresh_token();
-  let expires_at = Utc::now()
-    + chrono::Duration::from_std(state.config.session_ttl).map_err(anyhow::Error::from)?;
+  let mut ttl =
+    chrono::Duration::from_std(state.config.session_ttl).map_err(anyhow::Error::from)?;
+  // The organization's policy can only shorten a session.
+  if let Some(hours) = crate::routes::policies::max_session_hours(&state.db, user_id).await? {
+    ttl = ttl.min(chrono::Duration::hours(i64::from(hours)));
+  }
+  let expires_at = Utc::now() + ttl;
   sqlx::query(
     "INSERT INTO sessions (id, user_id, device_id, refresh_hash, auth_method, user_agent, ip, expires_at) \
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
@@ -152,7 +157,7 @@ pub async fn login(
   .await?;
   let Some(user) = row else {
     let _ = password::verify_async(body.password, password::dummy_hash().to_string()).await;
-    state.metrics.logins.with_label_values(&["failure"]).inc();
+    state.metrics.login("failure");
     audit.details(serde_json::json!({ "email": email }));
     return Err(invalid_credentials());
   };
@@ -161,7 +166,7 @@ pub async fn login(
   if let Some(until) = user.locked_until
     && until > Utc::now()
   {
-    state.metrics.logins.with_label_values(&["locked"]).inc();
+    state.metrics.login("locked");
     return Err(AppError::RateLimited {
       retry_after_secs: (until - Utc::now()).num_seconds().max(1) as u64,
     });
@@ -172,7 +177,7 @@ pub async fn login(
   };
   if !password::verify_async(body.password, stored).await {
     note_failure(&state, user.id).await?;
-    state.metrics.logins.with_label_values(&["failure"]).inc();
+    state.metrics.login("failure");
     return Err(invalid_credentials());
   }
   if !user.is_active {
@@ -196,7 +201,7 @@ pub async fn login(
       .ok_or_else(|| anyhow::anyhow!("stored TOTP secret is unreadable"))?;
     let Some(step) = totp::verify(&secret, code, now_secs(), user.totp_last_step) else {
       note_failure(&state, user.id).await?;
-      state.metrics.logins.with_label_values(&["failure"]).inc();
+      state.metrics.login("failure");
       return Err(AppError::Unauthorized {
         code: "invalid_totp",
         message: "The authenticator code is wrong or was already used".to_string(),
@@ -245,7 +250,7 @@ pub async fn login(
       .execute(&state.db)
       .await?;
   }
-  state.metrics.logins.with_label_values(&["success"]).inc();
+  state.metrics.login("success");
   let tokens = start_session(
     &state,
     user.id,
@@ -796,7 +801,7 @@ pub async fn oidc_callback(
     .bind(user_id)
     .execute(&state.db)
     .await?;
-  state.metrics.logins.with_label_values(&["success"]).inc();
+  state.metrics.login("success");
   Ok(Json(
     start_session(&state, user_id, None, "oidc", user_agent(&headers), &ip).await?,
   ))

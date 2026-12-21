@@ -27,10 +27,11 @@ pub enum Permission {
   AuditView,
   BackupsCreate,
   BackupsRestore,
+  PoliciesManage,
 }
 
 impl Permission {
-  pub const ALL: [Permission; 17] = [
+  pub const ALL: [Permission; 18] = [
     Self::ProfilesView,
     Self::ProfilesCreate,
     Self::ProfilesEdit,
@@ -48,6 +49,7 @@ impl Permission {
     Self::AuditView,
     Self::BackupsCreate,
     Self::BackupsRestore,
+    Self::PoliciesManage,
   ];
 
   pub fn as_str(self) -> &'static str {
@@ -69,6 +71,7 @@ impl Permission {
       Self::AuditView => "audit.view",
       Self::BackupsCreate => "backups.create",
       Self::BackupsRestore => "backups.restore",
+      Self::PoliciesManage => "policies.manage",
     }
   }
 
@@ -233,6 +236,7 @@ impl BuiltinRole {
         TasksManage,
         UsersManage,
         AuditView,
+        PoliciesManage,
       ]),
       Self::Manager => PermSet::of(&[
         ProfilesView,
