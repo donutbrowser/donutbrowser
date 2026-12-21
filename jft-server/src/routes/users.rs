@@ -79,7 +79,8 @@ async fn resolve_role(
 ) -> AppResult<ResolvedRole> {
   match (role, custom_role_id) {
     (Some(key), None) => {
-      let role = BuiltinRole::parse(key).ok_or_else(|| AppError::validation(format!("unknown role {key}")))?;
+      let role = BuiltinRole::parse(key)
+        .ok_or_else(|| AppError::validation(format!("unknown role {key}")))?;
       if role == BuiltinRole::SuperAdmin {
         return Err(AppError::validation(
           "Super Administrators are server-wide; create them with `jft-server create-admin`",
@@ -107,7 +108,9 @@ async fn resolve_role(
         is_owner: false,
       })
     }
-    _ => Err(AppError::validation("give exactly one of role or custom_role_id")),
+    _ => Err(AppError::validation(
+      "give exactly one of role or custom_role_id",
+    )),
   }
 }
 
@@ -128,7 +131,12 @@ fn ensure_grantable(principal: &Principal, permissions: PermSet) -> AppResult<()
 }
 
 /// The actor may manage this user: same organization, not more powerful.
-async fn ensure_manageable(state: &AppState, principal: &Principal, org_id: Uuid, user_id: Uuid) -> AppResult<User> {
+async fn ensure_manageable(
+  state: &AppState,
+  principal: &Principal,
+  org_id: Uuid,
+  user_id: Uuid,
+) -> AppResult<User> {
   principal.require_org_permission(org_id, Permission::UsersManage)?;
   let user = fetch_user(&state.db, org_id, user_id).await?;
   let target = load_user(&state.db, user_id)
@@ -173,9 +181,12 @@ pub async fn list_users(
 ) -> AppResult<Json<Page<User>>> {
   principal.require_org(org_id)?;
   if !(principal.has(Permission::UsersManage) || principal.has(Permission::AuditView)) {
-    return Err(AppError::forbidden("Missing permission users.manage or audit.view"));
+    return Err(AppError::forbidden(
+      "Missing permission users.manage or audit.view",
+    ));
   }
-  let (limit, offset, page, per_page) = crate::util::PageParams::resolve(params.page, params.per_page);
+  let (limit, offset, page, per_page) =
+    crate::util::PageParams::resolve(params.page, params.per_page);
   let pattern = params.q.map(|q| format!("%{}%", q.replace(['%', '_'], "")));
   let items: Vec<User> = sqlx::query_as(user_select!(
     "WHERE u.org_id = $1 AND ($2::text IS NULL OR u.email ILIKE $2 OR u.display_name ILIKE $2) \
@@ -197,7 +208,12 @@ pub async fn list_users(
   .bind(params.active)
   .fetch_one(&state.db)
   .await?;
-  Ok(Json(Page { items, page, per_page, total }))
+  Ok(Json(Page {
+    items,
+    page,
+    per_page,
+    total,
+  }))
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -252,8 +268,13 @@ pub async fn create_user(
   .execute(&mut *tx)
   .await?;
   tx.commit().await?;
-  audit.target("user", id).details(serde_json::json!({ "email": email, "role": role.builtin, "custom_role_id": role.custom }));
-  Ok((StatusCode::CREATED, Json(fetch_user(&state.db, org_id, id).await?)))
+  audit.target("user", id).details(
+    serde_json::json!({ "email": email, "role": role.builtin, "custom_role_id": role.custom }),
+  );
+  Ok((
+    StatusCode::CREATED,
+    Json(fetch_user(&state.db, org_id, id).await?),
+  ))
 }
 
 #[utoipa::path(get, path = "/api/v1/orgs/{org_id}/users/{user_id}", tag = "users", security(("bearer" = []), ("api_key" = [])),
@@ -268,7 +289,9 @@ pub async fn get_user(
   if user_id != principal.user_id
     && !(principal.has(Permission::UsersManage) || principal.has(Permission::AuditView))
   {
-    return Err(AppError::forbidden("Missing permission users.manage or audit.view"));
+    return Err(AppError::forbidden(
+      "Missing permission users.manage or audit.view",
+    ));
   }
   Ok(Json(fetch_user(&state.db, org_id, user_id).await?))
 }
@@ -293,11 +316,16 @@ pub async fn update_user(
   ApiPath((org_id, user_id)): ApiPath<(Uuid, Uuid)>,
   ApiJson(body): ApiJson<UpdateUser>,
 ) -> AppResult<Json<User>> {
-  audit.action("user.update").org(org_id).target("user", user_id);
+  audit
+    .action("user.update")
+    .org(org_id)
+    .target("user", user_id);
   let current = ensure_manageable(&state, &principal, org_id, user_id).await?;
   let changes_role = body.role.is_some() || body.custom_role_id.is_some();
   if user_id == principal.user_id && (changes_role || body.is_active.is_some()) {
-    return Err(AppError::forbidden("You cannot change your own role or status"));
+    return Err(AppError::forbidden(
+      "You cannot change your own role or status",
+    ));
   }
   let mut tx = state.db.begin().await?;
   lock_org(&mut tx, org_id).await?;
@@ -308,14 +336,18 @@ pub async fn update_user(
       && !role.is_owner
       && other_active_owners(&state.db, org_id, user_id).await? == 0
     {
-      return Err(AppError::conflict("An organization keeps at least one active owner"));
+      return Err(AppError::conflict(
+        "An organization keeps at least one active owner",
+      ));
     }
-    sqlx::query("UPDATE users SET builtin_role = $2, custom_role_id = $3, updated_at = now() WHERE id = $1")
-      .bind(user_id)
-      .bind(&role.builtin)
-      .bind(role.custom)
-      .execute(&mut *tx)
-      .await?;
+    sqlx::query(
+      "UPDATE users SET builtin_role = $2, custom_role_id = $3, updated_at = now() WHERE id = $1",
+    )
+    .bind(user_id)
+    .bind(&role.builtin)
+    .bind(role.custom)
+    .execute(&mut *tx)
+    .await?;
   }
   if let Some(name) = body.display_name {
     sqlx::query("UPDATE users SET display_name = $2, updated_at = now() WHERE id = $1")
@@ -332,7 +364,9 @@ pub async fn update_user(
       && current.builtin_role.as_deref() == Some("org_owner")
       && other_active_owners(&state.db, org_id, user_id).await? == 0
     {
-      return Err(AppError::conflict("An organization keeps at least one active owner"));
+      return Err(AppError::conflict(
+        "An organization keeps at least one active owner",
+      ));
     }
     sqlx::query("UPDATE users SET is_active = $2, updated_at = now() WHERE id = $1")
       .bind(user_id)
@@ -366,15 +400,25 @@ pub async fn delete_user(
   principal: Principal,
   ApiPath((org_id, user_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("user.delete").org(org_id).target("user", user_id);
+  audit
+    .action("user.delete")
+    .org(org_id)
+    .target("user", user_id);
   let current = ensure_manageable(&state, &principal, org_id, user_id).await?;
   if user_id == principal.user_id {
     return Err(AppError::forbidden("You cannot delete your own account"));
   }
-  if current.builtin_role.as_deref() == Some("org_owner") && other_active_owners(&state.db, org_id, user_id).await? == 0 {
-    return Err(AppError::conflict("An organization keeps at least one active owner"));
+  if current.builtin_role.as_deref() == Some("org_owner")
+    && other_active_owners(&state.db, org_id, user_id).await? == 0
+  {
+    return Err(AppError::conflict(
+      "An organization keeps at least one active owner",
+    ));
   }
-  sqlx::query("DELETE FROM users WHERE id = $1").bind(user_id).execute(&state.db).await?;
+  sqlx::query("DELETE FROM users WHERE id = $1")
+    .bind(user_id)
+    .execute(&state.db)
+    .await?;
   Ok(StatusCode::NO_CONTENT)
 }
 
@@ -404,7 +448,10 @@ pub async fn revoke_user_sessions(
   principal: Principal,
   ApiPath((org_id, user_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<Json<Revoked>> {
-  audit.action("user.revoke_sessions").org(org_id).target("user", user_id);
+  audit
+    .action("user.revoke_sessions")
+    .org(org_id)
+    .target("user", user_id);
   ensure_manageable(&state, &principal, org_id, user_id).await?;
   let mut conn = state.db.acquire().await?;
   let revoked_sessions = revoke_all_sessions(&mut conn, user_id, "revoked_by_admin").await?;
@@ -420,7 +467,10 @@ pub async fn reset_user_totp(
   principal: Principal,
   ApiPath((org_id, user_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("user.reset_totp").org(org_id).target("user", user_id);
+  audit
+    .action("user.reset_totp")
+    .org(org_id)
+    .target("user", user_id);
   ensure_manageable(&state, &principal, org_id, user_id).await?;
   sqlx::query(
     "UPDATE users SET totp_enabled = false, totp_secret = NULL, totp_last_step = NULL, updated_at = now() WHERE id = $1",
@@ -466,22 +516,27 @@ pub async fn set_user_groups(
         .await?;
     }
     Some(groups) => {
-      let (found,): (i64,) = sqlx::query_as("SELECT count(*) FROM profile_groups WHERE org_id = $1 AND id = ANY($2)")
-        .bind(org_id)
-        .bind(groups)
-        .fetch_one(&mut *tx)
-        .await?;
+      let (found,): (i64,) =
+        sqlx::query_as("SELECT count(*) FROM profile_groups WHERE org_id = $1 AND id = ANY($2)")
+          .bind(org_id)
+          .bind(groups)
+          .fetch_one(&mut *tx)
+          .await?;
       let mut unique = groups.clone();
       unique.sort();
       unique.dedup();
       if found != unique.len() as i64 {
-        return Err(AppError::NotFound("a group is not in this organization".to_string()));
+        return Err(AppError::NotFound(
+          "a group is not in this organization".to_string(),
+        ));
       }
-      sqlx::query("INSERT INTO user_group_access (user_id, group_id) SELECT $1, unnest($2::uuid[])")
-        .bind(user_id)
-        .bind(&unique)
-        .execute(&mut *tx)
-        .await?;
+      sqlx::query(
+        "INSERT INTO user_group_access (user_id, group_id) SELECT $1, unnest($2::uuid[])",
+      )
+      .bind(user_id)
+      .bind(&unique)
+      .execute(&mut *tx)
+      .await?;
       sqlx::query("UPDATE users SET group_restricted = true, updated_at = now() WHERE id = $1")
         .bind(user_id)
         .execute(&mut *tx)
@@ -495,13 +550,23 @@ pub async fn set_user_groups(
 #[utoipa::path(get, path = "/api/v1/roles", tag = "roles", security(("bearer" = []), ("api_key" = [])),
   responses((status = 200, description = "Built-in roles", body = Vec<RoleInfo>)))]
 pub async fn builtin_roles(_principal: Principal) -> Json<Vec<RoleInfo>> {
-  Json(BuiltinRole::ALL.into_iter().map(BuiltinRole::info).collect())
+  Json(
+    BuiltinRole::ALL
+      .into_iter()
+      .map(BuiltinRole::info)
+      .collect(),
+  )
 }
 
 #[utoipa::path(get, path = "/api/v1/permissions", tag = "roles", security(("bearer" = []), ("api_key" = [])),
   responses((status = 200, body = Vec<String>)))]
 pub async fn permissions(_principal: Principal) -> Json<Vec<String>> {
-  Json(Permission::ALL.iter().map(|p| p.as_str().to_string()).collect())
+  Json(
+    Permission::ALL
+      .iter()
+      .map(|p| p.as_str().to_string())
+      .collect(),
+  )
 }
 
 #[derive(Serialize, ToSchema, sqlx::FromRow)]
@@ -584,13 +649,19 @@ pub async fn create_role(
   Ok((StatusCode::CREATED, Json(role)))
 }
 
-async fn editable_role(state: &AppState, principal: &Principal, org_id: Uuid, role_id: Uuid) -> AppResult<()> {
+async fn editable_role(
+  state: &AppState,
+  principal: &Principal,
+  org_id: Uuid,
+  role_id: Uuid,
+) -> AppResult<()> {
   principal.require_org_permission(org_id, Permission::RolesManage)?;
-  let found: Option<(Vec<String>,)> = sqlx::query_as("SELECT permissions FROM roles WHERE id = $1 AND org_id = $2")
-    .bind(role_id)
-    .bind(org_id)
-    .fetch_optional(&state.db)
-    .await?;
+  let found: Option<(Vec<String>,)> =
+    sqlx::query_as("SELECT permissions FROM roles WHERE id = $1 AND org_id = $2")
+      .bind(role_id)
+      .bind(org_id)
+      .fetch_optional(&state.db)
+      .await?;
   let (current,) = found.ok_or_else(|| AppError::not_found("role"))?;
   ensure_grantable(principal, PermSet::from_stored(&current))
     .map_err(|_| AppError::forbidden("This role holds permissions you do not have"))
@@ -637,7 +708,10 @@ pub async fn delete_role(
   principal: Principal,
   ApiPath((org_id, role_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("role.delete").org(org_id).target("role", role_id);
+  audit
+    .action("role.delete")
+    .org(org_id)
+    .target("role", role_id);
   editable_role(&state, &principal, org_id, role_id).await?;
   sqlx::query("DELETE FROM roles WHERE id = $1 AND org_id = $2")
     .bind(role_id)

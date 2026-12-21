@@ -25,7 +25,7 @@ strip = true
 anyhow = "1.0.105"
 argon2 = "0.6.0"
 aws-lc-rs = "1.20.0"
-axum = { version = "0.8.9", features = ["macros"] }
+axum = { version = "0.8.9", features = ["macros", "http2"] }
 base64 = "0.23.1"
 chrono = { version = "0.4.46", features = ["serde"] }
 clap = { version = "4.6.10", features = ["derive", "env"] }
@@ -49,3 +49,6 @@ utoipa = { version = "6.0.0", features = ["axum_extras", "uuid", "chrono"] }
 utoipa-axum = "0.3.0"
 utoipa-swagger-ui = { version = "10.0.2", features = ["axum", "vendored"] }
 uuid = { version = "1.29.3", features = ["v4", "serde"] }
+
+[dev-dependencies]
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "form", "http2"] }

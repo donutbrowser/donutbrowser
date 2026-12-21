@@ -29,7 +29,8 @@ pub struct Organization {
   pub updated_at: DateTime<Utc>,
 }
 
-const ORG_COLUMNS: &str = "id, name, slug, synced_profile_count, synced_profile_count_at, created_at, updated_at";
+const ORG_COLUMNS: &str =
+  "id, name, slug, synced_profile_count, synced_profile_count_at, created_at, updated_at";
 
 #[derive(Deserialize, ToSchema)]
 pub struct NewOwner {
@@ -57,12 +58,16 @@ pub struct CreatedOrganization {
 fn validate_slug(slug: &str) -> AppResult<String> {
   let slug = slug.trim().to_lowercase();
   let ok = (1..=63).contains(&slug.len())
-    && slug.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    && slug
+      .bytes()
+      .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
     && !slug.starts_with('-');
   if ok {
     Ok(slug)
   } else {
-    Err(AppError::validation("slug must be 1-63 lowercase letters, digits or dashes"))
+    Err(AppError::validation(
+      "slug must be 1-63 lowercase letters, digits or dashes",
+    ))
   }
 }
 
@@ -124,7 +129,10 @@ pub async fn create_org(
   audit.org(id).target("organization", id);
   Ok((
     StatusCode::CREATED,
-    Json(CreatedOrganization { organization, owner_id }),
+    Json(CreatedOrganization {
+      organization,
+      owner_id,
+    }),
   ))
 }
 
@@ -145,7 +153,9 @@ pub async fn list_orgs(
     .bind(offset)
     .fetch_all(&state.db)
     .await?;
-    let (total,): (i64,) = sqlx::query_as("SELECT count(*) FROM organizations").fetch_one(&state.db).await?;
+    let (total,): (i64,) = sqlx::query_as("SELECT count(*) FROM organizations")
+      .fetch_one(&state.db)
+      .await?;
     (items, total)
   } else {
     let items: Vec<Organization> = sqlx::query_as(
@@ -158,7 +168,12 @@ pub async fn list_orgs(
     let total = items.len() as i64;
     (items, total)
   };
-  Ok(Json(Page { items, page, per_page, total }))
+  Ok(Json(Page {
+    items,
+    page,
+    per_page,
+    total,
+  }))
 }
 
 pub async fn fetch_org(db: &sqlx::PgPool, org_id: Uuid) -> AppResult<Organization> {
@@ -200,10 +215,15 @@ pub async fn update_org(
   ApiPath(org_id): ApiPath<Uuid>,
   ApiJson(body): ApiJson<UpdateOrganization>,
 ) -> AppResult<Json<Organization>> {
-  audit.action("org.update").org(org_id).target("organization", org_id);
+  audit
+    .action("org.update")
+    .org(org_id)
+    .target("organization", org_id);
   principal.require_org(org_id)?;
   if !(principal.is_super_admin() || principal.is_org_owner()) {
-    return Err(AppError::forbidden("Only the Organization Owner or a Super Administrator can rename it"));
+    return Err(AppError::forbidden(
+      "Only the Organization Owner or a Super Administrator can rename it",
+    ));
   }
   if let Some(name) = body.name {
     let name = validate_name("name", &name, 200)?;
@@ -225,11 +245,17 @@ pub async fn delete_org(
   principal: Principal,
   ApiPath(org_id): ApiPath<Uuid>,
 ) -> AppResult<StatusCode> {
-  audit.action("org.delete").org(org_id).target("organization", org_id);
+  audit
+    .action("org.delete")
+    .org(org_id)
+    .target("organization", org_id);
   principal.require_super_admin()?;
   let mut tx = state.db.begin().await?;
   // Custom roles are referenced by users with ON DELETE RESTRICT; users go first.
-  sqlx::query("DELETE FROM users WHERE org_id = $1").bind(org_id).execute(&mut *tx).await?;
+  sqlx::query("DELETE FROM users WHERE org_id = $1")
+    .bind(org_id)
+    .execute(&mut *tx)
+    .await?;
   let done = sqlx::query("DELETE FROM organizations WHERE id = $1")
     .bind(org_id)
     .execute(&mut *tx)
@@ -383,20 +409,27 @@ pub async fn delete_quota(
   principal: Principal,
   ApiPath((org_id, quota_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("quota.delete").org(org_id).target("quota", quota_id);
+  audit
+    .action("quota.delete")
+    .org(org_id)
+    .target("quota", quota_id);
   principal.require_org(org_id)?;
-  let found: Option<(String,)> = sqlx::query_as("SELECT scope FROM quotas WHERE id = $1 AND org_id = $2")
-    .bind(quota_id)
-    .bind(org_id)
-    .fetch_optional(&state.db)
-    .await?;
+  let found: Option<(String,)> =
+    sqlx::query_as("SELECT scope FROM quotas WHERE id = $1 AND org_id = $2")
+      .bind(quota_id)
+      .bind(org_id)
+      .fetch_optional(&state.db)
+      .await?;
   let (scope,) = found.ok_or_else(|| AppError::not_found("quota"))?;
   if scope == "org" {
     principal.require_super_admin()?;
   } else {
     principal.require(Permission::UsersManage)?;
   }
-  sqlx::query("DELETE FROM quotas WHERE id = $1").bind(quota_id).execute(&state.db).await?;
+  sqlx::query("DELETE FROM quotas WHERE id = $1")
+    .bind(quota_id)
+    .execute(&state.db)
+    .await?;
   Ok(StatusCode::NO_CONTENT)
 }
 

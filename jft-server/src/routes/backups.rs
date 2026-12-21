@@ -33,7 +33,10 @@ fn require_server(principal: &Principal, permission: Permission) -> AppResult<()
 
 #[utoipa::path(get, path = "/api/v1/backups", tag = "backups", security(("bearer" = [])),
   responses((status = 200, body = Vec<BackupManifest>), (status = 403, body = crate::error::ErrorBody)))]
-pub async fn list_backups(State(state): State<AppState>, principal: Principal) -> AppResult<Json<Vec<BackupManifest>>> {
+pub async fn list_backups(
+  State(state): State<AppState>,
+  principal: Principal,
+) -> AppResult<Json<Vec<BackupManifest>>> {
   require_server(&principal, Permission::BackupsCreate)?;
   Ok(Json(tools(&state).list().await?))
 }
@@ -49,9 +52,11 @@ pub async fn create_backup(
   audit.action("backup.create");
   require_server(&principal, Permission::BackupsCreate)?;
   let manifest = tools(&state).create(Some(principal.email.clone())).await?;
-  audit.target("backup", manifest.id).details(serde_json::json!({
-    "file": manifest.file_name, "size_bytes": manifest.size_bytes, "sha256": manifest.sha256
-  }));
+  audit
+    .target("backup", manifest.id)
+    .details(serde_json::json!({
+      "file": manifest.file_name, "size_bytes": manifest.size_bytes, "sha256": manifest.sha256
+    }));
   Ok((StatusCode::CREATED, Json(manifest)))
 }
 
@@ -70,7 +75,8 @@ pub struct RestoreResult {
 #[utoipa::path(post, path = "/api/v1/backups/{backup_id}/restore", tag = "backups", security(("bearer" = [])),
   params(("backup_id" = Uuid, Path)), request_body = RestoreRequest,
   responses((status = 200, body = RestoreResult), (status = 403, body = crate::error::ErrorBody),
-            (status = 404, body = crate::error::ErrorBody), (status = 422, body = crate::error::ErrorBody)))]
+            (status = 404, body = crate::error::ErrorBody), (status = 409, description = "The dump does not match its manifest", body = crate::error::ErrorBody),
+            (status = 422, body = crate::error::ErrorBody)))]
 pub async fn restore_backup(
   State(state): State<AppState>,
   Extension(audit): Extension<Audit>,
@@ -85,7 +91,15 @@ pub async fn restore_backup(
     return Err(AppError::validation("confirm must equal the backup id"));
   }
   let tools = tools(&state);
-  let manifest = tools.get(backup_id).await?.ok_or_else(|| AppError::not_found("backup"))?;
+  let manifest = tools
+    .get(backup_id)
+    .await?
+    .ok_or_else(|| AppError::not_found("backup"))?;
+  if !tools.verify(&manifest).await? {
+    return Err(AppError::conflict(
+      "The backup file does not match its manifest (size or SHA-256 differs); nothing was restored",
+    ));
+  }
   tools.restore(&manifest).await?;
   Ok(Json(RestoreResult {
     restored: backup_id,

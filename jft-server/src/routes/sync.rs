@@ -45,7 +45,9 @@ pub fn team_role(role: &RoleRef, permissions: PermSet) -> &'static str {
     "owner"
   } else if permissions.contains(Permission::UsersManage) {
     "admin"
-  } else if permissions.contains(Permission::ProfilesEdit) || permissions.contains(Permission::ProfilesCreate) {
+  } else if permissions.contains(Permission::ProfilesEdit)
+    || permissions.contains(Permission::ProfilesCreate)
+  {
     "member"
   } else {
     "launcher"
@@ -94,13 +96,12 @@ pub async fn issue_token(
   body: Option<ApiJson<SyncTokenRequest>>,
 ) -> AppResult<Json<SyncToken>> {
   audit.action("sync.token_issue");
-  let signer = state
-    .sync_signer
-    .as_ref()
-    .ok_or_else(|| AppError::NotFound("sync tokens are not configured on this server".to_string()))?;
-  let org_id = principal
-    .org_id
-    .ok_or_else(|| AppError::forbidden("Sync belongs to an organization; Super Administrators have none"))?;
+  let signer = state.sync_signer.as_ref().ok_or_else(|| {
+    AppError::NotFound("sync tokens are not configured on this server".to_string())
+  })?;
+  let org_id = principal.org_id.ok_or_else(|| {
+    AppError::forbidden("Sync belongs to an organization; Super Administrators have none")
+  })?;
   principal.require(Permission::ProfilesView)?;
   let body = body.map(|ApiJson(b)| b).unwrap_or_default();
   let ttl = body
@@ -108,14 +109,17 @@ pub async fn issue_token(
     .unwrap_or(state.config.sync_token_ttl.as_secs())
     .clamp(60, state.config.sync_token_max_ttl.as_secs());
   if let Some(device) = body.device_id {
-    let found: Option<(i32,)> =
-      sqlx::query_as("SELECT 1::int FROM devices WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL")
-        .bind(device)
-        .bind(principal.user_id)
-        .fetch_optional(&state.db)
-        .await?;
+    let found: Option<(i32,)> = sqlx::query_as(
+      "SELECT 1::int FROM devices WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
+    )
+    .bind(device)
+    .bind(principal.user_id)
+    .fetch_optional(&state.db)
+    .await?;
     if found.is_none() {
-      return Err(AppError::forbidden("The device is not yours or was revoked"));
+      return Err(AppError::forbidden(
+        "The device is not yours or was revoked",
+      ));
     }
   }
   let role = team_role(&principal.role, principal.permissions);
@@ -151,14 +155,16 @@ pub async fn issue_token(
   };
   let token = signer.sign(&claims)?;
   let expires_at = now + chrono::Duration::seconds(ttl as i64);
-  sqlx::query("INSERT INTO sync_tokens (jti, user_id, org_id, device_id, expires_at) VALUES ($1,$2,$3,$4,$5)")
-    .bind(jti)
-    .bind(principal.user_id)
-    .bind(org_id)
-    .bind(body.device_id)
-    .bind(expires_at)
-    .execute(&state.db)
-    .await?;
+  sqlx::query(
+    "INSERT INTO sync_tokens (jti, user_id, org_id, device_id, expires_at) VALUES ($1,$2,$3,$4,$5)",
+  )
+  .bind(jti)
+  .bind(principal.user_id)
+  .bind(org_id)
+  .bind(body.device_id)
+  .bind(expires_at)
+  .execute(&state.db)
+  .await?;
   audit
     .org(org_id)
     .target("sync_token", jti)
@@ -191,7 +197,11 @@ pub struct TeamScopeRequest {
 
 /// donut-sync's team-scope contract: an empty 200 body means "no team" (the
 /// member stays in their own namespace); otherwise a JSON object.
-pub async fn team_scope(State(state): State<AppState>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+pub async fn team_scope(
+  State(state): State<AppState>,
+  headers: HeaderMap,
+  body: axum::body::Bytes,
+) -> Response {
   if state.config.sync_backend_key.is_none() {
     return crate::routes::ops::not_found().await;
   }
@@ -208,7 +218,10 @@ pub async fn team_scope(State(state): State<AppState>, headers: HeaderMap, body:
   }
 }
 
-pub async fn resolve_team_scope(state: &AppState, user: &str) -> AppResult<Option<serde_json::Value>> {
+pub async fn resolve_team_scope(
+  state: &AppState,
+  user: &str,
+) -> AppResult<Option<serde_json::Value>> {
   let Ok(user_id) = Uuid::parse_str(user) else {
     return Ok(None);
   };
@@ -257,7 +270,11 @@ pub struct ProfileUsage {
   pub count: i64,
 }
 
-pub async fn profile_usage(State(state): State<AppState>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+pub async fn profile_usage(
+  State(state): State<AppState>,
+  headers: HeaderMap,
+  body: axum::body::Bytes,
+) -> Response {
   if state.config.sync_backend_key.is_none() {
     return crate::routes::ops::not_found().await;
   }
@@ -265,7 +282,8 @@ pub async fn profile_usage(State(state): State<AppState>, headers: HeaderMap, bo
     return AppError::unauthorized("invalid internal key").into_response();
   }
   let Ok(report) = serde_json::from_slice::<ProfileUsage>(&body) else {
-    return AppError::BadRequest("expected {\"userId\": ..., \"count\": ...}".to_string()).into_response();
+    return AppError::BadRequest("expected {\"userId\": ..., \"count\": ...}".to_string())
+      .into_response();
   };
   if let Ok(org_id) = Uuid::parse_str(&report.user_id) {
     let result = sqlx::query(

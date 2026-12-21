@@ -21,9 +21,14 @@ use crate::util::validate_name;
 
 fn validate_external_id(id: &Option<String>) -> AppResult<()> {
   if let Some(id) = id
-    && !((1..=128).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
+    && !((1..=128).contains(&id.len())
+      && id
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
   {
-    return Err(AppError::validation("external_id must be 1-128 letters, digits, '_' or '-'"));
+    return Err(AppError::validation(
+      "external_id must be 1-128 letters, digits, '_' or '-'",
+    ));
   }
   Ok(())
 }
@@ -81,7 +86,9 @@ pub async fn create_group(
   audit.action("group.create").org(org_id);
   principal.require_org_permission(org_id, Permission::GroupsManage)?;
   if principal.allowed_groups.is_some() {
-    return Err(AppError::forbidden("A member limited to some groups cannot create groups"));
+    return Err(AppError::forbidden(
+      "A member limited to some groups cannot create groups",
+    ));
   }
   let name = validate_name("name", &body.name, 200)?;
   validate_external_id(&body.external_id)?;
@@ -110,7 +117,10 @@ pub async fn update_group(
   ApiPath((org_id, group_id)): ApiPath<(Uuid, Uuid)>,
   ApiJson(body): ApiJson<GroupInput>,
 ) -> AppResult<Json<Group>> {
-  audit.action("group.update").org(org_id).target("group", group_id);
+  audit
+    .action("group.update")
+    .org(org_id)
+    .target("group", group_id);
   principal.require_org_permission(org_id, Permission::GroupsManage)?;
   if !principal.can_reach_group(Some(group_id)) {
     return Err(AppError::not_found("group"));
@@ -140,10 +150,15 @@ pub async fn delete_group(
   principal: Principal,
   ApiPath((org_id, group_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("group.delete").org(org_id).target("group", group_id);
+  audit
+    .action("group.delete")
+    .org(org_id)
+    .target("group", group_id);
   principal.require_org_permission(org_id, Permission::GroupsManage)?;
   if principal.allowed_groups.is_some() {
-    return Err(AppError::forbidden("A member limited to some groups cannot delete groups"));
+    return Err(AppError::forbidden(
+      "A member limited to some groups cannot delete groups",
+    ));
   }
   let done = sqlx::query("DELETE FROM profile_groups WHERE id = $1 AND org_id = $2")
     .bind(group_id)
@@ -182,10 +197,12 @@ pub async fn list_tags(
 ) -> AppResult<Json<Vec<Tag>>> {
   principal.require_org_permission(org_id, Permission::ProfilesView)?;
   Ok(Json(
-    sqlx::query_as("SELECT id, org_id, name, color, created_at FROM tags WHERE org_id = $1 ORDER BY name")
-      .bind(org_id)
-      .fetch_all(&state.db)
-      .await?,
+    sqlx::query_as(
+      "SELECT id, org_id, name, color, created_at FROM tags WHERE org_id = $1 ORDER BY name",
+    )
+    .bind(org_id)
+    .fetch_all(&state.db)
+    .await?,
   ))
 }
 
@@ -331,7 +348,10 @@ pub async fn update_template(
   ApiPath((org_id, template_id)): ApiPath<(Uuid, Uuid)>,
   ApiJson(body): ApiJson<TemplateInput>,
 ) -> AppResult<Json<Template>> {
-  audit.action("template.update").org(org_id).target("template", template_id);
+  audit
+    .action("template.update")
+    .org(org_id)
+    .target("template", template_id);
   principal.require_org_permission(org_id, Permission::ProfilesEdit)?;
   let name = validate_name("name", &body.name, 200)?;
   if let Some(config) = &body.config {
@@ -349,7 +369,9 @@ pub async fn update_template(
   .bind(body.config)
   .fetch_optional(&state.db)
   .await?;
-  template.map(Json).ok_or_else(|| AppError::not_found("template"))
+  template
+    .map(Json)
+    .ok_or_else(|| AppError::not_found("template"))
 }
 
 #[utoipa::path(delete, path = "/api/v1/orgs/{org_id}/templates/{template_id}", tag = "registry", security(("bearer" = []), ("api_key" = [])),
@@ -361,7 +383,10 @@ pub async fn delete_template(
   principal: Principal,
   ApiPath((org_id, template_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("template.delete").org(org_id).target("template", template_id);
+  audit
+    .action("template.delete")
+    .org(org_id)
+    .target("template", template_id);
   principal.require_org_permission(org_id, Permission::ProfilesDelete)?;
   let done = sqlx::query("DELETE FROM profile_templates WHERE id = $1 AND org_id = $2")
     .bind(template_id)
@@ -423,7 +448,11 @@ fn check_network(body: &NetworkConnectionInput) -> AppResult<String> {
   {
     return Err(AppError::validation("port must be 1-65535"));
   }
-  if body.host.as_deref().is_some_and(|h| h.len() > 255 || h.contains(char::is_whitespace)) {
+  if body
+    .host
+    .as_deref()
+    .is_some_and(|h| h.len() > 255 || h.contains(char::is_whitespace))
+  {
     return Err(AppError::validation("host is not valid"));
   }
   Ok(name)
@@ -467,7 +496,10 @@ pub async fn create_network(
   ensure_room(
     &mut tx,
     QuotaKind::NetworkConnections,
-    &[(QuotaScope::Org, org_id), (QuotaScope::User, principal.user_id)],
+    &[
+      (QuotaScope::Org, org_id),
+      (QuotaScope::User, principal.user_id),
+    ],
     1,
   )
   .await?;
@@ -503,7 +535,10 @@ pub async fn update_network(
   ApiPath((org_id, connection_id)): ApiPath<(Uuid, Uuid)>,
   ApiJson(body): ApiJson<NetworkConnectionInput>,
 ) -> AppResult<Json<NetworkConnection>> {
-  audit.action("network.update").org(org_id).target("network_connection", connection_id);
+  audit
+    .action("network.update")
+    .org(org_id)
+    .target("network_connection", connection_id);
   principal.require_org_permission(org_id, Permission::NetworkManage)?;
   let name = check_network(&body)?;
   let connection: Option<NetworkConnection> = sqlx::query_as(
@@ -522,7 +557,9 @@ pub async fn update_network(
   .bind(body.notes.unwrap_or_default())
   .fetch_optional(&state.db)
   .await?;
-  connection.map(Json).ok_or_else(|| AppError::not_found("network connection"))
+  connection
+    .map(Json)
+    .ok_or_else(|| AppError::not_found("network connection"))
 }
 
 #[utoipa::path(delete, path = "/api/v1/orgs/{org_id}/network-connections/{connection_id}", tag = "registry", security(("bearer" = []), ("api_key" = [])),
@@ -534,7 +571,10 @@ pub async fn delete_network(
   principal: Principal,
   ApiPath((org_id, connection_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("network.delete").org(org_id).target("network_connection", connection_id);
+  audit
+    .action("network.delete")
+    .org(org_id)
+    .target("network_connection", connection_id);
   principal.require_org_permission(org_id, Permission::NetworkManage)?;
   let done = sqlx::query("DELETE FROM network_connections WHERE id = $1 AND org_id = $2")
     .bind(connection_id)

@@ -62,7 +62,11 @@ impl RateLimiter {
 
   /// Forgets a key, e.g. failed sign-ins after a successful one.
   pub fn reset(&self, key: &str) {
-    self.shard(key).lock().unwrap_or_else(|p| p.into_inner()).remove(key);
+    self
+      .shard(key)
+      .lock()
+      .unwrap_or_else(|p| p.into_inner())
+      .remove(key);
   }
 }
 

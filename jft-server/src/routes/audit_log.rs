@@ -63,7 +63,10 @@ fn push_filters(query: &mut QueryBuilder<Postgres>, org: Option<Uuid>, params: &
   }
   if let Some(action) = &params.action {
     if action.ends_with('.') {
-      query.push(" AND starts_with(action, ").push_bind(action).push(")");
+      query
+        .push(" AND starts_with(action, ")
+        .push_bind(action)
+        .push(")");
     } else {
       query.push(" AND action = ").push_bind(action);
     }
@@ -91,7 +94,11 @@ fn push_filters(query: &mut QueryBuilder<Postgres>, org: Option<Uuid>, params: &
   }
 }
 
-async fn query_audit(state: &AppState, org: Option<Uuid>, params: AuditParams) -> AppResult<Page<AuditEntry>> {
+async fn query_audit(
+  state: &AppState,
+  org: Option<Uuid>,
+  params: AuditParams,
+) -> AppResult<Page<AuditEntry>> {
   let (limit, offset, page, per_page) = PageParams::resolve(params.page, params.per_page);
   let mut query = QueryBuilder::<Postgres>::new(
     "SELECT id, at, actor_user_id, actor_api_key_id, actor_label, org_id, action, target_type, target_id, \
@@ -107,7 +114,12 @@ async fn query_audit(state: &AppState, org: Option<Uuid>, params: AuditParams) -
   let mut count = QueryBuilder::<Postgres>::new("SELECT count(*) FROM audit_log");
   push_filters(&mut count, org, &params);
   let (total,): (i64,) = count.build_query_as().fetch_one(&state.db).await?;
-  Ok(Page { items, page, per_page, total })
+  Ok(Page {
+    items,
+    page,
+    per_page,
+    total,
+  })
 }
 
 #[utoipa::path(get, path = "/api/v1/orgs/{org_id}/audit", tag = "audit", security(("bearer" = []), ("api_key" = [])),
@@ -133,7 +145,9 @@ pub async fn server_audit(
   ApiQuery(params): ApiQuery<AuditParams>,
 ) -> AppResult<Json<Page<AuditEntry>>> {
   if !principal.is_super_admin() {
-    return Err(AppError::forbidden("Only a Super Administrator reads the server-wide log"));
+    return Err(AppError::forbidden(
+      "Only a Super Administrator reads the server-wide log",
+    ));
   }
   let org = params.org_id;
   Ok(Json(query_audit(&state, org, params).await?))

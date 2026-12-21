@@ -87,7 +87,12 @@ impl OidcClient {
     Ok(doc)
   }
 
-  pub async fn authorization_url(&self, state: &str, nonce: &str, verifier: &str) -> anyhow::Result<String> {
+  pub async fn authorization_url(
+    &self,
+    state: &str,
+    nonce: &str,
+    verifier: &str,
+  ) -> anyhow::Result<String> {
     let doc = self.discovery().await?;
     let mut url = url::Url::parse(&doc.authorization_endpoint)?;
     url
@@ -110,13 +115,25 @@ impl OidcClient {
     {
       return Ok(set.clone());
     }
-    let set: JwkSet = self.http.get(uri).send().await?.error_for_status()?.json().await?;
+    let set: JwkSet = self
+      .http
+      .get(uri)
+      .send()
+      .await?
+      .error_for_status()?
+      .json()
+      .await?;
     *self.jwks.write().await = Some((set.clone(), Instant::now()));
     Ok(set)
   }
 
   /// Trades the code for tokens and returns the verified ID token claims.
-  pub async fn exchange(&self, code: &str, verifier: &str, expected_nonce: &str) -> anyhow::Result<IdClaims> {
+  pub async fn exchange(
+    &self,
+    code: &str,
+    verifier: &str,
+    expected_nonce: &str,
+  ) -> anyhow::Result<IdClaims> {
     let doc = self.discovery().await?;
     let mut form = vec![
       ("grant_type", "authorization_code"),
@@ -141,7 +158,12 @@ impl OidcClient {
     let header = jsonwebtoken::decode_header(&id_token)?;
     if !matches!(
       header.alg,
-      Algorithm::RS256 | Algorithm::RS384 | Algorithm::RS512 | Algorithm::PS256 | Algorithm::ES256 | Algorithm::ES384
+      Algorithm::RS256
+        | Algorithm::RS384
+        | Algorithm::RS512
+        | Algorithm::PS256
+        | Algorithm::ES256
+        | Algorithm::ES384
     ) {
       anyhow::bail!("unsupported ID token algorithm {:?}", header.alg);
     }

@@ -125,8 +125,9 @@ impl Config {
   }
 
   pub fn from_env() -> anyhow::Result<Self> {
-    let token_secret = secret("JFT_TOKEN_SECRET")?
-      .context("JFT_TOKEN_SECRET (or JFT_TOKEN_SECRET_FILE) is required: e.g. `openssl rand -hex 32`")?;
+    let token_secret = secret("JFT_TOKEN_SECRET")?.context(
+      "JFT_TOKEN_SECRET (or JFT_TOKEN_SECRET_FILE) is required: e.g. `openssl rand -hex 32`",
+    )?;
     if token_secret.len() < 32 || PLACEHOLDERS.iter().any(|p| token_secret.contains(p)) {
       bail!("JFT_TOKEN_SECRET must be a random value of at least 32 characters");
     }
@@ -145,7 +146,8 @@ impl Config {
       None => None,
       Some(issuer) => Some(OidcConfig {
         issuer: issuer.trim_end_matches('/').to_string(),
-        client_id: var("JFT_OIDC_CLIENT_ID").context("JFT_OIDC_CLIENT_ID is required with JFT_OIDC_ISSUER")?,
+        client_id: var("JFT_OIDC_CLIENT_ID")
+          .context("JFT_OIDC_CLIENT_ID is required with JFT_OIDC_ISSUER")?,
         client_secret: secret("JFT_OIDC_CLIENT_SECRET")?,
         redirect_uri: var("JFT_OIDC_REDIRECT_URI")
           .context("JFT_OIDC_REDIRECT_URI is required with JFT_OIDC_ISSUER")?,

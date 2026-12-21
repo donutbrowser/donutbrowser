@@ -17,8 +17,8 @@ use crate::AppState;
 use crate::audit::Audit;
 use crate::error::{AppError, AppResult};
 use crate::middleware::ClientIp;
-use crate::rbac::{BuiltinRole, PermSet, Permission};
 use crate::ratelimit::now_secs;
+use crate::rbac::{BuiltinRole, PermSet, Permission};
 use crate::util::{constant_time_eq, sha256_hex};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,7 +60,6 @@ macro_rules! user_auth_columns {
   };
 }
 
-
 #[derive(sqlx::FromRow, Debug)]
 pub struct UserAuthRow {
   pub id: Uuid,
@@ -93,12 +92,17 @@ impl UserAuthRow {
       RoleRef::Builtin(role) => role.permissions(),
       // Organization roles never carry server-wide permissions, whatever is stored.
       RoleRef::Custom { .. } => {
-        PermSet::from_stored(self.custom_permissions.as_deref().unwrap_or_default()).without_server_scoped()
+        PermSet::from_stored(self.custom_permissions.as_deref().unwrap_or_default())
+          .without_server_scoped()
       }
     }
   }
 
-  pub fn into_principal(self, session_id: Option<Uuid>, api_key: Option<(Uuid, PermSet)>) -> Principal {
+  pub fn into_principal(
+    self,
+    session_id: Option<Uuid>,
+    api_key: Option<(Uuid, PermSet)>,
+  ) -> Principal {
     let mut permissions = self.permissions();
     let api_key_id = api_key.map(|(id, key_permissions)| {
       // A key can never do more than its owner can do now.
@@ -167,15 +171,17 @@ impl Principal {
     if self.is_super_admin() {
       Ok(())
     } else {
-      Err(AppError::forbidden("Only a Super Administrator can do this"))
+      Err(AppError::forbidden(
+        "Only a Super Administrator can do this",
+      ))
     }
   }
 
   /// Account security operations need a signed-in session, not an API key.
   pub fn require_session(&self) -> AppResult<Uuid> {
-    self
-      .session_id
-      .ok_or_else(|| AppError::forbidden("This operation needs a signed-in session, not an API key"))
+    self.session_id.ok_or_else(|| {
+      AppError::forbidden("This operation needs a signed-in session, not an API key")
+    })
   }
 
   pub fn can_reach_group(&self, group: Option<Uuid>) -> bool {
@@ -188,8 +194,13 @@ impl Principal {
 }
 
 fn credential(parts: &Parts) -> Option<String> {
-  if let Some(value) = parts.headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok())
-    && let Some(token) = value.strip_prefix("Bearer ").or_else(|| value.strip_prefix("bearer "))
+  if let Some(value) = parts
+    .headers
+    .get(header::AUTHORIZATION)
+    .and_then(|v| v.to_str().ok())
+    && let Some(token) = value
+      .strip_prefix("Bearer ")
+      .or_else(|| value.strip_prefix("bearer "))
   {
     return Some(token.trim().to_string());
   }
@@ -208,7 +219,10 @@ struct SessionAuthRow {
   last_used_at: DateTime<Utc>,
 }
 
-async fn from_access_token(state: &AppState, token: &str) -> AppResult<(Principal, Option<i64>, Option<i64>)> {
+async fn from_access_token(
+  state: &AppState,
+  token: &str,
+) -> AppResult<(Principal, Option<i64>, Option<i64>)> {
   let claims = state
     .access
     .verify(token)
@@ -225,7 +239,9 @@ async fn from_access_token(state: &AppState, token: &str) -> AppResult<(Principa
   .fetch_optional(&state.db)
   .await?;
   let Some(row) = row.filter(|r| r.session_live && r.user.is_active) else {
-    return Err(AppError::unauthorized("Session revoked, expired or account disabled"));
+    return Err(AppError::unauthorized(
+      "Session revoked, expired or account disabled",
+    ));
   };
   if Utc::now() - row.last_used_at > chrono::Duration::seconds(60) {
     let db = state.db.clone();
@@ -238,7 +254,11 @@ async fn from_access_token(state: &AppState, token: &str) -> AppResult<(Principa
     });
   }
   let (user_rph, org_rph) = (row.user.user_rph, row.user.org_rph);
-  Ok((row.user.into_principal(Some(claims.sid), None), user_rph, org_rph))
+  Ok((
+    row.user.into_principal(Some(claims.sid), None),
+    user_rph,
+    org_rph,
+  ))
 }
 
 #[derive(sqlx::FromRow)]
@@ -270,11 +290,14 @@ async fn from_api_key(
   .bind(prefix)
   .fetch_optional(&state.db)
   .await?;
-  let Some(row) = row.filter(|r| constant_time_eq(&r.secret_hash, &sha256_hex(key.as_bytes()))) else {
+  let Some(row) = row.filter(|r| constant_time_eq(&r.secret_hash, &sha256_hex(key.as_bytes())))
+  else {
     return Err(AppError::unauthorized("Invalid API key"));
   };
   if !row.key_live || !row.user.is_active {
-    return Err(AppError::unauthorized("API key revoked or expired, or account disabled"));
+    return Err(AppError::unauthorized(
+      "API key revoked or expired, or account disabled",
+    ));
   }
   if row
     .key_last_used_at
@@ -284,17 +307,20 @@ async fn from_api_key(
     let key_id = row.key_id;
     let ip = ip.map(ClientIp::label);
     tokio::spawn(async move {
-      let _ = sqlx::query("UPDATE api_keys SET last_used_at = now(), last_used_ip = $2 WHERE id = $1")
-        .bind(key_id)
-        .bind(ip)
-        .execute(&db)
-        .await;
+      let _ =
+        sqlx::query("UPDATE api_keys SET last_used_at = now(), last_used_ip = $2 WHERE id = $1")
+          .bind(key_id)
+          .bind(ip)
+          .execute(&db)
+          .await;
     });
   }
   let key_permissions = PermSet::from_stored(&row.key_permissions);
   let (user_rph, org_rph) = (row.user.user_rph, row.user.org_rph);
   Ok((
-    row.user.into_principal(None, Some((row.key_id, key_permissions))),
+    row
+      .user
+      .into_principal(None, Some((row.key_id, key_permissions))),
     user_rph,
     org_rph,
   ))
@@ -302,7 +328,12 @@ async fn from_api_key(
 
 impl AppState {
   /// Counts the request against the caller's hourly limits.
-  fn rate_limit(&self, principal: &Principal, user_rph: Option<i64>, org_rph: Option<i64>) -> AppResult<()> {
+  fn rate_limit(
+    &self,
+    principal: &Principal,
+    user_rph: Option<i64>,
+    org_rph: Option<i64>,
+  ) -> AppResult<()> {
     let now = now_secs();
     let default = self.config.default_rate_limit_per_hour;
     let limit_of = |quota: Option<i64>| quota.map_or(default, |q| q.max(0) as u64);
@@ -325,10 +356,16 @@ impl AppState {
 impl FromRequestParts<AppState> for Principal {
   type Rejection = AppError;
 
-  async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
-    let token = credential(parts).ok_or_else(|| AppError::unauthorized("Missing bearer token or API key"))?;
+  async fn from_request_parts(
+    parts: &mut Parts,
+    state: &AppState,
+  ) -> Result<Self, Self::Rejection> {
+    let token =
+      credential(parts).ok_or_else(|| AppError::unauthorized("Missing bearer token or API key"))?;
     let (principal, user_rph, org_rph) = match tokens::api_key_prefix(&token) {
-      Some(prefix) => from_api_key(state, &token, prefix, parts.extensions.get::<ClientIp>()).await?,
+      Some(prefix) => {
+        from_api_key(state, &token, prefix, parts.extensions.get::<ClientIp>()).await?
+      }
       None => from_access_token(state, &token).await?,
     };
     if let Some(audit) = parts.extensions.get::<Audit>() {
@@ -345,7 +382,10 @@ impl FromRequestParts<AppState> for Principal {
 }
 
 /// Loads a user for sign-in and for the donut-sync team scope.
-pub async fn load_user(db: &sqlx::PgPool, user_id: Uuid) -> Result<Option<UserAuthRow>, sqlx::Error> {
+pub async fn load_user(
+  db: &sqlx::PgPool,
+  user_id: Uuid,
+) -> Result<Option<UserAuthRow>, sqlx::Error> {
   sqlx::query_as(concat!(
     "SELECT ",
     user_auth_columns!(),

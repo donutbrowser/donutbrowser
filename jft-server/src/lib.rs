@@ -64,7 +64,10 @@ impl AppState {
       .as_deref()
       .map(SyncSigner::from_pem)
       .transpose()?;
-    let oidc = config.oidc.clone().map(|c| OidcClient::new(c, http.clone()));
+    let oidc = config
+      .oidc
+      .clone()
+      .map(|c| OidcClient::new(c, http.clone()));
     Ok(Self(Arc::new(StateInner {
       access: AccessKeys::new(&config.token_secret)?,
       sync_signer,
@@ -88,9 +91,12 @@ pub async fn serve(
   shutdown: impl std::future::Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
   let app = app(state);
-  axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
-    .with_graceful_shutdown(shutdown)
-    .await
+  axum::serve(
+    listener,
+    app.into_make_service_with_connect_info::<SocketAddr>(),
+  )
+  .with_graceful_shutdown(shutdown)
+  .await
 }
 
 /// Resolves on Ctrl-C or SIGTERM.

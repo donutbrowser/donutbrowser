@@ -95,11 +95,14 @@ impl QuotaScope {
 
 /// Locks the organization row for the rest of the transaction.
 pub async fn lock_org(conn: &mut PgConnection, org_id: Uuid) -> AppResult<()> {
-  let found: Option<(Uuid,)> = sqlx::query_as("SELECT id FROM organizations WHERE id = $1 FOR UPDATE")
-    .bind(org_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-  found.map(|_| ()).ok_or_else(|| AppError::not_found("organization"))
+  let found: Option<(Uuid,)> =
+    sqlx::query_as("SELECT id FROM organizations WHERE id = $1 FOR UPDATE")
+      .bind(org_id)
+      .fetch_optional(&mut *conn)
+      .await?;
+  found
+    .map(|_| ())
+    .ok_or_else(|| AppError::not_found("organization"))
 }
 
 pub async fn limit_of(
@@ -108,19 +111,25 @@ pub async fn limit_of(
   scope: QuotaScope,
   scope_id: Uuid,
 ) -> AppResult<Option<i64>> {
-  let row: Option<(i64,)> =
-    sqlx::query_as("SELECT limit_value FROM quotas WHERE scope = $1 AND scope_id = $2 AND kind = $3")
-      .bind(scope.as_str())
-      .bind(scope_id)
-      .bind(kind.as_str())
-      .fetch_optional(&mut *conn)
-      .await?;
+  let row: Option<(i64,)> = sqlx::query_as(
+    "SELECT limit_value FROM quotas WHERE scope = $1 AND scope_id = $2 AND kind = $3",
+  )
+  .bind(scope.as_str())
+  .bind(scope_id)
+  .bind(kind.as_str())
+  .fetch_optional(&mut *conn)
+  .await?;
   Ok(row.map(|(v,)| v))
 }
 
 /// What is in use now. Each statement is a fixed string: nothing from the
 /// request is spliced into SQL.
-pub async fn usage(conn: &mut PgConnection, kind: QuotaKind, scope: QuotaScope, id: Uuid) -> AppResult<i64> {
+pub async fn usage(
+  conn: &mut PgConnection,
+  kind: QuotaKind,
+  scope: QuotaScope,
+  id: Uuid,
+) -> AppResult<i64> {
   use QuotaKind as K;
   use QuotaScope as S;
   let sql: &'static str = match (kind, scope) {
@@ -129,7 +138,9 @@ pub async fn usage(conn: &mut PgConnection, kind: QuotaKind, scope: QuotaScope, 
     (K::Profiles, S::Group) => "SELECT count(*) FROM profiles WHERE group_id = $1",
     (K::Users, S::Org) => "SELECT count(*) FROM users WHERE org_id = $1 AND is_active",
     (K::Devices, S::Org) => "SELECT count(*) FROM devices WHERE org_id = $1 AND revoked_at IS NULL",
-    (K::Devices, S::User) => "SELECT count(*) FROM devices WHERE user_id = $1 AND revoked_at IS NULL",
+    (K::Devices, S::User) => {
+      "SELECT count(*) FROM devices WHERE user_id = $1 AND revoked_at IS NULL"
+    }
     (K::ConcurrentProfiles, S::Org) => {
       "SELECT count(*) FROM profile_launches WHERE org_id = $1 AND stopped_at IS NULL AND expires_at > now()"
     }
@@ -143,10 +154,18 @@ pub async fn usage(conn: &mut PgConnection, kind: QuotaKind, scope: QuotaScope, 
       "SELECT count(*) FROM profile_launches WHERE device_id = $1 AND stopped_at IS NULL AND expires_at > now()"
     }
     (K::NetworkConnections, S::Org) => "SELECT count(*) FROM network_connections WHERE org_id = $1",
-    (K::NetworkConnections, S::User) => "SELECT count(*) FROM network_connections WHERE created_by = $1",
-    (K::StorageBytes, S::Org) => "SELECT COALESCE(sum(storage_bytes), 0)::bigint FROM profiles WHERE org_id = $1",
-    (K::StorageBytes, S::User) => "SELECT COALESCE(sum(storage_bytes), 0)::bigint FROM profiles WHERE owner_id = $1",
-    (K::StorageBytes, S::Group) => "SELECT COALESCE(sum(storage_bytes), 0)::bigint FROM profiles WHERE group_id = $1",
+    (K::NetworkConnections, S::User) => {
+      "SELECT count(*) FROM network_connections WHERE created_by = $1"
+    }
+    (K::StorageBytes, S::Org) => {
+      "SELECT COALESCE(sum(storage_bytes), 0)::bigint FROM profiles WHERE org_id = $1"
+    }
+    (K::StorageBytes, S::User) => {
+      "SELECT COALESCE(sum(storage_bytes), 0)::bigint FROM profiles WHERE owner_id = $1"
+    }
+    (K::StorageBytes, S::Group) => {
+      "SELECT COALESCE(sum(storage_bytes), 0)::bigint FROM profiles WHERE group_id = $1"
+    }
     (K::ParallelTasks, S::Org) => {
       "SELECT count(*) FROM task_runs WHERE org_id = $1 AND finished_at IS NULL AND expires_at > now()"
     }

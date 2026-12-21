@@ -120,11 +120,16 @@ fn nightly_parts(tag: &str) -> Option<(u32, &str)> {
     && date.bytes().all(|b| b.is_ascii_digit())
     && (7..=40).contains(&hash.len())
     && hash.bytes().all(|b| b.is_ascii_hexdigit());
-  valid.then(|| (date.parse().ok(), hash)).and_then(|(d, h)| Some((d?, h)))
+  valid
+    .then(|| (date.parse().ok(), hash))
+    .and_then(|(d, h)| Some((d?, h)))
 }
 
 fn normalize_sha256(value: &str) -> AppResult<String> {
-  let hex = value.trim().trim_start_matches("sha256:").to_ascii_lowercase();
+  let hex = value
+    .trim()
+    .trim_start_matches("sha256:")
+    .to_ascii_lowercase();
   if hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
     Ok(hex)
   } else {
@@ -175,21 +180,26 @@ pub async fn publish_release(
     .ok_or_else(|| AppError::validation("version must be a semantic version, e.g. 0.39.0"))?;
   let tag = match channel {
     "nightly" => {
-      let tag = body
-        .tag_name
-        .clone()
-        .ok_or_else(|| AppError::validation("nightly releases need tag_name nightly-YYYYMMDD-<hash>"))?;
+      let tag = body.tag_name.clone().ok_or_else(|| {
+        AppError::validation("nightly releases need tag_name nightly-YYYYMMDD-<hash>")
+      })?;
       if nightly_parts(&tag).is_none() {
-        return Err(AppError::validation("nightly tag_name must look like nightly-20261221-abc1234"));
+        return Err(AppError::validation(
+          "nightly tag_name must look like nightly-20261221-abc1234",
+        ));
       }
       tag
     }
     _ => {
       if channel == "stable" && !version.pre.is_empty() {
-        return Err(AppError::validation("stable versions have no pre-release part"));
+        return Err(AppError::validation(
+          "stable versions have no pre-release part",
+        ));
       }
       if channel == "beta" && version.pre.is_empty() {
-        return Err(AppError::validation("beta versions need a pre-release part, e.g. 0.40.0-beta.1"));
+        return Err(AppError::validation(
+          "beta versions need a pre-release part, e.g. 0.40.0-beta.1",
+        ));
       }
       let expected = format!("v{version}");
       match &body.tag_name {
@@ -214,29 +224,44 @@ pub async fn publish_release(
     if !names.insert(name.to_string()) {
       return Err(AppError::validation(format!("duplicate asset {name}")));
     }
-    let url = url::Url::parse(&asset.url).map_err(|_| AppError::validation(format!("invalid url for {name}")))?;
+    let url = url::Url::parse(&asset.url)
+      .map_err(|_| AppError::validation(format!("invalid url for {name}")))?;
     if !matches!(url.scheme(), "https" | "http") {
-      return Err(AppError::validation(format!("url of {name} must be http(s)")));
+      return Err(AppError::validation(format!(
+        "url of {name} must be http(s)"
+      )));
     }
     if asset.size < 0 {
       return Err(AppError::validation("size must be zero or more"));
     }
     let sha256 = normalize_sha256(&asset.sha256)?;
-    if asset.target.as_deref().is_some_and(|t| !TARGETS.contains(&t)) {
-      return Err(AppError::validation("target must be darwin, linux or windows"));
+    if asset
+      .target
+      .as_deref()
+      .is_some_and(|t| !TARGETS.contains(&t))
+    {
+      return Err(AppError::validation(
+        "target must be darwin, linux or windows",
+      ));
     }
     if asset.arch.as_deref().is_some_and(|a| !ARCHES.contains(&a)) {
-      return Err(AppError::validation("arch must be x86_64, aarch64, i686 or armv7"));
+      return Err(AppError::validation(
+        "arch must be x86_64, aarch64, i686 or armv7",
+      ));
     }
     if asset.target.is_some() != asset.arch.is_some() {
       return Err(AppError::validation("give target and arch together"));
     }
-    if let (Some(target), Some(arch), Some(signature)) = (&asset.target, &asset.arch, &asset.signature) {
+    if let (Some(target), Some(arch), Some(signature)) =
+      (&asset.target, &asset.arch, &asset.signature)
+    {
       if signature.trim().is_empty() || signature.len() > 8192 {
         return Err(AppError::validation("signature must be 1-8192 characters"));
       }
       if !signed_targets.insert((target.clone(), arch.clone())) {
-        return Err(AppError::validation(format!("only one signed updater asset per {target}/{arch}")));
+        return Err(AppError::validation(format!(
+          "only one signed updater asset per {target}/{arch}"
+        )));
       }
     }
     assets.push((name.to_string(), asset, sha256));
@@ -302,7 +327,10 @@ pub async fn delete_release(
 ) -> AppResult<StatusCode> {
   audit.action("release.delete").target("release", &tag);
   principal.require(Permission::ServerManage)?;
-  let done = sqlx::query("DELETE FROM releases WHERE tag_name = $1").bind(&tag).execute(&state.db).await?;
+  let done = sqlx::query("DELETE FROM releases WHERE tag_name = $1")
+    .bind(&tag)
+    .execute(&state.db)
+    .await?;
   if done.rows_affected() == 0 {
     return Err(AppError::not_found("release"));
   }
@@ -319,7 +347,10 @@ fn checksums_text(assets: &[AssetRow]) -> String {
   lines.concat()
 }
 
-async fn releases_with_assets(state: &AppState, channels: &[&str]) -> AppResult<Vec<(ReleaseRow, Vec<AssetRow>)>> {
+async fn releases_with_assets(
+  state: &AppState,
+  channels: &[&str],
+) -> AppResult<Vec<(ReleaseRow, Vec<AssetRow>)>> {
   let channels: Vec<String> = channels.iter().map(|c| c.to_string()).collect();
   let releases: Vec<ReleaseRow> = sqlx::query_as(
     "SELECT id, channel, version, tag_name, name, notes, published_at FROM releases \
@@ -379,7 +410,13 @@ pub async fn list_releases(
   Extension(ip): Extension<ClientIp>,
   ApiQuery(params): ApiQuery<ReleaseListParams>,
 ) -> AppResult<Json<Vec<GithubRelease>>> {
-  limit_ip(&state, &ip, "updates", state.config.public_rate_limit_per_minute, 60)?;
+  limit_ip(
+    &state,
+    &ip,
+    "updates",
+    state.config.public_rate_limit_per_minute,
+    60,
+  )?;
   let channel = channel_param(params.channel.as_deref().unwrap_or("stable"))?;
   let mut releases = releases_with_assets(&state, offered(channel)).await?;
   sort_newest_first(&mut releases);
@@ -417,7 +454,9 @@ pub async fn list_releases(
         tag_name: release.tag_name,
         name: release.name,
         body: release.notes,
-        published_at: release.published_at.to_rfc3339_opts(SecondsFormat::Secs, true),
+        published_at: release
+          .published_at
+          .to_rfc3339_opts(SecondsFormat::Secs, true),
         assets: out,
       }
     })
@@ -434,7 +473,13 @@ pub async fn release_checksums(
   Extension(ip): Extension<ClientIp>,
   ApiPath(tag): ApiPath<String>,
 ) -> AppResult<Response> {
-  limit_ip(&state, &ip, "updates", state.config.public_rate_limit_per_minute, 60)?;
+  limit_ip(
+    &state,
+    &ip,
+    "updates",
+    state.config.public_rate_limit_per_minute,
+    60,
+  )?;
   let release: Option<(Uuid,)> = sqlx::query_as("SELECT id FROM releases WHERE tag_name = $1")
     .bind(&tag)
     .fetch_optional(&state.db)
@@ -446,7 +491,13 @@ pub async fn release_checksums(
   .bind(id)
   .fetch_all(&state.db)
   .await?;
-  Ok(([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], checksums_text(&assets)).into_response())
+  Ok(
+    (
+      [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+      checksums_text(&assets),
+    )
+      .into_response(),
+  )
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -496,7 +547,13 @@ pub async fn check_update(
   ApiPath((channel, target, arch)): ApiPath<(String, String, String)>,
   ApiQuery(params): ApiQuery<CheckParams>,
 ) -> AppResult<Response> {
-  limit_ip(&state, &ip, "updates", state.config.public_rate_limit_per_minute, 60)?;
+  limit_ip(
+    &state,
+    &ip,
+    "updates",
+    state.config.public_rate_limit_per_minute,
+    60,
+  )?;
   let channel = channel_param(&channel)?;
   if !TARGETS.contains(&target.as_str()) || !ARCHES.contains(&arch.as_str()) {
     return Err(AppError::validation("unknown target or arch"));
@@ -511,7 +568,9 @@ pub async fn check_update(
       return None;
     }
     let asset = assets.into_iter().find(|a| {
-      a.target.as_deref() == Some(target.as_str()) && a.arch.as_deref() == Some(arch.as_str()) && a.signature.is_some()
+      a.target.as_deref() == Some(target.as_str())
+        && a.arch.as_deref() == Some(arch.as_str())
+        && a.signature.is_some()
     })?;
     Some((release, asset))
   });
@@ -522,7 +581,9 @@ pub async fn check_update(
     Json(UpdateManifest {
       version: release.version,
       notes: release.notes,
-      pub_date: release.published_at.to_rfc3339_opts(SecondsFormat::Secs, true),
+      pub_date: release
+        .published_at
+        .to_rfc3339_opts(SecondsFormat::Secs, true),
       url: asset.url,
       signature: asset.signature.unwrap_or_default(),
       sha256: asset.sha256,
@@ -538,7 +599,10 @@ mod tests {
 
   #[test]
   fn nightly_tags_parse() {
-    assert_eq!(nightly_parts("nightly-20261221-abc1234"), Some((20261221, "abc1234")));
+    assert_eq!(
+      nightly_parts("nightly-20261221-abc1234"),
+      Some((20261221, "abc1234"))
+    );
     assert_eq!(nightly_parts("nightly-2026122-abc1234"), None);
     assert_eq!(nightly_parts("nightly-20261221-xyz"), None);
     assert_eq!(nightly_parts("v1.0.0"), None);
@@ -556,7 +620,14 @@ mod tests {
       arch: None,
       signature: None,
     };
-    let text = checksums_text(&[asset("b.dmg", 'b'), asset("a.msi", 'a'), asset(CHECKSUMS_ASSET, 'c')]);
-    assert_eq!(text, format!("{}  a.msi\n{}  b.dmg\n", "a".repeat(64), "b".repeat(64)));
+    let text = checksums_text(&[
+      asset("b.dmg", 'b'),
+      asset("a.msi", 'a'),
+      asset(CHECKSUMS_ASSET, 'c'),
+    ]);
+    assert_eq!(
+      text,
+      format!("{}  a.msi\n{}  b.dmg\n", "a".repeat(64), "b".repeat(64))
+    );
   }
 }

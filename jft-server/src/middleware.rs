@@ -29,7 +29,9 @@ pub struct ClientIp(pub Option<IpAddr>);
 
 impl ClientIp {
   pub fn label(&self) -> String {
-    self.0.map_or_else(|| "unknown".to_string(), |ip| ip.to_string())
+    self
+      .0
+      .map_or_else(|| "unknown".to_string(), |ip| ip.to_string())
   }
 }
 
@@ -69,7 +71,8 @@ fn audited_path(path: &str) -> bool {
 
 pub async fn observe(State(state): State<AppState>, mut request: Request, next: Next) -> Response {
   let started = Instant::now();
-  let request_id = incoming_request_id(&request).unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+  let request_id =
+    incoming_request_id(&request).unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
   let ip = ClientIp(client_ip(&state, &request));
   let method = request.method().clone();
   let path = request.uri().path().to_string();
@@ -81,24 +84,42 @@ pub async fn observe(State(state): State<AppState>, mut request: Request, next: 
   request.extensions_mut().insert(ip.clone());
   request.extensions_mut().insert(audit.clone());
 
-  let span = tracing::info_span!("request", request_id = %request_id, method = %method, route = %route);
+  let span =
+    tracing::info_span!("request", request_id = %request_id, method = %method, route = %route);
   let mut response = REQUEST_ID
-    .scope(request_id.clone(), next.run(request).instrument(span.clone()))
+    .scope(
+      request_id.clone(),
+      next.run(request).instrument(span.clone()),
+    )
     .await;
 
   let status = response.status();
   let elapsed = started.elapsed();
-  state.metrics.observe_request(method.as_str(), &route, status.as_u16(), elapsed);
+  state
+    .metrics
+    .observe_request(method.as_str(), &route, status.as_u16(), elapsed);
   if let Ok(value) = HeaderValue::from_str(&request_id) {
     response.headers_mut().insert(REQUEST_ID_HEADER, value);
   }
 
-  let mutating = matches!(method, Method::POST | Method::PUT | Method::PATCH | Method::DELETE);
+  let mutating = matches!(
+    method,
+    Method::POST | Method::PUT | Method::PATCH | Method::DELETE
+  );
   let result = AuditResult::from_status(status.as_u16());
   if audited_path(&path) && (mutating || audit.has_action()) && !audit.skips(result) {
     let default_action = format!("{} {}", method, route);
     if let Err(error) = audit
-      .write(&state.db, &default_action, result, &request_id, &ip, method.as_str(), &path, status.as_u16())
+      .write(
+        &state.db,
+        &default_action,
+        result,
+        &request_id,
+        &ip,
+        method.as_str(),
+        &path,
+        status.as_u16(),
+      )
       .await
     {
       state.metrics.audit_write_failures.inc();

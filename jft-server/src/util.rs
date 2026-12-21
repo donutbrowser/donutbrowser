@@ -35,9 +35,12 @@ pub fn constant_time_eq(a: &str, b: &str) -> bool {
 pub fn normalize_email(email: &str) -> Result<String, AppError> {
   let email = email.trim().to_lowercase();
   let valid = email.len() <= 320
-    && email
-      .split_once('@')
-      .is_some_and(|(local, domain)| !local.is_empty() && domain.contains('.') && !domain.starts_with('.') && !domain.ends_with('.'))
+    && email.split_once('@').is_some_and(|(local, domain)| {
+      !local.is_empty()
+        && domain.contains('.')
+        && !domain.starts_with('.')
+        && !domain.ends_with('.')
+    })
     && !email.chars().any(char::is_whitespace);
   if valid {
     Ok(email)
@@ -49,10 +52,14 @@ pub fn normalize_email(email: &str) -> Result<String, AppError> {
 pub fn validate_password(password: &str) -> Result<(), AppError> {
   let length = password.chars().count();
   if length < 12 {
-    return Err(AppError::validation("password must be at least 12 characters"));
+    return Err(AppError::validation(
+      "password must be at least 12 characters",
+    ));
   }
   if length > 1024 {
-    return Err(AppError::validation("password must be at most 1024 characters"));
+    return Err(AppError::validation(
+      "password must be at most 1024 characters",
+    ));
   }
   Ok(())
 }
@@ -115,7 +122,10 @@ mod tests {
     let b = random_token::<32>();
     assert_ne!(a, b);
     assert_eq!(a.len(), 43);
-    assert!(a.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_'));
+    assert!(
+      a.bytes()
+        .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+    );
     assert!(constant_time_eq("abc", "abc"));
     assert!(!constant_time_eq("abc", "abd"));
     assert!(!constant_time_eq("abc", "abcd"));

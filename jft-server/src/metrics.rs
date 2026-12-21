@@ -28,7 +28,10 @@ impl Metrics {
   pub fn new() -> anyhow::Result<Self> {
     let registry = Registry::new_custom(Some("jft".to_string()), None)?;
     let requests = IntCounterVec::new(
-      Opts::new("http_requests_total", "HTTP requests by method, route and status"),
+      Opts::new(
+        "http_requests_total",
+        "HTTP requests by method, route and status",
+      ),
       &["method", "route", "status"],
     )?;
     let latency = HistogramVec::new(
@@ -42,9 +45,14 @@ impl Metrics {
       &["route", "class"],
     )?;
     let rate_limited = IntCounter::new("rate_limited_total", "Requests refused with 429")?;
-    let audit_write_failures =
-      IntCounter::new("audit_write_failures_total", "Audit entries that could not be written")?;
-    let logins = IntCounterVec::new(Opts::new("logins_total", "Sign-in attempts by result"), &["result"])?;
+    let audit_write_failures = IntCounter::new(
+      "audit_write_failures_total",
+      "Audit entries that could not be written",
+    )?;
+    let logins = IntCounterVec::new(
+      Opts::new("logins_total", "Sign-in attempts by result"),
+      &["result"],
+    )?;
     let active_sessions = IntGauge::new("active_sessions", "Sessions neither revoked nor expired")?;
     let running_profiles = IntGauge::new("running_profiles", "Profiles with a live launch lease")?;
     let running_tasks = IntGauge::new("running_tasks", "Task runs with a live lease")?;
@@ -108,8 +116,14 @@ impl Metrics {
 
   /// Refreshes the database gauges and renders the text exposition format.
   pub async fn render(&self, db: &PgPool) -> anyhow::Result<String> {
-    self.db_pool.with_label_values(&["total"]).set(i64::from(db.size()));
-    self.db_pool.with_label_values(&["idle"]).set(db.num_idle() as i64);
+    self
+      .db_pool
+      .with_label_values(&["total"])
+      .set(i64::from(db.size()));
+    self
+      .db_pool
+      .with_label_values(&["idle"])
+      .set(db.num_idle() as i64);
     let counts: Result<(i64, i64, i64), sqlx::Error> = sqlx::query_as(
       "SELECT \
          (SELECT count(*) FROM sessions WHERE revoked_at IS NULL AND expires_at > now()), \

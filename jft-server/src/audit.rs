@@ -119,7 +119,10 @@ impl Audit {
     status: u16,
   ) -> Result<(), sqlx::Error> {
     let entry = {
-      let guard = self.0.lock().map_err(|_| sqlx::Error::Protocol("audit lock poisoned".into()))?;
+      let guard = self
+        .0
+        .lock()
+        .map_err(|_| sqlx::Error::Protocol("audit lock poisoned".into()))?;
       Entry {
         actor_user_id: guard.actor_user_id,
         actor_api_key_id: guard.actor_api_key_id,

@@ -44,7 +44,9 @@ pub async fn ready(State(state): State<AppState>) -> AppResult<Json<Ready>> {
       database: "ok",
       migrations: count,
     })),
-    Ok(_) => Err(AppError::Unavailable("database migrations are not applied".to_string())),
+    Ok(_) => Err(AppError::Unavailable(
+      "database migrations are not applied".to_string(),
+    )),
     Err(error) => {
       tracing::warn!(error = %error, "Readiness check failed");
       Err(AppError::Unavailable("database unreachable".to_string()))
@@ -88,7 +90,10 @@ pub async fn metrics(State(state): State<AppState>, headers: HeaderMap) -> Respo
   }
   match state.metrics.render(&state.db).await {
     Ok(body) => (
-      [(header::CONTENT_TYPE, "text/plain; version=0.0.4; charset=utf-8")],
+      [(
+        header::CONTENT_TYPE,
+        "text/plain; version=0.0.4; charset=utf-8",
+      )],
       body,
     )
       .into_response(),
@@ -97,7 +102,12 @@ pub async fn metrics(State(state): State<AppState>, headers: HeaderMap) -> Respo
 }
 
 pub async fn not_found() -> Response {
-  error_response(StatusCode::NOT_FOUND, "not_found", "No such endpoint".to_string(), None)
+  error_response(
+    StatusCode::NOT_FOUND,
+    "not_found",
+    "No such endpoint".to_string(),
+    None,
+  )
 }
 
 pub async fn method_not_allowed() -> Response {

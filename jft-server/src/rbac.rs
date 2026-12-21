@@ -125,7 +125,9 @@ impl PermSet {
   }
 
   pub fn iter(self) -> impl Iterator<Item = Permission> {
-    Permission::ALL.into_iter().filter(move |p| self.contains(*p))
+    Permission::ALL
+      .into_iter()
+      .filter(move |p| self.contains(*p))
   }
 
   pub fn names(self) -> Vec<String> {
@@ -136,7 +138,8 @@ impl PermSet {
   pub fn parse_names(names: &[String]) -> Result<PermSet, String> {
     let mut set = PermSet::EMPTY;
     for name in names {
-      let permission = Permission::parse(name).ok_or_else(|| format!("unknown permission {name}"))?;
+      let permission =
+        Permission::parse(name).ok_or_else(|| format!("unknown permission {name}"))?;
       set.0 |= permission.bit();
     }
     Ok(set)
@@ -281,8 +284,16 @@ mod tests {
     assert!(admin.is_subset_of(owner));
     assert!(!owner.is_subset_of(admin));
     assert!(BuiltinRole::Manager.permissions().is_subset_of(admin));
-    assert!(BuiltinRole::Operator.permissions().is_subset_of(BuiltinRole::Manager.permissions()));
-    assert!(BuiltinRole::ReadOnly.permissions().is_subset_of(BuiltinRole::Auditor.permissions()));
+    assert!(
+      BuiltinRole::Operator
+        .permissions()
+        .is_subset_of(BuiltinRole::Manager.permissions())
+    );
+    assert!(
+      BuiltinRole::ReadOnly
+        .permissions()
+        .is_subset_of(BuiltinRole::Auditor.permissions())
+    );
     for role in BuiltinRole::ALL {
       if role != BuiltinRole::SuperAdmin {
         assert!(role.permissions().iter().all(|p| !p.is_server_scoped()));

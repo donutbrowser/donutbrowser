@@ -234,7 +234,10 @@ where
 {
   type Rejection = AppError;
 
-  async fn from_request(request: axum::extract::Request, state: &S) -> Result<Option<Self>, AppError> {
+  async fn from_request(
+    request: axum::extract::Request,
+    state: &S,
+  ) -> Result<Option<Self>, AppError> {
     let has_body = request
       .headers()
       .get(axum::http::header::CONTENT_LENGTH)

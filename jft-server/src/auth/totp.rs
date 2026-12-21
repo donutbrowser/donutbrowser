@@ -65,7 +65,12 @@ pub fn current_step(unix_secs: u64) -> u64 {
 
 /// The step `code` matches within the skew window, if any, and only if it is
 /// later than `last_used_step` (a code is accepted once).
-pub fn verify(secret: &[u8], code: &str, unix_secs: u64, last_used_step: Option<i64>) -> Option<u64> {
+pub fn verify(
+  secret: &[u8],
+  code: &str,
+  unix_secs: u64,
+  last_used_step: Option<i64>,
+) -> Option<u64> {
   let code = code.trim();
   if code.len() != DIGITS as usize || !code.bytes().all(|b| b.is_ascii_digit()) {
     return None;

@@ -95,7 +95,9 @@ pub async fn register_device(
 ) -> AppResult<(StatusCode, Json<Device>)> {
   audit.action("device.register").org(org_id);
   if principal.org_id != Some(org_id) {
-    return Err(AppError::forbidden("Devices are registered by members of the organization"));
+    return Err(AppError::forbidden(
+      "Devices are registered by members of the organization",
+    ));
   }
   let name = validate_name("name", &body.name, 200)?;
   let mut tx = state.db.begin().await?;
@@ -103,7 +105,10 @@ pub async fn register_device(
   ensure_room(
     &mut tx,
     QuotaKind::Devices,
-    &[(QuotaScope::Org, org_id), (QuotaScope::User, principal.user_id)],
+    &[
+      (QuotaScope::Org, org_id),
+      (QuotaScope::User, principal.user_id),
+    ],
     1,
   )
   .await?;
@@ -142,7 +147,10 @@ pub async fn device_heartbeat(
   ApiPath((org_id, device_id)): ApiPath<(Uuid, Uuid)>,
   ApiJson(body): ApiJson<Heartbeat>,
 ) -> AppResult<Json<Device>> {
-  audit.action("device.heartbeat").org(org_id).target("device", device_id);
+  audit
+    .action("device.heartbeat")
+    .org(org_id)
+    .target("device", device_id);
   audit.skip_on_success();
   principal.require_org(org_id)?;
   let device: Option<Device> = sqlx::query_as(
@@ -157,7 +165,9 @@ pub async fn device_heartbeat(
   .bind(body.app_version)
   .fetch_optional(&state.db)
   .await?;
-  device.map(Json).ok_or_else(|| AppError::not_found("device"))
+  device
+    .map(Json)
+    .ok_or_else(|| AppError::not_found("device"))
 }
 
 #[utoipa::path(delete, path = "/api/v1/orgs/{org_id}/devices/{device_id}", tag = "devices", security(("bearer" = []), ("api_key" = [])),
@@ -169,14 +179,18 @@ pub async fn revoke_device(
   principal: Principal,
   ApiPath((org_id, device_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("device.revoke").org(org_id).target("device", device_id);
+  audit
+    .action("device.revoke")
+    .org(org_id)
+    .target("device", device_id);
   principal.require_org(org_id)?;
-  let owner: Option<(Uuid,)> =
-    sqlx::query_as("SELECT user_id FROM devices WHERE id = $1 AND org_id = $2 AND revoked_at IS NULL")
-      .bind(device_id)
-      .bind(org_id)
-      .fetch_optional(&state.db)
-      .await?;
+  let owner: Option<(Uuid,)> = sqlx::query_as(
+    "SELECT user_id FROM devices WHERE id = $1 AND org_id = $2 AND revoked_at IS NULL",
+  )
+  .bind(device_id)
+  .bind(org_id)
+  .fetch_optional(&state.db)
+  .await?;
   let (owner,) = owner.ok_or_else(|| AppError::not_found("device"))?;
   if owner != principal.user_id {
     principal.require(Permission::UsersManage)?;

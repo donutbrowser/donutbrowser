@@ -51,7 +51,8 @@ pub async fn start_session(
 ) -> AppResult<TokenResponse> {
   let session_id = Uuid::new_v4();
   let (refresh_token, refresh_hash) = new_refresh_token();
-  let expires_at = Utc::now() + chrono::Duration::from_std(state.config.session_ttl).map_err(anyhow::Error::from)?;
+  let expires_at = Utc::now()
+    + chrono::Duration::from_std(state.config.session_ttl).map_err(anyhow::Error::from)?;
   sqlx::query(
     "INSERT INTO sessions (id, user_id, device_id, refresh_hash, auth_method, user_agent, ip, expires_at) \
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
@@ -134,7 +135,13 @@ pub async fn login(
   ApiJson(body): ApiJson<LoginRequest>,
 ) -> AppResult<Json<TokenResponse>> {
   audit.action("auth.login");
-  limit_ip(&state, &ip, "login", state.config.login_rate_limit_per_15min, 900)?;
+  limit_ip(
+    &state,
+    &ip,
+    "login",
+    state.config.login_rate_limit_per_15min,
+    900,
+  )?;
   let email = normalize_email(&body.email).map_err(|_| invalid_credentials())?;
   let row: Option<LoginRow> = sqlx::query_as(
     "SELECT id, email, org_id, password_hash, is_active, totp_enabled, totp_secret, totp_last_step, locked_until \
@@ -212,20 +219,25 @@ pub async fn login(
     method = "password+totp";
   }
   if let Some(device_id) = body.device_id {
-    let owned: Option<(Uuid,)> =
-      sqlx::query_as("SELECT id FROM devices WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL")
-        .bind(device_id)
-        .bind(user.id)
-        .fetch_optional(&state.db)
-        .await?;
+    let owned: Option<(Uuid,)> = sqlx::query_as(
+      "SELECT id FROM devices WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
+    )
+    .bind(device_id)
+    .bind(user.id)
+    .fetch_optional(&state.db)
+    .await?;
     if owned.is_none() {
-      return Err(AppError::forbidden("This device is not registered to the account or was revoked"));
+      return Err(AppError::forbidden(
+        "This device is not registered to the account or was revoked",
+      ));
     }
   }
-  sqlx::query("UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = $1")
-    .bind(user.id)
-    .execute(&state.db)
-    .await?;
+  sqlx::query(
+    "UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = $1",
+  )
+  .bind(user.id)
+  .execute(&state.db)
+  .await?;
   if let Some(device_id) = body.device_id {
     sqlx::query("UPDATE devices SET last_seen_at = now(), last_ip = $2 WHERE id = $1")
       .bind(device_id)
@@ -234,7 +246,15 @@ pub async fn login(
       .await?;
   }
   state.metrics.logins.with_label_values(&["success"]).inc();
-  let tokens = start_session(&state, user.id, body.device_id, method, user_agent(&headers), &ip).await?;
+  let tokens = start_session(
+    &state,
+    user.id,
+    body.device_id,
+    method,
+    user_agent(&headers),
+    &ip,
+  )
+  .await?;
   audit.details(serde_json::json!({ "session_id": tokens.session_id, "method": method }));
   Ok(Json(tokens))
 }
@@ -262,7 +282,13 @@ pub async fn refresh(
   ApiJson(body): ApiJson<RefreshRequest>,
 ) -> AppResult<Json<TokenResponse>> {
   audit.action("auth.refresh");
-  limit_ip(&state, &ip, "refresh", state.config.public_rate_limit_per_minute, 60)?;
+  limit_ip(
+    &state,
+    &ip,
+    "refresh",
+    state.config.public_rate_limit_per_minute,
+    60,
+  )?;
   let presented = sha256_hex(body.refresh_token.as_bytes());
   let (next_token, next_hash) = new_refresh_token();
   let rotated: Option<RefreshRow> = sqlx::query_as(
@@ -373,12 +399,15 @@ pub async fn change_password(
   ApiJson(body): ApiJson<ChangePasswordRequest>,
 ) -> AppResult<StatusCode> {
   let session = principal.require_session()?;
-  audit.action("auth.password_change").target("user", principal.user_id);
+  audit
+    .action("auth.password_change")
+    .target("user", principal.user_id);
   validate_password(&body.new_password)?;
-  let (stored,): (Option<String>,) = sqlx::query_as("SELECT password_hash FROM users WHERE id = $1")
-    .bind(principal.user_id)
-    .fetch_one(&state.db)
-    .await?;
+  let (stored,): (Option<String>,) =
+    sqlx::query_as("SELECT password_hash FROM users WHERE id = $1")
+      .bind(principal.user_id)
+      .fetch_one(&state.db)
+      .await?;
   let ok = match stored {
     Some(stored) => password::verify_async(body.current_password, stored).await,
     None => false,
@@ -422,7 +451,9 @@ pub async fn totp_enroll(
   principal: Principal,
 ) -> AppResult<Json<TotpEnrollment>> {
   principal.require_session()?;
-  audit.action("auth.totp_enroll").target("user", principal.user_id);
+  audit
+    .action("auth.totp_enroll")
+    .target("user", principal.user_id);
   let secret = totp::base32_encode(&random_bytes::<20>());
   let updated = sqlx::query(
     "UPDATE users SET totp_secret = $2, totp_last_step = NULL, updated_at = now() WHERE id = $1 AND NOT totp_enabled",
@@ -432,7 +463,9 @@ pub async fn totp_enroll(
   .execute(&state.db)
   .await?;
   if updated.rows_affected() == 0 {
-    return Err(AppError::conflict("TOTP is already enabled; disable it first"));
+    return Err(AppError::conflict(
+      "TOTP is already enabled; disable it first",
+    ));
   }
   Ok(Json(TotpEnrollment {
     otpauth_url: totp::otpauth_url("JFT Browser", &principal.email, &secret),
@@ -454,7 +487,9 @@ pub async fn totp_verify(
   ApiJson(body): ApiJson<TotpCode>,
 ) -> AppResult<StatusCode> {
   principal.require_session()?;
-  audit.action("auth.totp_enable").target("user", principal.user_id);
+  audit
+    .action("auth.totp_enable")
+    .target("user", principal.user_id);
   let (secret, enabled): (Option<String>, bool) =
     sqlx::query_as("SELECT totp_secret, totp_enabled FROM users WHERE id = $1")
       .bind(principal.user_id)
@@ -469,11 +504,13 @@ pub async fn totp_verify(
     .ok_or_else(|| AppError::validation("Start with /auth/totp/enroll"))?;
   let step = totp::verify(&secret, &body.code, now_secs(), None)
     .ok_or_else(|| AppError::validation("The code does not match"))?;
-  sqlx::query("UPDATE users SET totp_enabled = true, totp_last_step = $2, updated_at = now() WHERE id = $1")
-    .bind(principal.user_id)
-    .bind(step as i64)
-    .execute(&state.db)
-    .await?;
+  sqlx::query(
+    "UPDATE users SET totp_enabled = true, totp_last_step = $2, updated_at = now() WHERE id = $1",
+  )
+  .bind(principal.user_id)
+  .bind(step as i64)
+  .execute(&state.db)
+  .await?;
   Ok(StatusCode::NO_CONTENT)
 }
 
@@ -492,12 +529,16 @@ pub async fn totp_disable(
   ApiJson(body): ApiJson<TotpDisableRequest>,
 ) -> AppResult<StatusCode> {
   principal.require_session()?;
-  audit.action("auth.totp_disable").target("user", principal.user_id);
+  audit
+    .action("auth.totp_disable")
+    .target("user", principal.user_id);
   let (stored, secret, enabled, last): (Option<String>, Option<String>, bool, Option<i64>) =
-    sqlx::query_as("SELECT password_hash, totp_secret, totp_enabled, totp_last_step FROM users WHERE id = $1")
-      .bind(principal.user_id)
-      .fetch_one(&state.db)
-      .await?;
+    sqlx::query_as(
+      "SELECT password_hash, totp_secret, totp_enabled, totp_last_step FROM users WHERE id = $1",
+    )
+    .bind(principal.user_id)
+    .fetch_one(&state.db)
+    .await?;
   if !enabled {
     return Err(AppError::conflict("TOTP is not enabled"));
   }
@@ -539,7 +580,11 @@ pub struct SessionInfo {
   pub current: bool,
 }
 
-pub async fn list_sessions_of(db: &sqlx::PgPool, user_id: Uuid, current: Option<Uuid>) -> AppResult<Vec<SessionInfo>> {
+pub async fn list_sessions_of(
+  db: &sqlx::PgPool,
+  user_id: Uuid,
+  current: Option<Uuid>,
+) -> AppResult<Vec<SessionInfo>> {
   let mut sessions: Vec<SessionInfo> = sqlx::query_as(
     "SELECT id, device_id, auth_method, user_agent, ip, created_at, last_used_at, expires_at FROM sessions \
      WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now() ORDER BY last_used_at DESC",
@@ -555,8 +600,13 @@ pub async fn list_sessions_of(db: &sqlx::PgPool, user_id: Uuid, current: Option<
 
 #[utoipa::path(get, path = "/api/v1/auth/sessions", tag = "auth", security(("bearer" = [])),
   responses((status = 200, body = Vec<SessionInfo>)))]
-pub async fn my_sessions(State(state): State<AppState>, principal: Principal) -> AppResult<Json<Vec<SessionInfo>>> {
-  Ok(Json(list_sessions_of(&state.db, principal.user_id, principal.session_id).await?))
+pub async fn my_sessions(
+  State(state): State<AppState>,
+  principal: Principal,
+) -> AppResult<Json<Vec<SessionInfo>>> {
+  Ok(Json(
+    list_sessions_of(&state.db, principal.user_id, principal.session_id).await?,
+  ))
 }
 
 #[utoipa::path(delete, path = "/api/v1/auth/sessions/{session_id}", tag = "auth", security(("bearer" = [])),
@@ -569,7 +619,9 @@ pub async fn revoke_my_session(
   ApiPath(session_id): ApiPath<Uuid>,
 ) -> AppResult<StatusCode> {
   principal.require_session()?;
-  audit.action("auth.session_revoke").target("session", session_id);
+  audit
+    .action("auth.session_revoke")
+    .target("session", session_id);
   let done = sqlx::query(
     "UPDATE sessions SET revoked_at = now(), revoked_reason = 'revoked_by_user' \
      WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
@@ -597,7 +649,7 @@ pub struct OidcStart {
 }
 
 #[utoipa::path(get, path = "/api/v1/auth/oidc/login", tag = "auth", params(OidcLoginParams),
-  responses((status = 302, description = "Redirect to the identity provider"),
+  responses((status = 303, description = "Redirect to the identity provider"),
             (status = 200, description = "With format=json", body = OidcStart),
             (status = 404, description = "OIDC is not configured", body = crate::error::ErrorBody)))]
 pub async fn oidc_login(
@@ -609,7 +661,13 @@ pub async fn oidc_login(
     .oidc
     .as_ref()
     .ok_or_else(|| AppError::NotFound("OIDC sign-in is not configured".to_string()))?;
-  limit_ip(&state, &ip, "oidc", state.config.public_rate_limit_per_minute, 60)?;
+  limit_ip(
+    &state,
+    &ip,
+    "oidc",
+    state.config.public_rate_limit_per_minute,
+    60,
+  )?;
   let oidc_state = random_token::<32>();
   let nonce = random_token::<32>();
   let verifier = random_token::<48>();
@@ -626,7 +684,12 @@ pub async fn oidc_login(
     .await
     .map_err(|e| AppError::Unavailable(format!("identity provider unavailable: {e}")))?;
   if params.format.as_deref() == Some("json") {
-    return Ok(Json(OidcStart { authorization_url: url }).into_response());
+    return Ok(
+      Json(OidcStart {
+        authorization_url: url,
+      })
+      .into_response(),
+    );
   }
   Ok(Redirect::to(&url).into_response())
 }
@@ -656,7 +719,13 @@ pub async fn oidc_callback(
     .oidc
     .as_ref()
     .ok_or_else(|| AppError::NotFound("OIDC sign-in is not configured".to_string()))?;
-  limit_ip(&state, &ip, "oidc", state.config.public_rate_limit_per_minute, 60)?;
+  limit_ip(
+    &state,
+    &ip,
+    "oidc",
+    state.config.public_rate_limit_per_minute,
+    60,
+  )?;
   if let Some(error) = params.error {
     return Err(AppError::BadRequest(format!(
       "identity provider error: {error} {}",
@@ -664,7 +733,9 @@ pub async fn oidc_callback(
     )));
   }
   let (Some(code), Some(oidc_state)) = (params.code, params.state) else {
-    return Err(AppError::BadRequest("code and state are required".to_string()));
+    return Err(AppError::BadRequest(
+      "code and state are required".to_string(),
+    ));
   };
   let stored: Option<(String, String)> = sqlx::query_as(
     "DELETE FROM oidc_states WHERE state = $1 AND expires_at > now() RETURNING code_verifier, nonce",
@@ -672,14 +743,18 @@ pub async fn oidc_callback(
   .bind(&oidc_state)
   .fetch_optional(&state.db)
   .await?;
-  let (verifier, nonce) = stored.ok_or_else(|| AppError::BadRequest("unknown or expired sign-in state".to_string()))?;
-  let claims = client.exchange(&code, &verifier, &nonce).await.map_err(|e| {
-    tracing::warn!(error = %e, "OIDC code exchange failed");
-    AppError::Unauthorized {
-      code: "oidc_failed",
-      message: "The identity provider did not confirm the sign-in".to_string(),
-    }
-  })?;
+  let (verifier, nonce) =
+    stored.ok_or_else(|| AppError::BadRequest("unknown or expired sign-in state".to_string()))?;
+  let claims = client
+    .exchange(&code, &verifier, &nonce)
+    .await
+    .map_err(|e| {
+      tracing::warn!(error = %e, "OIDC code exchange failed");
+      AppError::Unauthorized {
+        code: "oidc_failed",
+        message: "The identity provider did not confirm the sign-in".to_string(),
+      }
+    })?;
   let subject = format!("{}|{}", claims.iss, claims.sub);
   let mut user: Option<(Uuid, String, Option<Uuid>, bool)> =
     sqlx::query_as("SELECT id, email, org_id, is_active FROM users WHERE oidc_subject = $1")
@@ -689,7 +764,10 @@ pub async fn oidc_callback(
   if user.is_none()
     && client.config.link_by_email
     && claims.email_verified == Some(true)
-    && let Some(email) = claims.email.as_deref().and_then(|e| normalize_email(e).ok())
+    && let Some(email) = claims
+      .email
+      .as_deref()
+      .and_then(|e| normalize_email(e).ok())
   {
     user = sqlx::query_as(
       "UPDATE users SET oidc_subject = $2, updated_at = now() WHERE lower(email) = $1 AND oidc_subject IS NULL \
@@ -719,7 +797,9 @@ pub async fn oidc_callback(
     .execute(&state.db)
     .await?;
   state.metrics.logins.with_label_values(&["success"]).inc();
-  Ok(Json(start_session(&state, user_id, None, "oidc", user_agent(&headers), &ip).await?))
+  Ok(Json(
+    start_session(&state, user_id, None, "oidc", user_agent(&headers), &ip).await?,
+  ))
 }
 
 /// Used by the user routes: revoke every live session of a user.

@@ -29,7 +29,13 @@ use crate::ratelimit::now_secs;
 use crate::{AppState, middleware};
 
 /// Counts a public (unauthenticated) request against its address.
-pub fn limit_ip(state: &AppState, ip: &ClientIp, bucket: &str, limit: u64, window_secs: u64) -> AppResult<()> {
+pub fn limit_ip(
+  state: &AppState,
+  ip: &ClientIp,
+  bucket: &str,
+  limit: u64,
+  window_secs: u64,
+) -> AppResult<()> {
   let key = format!("ip:{bucket}:{}", ip.label());
   state
     .limiter
@@ -52,7 +58,10 @@ impl Modify for SecuritySchemes {
           .build(),
       ),
     );
-    components.add_security_scheme("api_key", SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new("X-API-Key"))));
+    components.add_security_scheme(
+      "api_key",
+      SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new("X-API-Key"))),
+    );
   }
 }
 
@@ -100,7 +109,11 @@ pub fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
     .routes(routes!(orgs::delete_quota))
     .routes(routes!(orgs::org_usage))
     .routes(routes!(users::list_users, users::create_user))
-    .routes(routes!(users::get_user, users::update_user, users::delete_user))
+    .routes(routes!(
+      users::get_user,
+      users::update_user,
+      users::delete_user
+    ))
     .routes(routes!(users::user_sessions))
     .routes(routes!(users::revoke_user_sessions))
     .routes(routes!(users::reset_user_totp))
@@ -117,11 +130,18 @@ pub fn api() -> (Router<AppState>, utoipa::openapi::OpenApi) {
     .routes(routes!(registry::list_tags, registry::create_tag))
     .routes(routes!(registry::delete_tag))
     .routes(routes!(registry::list_templates, registry::create_template))
-    .routes(routes!(registry::update_template, registry::delete_template))
+    .routes(routes!(
+      registry::update_template,
+      registry::delete_template
+    ))
     .routes(routes!(registry::list_network, registry::create_network))
     .routes(routes!(registry::update_network, registry::delete_network))
     .routes(routes!(profiles::list_profiles, profiles::create_profile))
-    .routes(routes!(profiles::get_profile, profiles::update_profile, profiles::delete_profile))
+    .routes(routes!(
+      profiles::get_profile,
+      profiles::update_profile,
+      profiles::delete_profile
+    ))
     .routes(routes!(profiles::export_profile))
     .routes(routes!(profiles::launch_profile))
     .routes(routes!(profiles::heartbeat_profile))
@@ -152,11 +172,17 @@ pub fn router(state: AppState) -> Router {
     .route("/metrics", get(ops::metrics))
     // donut-sync's backend contract; Caddy does not expose these paths.
     .route("/api/auth/internal/team-scope", post(sync::team_scope))
-    .route("/api/auth/internal/profile-usage", post(sync::profile_usage))
+    .route(
+      "/api/auth/internal/profile-usage",
+      post(sync::profile_usage),
+    )
     .merge(SwaggerUi::new("/api/docs").url("/api/v1/openapi.json", openapi))
     .fallback(ops::not_found)
     .method_not_allowed_fallback(ops::method_not_allowed)
-    .layer(axum::middleware::from_fn_with_state(state.clone(), middleware::observe))
+    .layer(axum::middleware::from_fn_with_state(
+      state.clone(),
+      middleware::observe,
+    ))
     .layer(DefaultBodyLimit::max(1024 * 1024))
     .with_state(state)
 }

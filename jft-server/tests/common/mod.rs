@@ -89,14 +89,18 @@ impl Drop for TestServer {
 pub async fn fresh_database() -> (String, PgPool) {
   let admin = admin_url();
   let name = format!("jft_test_{}", Uuid::new_v4().simple());
-  let admin_pool = PgPool::connect(&admin).await.expect("connect to JFT_TEST_DATABASE_URL");
+  let admin_pool = PgPool::connect(&admin)
+    .await
+    .expect("connect to JFT_TEST_DATABASE_URL");
   sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {name}")))
     .execute(&admin_pool)
     .await
     .expect("create test database");
   admin_pool.close().await;
   let url = with_database(&admin, &name);
-  let pool = db::connect(&url, 20).await.expect("connect to test database");
+  let pool = db::connect(&url, 20)
+    .await
+    .expect("connect to test database");
   (url, pool)
 }
 
@@ -106,13 +110,20 @@ impl TestServer {
   }
 
   pub async fn start_with(adjust: impl FnOnce(&mut Config)) -> Self {
+    Self::start_at(|config, _| adjust(config)).await
+  }
+
+  /// Like `start_with`, and `adjust` also gets the server's own URL.
+  pub async fn start_at(adjust: impl FnOnce(&mut Config, &str)) -> Self {
     let (url, pool) = fresh_database().await;
-    db::migrate(&pool).await.expect("migrations apply to an empty database");
-    let mut config = test_config(url);
-    adjust(&mut config);
-    let state = AppState::new(config.clone(), pool.clone()).expect("state");
+    db::migrate(&pool)
+      .await
+      .expect("migrations apply to an empty database");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
+    let mut config = test_config(url);
+    adjust(&mut config, &format!("http://{address}"));
+    let state = AppState::new(config.clone(), pool.clone()).expect("state");
     let (tx, rx) = tokio::sync::oneshot::channel::<()>();
     tokio::spawn(async move {
       jft_server::serve(listener, state, async {
@@ -121,8 +132,11 @@ impl TestServer {
       .await
       .unwrap();
     });
+    // HTTP/2 without TLS (h2c): concurrent requests share one connection, so a
+    // burst of requests is not a burst of TCP connects.
     let http = reqwest::Client::builder()
       .redirect(reqwest::redirect::Policy::none())
+      .http2_prior_knowledge()
       .build()
       .unwrap();
     Self {
@@ -134,7 +148,13 @@ impl TestServer {
     }
   }
 
-  pub async fn call(&self, method: Method, path: &str, token: Option<&str>, body: Option<Value>) -> (StatusCode, Value) {
+  pub async fn call(
+    &self,
+    method: Method,
+    path: &str,
+    token: Option<&str>,
+    body: Option<Value>,
+  ) -> (StatusCode, Value) {
     let (status, _, body) = self.call_full(method, path, token, body).await;
     (status, body)
   }
@@ -174,7 +194,9 @@ impl TestServer {
   }
 
   pub async fn patch(&self, path: &str, token: &str, body: Value) -> (StatusCode, Value) {
-    self.call(Method::PATCH, path, Some(token), Some(body)).await
+    self
+      .call(Method::PATCH, path, Some(token), Some(body))
+      .await
   }
 
   pub async fn delete(&self, path: &str, token: &str) -> (StatusCode, Value) {
@@ -197,7 +219,12 @@ impl TestServer {
 
   pub async fn login(&self, email: &str, password: &str) -> String {
     let (status, body) = self
-      .call(Method::POST, "/api/v1/auth/login", None, Some(json!({ "email": email, "password": password })))
+      .call(
+        Method::POST,
+        "/api/v1/auth/login",
+        None,
+        Some(json!({ "email": email, "password": password })),
+      )
       .await;
     assert_eq!(status, StatusCode::OK, "login {email}: {body}");
     body["access_token"].as_str().unwrap().to_string()
@@ -215,7 +242,11 @@ impl TestServer {
       )
       .await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
-    let org: Uuid = body["organization"]["id"].as_str().unwrap().parse().unwrap();
+    let org: Uuid = body["organization"]["id"]
+      .as_str()
+      .unwrap()
+      .parse()
+      .unwrap();
     (org, self.login(&owner, PASSWORD).await)
   }
 
@@ -247,7 +278,11 @@ impl TestServer {
 
   pub async fn create_profile(&self, org: Uuid, token: &str, name: &str) -> (StatusCode, Value) {
     self
-      .post(&format!("/api/v1/orgs/{org}/profiles"), token, json!({ "name": name, "browser": "wayfern" }))
+      .post(
+        &format!("/api/v1/orgs/{org}/profiles"),
+        token,
+        json!({ "name": name, "browser": "wayfern" }),
+      )
       .await
   }
 }

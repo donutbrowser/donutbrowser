@@ -19,7 +19,11 @@ pub async fn connect(url: &str, max_connections: u32) -> anyhow::Result<PgPool> 
 }
 
 /// Connects, retrying while the database starts (containers start together).
-pub async fn connect_with_retry(url: &str, max_connections: u32, attempts: u32) -> anyhow::Result<PgPool> {
+pub async fn connect_with_retry(
+  url: &str,
+  max_connections: u32,
+  attempts: u32,
+) -> anyhow::Result<PgPool> {
   let mut last = None;
   for attempt in 1..=attempts.max(1) {
     match connect(url, max_connections).await {

@@ -19,7 +19,9 @@ use crate::quota::{QuotaKind, QuotaScope, ensure_room, lock_org};
 use crate::rbac::Permission;
 use crate::util::{Page, PageParams, validate_name};
 
-fn double_option<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
+fn double_option<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+  d: D,
+) -> Result<Option<Option<T>>, D::Error> {
   Ok(Some(Option::deserialize(d)?))
 }
 
@@ -54,17 +56,29 @@ macro_rules! profile_select {
   };
 }
 
-async fn fetch_profile(conn: &mut PgConnection, org_id: Uuid, profile_id: Uuid) -> AppResult<Profile> {
-  sqlx::query_as(concat!(profile_select!(), "WHERE p.id = $1 AND p.org_id = $2"))
-    .bind(profile_id)
-    .bind(org_id)
-    .fetch_optional(conn)
-    .await?
-    .ok_or_else(|| AppError::not_found("profile"))
+async fn fetch_profile(
+  conn: &mut PgConnection,
+  org_id: Uuid,
+  profile_id: Uuid,
+) -> AppResult<Profile> {
+  sqlx::query_as(concat!(
+    profile_select!(),
+    "WHERE p.id = $1 AND p.org_id = $2"
+  ))
+  .bind(profile_id)
+  .bind(org_id)
+  .fetch_optional(conn)
+  .await?
+  .ok_or_else(|| AppError::not_found("profile"))
 }
 
 /// A profile the caller may see: in the organization and in a reachable group.
-async fn reachable_profile(conn: &mut PgConnection, principal: &Principal, org_id: Uuid, profile_id: Uuid) -> AppResult<Profile> {
+async fn reachable_profile(
+  conn: &mut PgConnection,
+  principal: &Principal,
+  org_id: Uuid,
+  profile_id: Uuid,
+) -> AppResult<Profile> {
   let profile = fetch_profile(conn, org_id, profile_id).await?;
   if !principal.can_reach_group(profile.group_id) {
     return Err(AppError::not_found("profile"));
@@ -72,13 +86,30 @@ async fn reachable_profile(conn: &mut PgConnection, principal: &Principal, org_i
   Ok(profile)
 }
 
-async fn assert_in_org(conn: &mut PgConnection, sql: &'static str, id: Option<Uuid>, org_id: Uuid, what: &str) -> AppResult<()> {
+async fn assert_in_org(
+  conn: &mut PgConnection,
+  sql: &'static str,
+  id: Option<Uuid>,
+  org_id: Uuid,
+  what: &str,
+) -> AppResult<()> {
   let Some(id) = id else { return Ok(()) };
-  let found: Option<(i32,)> = sqlx::query_as(sql).bind(id).bind(org_id).fetch_optional(&mut *conn).await?;
-  found.map(|_| ()).ok_or_else(|| AppError::NotFound(format!("{what} not found in this organization")))
+  let found: Option<(i32,)> = sqlx::query_as(sql)
+    .bind(id)
+    .bind(org_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+  found
+    .map(|_| ())
+    .ok_or_else(|| AppError::NotFound(format!("{what} not found in this organization")))
 }
 
-async fn set_tags(conn: &mut PgConnection, org_id: Uuid, profile_id: Uuid, tags: &[String]) -> AppResult<()> {
+async fn set_tags(
+  conn: &mut PgConnection,
+  org_id: Uuid,
+  profile_id: Uuid,
+  tags: &[String],
+) -> AppResult<()> {
   let mut names = Vec::with_capacity(tags.len());
   for tag in tags {
     names.push(validate_name("tag", tag, 100)?);
@@ -134,10 +165,18 @@ pub struct ProfileListParams {
   pub order: Option<String>,
 }
 
-fn push_filters(query: &mut QueryBuilder<Postgres>, org_id: Uuid, principal: &Principal, params: &ProfileListParams) {
+fn push_filters(
+  query: &mut QueryBuilder<Postgres>,
+  org_id: Uuid,
+  principal: &Principal,
+  params: &ProfileListParams,
+) {
   query.push(" WHERE p.org_id = ").push_bind(org_id);
   if let Some(allowed) = &principal.allowed_groups {
-    query.push(" AND p.group_id = ANY(").push_bind(allowed).push(")");
+    query
+      .push(" AND p.group_id = ANY(")
+      .push_bind(allowed)
+      .push(")");
   }
   if let Some(q) = &params.q {
     query
@@ -190,7 +229,11 @@ pub async fn list_profiles(
   let order = match params.order.as_deref() {
     None | Some("desc") => "DESC",
     Some("asc") => "ASC",
-    Some(other) => return Err(AppError::validation(format!("order must be asc or desc, not {other}"))),
+    Some(other) => {
+      return Err(AppError::validation(format!(
+        "order must be asc or desc, not {other}"
+      )));
+    }
   };
 
   let mut query = QueryBuilder::<Postgres>::new(profile_select!());
@@ -206,7 +249,12 @@ pub async fn list_profiles(
   let mut count = QueryBuilder::<Postgres>::new("SELECT count(*) FROM profiles p");
   push_filters(&mut count, org_id, &principal, &params);
   let (total,): (i64,) = count.build_query_as().fetch_one(&state.db).await?;
-  Ok(Json(Page { items, page, per_page, total }))
+  Ok(Json(Page {
+    items,
+    page,
+    per_page,
+    total,
+  }))
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -245,7 +293,9 @@ pub async fn create_profile(
     return Err(AppError::validation("storage_bytes must be zero or more"));
   }
   if !principal.can_reach_group(body.group_id) {
-    return Err(AppError::forbidden("You can create profiles only in your groups"));
+    return Err(AppError::forbidden(
+      "You can create profiles only in your groups",
+    ));
   }
   let owner = body.owner_id.unwrap_or(principal.user_id);
   if owner != principal.user_id {
@@ -254,8 +304,22 @@ pub async fn create_profile(
   let id = Uuid::new_v4();
   let mut tx = state.db.begin().await?;
   lock_org(&mut tx, org_id).await?;
-  assert_in_org(&mut tx, "SELECT 1::int FROM profile_groups WHERE id = $1 AND org_id = $2", body.group_id, org_id, "group").await?;
-  assert_in_org(&mut tx, "SELECT 1::int FROM profile_templates WHERE id = $1 AND org_id = $2", body.template_id, org_id, "template").await?;
+  assert_in_org(
+    &mut tx,
+    "SELECT 1::int FROM profile_groups WHERE id = $1 AND org_id = $2",
+    body.group_id,
+    org_id,
+    "group",
+  )
+  .await?;
+  assert_in_org(
+    &mut tx,
+    "SELECT 1::int FROM profile_templates WHERE id = $1 AND org_id = $2",
+    body.template_id,
+    org_id,
+    "template",
+  )
+  .await?;
   assert_in_org(
     &mut tx,
     "SELECT 1::int FROM network_connections WHERE id = $1 AND org_id = $2",
@@ -264,7 +328,14 @@ pub async fn create_profile(
     "network connection",
   )
   .await?;
-  assert_in_org(&mut tx, "SELECT 1::int FROM users WHERE id = $1 AND org_id = $2", Some(owner), org_id, "owner").await?;
+  assert_in_org(
+    &mut tx,
+    "SELECT 1::int FROM users WHERE id = $1 AND org_id = $2",
+    Some(owner),
+    org_id,
+    "owner",
+  )
+  .await?;
   let mut scopes = vec![(QuotaScope::Org, org_id), (QuotaScope::User, owner)];
   if let Some(group) = body.group_id {
     scopes.push((QuotaScope::Group, group));
@@ -308,7 +379,9 @@ pub async fn get_profile(
 ) -> AppResult<Json<Profile>> {
   principal.require_org_permission(org_id, Permission::ProfilesView)?;
   let mut conn = state.db.acquire().await?;
-  Ok(Json(reachable_profile(&mut conn, &principal, org_id, profile_id).await?))
+  Ok(Json(
+    reachable_profile(&mut conn, &principal, org_id, profile_id).await?,
+  ))
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -341,7 +414,10 @@ pub async fn update_profile(
   ApiPath((org_id, profile_id)): ApiPath<(Uuid, Uuid)>,
   ApiJson(body): ApiJson<UpdateProfile>,
 ) -> AppResult<Json<Profile>> {
-  audit.action("profile.update").org(org_id).target("profile", profile_id);
+  audit
+    .action("profile.update")
+    .org(org_id)
+    .target("profile", profile_id);
   principal.require_org_permission(org_id, Permission::ProfilesEdit)?;
   let mut tx = state.db.begin().await?;
   lock_org(&mut tx, org_id).await?;
@@ -349,18 +425,50 @@ pub async fn update_profile(
 
   let group = body.group_id.unwrap_or(current.group_id);
   if !principal.can_reach_group(group) {
-    return Err(AppError::forbidden("You can move profiles only into your groups"));
+    return Err(AppError::forbidden(
+      "You can move profiles only into your groups",
+    ));
   }
   let owner = body.owner_id.or(current.owner_id);
   if body.owner_id.is_some() && body.owner_id != current.owner_id {
     principal.require(Permission::UsersManage)?;
-    assert_in_org(&mut tx, "SELECT 1::int FROM users WHERE id = $1 AND org_id = $2", body.owner_id, org_id, "owner").await?;
+    assert_in_org(
+      &mut tx,
+      "SELECT 1::int FROM users WHERE id = $1 AND org_id = $2",
+      body.owner_id,
+      org_id,
+      "owner",
+    )
+    .await?;
   }
   let template = body.template_id.unwrap_or(current.template_id);
-  let network = body.network_connection_id.unwrap_or(current.network_connection_id);
-  assert_in_org(&mut tx, "SELECT 1::int FROM profile_groups WHERE id = $1 AND org_id = $2", group, org_id, "group").await?;
-  assert_in_org(&mut tx, "SELECT 1::int FROM profile_templates WHERE id = $1 AND org_id = $2", template, org_id, "template").await?;
-  assert_in_org(&mut tx, "SELECT 1::int FROM network_connections WHERE id = $1 AND org_id = $2", network, org_id, "network connection").await?;
+  let network = body
+    .network_connection_id
+    .unwrap_or(current.network_connection_id);
+  assert_in_org(
+    &mut tx,
+    "SELECT 1::int FROM profile_groups WHERE id = $1 AND org_id = $2",
+    group,
+    org_id,
+    "group",
+  )
+  .await?;
+  assert_in_org(
+    &mut tx,
+    "SELECT 1::int FROM profile_templates WHERE id = $1 AND org_id = $2",
+    template,
+    org_id,
+    "template",
+  )
+  .await?;
+  assert_in_org(
+    &mut tx,
+    "SELECT 1::int FROM network_connections WHERE id = $1 AND org_id = $2",
+    network,
+    org_id,
+    "network connection",
+  )
+  .await?;
 
   let storage = body.storage_bytes.unwrap_or(current.storage_bytes);
   if storage < 0 {
@@ -391,7 +499,13 @@ pub async fn update_profile(
   {
     staying.push((QuotaScope::Group, group));
   }
-  ensure_room(&mut tx, QuotaKind::StorageBytes, &staying, storage - current.storage_bytes).await?;
+  ensure_room(
+    &mut tx,
+    QuotaKind::StorageBytes,
+    &staying,
+    storage - current.storage_bytes,
+  )
+  .await?;
 
   let name = match body.name {
     Some(name) => validate_name("name", &name, 200)?,
@@ -416,11 +530,13 @@ pub async fn update_profile(
   if let Some(tags) = &body.tags {
     set_tags(&mut tx, org_id, profile_id, tags).await?;
   }
-  sqlx::query("UPDATE profile_launches SET group_id = $2 WHERE profile_id = $1 AND stopped_at IS NULL")
-    .bind(profile_id)
-    .bind(group)
-    .execute(&mut *tx)
-    .await?;
+  sqlx::query(
+    "UPDATE profile_launches SET group_id = $2 WHERE profile_id = $1 AND stopped_at IS NULL",
+  )
+  .bind(profile_id)
+  .bind(group)
+  .execute(&mut *tx)
+  .await?;
   let profile = fetch_profile(&mut tx, org_id, profile_id).await?;
   tx.commit().await?;
   Ok(Json(profile))
@@ -435,11 +551,17 @@ pub async fn delete_profile(
   principal: Principal,
   ApiPath((org_id, profile_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("profile.delete").org(org_id).target("profile", profile_id);
+  audit
+    .action("profile.delete")
+    .org(org_id)
+    .target("profile", profile_id);
   principal.require_org_permission(org_id, Permission::ProfilesDelete)?;
   let mut tx = state.db.begin().await?;
   reachable_profile(&mut tx, &principal, org_id, profile_id).await?;
-  sqlx::query("DELETE FROM profiles WHERE id = $1").bind(profile_id).execute(&mut *tx).await?;
+  sqlx::query("DELETE FROM profiles WHERE id = $1")
+    .bind(profile_id)
+    .execute(&mut *tx)
+    .await?;
   tx.commit().await?;
   Ok(StatusCode::NO_CONTENT)
 }
@@ -463,7 +585,10 @@ pub async fn export_profile(
   principal: Principal,
   ApiPath((org_id, profile_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<Json<ProfileExport>> {
-  audit.action("profile.export").org(org_id).target("profile", profile_id);
+  audit
+    .action("profile.export")
+    .org(org_id)
+    .target("profile", profile_id);
   principal.require_org_permission(org_id, Permission::ProfilesExport)?;
   let mut conn = state.db.acquire().await?;
   let profile = reachable_profile(&mut conn, &principal, org_id, profile_id).await?;
@@ -524,14 +649,19 @@ pub struct LaunchRequest {
   pub device_id: Option<Uuid>,
 }
 
-async fn assert_own_device(conn: &mut PgConnection, principal: &Principal, device: Option<Uuid>) -> AppResult<()> {
+async fn assert_own_device(
+  conn: &mut PgConnection,
+  principal: &Principal,
+  device: Option<Uuid>,
+) -> AppResult<()> {
   let Some(device) = device else { return Ok(()) };
-  let found: Option<(i32,)> =
-    sqlx::query_as("SELECT 1::int FROM devices WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL")
-      .bind(device)
-      .bind(principal.user_id)
-      .fetch_optional(&mut *conn)
-      .await?;
+  let found: Option<(i32,)> = sqlx::query_as(
+    "SELECT 1::int FROM devices WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
+  )
+  .bind(device)
+  .bind(principal.user_id)
+  .fetch_optional(&mut *conn)
+  .await?;
   found
     .map(|_| ())
     .ok_or_else(|| AppError::forbidden("The device is not yours or was revoked"))
@@ -549,7 +679,10 @@ pub async fn launch_profile(
   ApiPath((org_id, profile_id)): ApiPath<(Uuid, Uuid)>,
   body: Option<ApiJson<LaunchRequest>>,
 ) -> AppResult<(StatusCode, Json<Launch>)> {
-  audit.action("profile.launch").org(org_id).target("profile", profile_id);
+  audit
+    .action("profile.launch")
+    .org(org_id)
+    .target("profile", profile_id);
   principal.require_org_permission(org_id, Permission::ProfilesLaunch)?;
   let body = body.map(|ApiJson(b)| b).unwrap_or_default();
   let ttl = state.config.lease_ttl.as_secs() as i32;
@@ -564,18 +697,22 @@ pub async fn launch_profile(
   .await?;
   let profile = reachable_profile(&mut tx, &principal, org_id, profile_id).await?;
   assert_own_device(&mut tx, &principal, body.device_id).await?;
-  let running: Option<(Uuid, Option<Uuid>)> =
-    sqlx::query_as("SELECT id, user_id FROM profile_launches WHERE profile_id = $1 AND stopped_at IS NULL")
-      .bind(profile_id)
-      .fetch_optional(&mut *tx)
-      .await?;
+  let running: Option<(Uuid, Option<Uuid>)> = sqlx::query_as(
+    "SELECT id, user_id FROM profile_launches WHERE profile_id = $1 AND stopped_at IS NULL",
+  )
+  .bind(profile_id)
+  .fetch_optional(&mut *tx)
+  .await?;
   if let Some((launch, user)) = running {
     return Err(AppError::conflict(format!(
       "The profile is already running (launch {launch}, user {})",
       user.map_or_else(|| "unknown".to_string(), |u| u.to_string())
     )));
   }
-  let mut scopes = vec![(QuotaScope::Org, org_id), (QuotaScope::User, principal.user_id)];
+  let mut scopes = vec![
+    (QuotaScope::Org, org_id),
+    (QuotaScope::User, principal.user_id),
+  ];
   if let Some(group) = profile.group_id {
     scopes.push((QuotaScope::Group, group));
   }
@@ -617,7 +754,10 @@ pub async fn heartbeat_profile(
   ApiPath((org_id, profile_id)): ApiPath<(Uuid, Uuid)>,
   ApiJson(body): ApiJson<LaunchRef>,
 ) -> AppResult<Json<Launch>> {
-  audit.action("profile.heartbeat").org(org_id).target("profile", profile_id);
+  audit
+    .action("profile.heartbeat")
+    .org(org_id)
+    .target("profile", profile_id);
   audit.skip_on_success();
   principal.require_org_permission(org_id, Permission::ProfilesLaunch)?;
   let ttl = state.config.lease_ttl.as_secs() as f64;
@@ -655,7 +795,10 @@ pub async fn stop_profile(
   ApiPath((org_id, profile_id)): ApiPath<(Uuid, Uuid)>,
   body: Option<ApiJson<StopRequest>>,
 ) -> AppResult<Json<Launch>> {
-  audit.action("profile.stop").org(org_id).target("profile", profile_id);
+  audit
+    .action("profile.stop")
+    .org(org_id)
+    .target("profile", profile_id);
   principal.require_org(org_id)?;
   let body = body.map(|ApiJson(b)| b).unwrap_or_default();
   let mut conn = state.db.acquire().await?;
@@ -669,7 +812,8 @@ pub async fn stop_profile(
   .bind(body.launch_id)
   .fetch_optional(&mut *conn)
   .await?;
-  let (launch_id, owner) = running.ok_or_else(|| AppError::NotFound("the profile is not running".to_string()))?;
+  let (launch_id, owner) =
+    running.ok_or_else(|| AppError::NotFound("the profile is not running".to_string()))?;
   // Stopping your own launch needs profiles.launch; stopping anyone's needs profiles.stop.
   if owner == Some(principal.user_id) {
     if !(principal.has(Permission::ProfilesLaunch) || principal.has(Permission::ProfilesStop)) {
@@ -683,7 +827,11 @@ pub async fn stop_profile(
     launch_columns!()
   ))
   .bind(launch_id)
-  .bind(if owner == Some(principal.user_id) { "stopped" } else { "stopped_by_other" })
+  .bind(if owner == Some(principal.user_id) {
+    "stopped"
+  } else {
+    "stopped_by_other"
+  })
   .fetch_one(&mut *conn)
   .await?;
   Ok(Json(launch))
@@ -761,7 +909,10 @@ pub async fn start_task(
   .execute(&mut *tx)
   .await?;
   assert_own_device(&mut tx, &principal, body.device_id).await?;
-  let mut scopes = vec![(QuotaScope::Org, org_id), (QuotaScope::User, principal.user_id)];
+  let mut scopes = vec![
+    (QuotaScope::Org, org_id),
+    (QuotaScope::User, principal.user_id),
+  ];
   if let Some(device) = body.device_id {
     scopes.push((QuotaScope::Device, device));
   }
@@ -793,7 +944,10 @@ pub async fn heartbeat_task(
   principal: Principal,
   ApiPath((org_id, task_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<Json<TaskRun>> {
-  audit.action("task.heartbeat").org(org_id).target("task", task_id);
+  audit
+    .action("task.heartbeat")
+    .org(org_id)
+    .target("task", task_id);
   audit.skip_on_success();
   principal.require_org_permission(org_id, Permission::TasksManage)?;
   let ttl = state.config.lease_ttl.as_secs() as f64;
@@ -808,7 +962,9 @@ pub async fn heartbeat_task(
   .bind(ttl)
   .fetch_optional(&state.db)
   .await?;
-  task.map(Json).ok_or_else(|| AppError::NotFound("no live task run".to_string()))
+  task
+    .map(Json)
+    .ok_or_else(|| AppError::NotFound("no live task run".to_string()))
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -827,10 +983,15 @@ pub async fn finish_task(
   ApiPath((org_id, task_id)): ApiPath<(Uuid, Uuid)>,
   ApiJson(body): ApiJson<FinishTask>,
 ) -> AppResult<Json<TaskRun>> {
-  audit.action("task.finish").org(org_id).target("task", task_id);
+  audit
+    .action("task.finish")
+    .org(org_id)
+    .target("task", task_id);
   principal.require_org_permission(org_id, Permission::TasksManage)?;
   if !matches!(body.status.as_str(), "succeeded" | "failed" | "cancelled") {
-    return Err(AppError::validation("status must be succeeded, failed or cancelled"));
+    return Err(AppError::validation(
+      "status must be succeeded, failed or cancelled",
+    ));
   }
   let task: Option<TaskRun> = sqlx::query_as(concat!(
     "UPDATE task_runs SET finished_at = now(), status = $3 WHERE id = $1 AND org_id = $2 AND finished_at IS NULL RETURNING ",
@@ -841,7 +1002,9 @@ pub async fn finish_task(
   .bind(&body.status)
   .fetch_optional(&state.db)
   .await?;
-  task.map(Json).ok_or_else(|| AppError::not_found("running task"))
+  task
+    .map(Json)
+    .ok_or_else(|| AppError::not_found("running task"))
 }
 
 #[derive(Deserialize, IntoParams)]

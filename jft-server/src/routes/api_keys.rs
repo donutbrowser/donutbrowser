@@ -71,11 +71,19 @@ pub async fn create_key(
   let name = validate_name("name", &body.name, 200)?;
   let permissions = PermSet::parse_names(&body.permissions).map_err(AppError::validation)?;
   if !permissions.is_subset_of(principal.permissions) {
-    return Err(AppError::forbidden("An API key cannot carry permissions you do not hold"));
+    return Err(AppError::forbidden(
+      "An API key cannot carry permissions you do not hold",
+    ));
   }
   let expires_at = match (body.expires_at, body.expires_in_days) {
-    (Some(_), Some(_)) => return Err(AppError::validation("give expires_at or expires_in_days, not both")),
-    (Some(at), None) if at <= Utc::now() => return Err(AppError::validation("expires_at is in the past")),
+    (Some(_), Some(_)) => {
+      return Err(AppError::validation(
+        "give expires_at or expires_in_days, not both",
+      ));
+    }
+    (Some(at), None) if at <= Utc::now() => {
+      return Err(AppError::validation("expires_at is in the past"));
+    }
     (Some(at), None) => Some(at),
     (None, Some(days)) if days == 0 || days > 3650 => {
       return Err(AppError::validation("expires_in_days must be 1-3650"));
@@ -102,17 +110,27 @@ pub async fn create_key(
   audit
     .target("api_key", info.id)
     .details(serde_json::json!({ "permissions": info.permissions, "expires_at": info.expires_at }));
-  Ok((StatusCode::CREATED, Json(CreatedApiKey { key, api_key: info })))
+  Ok((
+    StatusCode::CREATED,
+    Json(CreatedApiKey { key, api_key: info }),
+  ))
 }
 
 #[utoipa::path(get, path = "/api/v1/api-keys", tag = "api-keys", security(("bearer" = []), ("api_key" = [])),
   responses((status = 200, body = Vec<ApiKeyInfo>)))]
-pub async fn list_my_keys(State(state): State<AppState>, principal: Principal) -> AppResult<Json<Vec<ApiKeyInfo>>> {
+pub async fn list_my_keys(
+  State(state): State<AppState>,
+  principal: Principal,
+) -> AppResult<Json<Vec<ApiKeyInfo>>> {
   Ok(Json(
-    sqlx::query_as(concat!("SELECT ", key_columns!(), " FROM api_keys WHERE user_id = $1 ORDER BY created_at DESC"))
-      .bind(principal.user_id)
-      .fetch_all(&state.db)
-      .await?,
+    sqlx::query_as(concat!(
+      "SELECT ",
+      key_columns!(),
+      " FROM api_keys WHERE user_id = $1 ORDER BY created_at DESC"
+    ))
+    .bind(principal.user_id)
+    .fetch_all(&state.db)
+    .await?,
   ))
 }
 
@@ -126,11 +144,13 @@ pub async fn revoke_my_key(
   ApiPath(key_id): ApiPath<Uuid>,
 ) -> AppResult<StatusCode> {
   audit.action("api_key.revoke").target("api_key", key_id);
-  let done = sqlx::query("UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL")
-    .bind(key_id)
-    .bind(principal.user_id)
-    .execute(&state.db)
-    .await?;
+  let done = sqlx::query(
+    "UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
+  )
+  .bind(key_id)
+  .bind(principal.user_id)
+  .execute(&state.db)
+  .await?;
   if done.rows_affected() == 0 {
     return Err(AppError::not_found("api key"));
   }
@@ -146,10 +166,14 @@ pub async fn list_org_keys(
 ) -> AppResult<Json<Vec<ApiKeyInfo>>> {
   principal.require_org_permission(org_id, Permission::UsersManage)?;
   Ok(Json(
-    sqlx::query_as(concat!("SELECT ", key_columns!(), " FROM api_keys WHERE org_id = $1 ORDER BY created_at DESC"))
-      .bind(org_id)
-      .fetch_all(&state.db)
-      .await?,
+    sqlx::query_as(concat!(
+      "SELECT ",
+      key_columns!(),
+      " FROM api_keys WHERE org_id = $1 ORDER BY created_at DESC"
+    ))
+    .bind(org_id)
+    .fetch_all(&state.db)
+    .await?,
   ))
 }
 
@@ -162,13 +186,18 @@ pub async fn revoke_org_key(
   principal: Principal,
   ApiPath((org_id, key_id)): ApiPath<(Uuid, Uuid)>,
 ) -> AppResult<StatusCode> {
-  audit.action("api_key.revoke").org(org_id).target("api_key", key_id);
+  audit
+    .action("api_key.revoke")
+    .org(org_id)
+    .target("api_key", key_id);
   principal.require_org_permission(org_id, Permission::UsersManage)?;
-  let done = sqlx::query("UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND org_id = $2 AND revoked_at IS NULL")
-    .bind(key_id)
-    .bind(org_id)
-    .execute(&state.db)
-    .await?;
+  let done = sqlx::query(
+    "UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND org_id = $2 AND revoked_at IS NULL",
+  )
+  .bind(key_id)
+  .bind(org_id)
+  .execute(&state.db)
+  .await?;
   if done.rows_affected() == 0 {
     return Err(AppError::not_found("api key"));
   }

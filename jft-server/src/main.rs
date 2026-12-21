@@ -10,7 +10,11 @@ use jft_server::{AppState, auth, db, telemetry, util};
 use uuid::Uuid;
 
 #[derive(Parser)]
-#[command(name = "jft-server", version, about = "JFT Browser control server (AGPL-3.0)")]
+#[command(
+  name = "jft-server",
+  version,
+  about = "JFT Browser control server (AGPL-3.0)"
+)]
 struct Cli {
   #[command(subcommand)]
   command: Option<Command>,
@@ -99,7 +103,15 @@ async fn create_admin(email: &str, name: &str) -> anyhow::Result<()> {
   if inserted.rows_affected() == 0 {
     anyhow::bail!("an account with this email already exists");
   }
-  record_system(&pool, "user.create_super_admin", "user", &id.to_string(), AuditResult::Success, None).await?;
+  record_system(
+    &pool,
+    "user.create_super_admin",
+    "user",
+    &id.to_string(),
+    AuditResult::Success,
+    None,
+  )
+  .await?;
   println!("Super Administrator created: {email} ({id})");
   Ok(())
 }
@@ -147,11 +159,22 @@ async fn backup(action: BackupAction) -> anyhow::Result<()> {
       if !yes {
         anyhow::bail!("a restore replaces every table; run again with --yes");
       }
-      let manifest = tools.get(id).await?.ok_or_else(|| anyhow::anyhow!("no backup {id} in {}", dir.display()))?;
+      let manifest = tools
+        .get(id)
+        .await?
+        .ok_or_else(|| anyhow::anyhow!("no backup {id} in {}", dir.display()))?;
       tools.restore(&manifest).await?;
       let pool = db::connect(&database_url, 1).await?;
       db::migrate(&pool).await?;
-      record_system(&pool, "backup.restore", "backup", &id.to_string(), AuditResult::Success, None).await?;
+      record_system(
+        &pool,
+        "backup.restore",
+        "backup",
+        &id.to_string(),
+        AuditResult::Success,
+        None,
+      )
+      .await?;
       println!("Restored backup {id} ({})", manifest.file_name);
     }
   }
@@ -173,10 +196,14 @@ async fn healthcheck(url: &str) -> anyhow::Result<()> {
 
 async fn serve() -> anyhow::Result<()> {
   let config = Config::from_env()?;
-  let pool = db::connect_with_retry(&config.database_url, config.database_max_connections, 30).await?;
+  let pool =
+    db::connect_with_retry(&config.database_url, config.database_max_connections, 30).await?;
   if config.auto_migrate {
     db::migrate(&pool).await?;
-    tracing::info!(migrations = db::MIGRATOR.iter().count(), "Database migrated");
+    tracing::info!(
+      migrations = db::MIGRATOR.iter().count(),
+      "Database migrated"
+    );
   }
   let listener = tokio::net::TcpListener::bind(config.listen_addr).await?;
   let address = listener.local_addr()?;
@@ -203,17 +230,21 @@ async fn main() -> ExitCode {
   let cli = Cli::parse();
   let result = match cli.command.unwrap_or(Command::Serve) {
     Command::Serve => serve().await,
-    Command::Migrate => async {
-      let pool = db::connect_with_retry(&Config::database_url()?, 2, 30).await?;
-      db::migrate(&pool).await?;
-      println!("Migrations applied: {}", db::MIGRATOR.iter().count());
-      Ok(())
+    Command::Migrate => {
+      async {
+        let pool = db::connect_with_retry(&Config::database_url()?, 2, 30).await?;
+        db::migrate(&pool).await?;
+        println!("Migrations applied: {}", db::MIGRATOR.iter().count());
+        Ok(())
+      }
+      .await
     }
-    .await,
     Command::CreateAdmin { email, name } => create_admin(&email, &name).await,
     Command::Backup { action } => backup(action).await,
     Command::Healthcheck { url } => healthcheck(&url).await,
-    Command::CheckConfig => Config::from_env().map(|config| println!("Configuration is valid: {config:?}")),
+    Command::CheckConfig => {
+      Config::from_env().map(|config| println!("Configuration is valid: {config:?}"))
+    }
   };
   match result {
     Ok(()) => ExitCode::SUCCESS,

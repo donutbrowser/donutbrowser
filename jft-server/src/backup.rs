@@ -105,7 +105,10 @@ impl BackupTools<'_> {
     tokio::fs::create_dir_all(self.dir).await?;
     let id = Uuid::new_v4();
     let created_at = Utc::now();
-    let file_name = format!("jft-backup-{}-{id}.dump", created_at.format("%Y%m%dT%H%M%SZ"));
+    let file_name = format!(
+      "jft-backup-{}-{id}.dump",
+      created_at.format("%Y%m%dT%H%M%SZ")
+    );
     let partial = self.dir.join(format!("{file_name}.partial"));
     let output = Command::new(self.pg_dump)
       .envs(pg_env(self.database_url)?)
@@ -136,7 +139,11 @@ impl BackupTools<'_> {
       pg_dump_version: tool_version(self.pg_dump).await,
       format: "pg_dump-custom".to_string(),
     };
-    tokio::fs::write(manifest_path(self.dir, id), serde_json::to_vec_pretty(&manifest)?).await?;
+    tokio::fs::write(
+      manifest_path(self.dir, id),
+      serde_json::to_vec_pretty(&manifest)?,
+    )
+    .await?;
     Ok(manifest)
   }
 
@@ -157,7 +164,7 @@ impl BackupTools<'_> {
         }
       }
     }
-    manifests.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    manifests.sort_by_key(|m| std::cmp::Reverse(m.created_at));
     Ok(manifests)
   }
 
@@ -171,15 +178,20 @@ impl BackupTools<'_> {
 
   /// Checks the dump against its manifest, then replaces the database contents
   /// with it in one transaction: on any error nothing changes.
-  pub async fn restore(&self, manifest: &BackupManifest) -> anyhow::Result<()> {
+  /// The dump on disk is the one the manifest describes.
+  pub async fn verify(&self, manifest: &BackupManifest) -> anyhow::Result<bool> {
     if manifest.file_name.contains('/') || manifest.file_name.contains("..") {
       anyhow::bail!("invalid backup file name");
     }
-    let path = self.dir.join(&manifest.file_name);
-    let (size, sha256) = file_sha256(&path).await?;
-    if size != manifest.size_bytes || sha256 != manifest.sha256 {
+    let (size, sha256) = file_sha256(&self.dir.join(&manifest.file_name)).await?;
+    Ok(size == manifest.size_bytes && sha256 == manifest.sha256)
+  }
+
+  pub async fn restore(&self, manifest: &BackupManifest) -> anyhow::Result<()> {
+    if !self.verify(manifest).await? {
       anyhow::bail!("the backup file does not match its manifest (size or SHA-256 differs)");
     }
+    let path = self.dir.join(&manifest.file_name);
     let output = Command::new(self.pg_restore)
       .envs(pg_env(self.database_url)?)
       .args([
@@ -191,11 +203,13 @@ impl BackupTools<'_> {
         "--no-privileges",
         "--dbname",
       ])
-      .arg(pg_env(self.database_url)?
-        .into_iter()
-        .find(|(k, _)| *k == "PGDATABASE")
-        .map(|(_, v)| v)
-        .unwrap_or_else(|| "postgres".to_string()))
+      .arg(
+        pg_env(self.database_url)?
+          .into_iter()
+          .find(|(k, _)| *k == "PGDATABASE")
+          .map(|(_, v)| v)
+          .unwrap_or_else(|| "postgres".to_string()),
+      )
       .arg(&path)
       .stdin(Stdio::null())
       .output()
