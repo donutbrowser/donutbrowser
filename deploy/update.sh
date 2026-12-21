@@ -42,7 +42,7 @@ fi
 
 info "Pulling images"
 compose pull --ignore-buildable
-info "Building jft-server and donut-sync"
+info "Building jft-server, donut-sync and Caddy with the admin panel"
 compose build --pull
 info "Restarting"
 compose up -d --wait --remove-orphans

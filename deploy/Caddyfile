@@ -13,7 +13,8 @@
 	}
 }
 
-# jft-server: the API, Swagger UI and the update feed.
+# jft-server: the API, Swagger UI and the update feed; the web admin panel
+# at /admin/.
 {$JFT_DOMAIN} {
 	import security_headers
 	encode zstd gzip
@@ -24,6 +25,25 @@
 	request_body {
 		max_size 2MB
 	}
+
+	# Web admin panel (jft-admin): its static build is part of this Caddy image
+	# (jft-admin/Dockerfile). Paths that are not files belong to the
+	# single-page app and get its index.html.
+	redir /admin /admin/ 308
+	handle_path /admin/* {
+		root * /srv/admin
+		try_files {path} /index.html
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			X-Frame-Options "DENY"
+		}
+		# Hashed file names never change; index.html always is revalidated.
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+		file_server
+	}
+
 	reverse_proxy jft-server:8080
 }
 

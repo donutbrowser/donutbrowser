@@ -155,6 +155,7 @@ if [ "$MODE" = "production" ]; then
 
 JFT server stack is running.
   API and Swagger UI:  https://$(get_env JFT_DOMAIN)/api/docs
+  Admin panel:         https://$(get_env JFT_DOMAIN)/admin/
   Sync server:         https://$(get_env SYNC_DOMAIN)
   Storage endpoint:    https://$(get_env S3_DOMAIN)
   Grafana:             https://$(get_env GRAFANA_DOMAIN)  (user $(get_env GRAFANA_ADMIN_USER), password in secrets/grafana_admin_password)
@@ -165,6 +166,7 @@ else
 
 JFT development stack is running.
   API and Swagger UI:  http://127.0.0.1:8080/api/docs
+  Admin panel:         cd ../jft-admin && pnpm install && pnpm dev  (http://127.0.0.1:5173/admin/)
   Sync server:         http://127.0.0.1:12342
   Storage endpoint:    http://127.0.0.1:8333
 EOF

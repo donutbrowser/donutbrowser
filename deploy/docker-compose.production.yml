@@ -5,7 +5,8 @@
 # jft-server, Prometheus and Grafana live on internal networks; Caddy reaches
 # the ones that are public through their own domain.
 #
-# Images and licenses: caddy (Apache-2.0), postgres (PostgreSQL License),
+# Images and licenses: caddy (Apache-2.0; built here with the jft-admin web
+# panel, AGPL-3.0, in /srv/admin), postgres (PostgreSQL License),
 # chrislusf/seaweedfs (Apache-2.0), prom/prometheus (Apache-2.0),
 # grafana/grafana-oss (AGPL-3.0). jft-server and donut-sync are built from this
 # repository (AGPL-3.0). No Valkey/Redis: rate limits are kept in jft-server's
@@ -21,7 +22,10 @@ x-logging: &logging
 
 services:
   caddy:
-    image: caddy:2
+    # caddy:2 plus the admin panel's static build (served at /admin/).
+    build:
+      context: ../jft-admin
+    image: jft-caddy:local
     restart: unless-stopped
     ports:
       - "80:80"
