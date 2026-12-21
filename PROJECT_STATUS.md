@@ -6,7 +6,7 @@
 
 Этап 2 (ребрендинг, режимы работы) — IMPLEMENTED.
 Собственный сервер `jft-server` + `deploy/` — TESTED, слит в `develop`.
-Движок Chromium — IN PROGRESS в отдельной ветке.
+Движок Chromium + Engine Manager — TESTED, слит в `develop`; Chromium — движок по умолчанию.
 
 ## Выполнено
 
@@ -30,6 +30,11 @@
 | `deploy/`: compose dev/production, Caddy (HTTPS), PostgreSQL, SeaweedFS, donut-sync, Prometheus, Grafana; install/update/backup/restore/healthcheck | IMPLEMENTED | `docker compose config` OK, shellcheck OK; стек целиком не запускался (Docker daemon выключен) |
 | Нагрузочный тест `jft-server` | TESTED | см. `docs/LOAD_TESTING.md`: список профилей 9 572 rps, p99 20,8 мс; создание 4 898 rps, p99 36,9 мс, 0% ошибок (Unix-сокет, общая машина) |
 
+| Открытый движок Chromium (снапшоты GCS, проверка размера/MD5/CRC32C, SHA-256 архива и файлов, локальный Chromium), Engine Manager (7 команд + раздел «Браузерные движки»), флаги без подмены отпечатков, DNS/WebRTC без утечек | TESTED | 25 unit-тестов `engines::`; полный набор 2188/2188 после слияния |
+| Изоляция профилей (cookies, localStorage, сохранение после перезапуска) | TESTED | `engines::isolation_test` на реальном Chromium (Mac_Arm r1778905) |
+| Chromium по умолчанию; Wayfern не скачивается без Wayfern-профилей; REST API не требует условий Wayfern, если он не установлен | TESTED | полный pre-commit хук |
+| macOS Intel: Xray x86_64 закреплён (SHA-256 сверен с `.dgst`), `cargo check/build --target x86_64-apple-darwin`, запуск x86_64-сборки под Rosetta | IMPLEMENTED | на реальном Intel не проверено; снапшот Chromium Mac x64 под Rosetta не грузит http-страницы, поэтому под Rosetta выбирается Mac_Arm |
+
 ## Результаты сборки и тестов (последний прогон)
 
 - `pnpm lint:js` (biome + tsc): OK. `cargo clippy --all-targets --all-features -D warnings`: OK.
@@ -52,8 +57,10 @@
 3. GeoLite2 скачивается со стороннего зеркала без проверки хеша.
 4. Облачный «Cookie Bot» upstream = прогрев профилей (не используется в JFT).
 5. Имена переменных `DONUTBROWSER_*` не переименованы (совместимость с E2E-харнессом upstream).
-6. Wayfern (проприетарный) загружается автоматически при старте — после слияния движка
-   Chromium сделать его опциональным.
+6. REST API, MCP, агентские задачи, менеджер cookies, синхронизатор, шаблоны и массовое создание
+   пока работают только с Wayfern-профилями.
+7. Подписи снапшотов Chromium не проверяются: Mac_Arm подписан ad-hoc, Mac x64 не подписан;
+   на Linux/Windows подписи не проверяются. Целостность — MD5/CRC32C из метаданных GCS.
 
 ## Технические ограничения
 
@@ -82,5 +89,5 @@
 
 ## Следующее действие
 
-Проверить и слить ветку Chromium-движка, затем: вход в JFT Server
+Вход в JFT Server
 в Enterprise-режиме, шифрование учётных данных прокси, локальный Cookie Bot.

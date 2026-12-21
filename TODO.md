@@ -1,14 +1,15 @@
 # TODO
 
 ## P1
-- [ ] Слить ветку движка Chromium после проверки (Engine Manager, изоляция, macOS Intel).
+- [ ] Chromium в REST API, MCP, шаблонах и массовом создании профилей.
 - [ ] Шифровать `proxy_settings.username/password` через `vault.rs` с миграцией существующих файлов.
 - [ ] Импорт прокси из CSV; срок действия подключения и уведомление.
 - [ ] Отдельный порт локального API по умолчанию (сейчас 10108, как у Donut).
 - [ ] Переименовать строку лога `Donut started` → `JFT Browser started` (с обновлением тестов/доков).
 
 ## P2
-- [ ] Слить `jft-server` + `deploy/` после проверки.
+- [ ] Запустить Docker-стек `deploy/` целиком и проверить HTTPS, SeaweedFS, Grafana, скрипты.
+- [ ] `jft-server`: шифрование TOTP-секретов, Valkey для rate limit, реестр расширений.
 - [ ] Enterprise-вход в desktop-приложении, получение sync-токена от JFT Server.
 - [ ] Политики организации (обязательный маршрут, запрет прямого подключения) из JFT Server.
 
