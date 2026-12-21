@@ -44,6 +44,7 @@ donutbrowser/
 │   │   ├── profile-note/             # Profile notes: the drawn Markdown subset, the editor popover (table cell and Profile info), icon and color pickers; format and toolbar edits in lib/note-format.ts
 │   │   ├── settings/                 # Settings page parts: rows, choice cards, theme previews, sounds, autosave
 │   │   ├── feature-clip.tsx          # Recordings of the app (public/clips) for tips and onboarding
+│   │   ├── session-tests/            # Cookie Bot page (rail "Cookie Bot"): dashboard, tasks, scenarios, schedule, running, history, reports, settings
 │   │   ├── agent-chat/               # Agent page: chats, composer, sidebar, templates gallery (catalog in lib/agent-templates.ts)
 │   │   └── tips/                     # Feature tips: icons and the day's coach mark
 │   ├── hooks/                        # Event-driven React hooks, table preferences, filtering, and keyboard controls
@@ -77,6 +78,7 @@ donutbrowser/
 │   │   ├── mcp_integrations.rs      # 20-client MCP installer: remote endpoint with bearer, format-preserving JSONC/TOML edits
 │   │   ├── automation_rate_limiter.rs # Shared REST/MCP automation quota
 │   │   ├── agent_console.rs         # The person's side of connected MCP agents: activity, questions, notes, take-over, pause
+│   │   ├── session_tests/           # Cookie Bot: local session tests on allowed domains (CDP Fetch allowlist guard, scenarios, queue/schedule, test server, reports without cookie values); docs/COOKIE_BOT.md
 │   │   ├── agent_tasks/             # Agent tasks and routines (hidden unless the `agent` entitlement): Wayfern engine over CDP, multi-profile batches, agent token, cloud runs (reports.rs: in order, retried), schedule.rs: claims due routine fires while the app is open
 │   │   ├── recipes.rs               # Thin client for cloud recipes; storage and replay stay in the cloud
 │   │   ├── agent_schedules.rs       # Thin client for scheduled recipes (paid plans; the cloud checks the plan)
