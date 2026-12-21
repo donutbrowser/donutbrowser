@@ -262,5 +262,19 @@ test.describe
         page.getByRole("button", { name: "Изменить лимит: Профили" }),
       ).toHaveCount(0);
       await expect(page.getByTestId("limit-profiles")).toHaveText("25");
+      // Reading sections work; changing policies needs policies.manage.
+      await page.goto("./profiles");
+      await expect(page.getByText("Профили не найдены")).toBeVisible();
+      await page.goto("./policies");
+      await expect(
+        page.getByText(/Изменять политики может роль/),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Сохранить" })).toHaveCount(
+        0,
+      );
+      await page.goto("./tasks");
+      await expect(
+        page.getByText("Сейчас задачи не выполняются"),
+      ).toBeVisible();
     });
   });
