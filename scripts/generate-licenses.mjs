@@ -181,7 +181,7 @@ function generateInventory() {
   const pnpmReport = JSON.parse(
     commandOutput("pnpm", [
       "--filter",
-      "donutbrowser",
+      JSON.parse(readFileSync(resolve(PROJECT_ROOT, "package.json"), "utf8")).name,
       "licenses",
       "list",
       "--prod",
