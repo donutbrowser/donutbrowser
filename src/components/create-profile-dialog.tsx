@@ -153,7 +153,7 @@ interface ProfileDraft {
   startPages: string;
   launchHook: string;
   wayfernConfig: WayfernConfig;
-  /** Absent in a draft from before engines could be chosen: Wayfern. */
+  /** Absent in a new draft: Chromium, the default engine. */
   engine?: BrowserEngineId;
   /** The Chromium build picked; absent: the newest installed. */
   chromiumVersion?: string;
@@ -302,13 +302,10 @@ export function CreateProfileForm({
   const setWayfernConfig = set.wayfernConfig;
   // Chromium has no fingerprint, OS choice, allowance or terms: those parts
   // of the form are Wayfern's alone.
-  const { engines, chromium: chromiumEngine } = useBrowserEngines();
-  // Where Wayfern has no build (an Intel Mac), a new form starts on Chromium.
-  const wayfernUnavailable =
-    engines.find((candidate) => candidate.id === "wayfern")
-      ?.platform_supported === false;
-  const engine: BrowserEngineId =
-    draft.engine ?? (wayfernUnavailable ? "chromium" : "wayfern");
+  const { chromium: chromiumEngine } = useBrowserEngines();
+  // JFT Browser starts every new form on the open-source Chromium engine;
+  // Wayfern stays one click away where it has a build.
+  const engine: BrowserEngineId = draft.engine ?? "chromium";
   const isChromium = engine === "chromium";
   const setChromiumVersion = set.chromiumVersion;
   const chromiumVersions = chromiumEngine?.versions ?? [];

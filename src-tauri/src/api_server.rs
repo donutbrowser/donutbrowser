@@ -1328,8 +1328,11 @@ async fn terms_check_middleware(
   request: axum::extract::Request,
   next: Next,
 ) -> Result<Response, StatusCode> {
-  // Check if Wayfern terms have been accepted
-  if !crate::wayfern_terms::WayfernTermsManager::instance().is_terms_accepted() {
+  // Wayfern's terms gate the API only once a Wayfern build is installed, the
+  // same rule the app's own terms dialog follows. A Chromium-only JFT Browser
+  // installation never installs Wayfern and is not asked for its terms.
+  let terms = crate::wayfern_terms::WayfernTermsManager::instance();
+  if terms.is_supported_wayfern_downloaded() && !terms.is_terms_accepted() {
     return Err(StatusCode::FORBIDDEN);
   }
 

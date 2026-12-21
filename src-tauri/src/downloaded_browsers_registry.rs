@@ -1591,6 +1591,18 @@ pub async fn ensure_active_browsers_downloaded(
     return Ok(Vec::new());
   }
 
+  // JFT Browser: Wayfern is an optional proprietary engine. It is fetched
+  // ahead of time only for an installation that already has Wayfern
+  // profiles; a new installation starts on Chromium and downloads nothing.
+  let has_wayfern_profiles = crate::profile::ProfileManager::instance()
+    .list_profiles()
+    .map(|profiles| profiles.iter().any(|p| p.browser == "wayfern"))
+    .unwrap_or(false);
+  if !has_wayfern_profiles {
+    log::debug!("Proactive Wayfern download skipped: no Wayfern profiles");
+    return Ok(Vec::new());
+  }
+
   let registry = DownloadedBrowsersRegistry::instance();
   let version_manager = crate::browser_version_manager::BrowserVersionManager::instance();
   let mut downloaded = Vec::new();
