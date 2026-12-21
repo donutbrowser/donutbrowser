@@ -302,10 +302,15 @@ export function CreateProfileForm({
   const setWayfernConfig = set.wayfernConfig;
   // Chromium has no fingerprint, OS choice, allowance or terms: those parts
   // of the form are Wayfern's alone.
-  const engine: BrowserEngineId = draft.engine ?? "wayfern";
+  const { engines, chromium: chromiumEngine } = useBrowserEngines();
+  // Where Wayfern has no build (an Intel Mac), a new form starts on Chromium.
+  const wayfernUnavailable =
+    engines.find((candidate) => candidate.id === "wayfern")
+      ?.platform_supported === false;
+  const engine: BrowserEngineId =
+    draft.engine ?? (wayfernUnavailable ? "chromium" : "wayfern");
   const isChromium = engine === "chromium";
   const setChromiumVersion = set.chromiumVersion;
-  const { chromium: chromiumEngine } = useBrowserEngines();
   const chromiumVersions = chromiumEngine?.versions ?? [];
   const chromiumVersion =
     chromiumVersions.find((build) => build.version === draft.chromiumVersion)
