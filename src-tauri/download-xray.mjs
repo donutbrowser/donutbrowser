@@ -26,6 +26,12 @@ export const XRAY_ASSETS = {
     name: "Xray-macos-arm64-v8a.zip",
     sha256: "2e93a67e8aa1936ecefb307e120830fcbd4c643ab9b1c46a2d0838d5f8409eaf",
   },
+  // Intel Macs. Hashed from the release asset and matched against the
+  // SHA2-256 line of its `Xray-macos-64.zip.dgst`.
+  "x86_64-apple-darwin": {
+    name: "Xray-macos-64.zip",
+    sha256: "f5b0471d3459eff1b82e48af0aeac186abcc3298210070afbbbd8437a4e8b203",
+  },
   "x86_64-unknown-linux-gnu": {
     name: "Xray-linux-64.zip",
     sha256: "23cd9af937744d97776ee35ecad4972cf4b2109d1e0fe6be9930467608f7c8ae",
