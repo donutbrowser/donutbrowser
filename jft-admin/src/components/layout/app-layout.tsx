@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { LogOut, Menu, UserRound } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { api, call } from "@/api/client";
 import { useAuth, useMe } from "@/auth/auth";
 import { useOrg } from "@/auth/org";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { LoadingBlock } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import {
@@ -185,6 +186,7 @@ export function Footer() {
 
 export function AppLayout() {
   const { t } = useTranslation();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="flex min-h-svh">
@@ -230,9 +232,11 @@ export function AppLayout() {
           </div>
         </header>
         <main className="flex-1 p-4 md:p-6">
-          <Suspense fallback={<LoadingBlock />}>
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<LoadingBlock />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
         <Footer />
       </div>

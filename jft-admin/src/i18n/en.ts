@@ -98,6 +98,9 @@ export const en: Messages = {
     http: "Server error (HTTP {{status}})",
     loadFailed: "Could not load the data",
     network: "The server cannot be reached. Check the connection.",
+    renderHint:
+      "This section failed to render. The browser console has the details.",
+    renderTitle: "The section could not be shown",
     requestId: "Request ID",
     unknown: "Unknown error",
     codes: {
