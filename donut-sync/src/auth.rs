@@ -207,7 +207,18 @@ impl Guard {
     if let Some(key) = &self.jwt_key {
       match self.cloud_context(token, key).await {
         Ok(context) => return Ok(context),
-        Err(message) => log::warn(CONTEXT, &format!("JWT verification failed: {message}")),
+        Err(CloudRefusal::Token(message)) => {
+          log::warn(CONTEXT, &format!("JWT verification failed: {message}"));
+        }
+        Err(CloudRefusal::NoTeamScope(e)) => {
+          log::warn(
+            CONTEXT,
+            &format!("Team scope unknown, request refused: {e}"),
+          );
+          return Err(AuthError::Unavailable(
+            "The Donut account service could not be reached",
+          ));
+        }
       }
     }
 
@@ -243,12 +254,12 @@ impl Guard {
     &self,
     token: &str,
     key: &Result<PublicKey, String>,
-  ) -> Result<UserContext, String> {
+  ) -> Result<UserContext, CloudRefusal> {
     let key = key.as_ref().map_err(|e| e.clone())?;
     let claims = verify_rs256(token, key)?;
 
     if claims.get("scope").and_then(Value::as_str) != Some("sync") {
-      return Err("Token scope is not accepted".to_string());
+      return Err("Token scope is not accepted".to_string().into());
     }
     let sub = claims
       .get("sub")
@@ -263,34 +274,49 @@ impl Guard {
       None => Some(format!("users/{sub}/")),
     };
     let Some(own_prefix) = own_prefix.filter(|prefix| is_user_namespace(prefix)) else {
-      return Err(format!(
-        "Invalid prefix claim: {}",
-        prefix_claim.map_or("undefined".to_string(), crate::jsval::to_js_string)
-      ));
+      return Err(
+        format!(
+          "Invalid prefix claim: {}",
+          prefix_claim.map_or("undefined".to_string(), crate::jsval::to_js_string)
+        )
+        .into(),
+      );
     };
 
     // A team member's requests are scoped to the shared team owner namespace.
-    // The JWT carries no team data: the backend is the only authority. On any
-    // resolver error this fails closed, to the user's own namespace.
+    // The JWT carries no team data: the backend is the only authority. While
+    // it cannot say, the request is refused: in the member's own namespace a
+    // sync would store the team's profiles where the team never looks, and
+    // take the team's older copy back afterwards.
     let own_limit = claims
       .get("profileLimit")
       .and_then(Value::as_f64)
       .unwrap_or(0.0);
-    let mut scope = None;
-    if let Some(backend) = self.backend.as_ref().filter(|_| !sub.is_empty()) {
-      match backend.team_scope(&sub).await {
-        Ok(found) => scope = found,
-        Err(e) => log::warn(
-          CONTEXT,
-          &format!("Team scope resolution failed; using own namespace: {e}"),
-        ),
-      }
-    }
+    let scope = match self.backend.as_ref().filter(|_| !sub.is_empty()) {
+      Some(backend) => backend
+        .team_scope(&sub)
+        .await
+        .map_err(CloudRefusal::NoTeamScope)?,
+      None => None,
+    };
     let mut context = scoped_context(Mode::Cloud, &sub, own_limit, scope.as_ref());
     if scope.is_none() {
       context.prefix = own_prefix;
     }
     Ok(context)
+  }
+}
+
+/// Why a cloud token gives no context.
+enum CloudRefusal {
+  Token(String),
+  /// The token is good, but whose namespace it reaches is not known.
+  NoTeamScope(String),
+}
+
+impl From<String> for CloudRefusal {
+  fn from(message: String) -> Self {
+    Self::Token(message)
   }
 }
 

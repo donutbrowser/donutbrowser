@@ -50,6 +50,7 @@ fn sync_token(sub: &str, limit: u32) -> String {
 
 async fn start(run: &str) -> (Server, Mock) {
   let owner = format!("owner-{run}");
+  let restarting = std::sync::atomic::AtomicU32::new(3);
   let backend = Mock::start(move |path, body| match path {
     "/api/auth/internal/team-scope" => match body["userId"].as_str() {
       Some(user) if user.starts_with("launcher") => (
@@ -62,6 +63,13 @@ async fn start(run: &str) -> (Server, Mock) {
           .to_string(),
       ),
       Some(user) if user.starts_with("broken") => (500, "boom".to_string()),
+      Some(user) if user.starts_with("early") => {
+        use std::sync::atomic::Ordering;
+        if restarting.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1)).is_ok() {
+          return (502, "starting".to_string());
+        }
+        (200, json!({ "ownerId": owner, "teamId": "t1", "teamProfileLimit": 0, "role": "member" }).to_string())
+      }
       _ => (200, String::new()),
     },
     _ => (200, "{}".to_string()),
@@ -227,7 +235,8 @@ async fn sync_tokens_scope_requests_and_apply_the_plan() {
       .starts_with("profiles/")
   );
 
-  // A team-scope failure falls back to the user's own namespace.
+  // While the backend cannot say whose namespace it is, the request waits,
+  // then is refused.
   let broken = sync_token(&format!("broken-{run}"), 0);
   let (status, _) = post(
     &client,
@@ -236,11 +245,16 @@ async fn sync_tokens_scope_requests_and_apply_the_plan() {
     json!({ "prefix": "" }),
   )
   .await;
-  assert_eq!(status, 200);
+  assert_eq!(status, 503);
 
-  tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+  // The requests of a sync share one count of the account's profiles.
+  tokio::time::sleep(std::time::Duration::from_secs(6)).await;
   let reports = backend.calls_to("/api/auth/internal/profile-usage");
-  assert!(!reports.is_empty());
+  assert!(
+    (1..=4).contains(&reports.len()),
+    "{} reports",
+    reports.len()
+  );
   assert!(reports.iter().all(|r| r["userId"] == user));
 }
 
@@ -417,4 +431,36 @@ async fn the_backend_trims_an_account_to_its_plan() {
   assert_eq!(tombstones, 2);
   let report = backend.calls_to("/api/auth/internal/profile-usage");
   assert!(report.contains(&json!({ "userId": user, "count": 1 })));
+}
+
+#[tokio::test]
+async fn a_member_who_asks_during_a_backend_restart_still_reaches_the_team() {
+  let run = uuid::Uuid::new_v4().simple().to_string()[..8].to_string();
+  let (server, backend) = start(&run).await;
+  let client = http();
+  let token = sync_token(&format!("early-{run}"), 0);
+  let (status, _) = put(
+    &client,
+    &server,
+    &token,
+    "profiles/p1/metadata.json",
+    json!({}),
+  )
+  .await;
+  assert_eq!(status, 200);
+  assert_eq!(
+    backend.calls_to("/api/auth/internal/team-scope").len(),
+    4,
+    "three failures, then the answer"
+  );
+  // The team's namespace has it.
+  let launcher = sync_token(&format!("launcher-{run}"), 0);
+  let (status, stat) = post(
+    &client,
+    &format!("{}/v1/objects/stat", server.url),
+    Some(&launcher),
+    json!({ "key": "profiles/p1/metadata.json" }),
+  )
+  .await;
+  assert_eq!((status, &stat["exists"]), (200, &json!(true)));
 }

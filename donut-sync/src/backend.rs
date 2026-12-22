@@ -12,6 +12,13 @@ use crate::accounts::TeamScope;
 /// Membership revocation takes effect within this time, without a backend
 /// round-trip on every request.
 const TEAM_SCOPE_TTL: Duration = Duration::from_secs(30);
+/// How long an expired answer still serves while the backend does not answer.
+const TEAM_SCOPE_STALE: Duration = Duration::from_secs(600);
+/// How long a request waits for the backend to come back: a restart takes a
+/// few seconds.
+const TEAM_SCOPE_WAIT: Duration = Duration::from_secs(20);
+const TEAM_SCOPE_RETRY: Duration = Duration::from_secs(1);
+const TEAM_SCOPE_TIMEOUT: Duration = Duration::from_secs(10);
 const CACHE_MAX: usize = 10_000;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -33,18 +40,39 @@ impl Backend {
   }
 
   /// A cloud user's team scope. The backend is the only authority for team
-  /// membership. Fails on a backend error, so the caller can fail closed.
+  /// membership. While it does not answer, its last answer serves for a
+  /// while. With none, this waits for it and then fails, so the caller can
+  /// refuse the request.
   pub async fn team_scope(&self, sub: &str) -> Result<Option<TeamScope>, String> {
-    let now = Instant::now();
-    if let Some((value, expires)) = self.team_scopes.lock().unwrap().get(sub)
-      && *expires > now
+    let known = self.team_scopes.lock().unwrap().get(sub).cloned();
+    if let Some((value, expires)) = &known
+      && *expires > Instant::now()
     {
       return Ok(value.clone());
     }
+    let started = Instant::now();
+    loop {
+      let error = match self.fetch_team_scope(sub).await {
+        Ok(value) => return Ok(value),
+        Err(e) => e,
+      };
+      if let Some((value, expires)) = &known
+        && *expires + TEAM_SCOPE_STALE > Instant::now()
+      {
+        return Ok(value.clone());
+      }
+      if started.elapsed() + TEAM_SCOPE_RETRY > TEAM_SCOPE_WAIT {
+        return Err(error);
+      }
+      tokio::time::sleep(TEAM_SCOPE_RETRY).await;
+    }
+  }
+
+  async fn fetch_team_scope(&self, sub: &str) -> Result<Option<TeamScope>, String> {
     let response = self
       .http
       .post(format!("{}/api/auth/internal/team-scope", self.url))
-      .timeout(REQUEST_TIMEOUT)
+      .timeout(TEAM_SCOPE_TIMEOUT)
       .header("x-internal-key", &self.key)
       .json(&serde_json::json!({ "userId": sub }))
       .send()
@@ -68,7 +96,10 @@ impl Backend {
     if cache.len() > CACHE_MAX {
       cache.clear();
     }
-    cache.insert(sub.to_string(), (value.clone(), now + TEAM_SCOPE_TTL));
+    cache.insert(
+      sub.to_string(),
+      (value.clone(), Instant::now() + TEAM_SCOPE_TTL),
+    );
     Ok(value)
   }
 

@@ -6,7 +6,9 @@ pub mod accounts;
 pub mod at_rest;
 pub mod auth;
 pub mod backend;
+pub mod coalesce;
 pub mod config;
+pub mod descriptors;
 pub mod error;
 pub mod http;
 pub mod jsval;
@@ -61,6 +63,8 @@ const INSECURE_DEFAULT_TOKENS: [&str; 3] = [
 /// How long in-flight requests get to finish after a stop signal. Open
 /// subscriptions never finish on their own, so this bounds every stop.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
+/// The wait after a connection could not be accepted.
+const ACCEPT_PAUSE: Duration = Duration::from_millis(200);
 
 /// The checks made before anything starts. `Err` is the line to print.
 pub fn validate_env(config: &Config) -> Result<(), String> {
@@ -267,10 +271,24 @@ pub async fn serve(
 ) {
   let graceful = hyper_util::server::graceful::GracefulShutdown::new();
   tokio::pin!(shutdown);
+  let mut refusing = false;
   loop {
     tokio::select! {
       accepted = listener.accept() => {
-        let Ok((stream, _)) = accepted else { continue };
+        let stream = match accepted {
+          Ok((stream, _)) => stream,
+          Err(e) => {
+            // Out of file descriptors, the next accept fails at once too:
+            // without a pause this loop takes a whole core.
+            if !refusing {
+              log::warn("Server", &format!("Connections not accepted err=\"{e}\""));
+            }
+            refusing = true;
+            tokio::time::sleep(ACCEPT_PAUSE).await;
+            continue;
+          }
+        };
+        refusing = false;
         let _ = stream.set_nodelay(true);
         let state = state.clone();
         let service = service_fn(move |request| http::handle(state.clone(), request));
@@ -319,6 +337,7 @@ async fn stop_signal() {
 pub async fn run() -> i32 {
   // A `.env` in the working directory fills in what the environment lacks.
   let _ = dotenvy::dotenv();
+  descriptors::raise_limit();
   let config = Config::from_env();
   let args: Vec<String> = std::env::args().skip(1).collect();
   match args.first().map(String::as_str) {

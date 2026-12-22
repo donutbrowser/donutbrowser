@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::auth::{Mode, TeamRole, UserContext, group_id_valid};
 use crate::backend::Backend;
+use crate::coalesce::{Coalescer, First};
 use crate::error::ApiError;
 use crate::jsval::{Body, Field};
 use crate::log;
@@ -40,6 +41,13 @@ const COPY_CONCURRENCY: usize = 8;
 /// How long a profile's group is trusted before it is read again.
 const GROUP_CACHE_TTL: Duration = Duration::from_secs(30);
 const GROUP_CACHE_MAX: usize = 10_000;
+/// A change marker is written at once, then at most this often.
+const MARKER_PAUSE: Duration = Duration::from_secs(1);
+/// How long the requests of one sync are waited for before their account's
+/// profiles are counted.
+const USAGE_PAUSE: Duration = Duration::from_secs(5);
+/// How long an account's stored profiles are trusted to still be there.
+const STORED_PROFILES_TTL: Duration = Duration::from_secs(60);
 
 /// The `group-id` a profile without a group carries.
 pub const UNGROUPED: &str = "__ungrouped__";
@@ -170,6 +178,8 @@ fn group_denied() -> ApiError {
   }))
 }
 
+type ProfileIds = Arc<HashSet<String>>;
+
 pub struct SyncService {
   store: Arc<dyn Store>,
   presigner: Presigner,
@@ -179,6 +189,10 @@ pub struct SyncService {
   cloud: bool,
   backend: Option<Arc<Backend>>,
   group_cache: Mutex<HashMap<String, (Group, Instant)>>,
+  /// Each account's stored profile ids, as last listed.
+  stored_profiles: Mutex<HashMap<String, (ProfileIds, Instant)>>,
+  markers: Coalescer,
+  usage_reports: Coalescer,
   lease_locks: locks::LeaseLocks,
   direct_uploads: Option<Arc<crate::sealer::DirectUploads>>,
 }
@@ -210,6 +224,9 @@ impl SyncService {
       cloud: options.cloud,
       backend: options.backend,
       group_cache: Mutex::new(HashMap::new()),
+      stored_profiles: Mutex::new(HashMap::new()),
+      markers: Coalescer::new(First::Now, MARKER_PAUSE),
+      usage_reports: Coalescer::new(First::AfterPause, USAGE_PAUSE),
       lease_locks: locks::LeaseLocks::default(),
       direct_uploads,
     }
@@ -502,17 +519,21 @@ impl SyncService {
     };
     let key = format!("{scope}{MANIFEST_KEY}");
     let store = self.store.clone();
-    tokio::spawn(async move {
-      let body = json!({
-        "updatedAt": time::iso_from_ms(time::now_ms()),
-        "nonce": uuid::Uuid::new_v4().to_string(),
-      })
-      .to_string();
-      if let Err(e) = store
-        .put_object(&key, body.into_bytes(), "application/json", &[])
-        .await
-      {
-        log::warn(CONTEXT, &format!("Manifest bump failed for {key}: {e}"));
+    self.markers.ask(&key.clone(), move || {
+      let store = store.clone();
+      let key = key.clone();
+      async move {
+        let body = json!({
+          "updatedAt": time::iso_from_ms(time::now_ms()),
+          "nonce": uuid::Uuid::new_v4().to_string(),
+        })
+        .to_string();
+        if let Err(e) = store
+          .put_object(&key, body.into_bytes(), "application/json", &[])
+          .await
+        {
+          log::warn(CONTEXT, &format!("Manifest bump failed for {key}: {e}"));
+        }
       }
     });
   }
@@ -1369,6 +1390,14 @@ impl SyncService {
     if written.is_empty() {
       return Ok(());
     }
+    // Profiles seen lately and within the plan need no new listing: a sync
+    // asks for this many times over.
+    if let Some(known) = self.known_profiles(&ctx.prefix)
+      && known.len() as f64 <= ctx.profile_limit
+      && written.is_subset(&known)
+    {
+      return Ok(());
+    }
     let stored = self.stored_profile_ids(ctx).await?;
     let total = stored.len() + written.iter().filter(|id| !stored.contains(*id)).count();
     if total as f64 > ctx.profile_limit {
@@ -1380,8 +1409,23 @@ impl SyncService {
     Ok(())
   }
 
-  async fn stored_profile_ids(&self, ctx: &UserContext) -> Result<HashSet<String>, ApiError> {
-    stored_profile_ids(self.store.as_ref(), &ctx.prefix).await
+  async fn stored_profile_ids(&self, ctx: &UserContext) -> Result<ProfileIds, ApiError> {
+    let ids = Arc::new(stored_profile_ids(self.store.as_ref(), &ctx.prefix).await?);
+    let mut known = self.stored_profiles.lock().unwrap();
+    if known.len() > GROUP_CACHE_MAX {
+      known.clear();
+    }
+    known.insert(
+      ctx.prefix.clone(),
+      (ids.clone(), Instant::now() + STORED_PROFILES_TTL),
+    );
+    Ok(ids)
+  }
+
+  fn known_profiles(&self, prefix: &str) -> Option<ProfileIds> {
+    let known = self.stored_profiles.lock().unwrap();
+    let (ids, expires) = known.get(prefix)?;
+    (*expires > Instant::now()).then(|| ids.clone())
   }
 
   /// Counts the namespace's profiles and reports them, in the background. The
@@ -1401,13 +1445,17 @@ impl SyncService {
     };
     let store = self.store.clone();
     let prefix = ctx.prefix.clone();
-    tokio::spawn(async move {
-      let outcome = match stored_profile_ids(store.as_ref(), &prefix).await {
-        Ok(ids) => backend.report_profile_usage(&user_id, ids.len()).await,
-        Err(e) => Err(e.describe()),
-      };
-      if let Err(e) = outcome {
-        log::warn(CONTEXT, &format!("Failed to report profile usage: {e}"));
+    self.usage_reports.ask(&ctx.prefix, move || {
+      let (store, backend) = (store.clone(), backend.clone());
+      let (prefix, user_id) = (prefix.clone(), user_id.clone());
+      async move {
+        let outcome = match stored_profile_ids(store.as_ref(), &prefix).await {
+          Ok(ids) => backend.report_profile_usage(&user_id, ids.len()).await,
+          Err(e) => Err(e.describe()),
+        };
+        if let Err(e) = outcome {
+          log::warn(CONTEXT, &format!("Failed to report profile usage: {e}"));
+        }
       }
     });
   }
