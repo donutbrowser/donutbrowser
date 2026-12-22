@@ -1302,9 +1302,7 @@ impl ProfileManager {
           let group_id_clone = new_group_id.clone();
           tauri::async_runtime::spawn(async move {
             let _ = crate::sync::enable_group_sync_if_needed(&group_id_clone).await;
-            if let Some(scheduler) = crate::sync::get_global_scheduler() {
-              scheduler.queue_group_sync(group_id_clone).await;
-            }
+            crate::sync::queue_sync(crate::sync::EntityKind::Group, &group_id_clone);
           });
         }
       }
@@ -1693,17 +1691,13 @@ impl ProfileManager {
     if let Some(group_id) = group_id.map(str::to_string) {
       tauri::async_runtime::spawn(async move {
         let _ = crate::sync::enable_group_sync_if_needed(&group_id).await;
-        if let Some(scheduler) = crate::sync::get_global_scheduler() {
-          scheduler.queue_group_sync(group_id).await;
-        }
+        crate::sync::queue_sync(crate::sync::EntityKind::Group, &group_id);
       });
     }
     if let Some(group_id) = extension_group_id.map(str::to_string) {
       tauri::async_runtime::spawn(async move {
         let _ = crate::sync::enable_extension_group_sync_if_needed(&group_id).await;
-        if let Some(scheduler) = crate::sync::get_global_scheduler() {
-          scheduler.queue_extension_group_sync(group_id).await;
-        }
+        crate::sync::queue_sync(crate::sync::EntityKind::ExtensionGroup, &group_id);
       });
     }
   }
@@ -2156,9 +2150,7 @@ impl ProfileManager {
     if profile.is_sync_enabled() {
       if let Some(ref new_proxy_id) = proxy_id {
         let _ = crate::sync::enable_proxy_sync_if_needed(new_proxy_id).await;
-        if let Some(scheduler) = crate::sync::get_global_scheduler() {
-          scheduler.queue_proxy_sync(new_proxy_id.clone()).await;
-        }
+        crate::sync::queue_sync(crate::sync::EntityKind::Proxy, new_proxy_id);
       }
     }
 
@@ -2218,9 +2210,7 @@ impl ProfileManager {
     if profile.is_sync_enabled() {
       if let Some(ref new_vpn_id) = vpn_id {
         let _ = crate::sync::enable_vpn_sync_if_needed(new_vpn_id).await;
-        if let Some(scheduler) = crate::sync::get_global_scheduler() {
-          scheduler.queue_vpn_sync(new_vpn_id.clone()).await;
-        }
+        crate::sync::queue_sync(crate::sync::EntityKind::Vpn, new_vpn_id);
       }
     }
 
@@ -2256,9 +2246,7 @@ impl ProfileManager {
       if let Some(new_group_id) = extension_group_id {
         tauri::async_runtime::spawn(async move {
           let _ = crate::sync::enable_extension_group_sync_if_needed(&new_group_id).await;
-          if let Some(scheduler) = crate::sync::get_global_scheduler() {
-            scheduler.queue_extension_group_sync(new_group_id).await;
-          }
+          crate::sync::queue_sync(crate::sync::EntityKind::ExtensionGroup, &new_group_id);
         });
       }
     }

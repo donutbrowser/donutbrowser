@@ -41,10 +41,10 @@ use crate::profile::trash::{dir_size, normalized_name, unique_restored_name};
 use crate::profile_templates::ProfileTemplate;
 use crate::proxy_manager::{StoredProxy, PROXY_MANAGER};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 
 const ENTRY_FILE: &str = "entry.json";
 const FILES_DIR: &str = "files";
@@ -54,12 +54,6 @@ const SECS_PER_DAY: u64 = 24 * 60 * 60;
 /// Serialises every entity trash mutation, so a restore cannot interleave
 /// with a purge of the same entry.
 static MUTATION: Mutex<()> = Mutex::new(());
-
-/// The cloud deletes started in this session, so a restore can wait for the
-/// one it would otherwise race: a tombstone that lands after the restore
-/// erases the restored entity on the next sync.
-static CLOUD_DELETES: LazyLock<Mutex<HashMap<String, tauri::async_runtime::JoinHandle<()>>>> =
-  LazyLock::new(Default::default);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -81,6 +75,18 @@ impl EntityKind {
     EntityKind::ExtensionGroup,
     EntityKind::Template,
   ];
+
+  fn synced_as(self) -> crate::sync::EntityKind {
+    use crate::sync::EntityKind as Synced;
+    match self {
+      EntityKind::Proxy => Synced::Proxy,
+      EntityKind::Vpn => Synced::Vpn,
+      EntityKind::Group => Synced::Group,
+      EntityKind::Extension => Synced::Extension,
+      EntityKind::ExtensionGroup => Synced::ExtensionGroup,
+      EntityKind::Template => Synced::Template,
+    }
+  }
 
   /// The folder of this kind in the trash, and its name in log lines.
   pub fn key(self) -> &'static str {
@@ -782,71 +788,48 @@ fn restore_now(
 /// Turn sync back on for a restored entity whose tombstone is gone, and
 /// queue its upload.
 async fn resume_sync(kind: EntityKind, id: &str) -> Result<(), String> {
-  let scheduler = crate::sync::get_global_scheduler();
   let id = id.to_string();
   match kind {
     EntityKind::Proxy => {
       PROXY_MANAGER.set_stored_proxy_sync_state(&id, true, None)?;
-      if let Some(scheduler) = scheduler {
-        scheduler.queue_proxy_sync(id).await;
-      }
     }
     EntityKind::Vpn => {
       lock(&crate::vpn::VPN_STORAGE)
         .update_sync_fields(&id, true, None)
         .map_err(err_internal)?;
-      if let Some(scheduler) = scheduler {
-        scheduler.queue_vpn_sync(id).await;
-      }
     }
     EntityKind::Group => {
-      {
-        let manager = lock(&GROUP_MANAGER);
-        let mut group = manager
-          .get_all_groups()
-          .map_err(|e| crate::wrap_backend_error(e, "Failed to read groups"))?
-          .into_iter()
-          .find(|g| g.id == id)
-          .ok_or_else(|| kind.not_found())?;
-        group.sync_enabled = true;
-        manager
-          .update_group_internal(&group)
-          .map_err(|e| crate::wrap_backend_error(e, "Failed to save group"))?;
-      }
-      if let Some(scheduler) = scheduler {
-        scheduler.queue_group_sync(id).await;
-      }
+      let manager = lock(&GROUP_MANAGER);
+      let mut group = manager
+        .get_all_groups()
+        .map_err(|e| crate::wrap_backend_error(e, "Failed to read groups"))?
+        .into_iter()
+        .find(|g| g.id == id)
+        .ok_or_else(|| kind.not_found())?;
+      group.sync_enabled = true;
+      manager
+        .update_group_internal(&group)
+        .map_err(|e| crate::wrap_backend_error(e, "Failed to save group"))?;
     }
     EntityKind::Extension => {
-      {
-        let manager = lock(&EXTENSION_MANAGER);
-        let mut ext = manager.get_extension(&id).map_err(|_| kind.not_found())?;
-        ext.sync_enabled = true;
-        manager
-          .update_extension_internal(&ext)
-          .map_err(|e| crate::wrap_backend_error(e, "Failed to save extension"))?;
-      }
-      if let Some(scheduler) = scheduler {
-        scheduler.queue_extension_sync(id).await;
-      }
+      let manager = lock(&EXTENSION_MANAGER);
+      let mut ext = manager.get_extension(&id).map_err(|_| kind.not_found())?;
+      ext.sync_enabled = true;
+      manager
+        .update_extension_internal(&ext)
+        .map_err(|e| crate::wrap_backend_error(e, "Failed to save extension"))?;
     }
     EntityKind::ExtensionGroup => {
-      {
-        let manager = lock(&EXTENSION_MANAGER);
-        let mut group = manager.get_group(&id).map_err(|_| kind.not_found())?;
-        group.sync_enabled = true;
-        manager
-          .update_group_internal(&group)
-          .map_err(|e| crate::wrap_backend_error(e, "Failed to save extension group"))?;
-      }
-      if let Some(scheduler) = scheduler {
-        scheduler.queue_extension_group_sync(id).await;
-      }
+      let manager = lock(&EXTENSION_MANAGER);
+      let mut group = manager.get_group(&id).map_err(|_| kind.not_found())?;
+      group.sync_enabled = true;
+      manager
+        .update_group_internal(&group)
+        .map_err(|e| crate::wrap_backend_error(e, "Failed to save extension group"))?;
     }
-    EntityKind::Template => {
-      crate::sync::config_entities::changed_locally::<ProfileTemplate>(&id);
-    }
+    EntityKind::Template => {}
   }
+  crate::sync::queue_sync(kind.synced_as(), &id);
   emit(kind.changed_event());
   Ok(())
 }
@@ -854,65 +837,6 @@ async fn resume_sync(kind: EntityKind, id: &str) -> Result<(), String> {
 fn emit(event: &str) {
   if let Err(e) = events::emit_empty(event) {
     log::warn!("Event emit failed event={event} err=\"{e}\"");
-  }
-}
-
-fn cloud_delete_key(kind: EntityKind, id: &str) -> String {
-  format!("{}:{id}", kind.key())
-}
-
-/// Delete the cloud copy the way a permanent delete does, keeping the task
-/// so a restore can wait for it.
-fn spawn_cloud_delete(app_handle: &tauri::AppHandle, kind: EntityKind, id: &str) {
-  let app_handle = app_handle.clone();
-  let id_owned = id.to_string();
-  let task = tauri::async_runtime::spawn(async move {
-    let engine = match crate::sync::SyncEngine::create_from_settings(&app_handle).await {
-      Ok(engine) => engine,
-      Err(e) => {
-        log::debug!(
-          "Remote delete skipped: sync not configured kind={} id={id_owned} err=\"{e}\"",
-          kind.key()
-        );
-        return;
-      }
-    };
-    let result = match kind {
-      EntityKind::Proxy => engine.delete_proxy(&id_owned).await,
-      EntityKind::Vpn => engine.delete_vpn(&id_owned).await,
-      EntityKind::Group => engine.delete_group(&id_owned).await,
-      EntityKind::Extension => engine.delete_extension(&id_owned).await,
-      EntityKind::ExtensionGroup => engine.delete_extension_group(&id_owned).await,
-      EntityKind::Template => {
-        engine
-          .delete_config(
-            crate::sync::config_entities::ConfigKind::Template,
-            &id_owned,
-          )
-          .await
-      }
-    };
-    if let Err(e) = result {
-      log::warn!(
-        "Remote delete failed kind={} id={id_owned} err=\"{e}\"",
-        kind.key()
-      );
-    }
-  });
-  let mut running = lock(&CLOUD_DELETES);
-  running.retain(|_, task| !task.inner().is_finished());
-  running.insert(cloud_delete_key(kind, id), task);
-}
-
-async fn wait_for_cloud_delete(kind: EntityKind, id: &str) {
-  let task = lock(&CLOUD_DELETES).remove(&cloud_delete_key(kind, id));
-  if let Some(task) = task {
-    if let Err(e) = task.await {
-      log::warn!(
-        "Remote delete task ended abnormally kind={} id={id} err=\"{e}\"",
-        kind.key()
-      );
-    }
   }
 }
 
@@ -985,7 +909,6 @@ fn trash_each(
 /// change event once. Returns whether the trash kept them, and each id with
 /// whether its cloud delete was queued, or its error.
 async fn trash_batch(
-  app_handle: &tauri::AppHandle,
   kind: EntityKind,
   ids: Vec<String>,
 ) -> Result<(bool, Vec<(String, Result<bool, String>)>), String> {
@@ -1015,10 +938,7 @@ async fn trash_batch(
       Ok(entry) => {
         if entry.sync_enabled {
           crate::team_activity::record(kind.delete_action(), &id, Some(&entry.name), None);
-          if let Some(scheduler) = crate::sync::get_global_scheduler() {
-            scheduler.drop_pending_config_sync(kind.key(), &id).await;
-          }
-          spawn_cloud_delete(app_handle, kind, &id);
+          crate::sync::delete_from_cloud(kind.synced_as(), &id);
         }
         Ok(entry.sync_enabled)
       }
@@ -1047,12 +967,12 @@ fn delete_mode(trashed: bool) -> &'static str {
 /// trash. With the trash off ("Delete at once") it is erased instead.
 #[tauri::command]
 pub async fn trash_entity(
-  app_handle: tauri::AppHandle,
+  _app_handle: tauri::AppHandle,
   kind: EntityKind,
   id: String,
 ) -> Result<TrashOutcome, String> {
   let started = std::time::Instant::now();
-  let (trashed, mut outcomes) = trash_batch(&app_handle, kind, vec![id.clone()]).await?;
+  let (trashed, mut outcomes) = trash_batch(kind, vec![id.clone()]).await?;
   let sync_delete = outcomes
     .pop()
     .map(|(_, outcome)| outcome)
@@ -1078,7 +998,7 @@ pub async fn trash_entity(
 /// that is in use or gone is reported in `failed`; the others still go.
 #[tauri::command]
 pub async fn trash_entities(
-  app_handle: tauri::AppHandle,
+  _app_handle: tauri::AppHandle,
   kind: EntityKind,
   ids: Vec<String>,
 ) -> Result<TrashBatchOutcome, String> {
@@ -1088,7 +1008,7 @@ pub async fn trash_entities(
     .into_iter()
     .filter(|id| seen.insert(id.clone()))
     .collect();
-  let (trashed, outcomes) = trash_batch(&app_handle, kind, ids).await?;
+  let (trashed, outcomes) = trash_batch(kind, ids).await?;
   let mut removed = Vec::new();
   let mut failed = Vec::new();
   let mut sync_deletes = 0;
@@ -1138,7 +1058,7 @@ pub async fn restore_trashed_entity(
 ) -> Result<RestoredEntity, String> {
   // The cloud delete writes its tombstone last; it has to land before the
   // restore removes it.
-  wait_for_cloud_delete(kind, &id).await;
+  crate::sync::stop_cloud_delete(kind.synced_as(), &id).await;
   let now = crate::proxy_manager::now_secs();
   let entry_id = id.clone();
   let (entry, name, rejoined) = blocking(move || {
@@ -1168,10 +1088,8 @@ pub async fn restore_trashed_entity(
       }
     }
   }
-  if let Some(scheduler) = crate::sync::get_global_scheduler() {
-    for group in rejoined.into_iter().filter(|group| group.sync_enabled) {
-      scheduler.queue_extension_group_sync(group.id).await;
-    }
+  for group in rejoined.into_iter().filter(|group| group.sync_enabled) {
+    crate::sync::queue_sync(crate::sync::EntityKind::ExtensionGroup, &group.id);
   }
   log::info!(
     "Entity restored from trash kind={} id={id} sync={}",

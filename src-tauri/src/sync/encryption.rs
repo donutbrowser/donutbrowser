@@ -289,6 +289,11 @@ pub async fn delete_e2e_password() -> Result<(), String> {
 /// The password seals every synced profile, so the cookie bot and the
 /// window's remote actions must hear it.
 fn password_changed() {
+  // What could not be opened or sealed before is worth another try now.
+  super::owed::retry_now();
+  if let Some(scheduler) = super::get_global_scheduler() {
+    scheduler.wake();
+  }
   tauri::async_runtime::spawn(crate::cookie_bot::report_enrolled_profiles());
   let _ = crate::events::emit("sync-password-changed", ());
 }

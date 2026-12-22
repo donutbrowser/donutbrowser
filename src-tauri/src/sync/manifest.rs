@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufReader, Read};
 use std::path::Path;
@@ -111,33 +111,6 @@ impl ManifestFileEntry {
   }
 }
 
-/// Keeps the remote entry's `object` on each entry of `manifest` that holds
-/// the same content and was not uploaded in this sync: an upload goes to
-/// `files/{path}`, and anything else still lives where the remote said.
-pub fn carry_objects(
-  manifest: &mut SyncManifest,
-  remote: Option<&SyncManifest>,
-  uploaded: &std::collections::HashSet<&str>,
-) {
-  let Some(remote) = remote else {
-    return;
-  };
-  let objects: HashMap<(&str, &str), &String> = remote
-    .files
-    .iter()
-    .filter_map(|f| Some(((f.path.as_str(), f.hash.as_str()), f.object.as_ref()?)))
-    .collect();
-  for entry in &mut manifest.files {
-    entry.object = if uploaded.contains(entry.path.as_str()) {
-      None
-    } else {
-      objects
-        .get(&(entry.path.as_str(), entry.hash.as_str()))
-        .map(|object| (*object).clone())
-    };
-  }
-}
-
 /// The sync manifest for a profile
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SyncManifest {
@@ -234,6 +207,16 @@ impl HashCache {
     })
   }
 
+  /// Records the hash of a file just written, so it is not read again.
+  pub fn note(&mut self, profile_dir: &Path, path: &str, hash: String) {
+    let file = profile_dir.join(path);
+    if let (Ok(metadata), Ok(Some(mtime))) = (file.metadata(), get_mtime(&file)) {
+      self.insert(path.to_string(), metadata.len(), mtime, hash);
+    } else {
+      self.entries.remove(path);
+    }
+  }
+
   pub fn insert(&mut self, path: String, size: u64, mtime: i64, hash: String) {
     self
       .entries
@@ -256,7 +239,7 @@ fn build_exclude_globset(patterns: &[String]) -> SyncResult<GlobSet> {
 
 /// Compute blake3 hash of a file
 /// Returns None if the file doesn't exist (was deleted)
-fn hash_file(path: &Path) -> Result<Option<String>, SyncError> {
+pub fn hash_of(path: &Path) -> Result<Option<String>, SyncError> {
   let file = match File::open(path) {
     Ok(f) => f,
     Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -400,7 +383,7 @@ pub fn generate_manifest(
         let hash = if let Some(cached_hash) = cache.get(&relative_path, size, mtime) {
           cached_hash.to_string()
         } else {
-          match hash_file(&path)? {
+          match hash_of(&path)? {
             Some(computed_hash) => {
               cache.insert(relative_path.clone(), size, mtime, computed_hash.clone());
               computed_hash
@@ -460,22 +443,6 @@ pub struct ManifestDiff {
   pub files_to_download: Vec<ManifestFileEntry>,
   pub files_to_delete_local: Vec<String>,
   pub files_to_delete_remote: Vec<String>,
-}
-
-/// Whether a pull brought down everything the remote copy holds, given what
-/// is still different afterwards (`left`) and the files whose stored bytes
-/// differ from the manifest (`differing`).
-///
-/// Files the pull sends up (the ones the remote's writer never syncs) are not
-/// part of it: the remote manifest lists them only once a later sync uploads
-/// it. A file whose stored bytes differ from the manifest came down as stored,
-/// and reading it again brings the same bytes.
-pub fn pull_is_complete(left: &ManifestDiff, differing: &[String]) -> bool {
-  left.files_to_delete_local.is_empty()
-    && left
-      .files_to_download
-      .iter()
-      .all(|file| differing.contains(&file.path))
 }
 
 impl ManifestDiff {
@@ -539,13 +506,15 @@ impl Changed {
 }
 
 /// A digest of a manifest's files by path and content. Times are left out:
-/// a copy with the same content is the same copy.
-pub fn files_digest(manifest: &SyncManifest) -> String {
+/// a copy with the same content is the same copy. So are the files `excludes`
+/// matches: this app never lists them, and another version's manifest may.
+fn files_digest(manifest: &SyncManifest, excludes: &GlobSet) -> String {
   use sha2::Digest;
   let mut files: Vec<(&str, &str)> = manifest
     .files
     .iter()
     .map(|f| (f.path.as_str(), f.hash.as_str()))
+    .filter(|(path, _)| !excludes.is_match(path))
     .collect();
   files.sort_unstable();
   let mut hasher = sha2::Sha256::new();
@@ -562,6 +531,15 @@ pub fn files_digest(manifest: &SyncManifest) -> String {
     .collect()
 }
 
+/// What this version of the app never syncs.
+fn own_excludes() -> GlobSet {
+  let patterns: Vec<String> = DEFAULT_EXCLUDE_PATTERNS
+    .iter()
+    .map(ToString::to_string)
+    .collect();
+  build_exclude_globset(&patterns).unwrap_or_else(|_| GlobSet::empty())
+}
+
 fn synced_path(profile_dir: &Path) -> std::path::PathBuf {
   profile_dir.join(".donut-sync").join("synced")
 }
@@ -572,7 +550,7 @@ pub fn save_synced(profile_dir: &Path, manifest: &SyncManifest) -> std::io::Resu
   if let Some(parent) = path.parent() {
     fs::create_dir_all(parent)?;
   }
-  fs::write(path, files_digest(manifest))
+  fs::write(path, files_digest(manifest, &own_excludes()))
 }
 
 pub fn changed_since_sync(
@@ -587,10 +565,17 @@ pub fn changed_since_sync(
   else {
     return Changed::Unknown;
   };
-  match (
-    files_digest(local) != synced,
-    files_digest(remote) != synced,
-  ) {
+  let excludes = own_excludes();
+  let (local, remote) = (
+    files_digest(local, &excludes),
+    files_digest(remote, &excludes),
+  );
+  // Both sides can move to the same copy, such as after a download that ended
+  // before this record was written.
+  if local == remote {
+    return Changed::Neither;
+  }
+  match (local != synced, remote != synced) {
     (false, false) => Changed::Neither,
     (true, false) => Changed::Local,
     (false, true) => Changed::Remote,
@@ -812,6 +797,131 @@ pub fn mark_local_edit(profile_dir: &Path) -> std::io::Result<()> {
   fs::write(path, Utc::now().timestamp().to_string())
 }
 
+/// The manifest of what storage holds once `stored` went up and `deleted` is
+/// gone: the remote one with those changes. Built from what was transferred,
+/// not from this device's folder, so it never names content storage lacks and
+/// never drops a file this device could not read or fetch. Another device
+/// would delete or roll back such a file.
+pub fn applied(
+  local: &SyncManifest,
+  remote: Option<&SyncManifest>,
+  stored: &[ManifestFileEntry],
+  deleted: &[String],
+) -> SyncManifest {
+  let mut manifest = SyncManifest::new(local.profile_id.clone(), local.exclude_globs.clone());
+  let replaced: HashSet<&str> = stored
+    .iter()
+    .map(|f| f.path.as_str())
+    .chain(deleted.iter().map(String::as_str))
+    .collect();
+  manifest.files = remote
+    .into_iter()
+    .flat_map(|remote| &remote.files)
+    .filter(|f| !replaced.contains(f.path.as_str()))
+    .chain(stored)
+    .cloned()
+    .collect();
+  manifest.files.sort_by(|a, b| a.path.cmp(&b.path));
+  // A device with no record of its last sync goes by this time. It must be
+  // later than the copy it replaces, also when that one's clock ran ahead.
+  let after_remote = remote
+    .and_then(SyncManifest::updated_at_datetime)
+    .map(|at| at + chrono::Duration::seconds(1));
+  if let Some(at) = local.updated_at_datetime().max(after_remote) {
+    manifest.updated_at = at.to_rfc3339();
+  }
+  manifest
+}
+
+/// Files whose stored content is not what the remote manifest says: gone from
+/// storage, or holding other bytes. Reading them again brings the same, and
+/// taking this device's state for an edit would pass the damage on to devices
+/// that still have the right file. By path: the content the manifest names,
+/// and what this device holds instead (`None`: nothing).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Unmatched(pub HashMap<String, UnmatchedFile>);
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UnmatchedFile {
+  pub remote: String,
+  pub local: Option<String>,
+}
+
+impl Unmatched {
+  fn path(profile_dir: &Path) -> std::path::PathBuf {
+    profile_dir.join(".donut-sync").join("unmatched.json")
+  }
+
+  pub fn load(profile_dir: &Path) -> Self {
+    fs::read(Self::path(profile_dir))
+      .ok()
+      .and_then(|json| serde_json::from_slice(&json).ok())
+      .unwrap_or_default()
+  }
+
+  pub fn save(&self, profile_dir: &Path) -> std::io::Result<()> {
+    let path = Self::path(profile_dir);
+    if self.0.is_empty() {
+      return match fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+      };
+    }
+    if let Some(parent) = path.parent() {
+      fs::create_dir_all(parent)?;
+    }
+    fs::write(path, serde_json::to_vec(self)?)
+  }
+
+  /// Makes `local` name the remote content for each of these files this device
+  /// still holds as it was then. One that changed since is an edit as any
+  /// other. Returns the paths it settled.
+  pub fn settle(&self, local: &mut SyncManifest) -> HashSet<String> {
+    let mut settled = HashSet::new();
+    for (path, file) in &self.0 {
+      let held = local.files.iter().position(|f| f.path == *path);
+      if held.map(|i| &local.files[i].hash) != file.local.as_ref() {
+        continue;
+      }
+      match held {
+        Some(i) => local.files[i].hash = file.remote.clone(),
+        None => local.files.push(ManifestFileEntry {
+          path: path.clone(),
+          size: 0,
+          mtime: 0,
+          hash: file.remote.clone(),
+          object: None,
+        }),
+      }
+      settled.insert(path.clone());
+    }
+    local.files.sort_by(|a, b| a.path.cmp(&b.path));
+    settled
+  }
+}
+
+impl ManifestDiff {
+  /// Turns the upload of each settled file into a download: this device never
+  /// had the content, so the remote copy, repaired by now, is the one to take.
+  pub fn take_settled(&mut self, settled: &HashSet<String>, remote: &SyncManifest) {
+    if settled.is_empty() {
+      return;
+    }
+    let (never_had, uploads) = std::mem::take(&mut self.files_to_upload)
+      .into_iter()
+      .partition(|f: &ManifestFileEntry| settled.contains(&f.path));
+    self.files_to_upload = uploads;
+    let never_had: HashSet<String> = never_had.into_iter().map(|f| f.path).collect();
+    self.files_to_download.extend(
+      remote
+        .files
+        .iter()
+        .filter(|f| never_had.contains(&f.path))
+        .cloned(),
+    );
+  }
+}
+
 /// Get the path to the hash cache file for a profile
 pub fn get_cache_path(profile_dir: &Path) -> std::path::PathBuf {
   profile_dir.join(".donut-sync").join("cache.json")
@@ -820,91 +930,149 @@ pub fn get_cache_path(profile_dir: &Path) -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use tempfile::TempDir;
 
-  #[test]
-  fn an_entry_reads_from_its_object_and_keeps_it_until_uploaded() {
-    let entry = |path: &str, hash: &str, object: Option<&str>| ManifestFileEntry {
+  fn entry(path: &str, hash: &str) -> ManifestFileEntry {
+    ManifestFileEntry {
       path: path.to_string(),
       size: 1,
       mtime: 0,
       hash: hash.to_string(),
-      object: object.map(str::to_string),
-    };
-    let stored = entry("Default/Cookies", "h1", Some("files/.objects/h1"));
-    assert_eq!(
-      stored.storage_key("users/u/", "p"),
-      "users/u/profiles/p/files/.objects/h1"
-    );
-    assert_eq!(
-      entry("Default/Cookies", "h1", None).storage_key("", "p"),
-      "profiles/p/files/Default/Cookies"
-    );
-    let wire = serde_json::to_value(entry("a", "h", None)).unwrap();
-    assert!(wire.get("object").is_none(), "absent stays absent: {wire}");
-
-    let manifest = |files: Vec<ManifestFileEntry>| SyncManifest {
-      version: 1,
-      profile_id: "p".to_string(),
-      generated_at: String::new(),
-      updated_at: String::new(),
-      exclude_globs: Vec::new(),
-      files,
-      encrypted: false,
-    };
-    let remote = manifest(vec![
-      stored.clone(),
-      entry("Default/History", "h2", Some("files/.objects/h2")),
-      entry("Default/DIPS", "h3", Some("files/.objects/h3")),
-    ]);
-    let mut local = manifest(vec![
-      entry("Default/Cookies", "h1", None),
-      entry("Default/History", "h2", None),
-      entry("Default/DIPS", "changed", None),
-    ]);
-    let uploaded: std::collections::HashSet<&str> = ["Default/History"].into_iter().collect();
-    carry_objects(&mut local, Some(&remote), &uploaded);
-    let objects: Vec<Option<&str>> = local.files.iter().map(|f| f.object.as_deref()).collect();
-    // Same content, not uploaded: still where the remote put it. Uploaded:
-    // at files/{path}. Changed: the old object holds other content.
-    assert_eq!(objects, vec![Some("files/.objects/h1"), None, None]);
+      object: None,
+    }
   }
 
   #[test]
-  fn a_pull_is_complete_once_everything_to_bring_down_came_down() {
-    let file = |path: &str| ManifestFileEntry {
-      path: path.to_string(),
-      size: 1,
-      mtime: 0,
-      hash: "h".to_string(),
-      object: None,
-    };
-    let done = ManifestDiff::default();
-    assert!(pull_is_complete(&done, &[]));
-
-    // Stored bytes that differ from the manifest come down as stored; reading
-    // them again brings the same bytes, so they do not keep the pull open.
-    let differs = ManifestDiff {
-      files_to_download: vec![file("Default/Cookies")],
-      ..ManifestDiff::default()
-    };
-    assert!(pull_is_complete(&differs, &["Default/Cookies".to_string()]));
-    assert!(!pull_is_complete(&differs, &[]));
-
-    // A file the remote's writer never syncs goes up and is listed only by a
-    // later manifest: it is not missing from the pull.
-    let kept = ManifestDiff {
-      files_to_upload: vec![file("Default/Extra")],
-      ..ManifestDiff::default()
-    };
-    assert!(pull_is_complete(&kept, &[]));
-
-    let stale = ManifestDiff {
-      files_to_delete_local: vec!["Default/Old".to_string()],
-      ..ManifestDiff::default()
-    };
-    assert!(!pull_is_complete(&stale, &[]));
+  fn an_entry_reads_from_its_object() {
+    let mut file = entry("profile/a", "h");
+    assert_eq!(file.storage_key("", "p"), "profiles/p/files/profile/a");
+    file.object = Some("files/.objects/h".to_string());
+    assert_eq!(file.storage_key("t/", "p"), "t/profiles/p/files/.objects/h");
   }
-  use tempfile::TempDir;
+
+  #[test]
+  fn a_published_manifest_names_only_what_storage_holds() {
+    let mut remote = manifest_at(
+      "2026-01-02T00:00:00Z",
+      &[
+        ("kept", "1"),
+        ("changed", "1"),
+        ("gone", "1"),
+        ("failed", "1"),
+      ],
+    );
+    remote.files[0].object = Some("files/.objects/1".to_string());
+    // This device changed two files, deleted one and could not send `failed`.
+    let local = manifest_at(
+      "2026-01-01T00:00:00Z",
+      &[("kept", "1"), ("changed", "2"), ("failed", "2")],
+    );
+    let published = applied(
+      &local,
+      Some(&remote),
+      &[entry("changed", "2"), entry("new", "1")],
+      &["gone".to_string()],
+    );
+    let named: Vec<(&str, &str, Option<&str>)> = published
+      .files
+      .iter()
+      .map(|f| (f.path.as_str(), f.hash.as_str(), f.object.as_deref()))
+      .collect();
+    assert_eq!(
+      named,
+      [
+        ("changed", "2", None),
+        ("failed", "1", None),
+        ("kept", "1", Some("files/.objects/1")),
+        ("new", "1", None),
+      ]
+    );
+    assert!(
+      published.updated_at_datetime() > remote.updated_at_datetime(),
+      "later than the copy it replaces, whatever the clocks say"
+    );
+
+    // The file that did not go up is still a change of this device.
+    let dir = TempDir::new().unwrap();
+    save_synced(dir.path(), &published).unwrap();
+    assert_eq!(
+      changed_since_sync(dir.path(), &local, &published),
+      Changed::Local
+    );
+  }
+
+  #[test]
+  fn a_file_storage_cannot_give_is_not_an_edit_of_this_device() {
+    let dir = TempDir::new().unwrap();
+    let remote = manifest_at(
+      "2026-01-01T00:00:00Z",
+      &[("ok", "1"), ("missing", "1"), ("other", "1")],
+    );
+    let held = manifest_at("2026-01-02T00:00:00Z", &[("ok", "1"), ("other", "x")]);
+    let unmatched = Unmatched(HashMap::from([
+      (
+        "missing".to_string(),
+        UnmatchedFile {
+          remote: "1".to_string(),
+          local: None,
+        },
+      ),
+      (
+        "other".to_string(),
+        UnmatchedFile {
+          remote: "1".to_string(),
+          local: Some("x".to_string()),
+        },
+      ),
+    ]));
+    unmatched.save(dir.path()).unwrap();
+    let unmatched = Unmatched::load(dir.path());
+    save_synced(dir.path(), &remote).unwrap();
+
+    let mut local = held.clone();
+    assert_eq!(unmatched.settle(&mut local).len(), 2);
+    assert_eq!(
+      changed_since_sync(dir.path(), &local, &remote),
+      Changed::Neither
+    );
+    assert!(compute_diff(&local, Some(&remote)).is_empty());
+
+    // The person's browser writes the file: that is an edit.
+    let mut local = manifest_at(
+      "2026-01-03T00:00:00Z",
+      &[("ok", "1"), ("missing", "2"), ("other", "x")],
+    );
+    let settled = unmatched.settle(&mut local);
+    let mut diff = compute_diff_with_bias(&local, Some(&remote), DiffBias::PreferLocal);
+    diff.take_settled(&settled, &remote);
+    assert_eq!(diff.files_to_upload.len(), 1);
+    assert_eq!(diff.files_to_upload[0].path, "missing");
+
+    // Another device repairs both: they come down, also when this device
+    // changed something else meanwhile.
+    let repaired = manifest_at(
+      "2026-01-04T00:00:00Z",
+      &[("ok", "1"), ("missing", "3"), ("other", "3")],
+    );
+    for (ok, expected) in [("1", Changed::Remote), ("2", Changed::Both)] {
+      let mut local = manifest_at("2026-01-05T00:00:00Z", &[("ok", ok), ("other", "x")]);
+      let settled = unmatched.settle(&mut local);
+      let changed = changed_since_sync(dir.path(), &local, &repaired);
+      assert_eq!(changed, expected);
+      let mut diff = compute_diff_with_bias(&local, Some(&repaired), changed.bias());
+      diff.take_settled(&settled, &repaired);
+      let mut down: Vec<&str> = diff
+        .files_to_download
+        .iter()
+        .map(|f| f.path.as_str())
+        .collect();
+      down.sort_unstable();
+      assert_eq!(down, ["missing", "other"]);
+      assert!(diff.files_to_upload.iter().all(|f| f.path == "ok"));
+    }
+    Unmatched::default().save(dir.path()).unwrap();
+    assert_eq!(Unmatched::load(dir.path()), Unmatched::default());
+  }
 
   #[test]
   fn test_hash_cache_operations() {

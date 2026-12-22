@@ -1745,7 +1745,7 @@ mod tests {
       .expect("upload_vpn must exist");
     assert!(upload_vpn[..upload_vpn.find("\n  }").unwrap()]
       .contains("crate::cookie_bot::report_profiles_using_vpn(&vpn.id);"));
-    let profile_sync = engine
+    let profile_sync = include_str!("sync/profile_sync.rs")
       .split("async fn sync_profile_inner(")
       .nth(1)
       .expect("sync_profile_inner must exist");

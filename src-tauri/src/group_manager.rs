@@ -127,12 +127,7 @@ impl GroupManager {
 
     if group.sync_enabled {
       crate::team_activity::record("group.create", &group.id, Some(&group.name), None);
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let id = group.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_group_sync(id).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::Group, &group.id);
     }
 
     Ok(group)
@@ -191,12 +186,7 @@ impl GroupManager {
         Some(&updated_group.name),
         None,
       );
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let id = updated_group.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_group_sync(id).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::Group, &updated_group.id);
     }
 
     Ok(updated_group)
@@ -257,7 +247,7 @@ impl GroupManager {
 
   pub fn delete_group(
     &self,
-    app_handle: &tauri::AppHandle,
+    _app_handle: &tauri::AppHandle,
     id: String,
   ) -> Result<(), Box<dyn std::error::Error>> {
     let mut groups_data = self.load_groups_data()?;
@@ -286,24 +276,7 @@ impl GroupManager {
     // If sync was enabled, also delete from S3
     if was_sync_enabled {
       crate::team_activity::record("group.delete", &id, None, None);
-      let group_id_owned = id.clone();
-      let app_handle_clone = app_handle.clone();
-      tauri::async_runtime::spawn(async move {
-        match crate::sync::SyncEngine::create_from_settings(&app_handle_clone).await {
-          Ok(engine) => {
-            if let Err(e) = engine.delete_group(&group_id_owned).await {
-              log::warn!("Remote group delete failed group={group_id_owned} err=\"{e}\"");
-            } else {
-              log::info!("Remote group deleted group={group_id_owned}");
-            }
-          }
-          Err(e) => {
-            log::debug!(
-              "Remote group delete skipped: sync not configured group={group_id_owned} err=\"{e}\""
-            );
-          }
-        }
-      });
+      crate::sync::delete_from_cloud(crate::sync::EntityKind::Group, &id);
     }
 
     // Emit event for reactive UI updates
@@ -350,12 +323,7 @@ impl GroupManager {
         Some(&updated_group.name),
         crate::team_activity::fields(&["bookmarks"]),
       );
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let id = updated_group.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_group_sync(id).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::Group, &updated_group.id);
     }
 
     Ok(updated_group)

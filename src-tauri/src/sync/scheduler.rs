@@ -1,16 +1,19 @@
-use super::config_entities::{self, ConfigKind};
 use super::engine::SyncEngine;
+use super::entity::EntityKind;
+use super::owed::{self, Work};
 use super::subscription::SyncWorkItem;
+use super::types::SyncError;
 use crate::events;
 use crate::log_redaction::Plain;
 use crate::log_streak::Streak;
 use crate::profile::ProfileManager;
+use crate::proxy_manager::now_secs;
+use futures_util::StreamExt;
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
-use tokio::sync::mpsc;
-use tokio::sync::Mutex;
+use tokio::sync::{mpsc, Mutex, Semaphore};
 
 static GLOBAL_SCHEDULER: std::sync::Mutex<Option<Arc<SyncScheduler>>> = std::sync::Mutex::new(None);
 
@@ -55,13 +58,6 @@ fn log_sync_failure(kind: &str, id: &str, error: &super::types::SyncError) {
   }
 }
 
-/// The engine could not be built this pass: logged as a streak, and counted
-/// against the pass for the header indicator.
-fn engine_setup_failed(reason: String) {
-  super::health::record_setup_failure(&reason);
-  SYNC_ENGINE.failed(reason);
-}
-
 fn log_sync_success(kind: &str, id: &str) {
   let recovered = FAILING
     .lock()
@@ -79,8 +75,18 @@ fn first_tombstone_notice(entity_id: &str) -> bool {
     .unwrap_or(true)
 }
 
-/// Profile reconciles one pass runs at the same time.
+/// Profile reconciles at the same time: each one hashes its whole profile
+/// directory, and the start of the app queues every synced profile.
 const PROFILE_SYNCS_AT_ONCE: usize = 3;
+
+/// Settings reconciled at the same time. Each is a few small requests.
+const ENTITIES_AT_ONCE: usize = 32;
+
+/// How often queued work is looked at when nothing wakes the loop.
+const TICK: Duration = Duration::from_secs(2);
+
+/// How long queued work waits for more to come with it.
+const GATHER: Duration = Duration::from_millis(150);
 
 /// How long a scheduler with no sync target sleeps before it looks again.
 /// Signing in or saving a server also restarts the pipeline.
@@ -123,13 +129,6 @@ enum StartDecision {
   Retired,
 }
 
-#[derive(Debug, Clone)]
-struct ProfileStopTime {
-  #[allow(dead_code)]
-  stopped_at: Instant,
-  queued: bool,
-}
-
 pub struct SyncScheduler {
   running: Arc<AtomicBool>,
   /// Set by `stop()` and never cleared. A scheduler is one-shot.
@@ -141,18 +140,20 @@ pub struct SyncScheduler {
   /// forever with no way to reach it. `running` cannot express "retired before
   /// it ever ran", so this does.
   cancelled: Arc<AtomicBool>,
-  pending_profiles: Arc<Mutex<HashMap<String, ProfileStopTime>>>,
-  pending_proxies: Arc<Mutex<HashSet<String>>>,
-  pending_groups: Arc<Mutex<HashSet<String>>>,
-  pending_vpns: Arc<Mutex<HashSet<String>>>,
-  pending_extensions: Arc<Mutex<HashSet<String>>>,
-  pending_extension_groups: Arc<Mutex<HashSet<String>>>,
-  pending_tombstones: Arc<Mutex<Vec<(String, String)>>>,
-  pending_configs: Arc<Mutex<HashSet<(ConfigKind, String)>>>,
-  pending_config_deletes: Arc<Mutex<HashSet<(ConfigKind, String)>>>,
-  running_profiles: Arc<Mutex<HashSet<String>>>,
-  in_flight_profiles: Arc<Mutex<HashSet<String>>>,
-  /// Wakes an idle loop so that `stop` ends it at once.
+  pending_profiles: Mutex<HashSet<String>>,
+  pending_entities: Mutex<HashSet<(EntityKind, String)>>,
+  pending_deletes: Mutex<HashSet<(EntityKind, String)>>,
+  pending_tombstones: Mutex<HashSet<Tombstone>>,
+  running_profiles: Mutex<HashSet<String>>,
+  in_flight_profiles: Mutex<HashSet<String>>,
+  /// Bounds the profile syncs of every pass together: a pass starts them and
+  /// goes on, so a large upload keeps nothing else waiting.
+  profile_slots: Arc<Semaphore>,
+  /// Work going on, for the header indicator: the first piece shows sync as
+  /// running, the last one ends that.
+  active: AtomicUsize,
+  setup_wait: Mutex<SetupWait>,
+  /// Wakes the loop: work was queued, or `stop` ends it.
   wake: Arc<tokio::sync::Notify>,
 }
 
@@ -167,17 +168,15 @@ impl SyncScheduler {
     Self {
       running: Arc::new(AtomicBool::new(false)),
       cancelled: Arc::new(AtomicBool::new(false)),
-      pending_profiles: Arc::new(Mutex::new(HashMap::new())),
-      pending_proxies: Arc::new(Mutex::new(HashSet::new())),
-      pending_groups: Arc::new(Mutex::new(HashSet::new())),
-      pending_vpns: Arc::new(Mutex::new(HashSet::new())),
-      pending_extensions: Arc::new(Mutex::new(HashSet::new())),
-      pending_extension_groups: Arc::new(Mutex::new(HashSet::new())),
-      pending_tombstones: Arc::new(Mutex::new(Vec::new())),
-      pending_configs: Arc::new(Mutex::new(HashSet::new())),
-      pending_config_deletes: Arc::new(Mutex::new(HashSet::new())),
-      running_profiles: Arc::new(Mutex::new(HashSet::new())),
-      in_flight_profiles: Arc::new(Mutex::new(HashSet::new())),
+      pending_profiles: Mutex::default(),
+      pending_entities: Mutex::default(),
+      pending_deletes: Mutex::default(),
+      pending_tombstones: Mutex::default(),
+      running_profiles: Mutex::default(),
+      in_flight_profiles: Mutex::default(),
+      profile_slots: Arc::new(Semaphore::new(PROFILE_SYNCS_AT_ONCE)),
+      active: AtomicUsize::new(0),
+      setup_wait: Mutex::default(),
       wake: Arc::new(tokio::sync::Notify::new()),
     }
   }
@@ -211,60 +210,16 @@ impl SyncScheduler {
     if self.in_flight_profiles.lock().await.contains(profile_id) {
       return true;
     }
-    self.pending_profiles.lock().await.contains_key(profile_id)
+    self.pending_profiles.lock().await.contains(profile_id)
   }
 
   /// Check if any sync operation is currently in progress
   pub async fn is_sync_in_progress(&self) -> bool {
-    let in_flight = self.in_flight_profiles.lock().await;
-    if !in_flight.is_empty() {
-      return true;
-    }
-    drop(in_flight);
-
-    let pending_profiles = self.pending_profiles.lock().await;
-    if !pending_profiles.is_empty() {
-      return true;
-    }
-    drop(pending_profiles);
-
-    let pending_proxies = self.pending_proxies.lock().await;
-    if !pending_proxies.is_empty() {
-      return true;
-    }
-    drop(pending_proxies);
-
-    if !self.pending_configs.lock().await.is_empty()
-      || !self.pending_config_deletes.lock().await.is_empty()
-    {
-      return true;
-    }
-
-    let pending_groups = self.pending_groups.lock().await;
-    if !pending_groups.is_empty() {
-      return true;
-    }
-    drop(pending_groups);
-
-    let pending_vpns = self.pending_vpns.lock().await;
-    if !pending_vpns.is_empty() {
-      return true;
-    }
-    drop(pending_vpns);
-
-    let pending_extensions = self.pending_extensions.lock().await;
-    if !pending_extensions.is_empty() {
-      return true;
-    }
-    drop(pending_extensions);
-
-    let pending_extension_groups = self.pending_extension_groups.lock().await;
-    if !pending_extension_groups.is_empty() {
-      return true;
-    }
-    drop(pending_extension_groups);
-
-    !self.pending_tombstones.lock().await.is_empty()
+    !self.in_flight_profiles.lock().await.is_empty()
+      || !self.pending_profiles.lock().await.is_empty()
+      || !self.pending_entities.lock().await.is_empty()
+      || !self.pending_deletes.lock().await.is_empty()
+      || !self.pending_tombstones.lock().await.is_empty()
   }
 
   pub async fn mark_profile_running(&self, profile_id: &str) {
@@ -279,17 +234,9 @@ impl SyncScheduler {
     self.running_profiles.lock().await.remove(profile_id);
     log::debug!("Profile marked stopped profile={profile_id}");
 
-    let mut pending = self.pending_profiles.lock().await;
-    if pending.contains_key(profile_id) {
-      // Set stopped_at to past so it syncs immediately
-      pending.insert(
-        profile_id.to_string(),
-        ProfileStopTime {
-          stopped_at: Instant::now() - Duration::from_secs(3),
-          queued: true,
-        },
-      );
+    if self.pending_profiles.lock().await.contains(profile_id) {
       log::debug!("Profile pending sync released profile={profile_id}");
+      self.wake.notify_one();
     }
   }
 
@@ -313,90 +260,51 @@ impl SyncScheduler {
     false
   }
 
+  /// Queues a profile. One whose browser runs waits for it to stop.
   pub async fn queue_profile_sync(&self, profile_id: String) {
-    self.queue_profile_sync_internal(profile_id).await;
+    log::debug!("Profile sync queued profile={}", Plain(&profile_id));
+    self.pending_profiles.lock().await.insert(profile_id);
+    self.wake.notify_one();
   }
 
-  pub async fn queue_profile_sync_immediate(&self, profile_id: String) {
-    self.queue_profile_sync_internal(profile_id).await;
+  /// Queues an entity that may have changed in the cloud.
+  pub async fn queue_remote_change(&self, kind: EntityKind, id: String) {
+    self.pending_entities.lock().await.insert((kind, id));
+    self.wake.notify_one();
   }
 
-  async fn queue_profile_sync_internal(&self, profile_id: String) {
-    let is_running = self.is_profile_running(&profile_id).await;
-    let mut pending = self.pending_profiles.lock().await;
+  /// Looks at the queue now: this device owes the cloud something new.
+  pub fn wake(&self) {
+    self.wake.notify_one();
+  }
 
-    if is_running {
-      // Profile is running - queue for after it stops
-      pending.insert(
-        profile_id.clone(),
-        ProfileStopTime {
-          stopped_at: Instant::now(),
-          queued: true,
-        },
-      );
-      log::debug!(
-        "Profile sync queued until stop profile={}",
-        Plain(&profile_id)
-      );
-    } else {
-      // Profile is not running - sync immediately (set stopped_at to past)
-      pending.insert(
-        profile_id.clone(),
-        ProfileStopTime {
-          stopped_at: Instant::now() - Duration::from_secs(3),
-          queued: true,
-        },
-      );
-      log::debug!("Profile sync queued profile={}", Plain(&profile_id));
+  /// The server answers again: everything that waited for that is due.
+  pub async fn connection_restored(&self) {
+    self.setup_wait.lock().await.clear();
+    owed::retry_now();
+    self.wake.notify_one();
+  }
+
+  /// Queues what is owed and due.
+  async fn queue_owed(&self) {
+    for owed in owed::take_due(now_secs()) {
+      match owed.work {
+        Work::SyncProfile { id } => {
+          self.pending_profiles.lock().await.insert(id);
+        }
+        Work::SyncEntity { kind, id } => {
+          self.pending_entities.lock().await.insert((kind, id));
+        }
+        Work::DeleteEntity { kind, id } => {
+          self.pending_deletes.lock().await.insert((kind, id));
+        }
+      }
     }
   }
 
-  pub async fn queue_proxy_sync(&self, proxy_id: String) {
-    let mut pending = self.pending_proxies.lock().await;
-    pending.insert(proxy_id);
-  }
-
-  pub async fn queue_vpn_sync(&self, vpn_id: String) {
-    let mut pending = self.pending_vpns.lock().await;
-    pending.insert(vpn_id);
-  }
-
-  pub async fn queue_group_sync(&self, group_id: String) {
-    let mut pending = self.pending_groups.lock().await;
-    pending.insert(group_id);
-  }
-
-  pub async fn queue_extension_sync(&self, extension_id: String) {
-    let mut pending = self.pending_extensions.lock().await;
-    pending.insert(extension_id);
-  }
-
-  pub async fn queue_extension_group_sync(&self, extension_group_id: String) {
-    let mut pending = self.pending_extension_groups.lock().await;
-    pending.insert(extension_group_id);
-  }
-
-  pub async fn queue_config_sync(&self, kind: ConfigKind, id: String) {
-    self.pending_configs.lock().await.insert((kind, id));
-  }
-
-  pub async fn queue_config_delete(&self, kind: ConfigKind, id: String) {
-    self
-      .pending_configs
-      .lock()
-      .await
-      .remove(&(kind, id.clone()));
-    self.pending_config_deletes.lock().await.insert((kind, id));
-  }
-
-  pub async fn queue_tombstone(&self, entity_type: String, entity_id: String) {
-    let mut pending = self.pending_tombstones.lock().await;
-    if !pending
-      .iter()
-      .any(|(t, i)| t == &entity_type && i == &entity_id)
-    {
-      pending.push((entity_type, entity_id));
-    }
+  pub async fn queue_tombstone(&self, tombstone: Tombstone) {
+    self.pending_tombstones.lock().await.insert(tombstone);
+    self.wake.notify_one();
   }
 
   pub async fn sync_all_enabled_profiles(&self, _app_handle: &tauri::AppHandle) {
@@ -456,7 +364,7 @@ impl SyncScheduler {
       );
 
       // Queue for sync — running profiles will be deferred by the scheduler
-      self.queue_profile_sync_immediate(profile_id).await;
+      self.queue_profile_sync(profile_id).await;
     }
   }
 
@@ -509,7 +417,7 @@ impl SyncScheduler {
       // often the other arm fires. `Delay` rather than `Burst` so a slow
       // `process_pending` does not come back to a pile of missed ticks and run
       // itself back to back.
-      let mut ticker = tokio::time::interval(Duration::from_millis(2000));
+      let mut ticker = tokio::time::interval(TICK);
       ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
       // The first tick of an interval resolves immediately. The old shape
       // always waited 2000 ms before its first pass, so consume it here and
@@ -519,6 +427,7 @@ impl SyncScheduler {
       // Once the senders are gone `recv()` resolves instantly and forever, so
       // the arm has to be disabled or the loop spins hot on a dead channel.
       let mut work_channel_open = true;
+      let mut gathering = false;
 
       while scheduler.running.load(Ordering::SeqCst) {
         tokio::select! {
@@ -532,15 +441,8 @@ impl SyncScheduler {
                     scheduler.queue_profile_sync(id).await;
                   }
                 }
-                SyncWorkItem::Proxy(id) => scheduler.queue_proxy_sync(id).await,
-                SyncWorkItem::Group(id) => scheduler.queue_group_sync(id).await,
-                SyncWorkItem::Vpn(id) => scheduler.queue_vpn_sync(id).await,
-                SyncWorkItem::Extension(id) => scheduler.queue_extension_sync(id).await,
-                SyncWorkItem::ExtensionGroup(id) => scheduler.queue_extension_group_sync(id).await,
-                SyncWorkItem::Config(kind, id) => scheduler.queue_config_sync(kind, id).await,
-                SyncWorkItem::Tombstone(entity_type, entity_id) => {
-                  scheduler.queue_tombstone(entity_type, entity_id).await
-                }
+                SyncWorkItem::Entity(kind, id) => scheduler.queue_remote_change(kind, id).await,
+                SyncWorkItem::Tombstone(tombstone) => scheduler.queue_tombstone(tombstone).await,
               },
               None => {
                 // The subscription is gone, so no more live updates from other
@@ -551,9 +453,15 @@ impl SyncScheduler {
               }
             }
           }
+          () = scheduler.wake.notified(), if !gathering => {
+            // Queued work seldom comes alone.
+            gathering = true;
+            ticker.reset_after(GATHER);
+          }
           _ = ticker.tick() => {
+            gathering = false;
             if sync_target_exists().await {
-              scheduler.process_pending(&app_handle_clone).await;
+              scheduler.clone().process_pending(&app_handle_clone).await;
             } else {
               // Nothing could sync: sleep instead of waking every 2 s.
               let _ = tokio::time::timeout(UNCONFIGURED_RECHECK, scheduler.wake.notified()).await;
@@ -569,719 +477,399 @@ impl SyncScheduler {
     true
   }
 
-  async fn process_pending(&self, app_handle: &tauri::AppHandle) {
+  async fn process_pending(self: Arc<Self>, app_handle: &tauri::AppHandle) {
+    self.queue_owed().await;
     // A pass with nothing to do leaves the health state alone: the last
     // result, good or bad, still describes sync.
-    let has_work = self.has_ready_work().await;
-    if has_work {
-      super::health::begin_pass();
+    if !self.has_ready_work().await || self.setup_wait.lock().await.holds() {
+      return;
     }
+    let _pass = Active::begin(self.clone());
+    let engine = match SyncEngine::create_from_settings(app_handle).await {
+      Ok(engine) => {
+        SYNC_ENGINE.succeeded();
+        self.setup_wait.lock().await.clear();
+        engine
+      }
+      Err(e) => {
+        // The work stays queued.
+        super::health::record_setup_failure(&e);
+        SYNC_ENGINE.failed(e);
+        self.setup_wait.lock().await.failed();
+        return;
+      }
+    };
     // Deletions first. A queued sync for an entity another device deleted would
     // otherwise re-upload it from the local copy this tick is about to remove.
-    self.process_pending_tombstones(app_handle).await;
-    self.process_pending_profiles(app_handle).await;
-    self.process_pending_proxies(app_handle).await;
-    self.process_pending_groups(app_handle).await;
-    self.process_pending_vpns(app_handle).await;
-    self.process_pending_extensions(app_handle).await;
-    self.process_pending_extension_groups(app_handle).await;
-    self.process_pending_configs(app_handle).await;
-    if has_work {
-      super::health::end_pass();
-    }
+    self.process_pending_tombstones(&engine).await;
+    self.start_pending_profiles(app_handle, &engine).await;
+    self.process_pending_deletes(&engine).await;
+    self.process_pending_entities(app_handle, &engine).await;
   }
 
   /// Whether this pass will transfer anything. A profile queued until its
   /// browser stops is waiting, not syncing.
   async fn has_ready_work(&self) -> bool {
-    {
-      let pending = self.pending_profiles.lock().await;
-      let running = self.running_profiles.lock().await;
-      if pending
-        .iter()
-        .any(|(id, stop)| stop.queued && !running.contains(id))
-      {
-        return true;
-      }
-    }
-    !self.pending_proxies.lock().await.is_empty()
-      || !self.pending_groups.lock().await.is_empty()
-      || !self.pending_vpns.lock().await.is_empty()
-      || !self.pending_extensions.lock().await.is_empty()
-      || !self.pending_extension_groups.lock().await.is_empty()
-      || !self.pending_configs.lock().await.is_empty()
-      || !self.pending_config_deletes.lock().await.is_empty()
+    !self.ready_profiles().await.is_empty()
+      || !self.pending_entities.lock().await.is_empty()
+      || !self.pending_deletes.lock().await.is_empty()
       || !self.pending_tombstones.lock().await.is_empty()
   }
 
-  async fn process_pending_configs(&self, app_handle: &tauri::AppHandle) {
-    let deletes: Vec<(ConfigKind, String)> =
-      self.pending_config_deletes.lock().await.drain().collect();
-    let syncs: Vec<(ConfigKind, String)> = self.pending_configs.lock().await.drain().collect();
-    if deletes.is_empty() && syncs.is_empty() {
-      return;
-    }
-    let engine = match SyncEngine::create_from_settings(app_handle).await {
-      Ok(engine) => {
-        SYNC_ENGINE.succeeded();
-        engine
-      }
-      Err(e) => {
-        engine_setup_failed(e);
+  /// Queued profiles that neither run nor sync now.
+  async fn ready_profiles(&self) -> Vec<String> {
+    let pending = self.pending_profiles.lock().await;
+    let running = self.running_profiles.lock().await;
+    let in_flight = self.in_flight_profiles.lock().await;
+    pending
+      .iter()
+      .filter(|id| !running.contains(*id) && !in_flight.contains(*id))
+      .cloned()
+      .collect()
+  }
+
+  async fn process_pending_deletes(&self, engine: &SyncEngine) {
+    let deletes: Vec<(EntityKind, String)> = self.pending_deletes.lock().await.drain().collect();
+    let delete = |(kind, id): (EntityKind, String)| async move {
+      let work = Work::DeleteEntity {
+        kind,
+        id: id.clone(),
+      };
+      let _lock = super::engine::sync_lock(&kind.lock_key(&id))
+        .lock_owned()
+        .await;
+      let Some(deleted_at) = owed::deleted_at(kind, &id) else {
+        // Restored meanwhile.
         return;
+      };
+      match engine
+        .delete_entity_unless_newer(kind, &id, deleted_at)
+        .await
+      {
+        Ok(true) => owed::done(&work),
+        Ok(false) => {
+          owed::done(&work);
+          self.queue_remote_change(kind, id).await;
+        }
+        Err(e) => {
+          let wait = owed::failed(&work, &e, now_secs());
+          log::warn!(
+            "Cloud delete failed {}={id} retry_s={wait} err=\"{e}\"",
+            kind.name()
+          );
+        }
       }
     };
-    for (kind, id) in deletes {
-      // Not retried, as for groups: the tombstone check at the next start
-      // keeps a copy that missed this from coming back on other devices only
-      // once the delete has reached the cloud.
-      if let Err(e) = engine.delete_config(kind, &id).await {
-        log::warn!(
-          "Remote {} delete failed id={id} err=\"{e}\"",
-          kind.tombstone_type()
+    futures_util::stream::iter(deletes)
+      .for_each_concurrent(ENTITIES_AT_ONCE, delete)
+      .await;
+  }
+
+  async fn process_pending_entities(&self, app_handle: &tauri::AppHandle, engine: &SyncEngine) {
+    let entities: Vec<(EntityKind, String)> = self
+      .pending_entities
+      .lock()
+      .await
+      .drain()
+      .filter(|(kind, id)| owed::deleted_at(*kind, id).is_none())
+      .collect();
+    let sync = |(kind, id): (EntityKind, String)| async move {
+      emit_entity_status(kind, &id, "syncing", None);
+      let work = Work::SyncEntity {
+        kind,
+        id: id.clone(),
+      };
+      match engine.sync_entity(app_handle, kind, &id).await {
+        Ok(()) => {
+          owed::done(&work);
+          log_sync_success(kind.name(), &id);
+          emit_entity_status(kind, &id, "synced", None);
+        }
+        Err(e) => {
+          owed::failed(&work, &e, now_secs());
+          log_sync_failure(kind.name(), &id, &e);
+          emit_entity_status(kind, &id, "error", Some(&e));
+        }
+      }
+    };
+    futures_util::stream::iter(entities)
+      .for_each_concurrent(ENTITIES_AT_ONCE, sync)
+      .await;
+  }
+
+  /// Starts a sync of each ready profile and does not wait for them.
+  async fn start_pending_profiles(
+    self: &Arc<Self>,
+    app_handle: &tauri::AppHandle,
+    engine: &SyncEngine,
+  ) {
+    for profile_id in self.ready_profiles().await {
+      self.pending_profiles.lock().await.remove(&profile_id);
+      if !self
+        .in_flight_profiles
+        .lock()
+        .await
+        .insert(profile_id.clone())
+      {
+        continue;
+      }
+      let active = Active::begin(self.clone());
+      let (app, engine) = (app_handle.clone(), engine.clone());
+      tokio::spawn(async move {
+        let scheduler = active.0.clone();
+        let _slot = scheduler.profile_slots.clone().acquire_owned().await;
+        scheduler.sync_one_profile(&app, &engine, &profile_id).await;
+      });
+    }
+  }
+
+  async fn sync_one_profile(
+    &self,
+    app_handle: &tauri::AppHandle,
+    engine: &SyncEngine,
+    profile_id: &str,
+  ) {
+    let started = Instant::now();
+    log::debug!("Profile sync started profile={profile_id}");
+    let local = ProfileManager::instance()
+      .list_profiles()
+      .ok()
+      .and_then(|profiles| {
+        profiles
+          .into_iter()
+          .find(|p| p.id.to_string() == profile_id)
+      });
+    let result = match local {
+      Some(profile) if profile.is_sync_enabled() => {
+        emit_row_status(profile_id, "syncing");
+        engine
+          .sync_profile_with_bias(app_handle, &profile, super::DiffBias::Auto)
+          .await
+      }
+      // Sync turned off while it waited: end the pulse.
+      Some(_) => {
+        self.in_flight_profiles.lock().await.remove(profile_id);
+        emit_row_status(profile_id, "disabled");
+        super::lease::sync_finished(profile_id, true).await;
+        return;
+      }
+      // Made on another device while this one runs.
+      None => engine
+        .download_new_profile(profile_id)
+        .await
+        .map(|_| super::ProfileSyncOutcome::Completed),
+    };
+
+    self.in_flight_profiles.lock().await.remove(profile_id);
+    let uploaded = matches!(result, Ok(_) | Err(SyncError::NotConfigured));
+    super::lease::sync_finished(profile_id, uploaded).await;
+
+    let work = Work::SyncProfile {
+      id: profile_id.to_string(),
+    };
+    match result {
+      Ok(super::ProfileSyncOutcome::Completed) => {
+        owed::done(&work);
+        log_sync_success("profile", profile_id);
+        log::debug!(
+          "Profile sync completed profile={profile_id} elapsed_ms={}",
+          started.elapsed().as_millis()
+        );
+        emit_row_status(profile_id, "synced");
+      }
+      Ok(outcome @ super::ProfileSyncOutcome::Skipped(reason)) => {
+        // What it waits for queues it again.
+        owed::done(&work);
+        log::debug!("Profile sync skipped profile={profile_id} reason=\"{reason}\"");
+        // "syncing" went out when the sync started; without a last status
+        // the row pulses for ever.
+        emit_row_status(profile_id, outcome.row_status());
+      }
+      Err(e) => {
+        match &e {
+          // Stopped by the person or by a launch, whose own sync follows.
+          SyncError::Cancelled => {
+            owed::done(&work);
+            log::debug!("Profile sync cancelled profile={profile_id}");
+          }
+          SyncError::NotConfigured => owed::done(&work),
+          _ => {
+            let wait = owed::failed(&work, &e, now_secs());
+            log_sync_failure("profile", profile_id, &e);
+            log::debug!("Profile sync will be tried again profile={profile_id} retry_s={wait}");
+          }
+        }
+        let _ = events::emit(
+          "profile-sync-status",
+          serde_json::json!({
+            "profile_id": profile_id,
+            "status": "error",
+            "error": e.to_code_json()
+          }),
         );
       }
     }
-    for (kind, id) in syncs {
-      match config_entities::sync_one(&engine, kind, &id).await {
-        Ok(()) => log_sync_success(kind.tombstone_type(), &id),
-        Err(e) => log_sync_failure(kind.tombstone_type(), &id, &e),
-      }
-    }
+    // Queued again while it ran.
+    self.wake.notify_one();
   }
 
-  async fn process_pending_profiles(&self, app_handle: &tauri::AppHandle) {
-    let profiles_to_sync: Vec<String> = {
-      let mut pending = self.pending_profiles.lock().await;
-      let running = self.running_profiles.lock().await;
+  /// Applies the deletes of other devices.
+  async fn process_pending_tombstones(&self, engine: &SyncEngine) {
+    let mut tombstones = std::mem::take(&mut *self.pending_tombstones.lock().await);
+    // A profile that syncs now is looked at again after it.
+    let busy: Vec<Tombstone> = {
       let in_flight = self.in_flight_profiles.lock().await;
-
-      // Sync immediately if not running and not in-flight (no delay check)
-      let ready: Vec<String> = pending
+      tombstones
         .iter()
-        .filter(|(id, stop_time)| {
-          !running.contains(*id) && !in_flight.contains(*id) && stop_time.queued
-        })
-        .map(|(id, _)| id.clone())
-        .collect();
-
-      for id in &ready {
-        pending.remove(id);
-      }
-
-      ready
+        .filter(|t| matches!(t, Tombstone::Profile(id) if in_flight.contains(id)))
+        .cloned()
+        .collect()
     };
-
-    // Mark all profiles as in-flight and filter out duplicates
-    let mut to_sync = Vec::new();
-    for profile_id in profiles_to_sync {
-      let mut in_flight = self.in_flight_profiles.lock().await;
-      if in_flight.contains(&profile_id) {
-        log::debug!("Profile sync already in flight profile={profile_id}");
-        continue;
-      }
-      in_flight.insert(profile_id.clone());
-      to_sync.push(profile_id);
+    for tombstone in busy {
+      tombstones.remove(&tombstone);
+      self.pending_tombstones.lock().await.insert(tombstone);
     }
-
-    // A few at a time: each one hashes its whole profile directory, and the
-    // startup pass queues every sync-enabled profile at once.
-    let slots = Arc::new(tokio::sync::Semaphore::new(PROFILE_SYNCS_AT_ONCE));
-    let mut sync_set = tokio::task::JoinSet::new();
-    for profile_id in to_sync {
-      let app = app_handle.clone();
-      let in_flight = self.in_flight_profiles.clone();
-      let slots = slots.clone();
-      sync_set.spawn(async move {
-        let _slot = slots.acquire_owned().await;
-        let started = Instant::now();
-        log::debug!("Profile sync started profile={profile_id}");
-        emit_row_status(&profile_id, "syncing");
-
-        let profile_to_sync = {
-          let profile_manager = ProfileManager::instance();
-          profile_manager.list_profiles().ok().and_then(|profiles| {
-            profiles
-              .into_iter()
-              .find(|p| p.id.to_string() == profile_id && p.is_sync_enabled())
-          })
-        };
-
-        let Some(profile) = profile_to_sync else {
-          in_flight.lock().await.remove(&profile_id);
-          // Deleted, or sync turned off, while it waited: end the pulse.
-          emit_row_status(&profile_id, "disabled");
-          super::lease::sync_finished(&profile_id, true).await;
-          return;
-        };
-
-        let result = match SyncEngine::create_from_settings(&app).await {
-          Ok(engine) => {
-            SYNC_ENGINE.succeeded();
-            engine
-              .sync_profile_with_bias(&app, &profile, super::DiffBias::Auto)
-              .await
-          }
-          Err(e) => {
-            engine_setup_failed(e);
-            Err(super::types::SyncError::NotConfigured)
-          }
-        };
-
-        {
-          let mut inf = in_flight.lock().await;
-          inf.remove(&profile_id);
-        }
-        let uploaded = matches!(result, Ok(_) | Err(super::types::SyncError::NotConfigured));
-        super::lease::sync_finished(&profile_id, uploaded).await;
-
-        match result {
-          Ok(super::ProfileSyncOutcome::Completed) => {
-            log_sync_success("profile", &profile_id);
-            log::debug!(
-              "Profile sync completed profile={profile_id} elapsed_ms={}",
-              started.elapsed().as_millis()
-            );
-            emit_row_status(&profile_id, "synced");
-          }
-          Ok(outcome @ super::ProfileSyncOutcome::Skipped(reason)) => {
-            log::debug!("Profile sync skipped profile={profile_id} reason=\"{reason}\"");
-            // "syncing" went out when the pass started; without a last status
-            // the row pulses for ever.
-            emit_row_status(&profile_id, outcome.row_status());
-          }
-          Err(e) => {
-            // Both are logged where they happen.
-            if matches!(
-              e,
-              super::types::SyncError::Cancelled | super::types::SyncError::NotConfigured
-            ) {
-              log::debug!("Profile sync ended profile={profile_id} err=\"{e}\"");
-            } else {
-              log_sync_failure("profile", &profile_id, &e);
-            }
-            let _ = events::emit(
-              "profile-sync-status",
-              serde_json::json!({
-                "profile_id": profile_id,
-                "status": "error",
-                "error": e.to_code_json()
-              }),
-            );
-          }
-        }
-      });
-    }
-
-    // Wait for all parallel syncs to finish (only if we actually spawned any)
-    if !sync_set.is_empty() {
-      while let Some(result) = sync_set.join_next().await {
-        if let Err(e) = result {
-          log::error!("Profile sync task panicked err=\"{e}\"");
-        }
-      }
-    }
-  }
-
-  async fn process_pending_proxies(&self, app_handle: &tauri::AppHandle) {
-    let proxies_to_sync: Vec<String> = {
-      let mut pending = self.pending_proxies.lock().await;
-      let list: Vec<String> = pending.drain().collect();
-      list
-    };
-
-    if proxies_to_sync.is_empty() {
-      return;
-    }
-
-    match SyncEngine::create_from_settings(app_handle).await {
-      Ok(engine) => {
-        SYNC_ENGINE.succeeded();
-        for proxy_id in proxies_to_sync {
-          log::debug!("Sync started proxy={proxy_id}");
-          let _ = events::emit(
-            "proxy-sync-status",
-            serde_json::json!({
-              "id": proxy_id,
-              "status": "syncing"
-            }),
-          );
-          match engine
-            .sync_proxy_by_id_with_handle(&proxy_id, app_handle)
-            .await
-          {
-            Ok(()) => {
-              log_sync_success("proxy", &proxy_id);
-              let _ = events::emit(
-                "proxy-sync-status",
-                serde_json::json!({
-                  "id": proxy_id,
-                  "status": "synced"
-                }),
-              );
-            }
-            Err(e) => {
-              log_sync_failure("proxy", &proxy_id, &e);
-              let _ = events::emit(
-                "proxy-sync-status",
-                serde_json::json!({
-                  "id": proxy_id,
-                  "status": "error",
-                  "error": e.to_code_json()
-                }),
-              );
-            }
-          }
-        }
-
-        // Check if all sync work is complete after proxies finish
-      }
-      Err(e) => engine_setup_failed(e),
-    }
-  }
-
-  async fn process_pending_groups(&self, app_handle: &tauri::AppHandle) {
-    let groups_to_sync: Vec<String> = {
-      let mut pending = self.pending_groups.lock().await;
-      let list: Vec<String> = pending.drain().collect();
-      list
-    };
-
-    if groups_to_sync.is_empty() {
-      return;
-    }
-
-    match SyncEngine::create_from_settings(app_handle).await {
-      Ok(engine) => {
-        SYNC_ENGINE.succeeded();
-        for group_id in groups_to_sync {
-          log::debug!("Sync started group={group_id}");
-          let _ = events::emit(
-            "group-sync-status",
-            serde_json::json!({
-              "id": group_id,
-              "status": "syncing"
-            }),
-          );
-          match engine
-            .sync_group_by_id_with_handle(&group_id, app_handle)
-            .await
-          {
-            Ok(()) => {
-              log_sync_success("group", &group_id);
-              let _ = events::emit(
-                "group-sync-status",
-                serde_json::json!({
-                  "id": group_id,
-                  "status": "synced"
-                }),
-              );
-            }
-            Err(e) => {
-              log_sync_failure("group", &group_id, &e);
-              let _ = events::emit(
-                "group-sync-status",
-                serde_json::json!({
-                  "id": group_id,
-                  "status": "error",
-                  "error": e.to_code_json()
-                }),
-              );
-            }
-          }
-        }
-
-        // Check if all sync work is complete after groups finish
-      }
-      Err(e) => engine_setup_failed(e),
-    }
-  }
-
-  async fn process_pending_vpns(&self, app_handle: &tauri::AppHandle) {
-    let vpns_to_sync: Vec<String> = {
-      let mut pending = self.pending_vpns.lock().await;
-      let list: Vec<String> = pending.drain().collect();
-      list
-    };
-
-    if vpns_to_sync.is_empty() {
-      return;
-    }
-
-    match SyncEngine::create_from_settings(app_handle).await {
-      Ok(engine) => {
-        SYNC_ENGINE.succeeded();
-        for vpn_id in vpns_to_sync {
-          log::debug!("Sync started vpn={vpn_id}");
-          let _ = events::emit(
-            "vpn-sync-status",
-            serde_json::json!({
-              "id": vpn_id,
-              "status": "syncing"
-            }),
-          );
-          match engine.sync_vpn_by_id_with_handle(&vpn_id, app_handle).await {
-            Ok(()) => {
-              log_sync_success("vpn", &vpn_id);
-              let _ = events::emit(
-                "vpn-sync-status",
-                serde_json::json!({
-                  "id": vpn_id,
-                  "status": "synced"
-                }),
-              );
-            }
-            Err(e) => {
-              log_sync_failure("vpn", &vpn_id, &e);
-              let _ = events::emit(
-                "vpn-sync-status",
-                serde_json::json!({
-                  "id": vpn_id,
-                  "status": "error",
-                  "error": e.to_code_json()
-                }),
-              );
-            }
-          }
-        }
-      }
-      Err(e) => engine_setup_failed(e),
-    }
-  }
-
-  async fn process_pending_extensions(&self, app_handle: &tauri::AppHandle) {
-    let extensions_to_sync: Vec<String> = {
-      let mut pending = self.pending_extensions.lock().await;
-      let list: Vec<String> = pending.drain().collect();
-      list
-    };
-
-    if extensions_to_sync.is_empty() {
-      return;
-    }
-
-    match SyncEngine::create_from_settings(app_handle).await {
-      Ok(engine) => {
-        SYNC_ENGINE.succeeded();
-        for ext_id in extensions_to_sync {
-          log::debug!("Sync started extension={ext_id}");
-          let _ = events::emit(
-            "extension-sync-status",
-            serde_json::json!({ "id": ext_id, "status": "syncing" }),
-          );
-          if let Err(e) = engine
-            .sync_extension_by_id_with_handle(&ext_id, app_handle)
-            .await
-          {
-            log_sync_failure("extension", &ext_id, &e);
-            let _ = events::emit(
-              "extension-sync-status",
-              serde_json::json!({ "id": ext_id, "status": "error", "error": e.to_code_json() }),
-            );
-          } else {
-            log_sync_success("extension", &ext_id);
-            let _ = events::emit(
-              "extension-sync-status",
-              serde_json::json!({ "id": ext_id, "status": "synced" }),
-            );
-          }
-        }
-      }
-      Err(e) => engine_setup_failed(e),
-    }
-  }
-
-  async fn process_pending_extension_groups(&self, app_handle: &tauri::AppHandle) {
-    let groups_to_sync: Vec<String> = {
-      let mut pending = self.pending_extension_groups.lock().await;
-      let list: Vec<String> = pending.drain().collect();
-      list
-    };
-
-    if groups_to_sync.is_empty() {
-      return;
-    }
-
-    match SyncEngine::create_from_settings(app_handle).await {
-      Ok(engine) => {
-        SYNC_ENGINE.succeeded();
-        for group_id in groups_to_sync {
-          log::debug!("Sync started extension_group={group_id}");
-          let _ = events::emit(
-            "extension-sync-status",
-            serde_json::json!({ "id": group_id, "status": "syncing" }),
-          );
-          if let Err(e) = engine
-            .sync_extension_group_by_id_with_handle(&group_id, app_handle)
-            .await
-          {
-            log_sync_failure("extension_group", &group_id, &e);
-            let _ = events::emit(
-              "extension-sync-status",
-              serde_json::json!({ "id": group_id, "status": "error", "error": e.to_code_json() }),
-            );
-          } else {
-            log_sync_success("extension_group", &group_id);
-            let _ = events::emit(
-              "extension-sync-status",
-              serde_json::json!({ "id": group_id, "status": "synced" }),
-            );
-          }
-        }
-      }
-      Err(e) => engine_setup_failed(e),
-    }
-  }
-
-  /// Forget a queued config sync for an entity whose deletion is being
-  /// applied, here or from another device, so no later drain re-uploads it.
-  pub async fn drop_pending_config_sync(&self, entity_type: &str, entity_id: &str) {
-    match entity_type {
-      "proxy" => {
-        self.pending_proxies.lock().await.remove(entity_id);
-      }
-      "group" => {
-        self.pending_groups.lock().await.remove(entity_id);
-      }
-      "vpn" => {
-        self.pending_vpns.lock().await.remove(entity_id);
-      }
-      "extension" => {
-        self.pending_extensions.lock().await.remove(entity_id);
-      }
-      "extension_group" => {
-        self.pending_extension_groups.lock().await.remove(entity_id);
-      }
-      other => {
-        if let Some(kind) = ConfigKind::from_tombstone_type(other) {
-          self
-            .pending_configs
-            .lock()
-            .await
-            .remove(&(kind, entity_id.to_string()));
-        }
-      }
-    }
-  }
-
-  async fn process_pending_tombstones(&self, app_handle: &tauri::AppHandle) {
-    let tombstones: Vec<(String, String)> = {
-      let mut pending = self.pending_tombstones.lock().await;
-      std::mem::take(&mut *pending)
-    };
-
-    if tombstones.is_empty() {
-      return;
-    }
-
-    for (entity_type, entity_id) in &tombstones {
-      self.drop_pending_config_sync(entity_type, entity_id).await;
-    }
-
-    // Events whose tombstone could not be checked; the next pass asks again.
+    // Events whose tombstone could not be checked.
     let mut unchecked = Vec::new();
-    for (entity_type, entity_id) in tombstones {
-      log::debug!("Tombstone received {entity_type}={entity_id}");
-      match entity_type.as_str() {
-        "profile" => {
-          let profile_manager = ProfileManager::instance();
-          let found = uuid::Uuid::parse_str(&entity_id).ok().and_then(|uuid| {
-            profile_manager
-              .list_profiles()
-              .ok()?
-              .into_iter()
-              .find(|p| p.id == uuid)
-          });
-
-          let local = match found {
-            Some(profile) if profile.is_sync_enabled() => profile,
-            Some(_) => {
-              if first_tombstone_notice(&entity_id) {
-                log::info!("Tombstone ignored, sync off locally profile={entity_id}");
-              }
-              continue;
-            }
-            None => {
-              log::debug!("Tombstone ignored, profile not on this device profile={entity_id}");
-              continue;
-            }
-          };
-
-          // The event can be stale. A restore from the trash, or sync switched
-          // off and on again, clears the tombstone after it was written, and
-          // the profile it named is live again. Only a tombstone that is still
-          // in the cloud erases the local copy.
-          let still_tombstoned = match SyncEngine::create_from_settings(app_handle).await {
-            Ok(engine) => {
-              SYNC_ENGINE.succeeded();
-              engine.profile_tombstone_exists(&local).await
-            }
-            Err(e) => {
-              engine_setup_failed(e);
-              continue;
-            }
-          };
-          if !still_tombstoned {
-            log::info!("Tombstone stale, kept local profile profile={entity_id}");
-            continue;
-          }
-
-          match profile_manager.delete_profile_local_only(&entity_id) {
-            Ok(_) => log::info!("Profile deleted remotely, removed locally profile={entity_id}"),
-            Err(e) => log::warn!(
-              "Remotely deleted profile not removed locally profile={entity_id} err=\"{e}\""
-            ),
+    for tombstone in tombstones {
+      match &tombstone {
+        Tombstone::Profile(id) => {
+          if apply_profile_tombstone(engine, id).await {
+            self.pending_profiles.lock().await.remove(id);
           }
         }
-        "proxy" => {
-          let proxy_manager = &crate::proxy_manager::PROXY_MANAGER;
-          let synced = proxy_manager
-            .get_stored_proxies()
-            .iter()
-            .any(|p| p.id == entity_id && p.sync_enabled);
-          if !synced {
+        Tombstone::Entity(kind, id) => {
+          if !kind.is_synced_here(id) {
             continue;
           }
-          match tombstone_still_there(app_handle, "proxies", &entity_id).await {
-            Some(true) => {}
-            Some(false) => continue,
-            None => {
-              unchecked.push((entity_type, entity_id));
-              continue;
+          match tombstone_still_there(engine, *kind, id).await {
+            Some(true) => {
+              log::info!("Deleted remotely, removed locally {}={id}", kind.name());
+              kind.delete_here(id);
+              let queued = (*kind, id.clone());
+              self.pending_entities.lock().await.remove(&queued);
             }
-          }
-          log::info!("Proxy deleted remotely, removed locally proxy={entity_id}");
-          let proxy_file = proxy_manager.get_proxy_file_path(&entity_id);
-          if proxy_file.exists() {
-            let _ = std::fs::remove_file(&proxy_file);
-          }
-          proxy_manager.remove_from_memory(&entity_id);
-          let _ = events::emit("stored-proxies-changed", ());
-        }
-        "group" => {
-          let synced = crate::group_manager::GROUP_MANAGER
-            .lock()
-            .unwrap()
-            .get_all_groups()
-            .unwrap_or_default()
-            .iter()
-            .any(|g| g.id == entity_id && g.sync_enabled);
-          if !synced {
-            continue;
-          }
-          match tombstone_still_there(app_handle, "groups", &entity_id).await {
-            Some(true) => {}
-            Some(false) => continue,
-            None => {
-              unchecked.push((entity_type, entity_id));
-              continue;
-            }
-          }
-          log::info!("Group deleted remotely, removed locally group={entity_id}");
-          let _ = crate::group_manager::GROUP_MANAGER
-            .lock()
-            .unwrap()
-            .delete_group_internal(&entity_id);
-          let _ = events::emit("groups-changed", ());
-        }
-        "vpn" => {
-          let synced = crate::vpn::VPN_STORAGE
-            .lock()
-            .unwrap()
-            .load_config(&entity_id)
-            .is_ok_and(|vpn| vpn.sync_enabled);
-          if !synced {
-            continue;
-          }
-          match tombstone_still_there(app_handle, "vpns", &entity_id).await {
-            Some(true) => {}
-            Some(false) => continue,
-            None => {
-              unchecked.push((entity_type, entity_id));
-              continue;
-            }
-          }
-          log::info!("VPN deleted remotely, removed locally vpn={entity_id}");
-          let _ = crate::vpn::VPN_STORAGE
-            .lock()
-            .unwrap()
-            .delete_config(&entity_id);
-          let _ = events::emit("vpn-configs-changed", ());
-        }
-        "extension" => {
-          let synced = crate::extension_manager::EXTENSION_MANAGER
-            .lock()
-            .unwrap()
-            .get_extension(&entity_id)
-            .is_ok_and(|ext| ext.sync_enabled);
-          if !synced {
-            continue;
-          }
-          match tombstone_still_there(app_handle, "extensions", &entity_id).await {
-            Some(true) => {}
-            Some(false) => continue,
-            None => {
-              unchecked.push((entity_type, entity_id));
-              continue;
-            }
-          }
-          log::info!("Extension deleted remotely, removed locally extension={entity_id}");
-          let _ = crate::extension_manager::EXTENSION_MANAGER
-            .lock()
-            .unwrap()
-            .delete_extension_internal(&entity_id);
-          let _ = events::emit("extensions-changed", ());
-        }
-        "extension_group" => {
-          let synced = crate::extension_manager::EXTENSION_MANAGER
-            .lock()
-            .unwrap()
-            .get_group(&entity_id)
-            .is_ok_and(|group| group.sync_enabled);
-          if !synced {
-            continue;
-          }
-          match tombstone_still_there(app_handle, "extension_groups", &entity_id).await {
-            Some(true) => {}
-            Some(false) => continue,
-            None => {
-              unchecked.push((entity_type, entity_id));
-              continue;
-            }
-          }
-          log::info!(
-            "Extension group deleted remotely, removed locally extension_group={entity_id}"
-          );
-          let _ = crate::extension_manager::EXTENSION_MANAGER
-            .lock()
-            .unwrap()
-            .delete_group_internal(&entity_id);
-          let _ = events::emit("extensions-changed", ());
-        }
-        other => {
-          if let Some(kind) = ConfigKind::from_tombstone_type(other) {
-            match tombstone_still_there(app_handle, kind.folder(), &entity_id).await {
-              Some(true) => config_entities::apply_remote_delete(kind, &entity_id),
-              Some(false) => {}
-              None => unchecked.push((entity_type, entity_id)),
-            }
+            Some(false) => {}
+            None => unchecked.push(tombstone),
           }
         }
       }
     }
     if !unchecked.is_empty() {
-      let pending = self.pending_tombstones.clone();
-      tokio::spawn(async move {
-        tokio::time::sleep(TOMBSTONE_RECHECK).await;
-        let mut pending = pending.lock().await;
-        for item in unchecked {
-          if !pending.contains(&item) {
-            pending.push(item);
-          }
-        }
-      });
+      if let Some(scheduler) = get_global_scheduler() {
+        tokio::spawn(async move {
+          tokio::time::sleep(TOMBSTONE_RECHECK).await;
+          scheduler.pending_tombstones.lock().await.extend(unchecked);
+        });
+      }
     }
   }
+}
+
+/// How long the queue waits after no engine could be built, offline or
+/// signed out by the server: longer after each time.
+#[derive(Default)]
+struct SetupWait {
+  failures: u32,
+  until: Option<Instant>,
+}
+
+impl SetupWait {
+  const LONGEST: Duration = Duration::from_secs(300);
+
+  fn failed(&mut self) {
+    let wait = Duration::from_secs(5 << self.failures.min(6)).min(Self::LONGEST);
+    self.failures += 1;
+    self.until = Some(Instant::now() + wait);
+  }
+
+  fn clear(&mut self) {
+    *self = Self::default();
+  }
+
+  fn holds(&self) -> bool {
+    self.until.is_some_and(|until| Instant::now() < until)
+  }
+}
+
+/// A delete another device made.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Tombstone {
+  Profile(String),
+  Entity(EntityKind, String),
+}
+
+/// Whether the profile was deleted here.
+async fn apply_profile_tombstone(engine: &SyncEngine, profile_id: &str) -> bool {
+  let profile_manager = ProfileManager::instance();
+  let found = profile_manager.list_profiles().ok().and_then(|profiles| {
+    profiles
+      .into_iter()
+      .find(|p| p.id.to_string() == profile_id)
+  });
+  let local = match found {
+    Some(profile) if profile.is_sync_enabled() => profile,
+    Some(_) => {
+      if first_tombstone_notice(profile_id) {
+        log::info!("Tombstone ignored, sync off locally profile={profile_id}");
+      }
+      return false;
+    }
+    None => {
+      log::debug!("Tombstone ignored, profile not on this device profile={profile_id}");
+      return false;
+    }
+  };
+  // The event can be stale. A restore from the trash, or sync switched
+  // off and on again, clears the tombstone after it was written, and
+  // the profile it named is live again. Only a tombstone that is still
+  // in the cloud erases the local copy.
+  if !engine.profile_tombstone_exists(&local).await {
+    log::info!("Tombstone stale, kept local profile profile={profile_id}");
+    return false;
+  }
+  match profile_manager.delete_profile_local_only(profile_id) {
+    Ok(_) => {
+      log::info!("Profile deleted remotely, removed locally profile={profile_id}");
+      true
+    }
+    Err(e) => {
+      log::warn!("Remotely deleted profile not removed locally profile={profile_id} err=\"{e}\"");
+      false
+    }
+  }
+}
+
+/// One piece of sync work going on. The header indicator shows sync as
+/// running from the first piece to the end of the last.
+struct Active(Arc<SyncScheduler>);
+
+impl Active {
+  fn begin(scheduler: Arc<SyncScheduler>) -> Self {
+    if scheduler.active.fetch_add(1, Ordering::SeqCst) == 0 {
+      super::health::begin_pass();
+    }
+    Self(scheduler)
+  }
+}
+
+impl Drop for Active {
+  fn drop(&mut self) {
+    if self.0.active.fetch_sub(1, Ordering::SeqCst) == 1 {
+      super::health::end_pass();
+    }
+  }
+}
+
+fn emit_entity_status(kind: EntityKind, id: &str, status: &str, error: Option<&SyncError>) {
+  let Some(event) = kind.status_event() else {
+    return;
+  };
+  let mut payload = serde_json::json!({ "id": id, "status": status });
+  if let Some(error) = error {
+    payload["error"] = error.to_code_json().into();
+  }
+  let _ = events::emit(event, payload);
 }
 
 /// How long a tombstone event the cloud could not confirm waits before the
@@ -1291,26 +879,13 @@ const TOMBSTONE_RECHECK: Duration = Duration::from_secs(60);
 /// Whether the tombstone an event named is still in the cloud. The event can
 /// be stale: a restore from the trash clears the tombstone after it was
 /// written, and the entity it named is live again. `None` when the cloud
-/// could not be asked; without sync set up the event is dropped.
-async fn tombstone_still_there(
-  app_handle: &tauri::AppHandle,
-  folder: &str,
-  id: &str,
-) -> Option<bool> {
-  match SyncEngine::create_from_settings(app_handle).await {
-    Ok(engine) => {
-      SYNC_ENGINE.succeeded();
-      let there = engine.config_tombstone_exists(folder, id).await;
-      if there == Some(false) {
-        log::info!("Tombstone stale, kept local copy folder={folder} id={id}");
-      }
-      there
-    }
-    Err(e) => {
-      engine_setup_failed(e);
-      Some(false)
-    }
+/// could not be asked.
+async fn tombstone_still_there(engine: &SyncEngine, kind: EntityKind, id: &str) -> Option<bool> {
+  let there = engine.config_tombstone_exists(kind.folder(), id).await;
+  if there == Some(false) {
+    log::info!("Tombstone stale, kept local copy {}={id}", kind.name());
   }
+  there
 }
 
 #[cfg(test)]
@@ -1414,27 +989,45 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn queued_config_work_counts_as_sync_work() {
+  async fn queued_settings_count_as_sync_work() {
     let scheduler = SyncScheduler::new();
-    scheduler.queue_vpn_sync("vpn-1".to_string()).await;
+    scheduler
+      .queue_remote_change(EntityKind::Vpn, "vpn-1".to_string())
+      .await;
     assert!(scheduler.has_ready_work().await);
+    assert!(scheduler.is_sync_in_progress().await);
   }
 
   #[tokio::test]
-  async fn test_drop_pending_config_sync_removes_only_the_deleted_entity() {
+  async fn a_profile_that_syncs_is_not_started_twice_and_runs_again_after() {
     let scheduler = SyncScheduler::new();
-    scheduler.queue_proxy_sync("proxy-1".to_string()).await;
-    scheduler.queue_group_sync("group-1".to_string()).await;
-    assert!(scheduler.is_sync_in_progress().await);
+    scheduler.queue_profile_sync("p-1".to_string()).await;
+    scheduler
+      .in_flight_profiles
+      .lock()
+      .await
+      .insert("p-1".to_string());
+    assert!(scheduler.ready_profiles().await.is_empty());
+    assert!(scheduler.is_profile_sync_in_progress("p-1").await);
+    scheduler.in_flight_profiles.lock().await.remove("p-1");
+    assert_eq!(scheduler.ready_profiles().await, ["p-1"]);
+  }
 
-    // A tombstone drops that entity's queued sync, otherwise the drain that
-    // follows re-uploads the copy this tick is about to delete. Every other
-    // queued entity is left alone.
-    scheduler.drop_pending_config_sync("proxy", "proxy-1").await;
-    assert!(scheduler.pending_proxies.lock().await.is_empty());
-    assert!(scheduler.pending_groups.lock().await.contains("group-1"));
-
-    scheduler.drop_pending_config_sync("group", "group-1").await;
-    assert!(!scheduler.is_sync_in_progress().await);
+  #[test]
+  fn a_queue_with_no_engine_waits_longer_each_time() {
+    let mut wait = SetupWait::default();
+    assert!(!wait.holds());
+    let mut last = Instant::now();
+    for seconds in [5, 10, 20, 40, 80, 160, 300, 300] {
+      let before = Instant::now();
+      wait.failed();
+      let until = wait.until.unwrap();
+      assert!(wait.holds());
+      assert_eq!((until - before).as_secs_f64().round() as u64, seconds);
+      assert!(until > last);
+      last = before;
+    }
+    wait.clear();
+    assert!(!wait.holds());
   }
 }

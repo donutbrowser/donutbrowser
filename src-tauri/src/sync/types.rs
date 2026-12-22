@@ -291,6 +291,24 @@ impl SyncError {
     }
   }
 
+  /// The HTTP status behind this failure, when a server gave one.
+  pub fn http_status(&self) -> Option<u16> {
+    match self {
+      SyncError::NetworkError(msg) => http_status_in(msg),
+      SyncError::AuthError(msg) => auth_status_in(msg),
+      _ => None,
+    }
+  }
+
+  /// Whether the server refused what was sent, so that sending it again gets
+  /// the same answer. An expired URL or token (401, 403) and a busy server
+  /// (408, 429) are not that.
+  pub fn is_refusal(&self) -> bool {
+    self.http_status().is_some_and(|status| {
+      (400..500).contains(&status) && !matches!(status, 401 | 403 | 408 | 429)
+    })
+  }
+
   /// The machine cannot reach the server at all, as opposed to the server
   /// refusing or failing a request.
   pub fn is_offline(&self) -> bool {
@@ -478,6 +496,25 @@ mod tests {
       "(400 Bad Request) {\"message\":{\"code\":\"SNAPSHOT_INVALID\"}}".to_string(),
     );
     assert_eq!(code(nested), "SNAPSHOT_INVALID");
+  }
+
+  #[test]
+  fn a_refusal_is_told_from_a_failure_that_may_pass() {
+    let transfer = |status: &str| {
+      SyncError::NetworkError(format!("Upload failed with status {status}: x")).is_refusal()
+    };
+    assert!(transfer("413 Payload Too Large"));
+    assert!(transfer("404 Not Found"));
+    for passing in [
+      "403 Forbidden",
+      "429 Too Many Requests",
+      "500 Internal Server Error",
+    ] {
+      assert!(!transfer(passing), "{passing}");
+    }
+    assert!(!SyncError::NetworkError("dns error".into()).is_refusal());
+    assert!(SyncError::AuthError("(400 Bad Request) x".into()).is_refusal());
+    assert!(!SyncError::IoError("status 404".into()).is_refusal());
   }
 
   #[test]

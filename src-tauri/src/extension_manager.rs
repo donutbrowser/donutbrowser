@@ -953,12 +953,7 @@ impl ExtensionManager {
 
     if ext.sync_enabled {
       crate::team_activity::record("extension.add", &ext.id, Some(&ext.name), None);
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let id = ext.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_extension_sync(id).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::Extension, &ext.id);
     }
 
     Ok(ext)
@@ -1239,12 +1234,7 @@ impl ExtensionManager {
 
     if ext.sync_enabled {
       crate::team_activity::record("extension.update", &ext.id, Some(&ext.name), None);
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let eid = ext.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_extension_sync(eid).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::Extension, &ext.id);
     }
 
     Ok(ext)
@@ -1265,7 +1255,7 @@ impl ExtensionManager {
 
   pub fn delete_extension(
     &self,
-    app_handle: &tauri::AppHandle,
+    _app_handle: &tauri::AppHandle,
     id: &str,
   ) -> Result<(), Box<dyn std::error::Error>> {
     let ext = self.get_extension(id)?;
@@ -1288,22 +1278,7 @@ impl ExtensionManager {
 
     if ext.sync_enabled {
       crate::team_activity::record("extension.delete", &ext.id, Some(&ext.name), None);
-      let ext_id = id.to_string();
-      let app_handle_clone = app_handle.clone();
-      tauri::async_runtime::spawn(async move {
-        match crate::sync::SyncEngine::create_from_settings(&app_handle_clone).await {
-          Ok(engine) => {
-            if let Err(e) = engine.delete_extension(&ext_id).await {
-              log::warn!("Remote extension delete failed extension={ext_id} err=\"{e}\"");
-            }
-          }
-          Err(e) => {
-            log::debug!(
-              "Remote extension delete skipped: sync not configured extension={ext_id} err=\"{e}\""
-            );
-          }
-        }
-      });
+      crate::sync::delete_from_cloud(crate::sync::EntityKind::Extension, id);
     }
 
     Ok(())
@@ -1366,12 +1341,7 @@ impl ExtensionManager {
 
     if group.sync_enabled {
       crate::team_activity::record("extension.group_create", &group.id, Some(&group.name), None);
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let id = group.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_extension_group_sync(id).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::ExtensionGroup, &group.id);
     }
 
     Ok(group)
@@ -1445,12 +1415,7 @@ impl ExtensionManager {
         Some(&updated.name),
         None,
       );
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let gid = updated.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_extension_group_sync(gid).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::ExtensionGroup, &updated.id);
     }
 
     Ok(updated)
@@ -1458,7 +1423,7 @@ impl ExtensionManager {
 
   pub fn delete_group(
     &self,
-    app_handle: &tauri::AppHandle,
+    _app_handle: &tauri::AppHandle,
     id: &str,
   ) -> Result<(), Box<dyn std::error::Error>> {
     let mut data = self.load_groups_data()?;
@@ -1490,24 +1455,7 @@ impl ExtensionManager {
 
     if was_sync_enabled {
       crate::team_activity::record("extension.group_delete", id, None, None);
-      let group_id_owned = id.to_string();
-      let app_handle_clone = app_handle.clone();
-      tauri::async_runtime::spawn(async move {
-        match crate::sync::SyncEngine::create_from_settings(&app_handle_clone).await {
-          Ok(engine) => {
-            if let Err(e) = engine.delete_extension_group(&group_id_owned).await {
-              log::warn!(
-                "Remote extension group delete failed extension_group={group_id_owned} err=\"{e}\""
-              );
-            }
-          }
-          Err(e) => {
-            log::debug!(
-              "Remote extension group delete skipped: sync not configured extension_group={group_id_owned} err=\"{e}\""
-            );
-          }
-        }
-      });
+      crate::sync::delete_from_cloud(crate::sync::EntityKind::ExtensionGroup, id);
     }
 
     if let Err(e) = events::emit_empty("extensions-changed") {
@@ -1551,12 +1499,7 @@ impl ExtensionManager {
         Some(&updated.name),
         crate::team_activity::fields(&["extensions"]),
       );
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let gid = updated.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_extension_group_sync(gid).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::ExtensionGroup, &updated.id);
     }
 
     Ok(updated)
@@ -1591,12 +1534,7 @@ impl ExtensionManager {
         Some(&updated.name),
         crate::team_activity::fields(&["extensions"]),
       );
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let gid = updated.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_extension_group_sync(gid).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::ExtensionGroup, &updated.id);
     }
 
     Ok(updated)

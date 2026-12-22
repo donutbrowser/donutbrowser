@@ -849,12 +849,7 @@ impl ProxyManager {
         Some(&stored_proxy.name),
         None,
       );
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let id = stored_proxy.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_proxy_sync(id).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::Proxy, &stored_proxy.id);
     }
 
     Ok(stored_proxy)
@@ -1298,12 +1293,7 @@ impl ProxyManager {
         Some(&updated_proxy.name),
         None,
       );
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let id = updated_proxy.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_proxy_sync(id).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::Proxy, &updated_proxy.id);
     }
 
     Ok(updated_proxy)
@@ -1338,12 +1328,7 @@ impl ProxyManager {
       log::warn!("Event emit failed event=proxies-changed err=\"{e}\"");
     }
     if updated.sync_enabled {
-      if let Some(scheduler) = crate::sync::get_global_scheduler() {
-        let id = updated.id.clone();
-        tauri::async_runtime::spawn(async move {
-          scheduler.queue_proxy_sync(id).await;
-        });
-      }
+      crate::sync::queue_sync(crate::sync::EntityKind::Proxy, &updated.id);
     }
     Ok(updated)
   }
@@ -1387,7 +1372,7 @@ impl ProxyManager {
   // Delete a stored proxy
   pub fn delete_stored_proxy(
     &self,
-    app_handle: &tauri::AppHandle,
+    _app_handle: &tauri::AppHandle,
     proxy_id: &str,
   ) -> Result<(), String> {
     // Remember if sync was enabled before deleting
@@ -1422,22 +1407,7 @@ impl ProxyManager {
     // If sync was enabled, also delete from S3
     if was_sync_enabled {
       crate::team_activity::record("proxy.delete", proxy_id, None, None);
-      let proxy_id_owned = proxy_id.to_string();
-      let app_handle_clone = app_handle.clone();
-      tauri::async_runtime::spawn(async move {
-        match crate::sync::SyncEngine::create_from_settings(&app_handle_clone).await {
-          Ok(engine) => {
-            if let Err(e) = engine.delete_proxy(&proxy_id_owned).await {
-              log::warn!("Proxy sync delete failed proxy={proxy_id_owned} err=\"{e}\"");
-            } else {
-              log::info!("Proxy deleted from sync proxy={proxy_id_owned}");
-            }
-          }
-          Err(e) => {
-            log::debug!("Sync not configured, remote delete skipped err=\"{e}\"");
-          }
-        }
-      });
+      crate::sync::delete_from_cloud(crate::sync::EntityKind::Proxy, proxy_id);
     }
 
     // Emit event for reactive UI updates

@@ -1683,12 +1683,7 @@ async fn import_vpn_config(
     Ok(config) => {
       if config.sync_enabled {
         crate::team_activity::record("vpn.create", &config.id, Some(&config.name), None);
-        if let Some(scheduler) = sync::get_global_scheduler() {
-          let id = config.id.clone();
-          tauri::async_runtime::spawn(async move {
-            scheduler.queue_vpn_sync(id).await;
-          });
-        }
+        crate::sync::queue_sync(crate::sync::EntityKind::Vpn, &config.id);
       }
       let _ = events::emit("vpn-configs-changed", ());
       Ok(vpn::VpnImportResult {
@@ -1744,7 +1739,7 @@ async fn get_vpn_config_fields(vpn_id: String) -> Result<vpn::WireGuardFields, S
 }
 
 #[tauri::command]
-async fn delete_vpn_config(app_handle: tauri::AppHandle, vpn_id: String) -> Result<(), String> {
+async fn delete_vpn_config(_app_handle: tauri::AppHandle, vpn_id: String) -> Result<(), String> {
   // First disconnect if connected (stop VPN worker)
   let _ = vpn_worker_runner::stop_vpn_worker_by_vpn_id(&vpn_id).await;
 
@@ -1773,22 +1768,7 @@ async fn delete_vpn_config(app_handle: tauri::AppHandle, vpn_id: String) -> Resu
   // If sync was enabled, also delete from remote
   if was_sync_enabled {
     crate::team_activity::record("vpn.delete", &vpn_id, None, None);
-    let vpn_id_clone = vpn_id.clone();
-    let app_handle_clone = app_handle.clone();
-    tauri::async_runtime::spawn(async move {
-      match sync::SyncEngine::create_from_settings(&app_handle_clone).await {
-        Ok(engine) => {
-          if let Err(e) = engine.delete_vpn(&vpn_id_clone).await {
-            log::warn!("VPN remote delete failed vpn={vpn_id_clone} err=\"{e}\"");
-          } else {
-            log::info!("VPN deleted from sync vpn={vpn_id_clone}");
-          }
-        }
-        Err(e) => {
-          log::debug!("Sync not configured, skipping remote VPN deletion: {}", e);
-        }
-      }
-    });
+    sync::delete_from_cloud(sync::EntityKind::Vpn, &vpn_id);
   }
 
   let _ = events::emit("vpn-configs-changed", ());
@@ -1814,12 +1794,7 @@ async fn create_vpn_config_manual(
 
   if config.sync_enabled {
     crate::team_activity::record("vpn.create", &config.id, Some(&config.name), None);
-    if let Some(scheduler) = sync::get_global_scheduler() {
-      let id = config.id.clone();
-      tauri::async_runtime::spawn(async move {
-        scheduler.queue_vpn_sync(id).await;
-      });
-    }
+    crate::sync::queue_sync(crate::sync::EntityKind::Vpn, &config.id);
   }
 
   let _ = events::emit("vpn-configs-changed", ());
@@ -1844,12 +1819,7 @@ async fn update_vpn_config(
 
   if config.sync_enabled {
     crate::team_activity::record("vpn.update", &config.id, Some(&config.name), None);
-    if let Some(scheduler) = sync::get_global_scheduler() {
-      let id = config.id.clone();
-      tauri::async_runtime::spawn(async move {
-        scheduler.queue_vpn_sync(id).await;
-      });
-    }
+    crate::sync::queue_sync(crate::sync::EntityKind::Vpn, &config.id);
   }
 
   let _ = events::emit("vpn-configs-changed", ());

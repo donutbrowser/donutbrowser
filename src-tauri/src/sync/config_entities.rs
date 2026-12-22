@@ -173,29 +173,13 @@ fn notify(kind: ConfigKind) {
 /// After a local create or edit: tell the UI, and queue the upload.
 pub fn changed_locally<T: ConfigEntity>(id: &str) {
   notify(T::KIND);
-  if !crate::sync::is_sync_configured() {
-    return;
-  }
-  if let Some(scheduler) = crate::sync::get_global_scheduler() {
-    let id = id.to_string();
-    tauri::async_runtime::spawn(async move {
-      scheduler.queue_config_sync(T::KIND, id).await;
-    });
-  }
+  crate::sync::queue_sync(T::KIND.into(), id);
 }
 
 /// After a local delete: tell the UI, and queue the remote delete.
 pub fn deleted_locally<T: ConfigEntity>(id: &str) {
   notify(T::KIND);
-  if !crate::sync::is_sync_configured() {
-    return;
-  }
-  if let Some(scheduler) = crate::sync::get_global_scheduler() {
-    let id = id.to_string();
-    tauri::async_runtime::spawn(async move {
-      scheduler.queue_config_delete(T::KIND, id).await;
-    });
-  }
+  crate::sync::delete_from_cloud(T::KIND.into(), id);
 }
 
 /// Every local entity id of every kind, for the upload pass at sync start.
@@ -324,22 +308,6 @@ impl SyncEngine {
     T::store().put(item).map_err(SyncError::InvalidData)?;
     notify(T::KIND);
     log::info!("{} downloaded id={id}", T::KIND.tombstone_type());
-    Ok(())
-  }
-
-  pub async fn delete_config(&self, kind: ConfigKind, id: &str) -> SyncResult<()> {
-    let folder = kind.folder();
-    if self.skips_remote_write(&format!("key={folder}/{id}.json")) {
-      return Ok(());
-    }
-    self
-      .client
-      .delete(
-        &format!("{folder}/{id}.json"),
-        Some(&format!("tombstones/{folder}/{id}.json")),
-      )
-      .await?;
-    log::info!("{} deleted from cloud id={id}", kind.tombstone_type());
     Ok(())
   }
 

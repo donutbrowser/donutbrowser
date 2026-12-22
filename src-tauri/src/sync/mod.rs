@@ -4,11 +4,18 @@ pub mod config_entities;
 mod conflicts;
 pub mod encryption;
 mod engine;
+mod entity;
 pub mod health;
+mod incoming;
 pub mod lease;
 pub mod manifest;
+mod merge;
+mod owed;
 pub mod pending_deletes;
 pub mod preflight;
+mod profile_files;
+mod profile_metadata;
+mod profile_sync;
 pub mod restore_points;
 pub mod scheduler;
 pub mod subscription;
@@ -31,6 +38,7 @@ pub use engine::{
   set_proxy_sync_enabled, set_vpn_sync_enabled, sync_needs_cloud_backup_plan, sync_profile,
   trigger_sync_for_profile, ProfileSyncOutcome, SyncEngine,
 };
+pub use entity::EntityKind;
 pub use manifest::{
   compute_diff, compute_diff_with_bias, generate_manifest, DiffBias, HashCache, ManifestDiff,
   SyncManifest,
@@ -148,29 +156,71 @@ pub async fn start_pipeline(app_handle: tauri::AppHandle) {
 
   scheduler.sync_all_enabled_profiles(&app_handle).await;
   for (kind, id) in config_entities::all_local_ids() {
-    scheduler.queue_config_sync(kind, id).await;
+    scheduler.queue_remote_change(kind.into(), id).await;
   }
-
-  match SyncEngine::create_from_settings(&app_handle).await {
-    Ok(engine) => {
-      if let Err(e) = engine.check_for_missing_synced_profiles(&app_handle).await {
-        log::warn!("Missing profile check failed err=\"{e}\"");
-      }
-      if let Err(e) = engine.check_for_missing_synced_entities(&app_handle).await {
-        log::warn!("Missing entity check failed err=\"{e}\"");
-      }
-      if let Err(e) = config_entities::fetch_missing(&engine).await {
-        log::warn!("Missing config entity check failed err=\"{e}\"");
-      }
-    }
-    Err(e) => {
-      log::debug!("Missing profile check skipped err=\"{e}\"");
-    }
-  }
-
-  if scheduler.clone().start(app_handle, work_rx).await {
+  // Edits of the last run that never went up.
+  owed::retry_now();
+  if scheduler.clone().start(app_handle.clone(), work_rx).await {
     log::info!("Sync scheduler started");
   }
+
+  // What the cloud has and this device lacks comes down beside the running
+  // scheduler: on a new device that is every profile, and an edit made
+  // meanwhile must not wait for the last of them.
+  tauri::async_runtime::spawn(async move {
+    let engine = match SyncEngine::create_from_settings(&app_handle).await {
+      Ok(engine) => engine,
+      Err(e) => {
+        log::debug!("Missing profile check skipped err=\"{e}\"");
+        return;
+      }
+    };
+    if let Err(e) = engine.check_for_missing_synced_entities(&app_handle).await {
+      log::warn!("Missing entity check failed err=\"{e}\"");
+    }
+    if let Err(e) = config_entities::fetch_missing(&engine).await {
+      log::warn!("Missing config entity check failed err=\"{e}\"");
+    }
+    if let Err(e) = engine.check_for_missing_synced_profiles(&app_handle).await {
+      log::warn!("Missing profile check failed err=\"{e}\"");
+    }
+    log::info!("Sync start check finished");
+  });
+}
+
+/// Sends an entity changed on this device to the cloud, now or once the cloud
+/// can be reached.
+pub fn queue_sync(kind: EntityKind, id: &str) {
+  let id = id.to_string();
+  owe(owed::Work::SyncEntity { kind, id });
+}
+
+/// Deletes the cloud copy of an entity deleted on this device, now or once
+/// the cloud can be reached. Until then no sync brings it back.
+pub fn delete_from_cloud(kind: EntityKind, id: &str) {
+  let id = id.to_string();
+  owe(owed::Work::DeleteEntity { kind, id });
+}
+
+fn owe(work: owed::Work) {
+  if !is_sync_configured() {
+    return;
+  }
+  owed::add(work, crate::proxy_manager::now_secs());
+  if let Some(scheduler) = get_global_scheduler() {
+    scheduler.wake();
+  }
+}
+
+/// Ends a cloud delete of a restored entity: one that waits is dropped, one
+/// that runs is waited for, so its tombstone cannot land after the restore
+/// cleared it.
+pub async fn stop_cloud_delete(kind: EntityKind, id: &str) {
+  owed::done(&owed::Work::DeleteEntity {
+    kind,
+    id: id.to_string(),
+  });
+  let _ended = engine::sync_lock(&kind.lock_key(id)).lock_owned().await;
 }
 
 /// Queue a profile sync if the profile has sync enabled. No-op otherwise.

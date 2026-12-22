@@ -1,3 +1,5 @@
+use super::entity::EntityKind;
+use super::scheduler::Tombstone;
 use crate::events;
 use crate::log_streak::Streak;
 use crate::settings_manager::SettingsManager;
@@ -22,13 +24,8 @@ pub struct SubscribeEvent {
 #[derive(Debug, Clone)]
 pub enum SyncWorkItem {
   Profile(String),
-  Proxy(String),
-  Group(String),
-  Vpn(String),
-  Extension(String),
-  ExtensionGroup(String),
-  Config(super::config_entities::ConfigKind, String),
-  Tombstone(String, String),
+  Entity(EntityKind, String),
+  Tombstone(Tombstone),
 }
 
 /// Where a subscription's sync token comes from, so reconnects can re-fetch a
@@ -353,6 +350,9 @@ impl SyncSubscription {
     *connected = true;
     log::debug!("Sync SSE connected");
     let _ = events::emit("sync-subscription-status", "connected");
+    if let Some(scheduler) = super::get_global_scheduler() {
+      scheduler.connection_restored().await;
+    }
 
     let mut buffer = String::new();
     let mut bytes_stream = response.bytes_stream();
@@ -421,109 +421,35 @@ impl SyncSubscription {
     key
   }
 
-  /// `statuses/<id>.json` and the other config-entity keys.
-  fn config_key(key: &str) -> Option<(super::config_entities::ConfigKind, &str)> {
-    let (folder, rest) = key.split_once('/')?;
-    let kind = super::config_entities::ConfigKind::from_folder(folder)?;
-    let id = rest.strip_suffix(".json")?;
-    crate::app_dirs::is_plain_path_part(id).then_some((kind, id))
+  /// What a changed key asks this device to look at.
+  fn work_for(key: &str) -> Option<SyncWorkItem> {
+    let key = Self::strip_team_prefix(key);
+    if let Some(key) = key.strip_prefix("tombstones/") {
+      return match key.strip_prefix("profiles/") {
+        Some(rest) => rest
+          .strip_suffix(".json")
+          .map(|id| SyncWorkItem::Tombstone(Tombstone::Profile(id.to_string()))),
+        None => EntityKind::of_key(key)
+          .map(|(kind, id)| SyncWorkItem::Tombstone(Tombstone::Entity(kind, id.to_string()))),
+      };
+    }
+    if let Some(rest) = key.strip_prefix("profiles/") {
+      // A profile's manifest is written after its files, so they need no look
+      // of their own.
+      let (id, object) = rest.split_once('/')?;
+      return (!id.is_empty() && matches!(object, "manifest.json" | "metadata.json"))
+        .then(|| SyncWorkItem::Profile(id.to_string()));
+    }
+    EntityKind::of_key(key).map(|(kind, id)| SyncWorkItem::Entity(kind, id.to_string()))
   }
 
   fn handle_event(event: &SubscribeEvent, work_tx: &mpsc::UnboundedSender<SyncWorkItem>) {
-    let Some(raw_key) = &event.key else {
-      return;
-    };
-
-    if event.event_type == "ping" {
+    // A delete brings its tombstone, which is what this device goes by: an
+    // object that is only gone may be about to be written again.
+    if event.event_type != "change" {
       return;
     }
-
-    let key = Self::strip_team_prefix(raw_key);
-
-    let work_item = if key.starts_with("profiles/") {
-      // Match both bundle uploads (profiles/{id}.tar.gz) and delta sync updates
-      // (profiles/{id}/manifest.json, profiles/{id}/files/*, profiles/{id}/metadata.json)
-      let profile_id = key.strip_prefix("profiles/").and_then(|rest| {
-        // profiles/{id}.tar.gz → id
-        rest
-          .strip_suffix(".tar.gz")
-          // profiles/{id}/manifest.json → id
-          .or_else(|| rest.split('/').next().filter(|s| !s.is_empty()))
-      });
-      profile_id.map(|s| SyncWorkItem::Profile(s.to_string()))
-    } else if key.starts_with("proxies/") {
-      key
-        .strip_prefix("proxies/")
-        .and_then(|s| s.strip_suffix(".json"))
-        .map(|s| SyncWorkItem::Proxy(s.to_string()))
-    } else if key.starts_with("groups/") {
-      key
-        .strip_prefix("groups/")
-        .and_then(|s| s.strip_suffix(".json"))
-        .map(|s| SyncWorkItem::Group(s.to_string()))
-    } else if key.starts_with("vpns/") {
-      key
-        .strip_prefix("vpns/")
-        .and_then(|s| s.strip_suffix(".json"))
-        .map(|s| SyncWorkItem::Vpn(s.to_string()))
-    } else if key.starts_with("extensions/") {
-      key
-        .strip_prefix("extensions/")
-        .and_then(|s| s.strip_suffix(".json"))
-        .map(|s| SyncWorkItem::Extension(s.to_string()))
-    } else if key.starts_with("extension_groups/") {
-      key
-        .strip_prefix("extension_groups/")
-        .and_then(|s| s.strip_suffix(".json"))
-        .map(|s| SyncWorkItem::ExtensionGroup(s.to_string()))
-    } else if let Some((kind, id)) = Self::config_key(key) {
-      Some(SyncWorkItem::Config(kind, id.to_string()))
-    } else if key.starts_with("tombstones/") {
-      key.strip_prefix("tombstones/").and_then(|rest| {
-        if let Some((kind, id)) = Self::config_key(rest) {
-          Some(SyncWorkItem::Tombstone(
-            kind.tombstone_type().to_string(),
-            id.to_string(),
-          ))
-        } else if rest.starts_with("profiles/") {
-          rest
-            .strip_prefix("profiles/")
-            .and_then(|s| s.strip_suffix(".json"))
-            .map(|id| SyncWorkItem::Tombstone("profile".to_string(), id.to_string()))
-        } else if rest.starts_with("proxies/") {
-          rest
-            .strip_prefix("proxies/")
-            .and_then(|s| s.strip_suffix(".json"))
-            .map(|id| SyncWorkItem::Tombstone("proxy".to_string(), id.to_string()))
-        } else if rest.starts_with("groups/") {
-          rest
-            .strip_prefix("groups/")
-            .and_then(|s| s.strip_suffix(".json"))
-            .map(|id| SyncWorkItem::Tombstone("group".to_string(), id.to_string()))
-        } else if rest.starts_with("vpns/") {
-          rest
-            .strip_prefix("vpns/")
-            .and_then(|s| s.strip_suffix(".json"))
-            .map(|id| SyncWorkItem::Tombstone("vpn".to_string(), id.to_string()))
-        } else if rest.starts_with("extensions/") {
-          rest
-            .strip_prefix("extensions/")
-            .and_then(|s| s.strip_suffix(".json"))
-            .map(|id| SyncWorkItem::Tombstone("extension".to_string(), id.to_string()))
-        } else if rest.starts_with("extension_groups/") {
-          rest
-            .strip_prefix("extension_groups/")
-            .and_then(|s| s.strip_suffix(".json"))
-            .map(|id| SyncWorkItem::Tombstone("extension_group".to_string(), id.to_string()))
-        } else {
-          None
-        }
-      })
-    } else {
-      None
-    };
-
-    if let Some(item) = work_item {
+    if let Some(item) = event.key.as_deref().and_then(Self::work_for) {
       log::debug!("Sync work queued item={item:?}");
       let _ = work_tx.send(item);
     }
@@ -609,25 +535,34 @@ mod tests {
   }
 
   #[test]
-  fn config_entity_keys_become_work_and_tombstones() {
-    use crate::sync::config_entities::ConfigKind;
+  fn a_changed_key_becomes_work_for_what_it_belongs_to() {
+    for kind in EntityKind::ALL {
+      let key = format!("{}/x.json", kind.folder());
+      for key in [key.clone(), format!("teams/t9/{key}")] {
+        assert!(
+          matches!(work_for(&key), Some(SyncWorkItem::Entity(k, id)) if k == kind && id == "x"),
+          "{key}"
+        );
+      }
+      assert!(matches!(
+        work_for(&format!("tombstones/{key}")),
+        Some(SyncWorkItem::Tombstone(Tombstone::Entity(k, id))) if k == kind && id == "x"
+      ));
+    }
+    for key in [
+      "profiles/p/manifest.json",
+      "teams/t/profiles/p/metadata.json",
+    ] {
+      assert!(matches!(work_for(key), Some(SyncWorkItem::Profile(id)) if id == "p"));
+    }
     assert!(matches!(
-      work_for("statuses/s1.json"),
-      Some(SyncWorkItem::Config(ConfigKind::Status, id)) if id == "s1"
-    ));
-    assert!(matches!(
-      work_for("teams/t9/templates/t1.json"),
-      Some(SyncWorkItem::Config(ConfigKind::Template, id)) if id == "t1"
-    ));
-    assert!(matches!(
-      work_for("tombstones/statuses/s1.json"),
-      Some(SyncWorkItem::Tombstone(kind, id)) if kind == "status" && id == "s1"
-    ));
-    assert!(matches!(
-      work_for("tombstones/templates/t1.json"),
-      Some(SyncWorkItem::Tombstone(kind, id)) if kind == "template" && id == "t1"
+      work_for("teams/t/tombstones/profiles/p.json"),
+      Some(SyncWorkItem::Tombstone(Tombstone::Profile(id))) if id == "p"
     ));
     for key in [
+      "profiles/p/files/profile/Default/Cookies",
+      "profiles/p/files/profile/Default/Extensions/e/manifest.json",
+      "extensions/e/file/e.crx",
       "statuses/../x.json",
       "statuses/a/b.json",
       "statuses/s1.txt",
@@ -635,6 +570,19 @@ mod tests {
     ] {
       assert!(work_for(key).is_none(), "{key}");
     }
+  }
+
+  #[test]
+  fn an_object_that_is_only_gone_starts_no_sync() {
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let event = SubscribeEvent {
+      event_type: "delete".to_string(),
+      key: Some("profiles/p/manifest.json".to_string()),
+      last_modified: None,
+      size: None,
+    };
+    SyncSubscription::handle_event(&event, &tx);
+    assert!(rx.try_recv().is_err());
   }
 
   #[test]

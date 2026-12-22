@@ -25,8 +25,8 @@ const READ_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Transfers through a sync server's own URLs (a server that encrypts at
 /// rest) at a time, across every profile this app syncs: such a server
-/// serves a limited number per account, and more only wait there.
-const SERVER_TRANSFERS: usize = 6;
+/// serves 32 per account, and more only wait there. Two devices fit.
+const SERVER_TRANSFERS: usize = 16;
 static SERVER_TRANSFER_SLOTS: std::sync::LazyLock<std::sync::Arc<tokio::sync::Semaphore>> =
   std::sync::LazyLock::new(|| std::sync::Arc::new(tokio::sync::Semaphore::new(SERVER_TRANSFERS)));
 /// The path of a sync server's own transfer URLs.
@@ -115,6 +115,14 @@ impl SyncCredential {
     })
   }
 
+  fn same_as(&self, other: &Self) -> bool {
+    match (self, other) {
+      (Self::Fixed(a), Self::Fixed(b)) | (Self::Server(a), Self::Server(b)) => a == b,
+      (Self::Cloud, Self::Cloud) => true,
+      _ => false,
+    }
+  }
+
   /// Forgets a token the server refused, so the next request gets a new one.
   /// Whether one can come.
   fn refused(&self, token: &str) -> bool {
@@ -138,6 +146,21 @@ impl SyncCredential {
       }
     }
   }
+}
+
+/// The answer, when it is a success. A refusal (4xx) is an `AuthError` with
+/// the status and the body, a server that failed (5xx) a `NetworkError`.
+async fn refused(response: reqwest::Response) -> SyncResult<reqwest::Response> {
+  let status = response.status();
+  if !status.is_client_error() && !status.is_server_error() {
+    return Ok(response);
+  }
+  let body = response.text().await.unwrap_or_default();
+  Err(if status.is_client_error() {
+    SyncError::AuthError(format!("({status}) {body}"))
+  } else {
+    SyncError::NetworkError(format!("Sync server failed with status {status}: {body}"))
+  })
 }
 
 #[derive(Clone)]
@@ -166,6 +189,23 @@ impl SyncClient {
       base_url: base_url.trim_end_matches('/').to_string(),
       credential,
     }
+  }
+
+  /// The app's client for this server and credential. Every sync pass asks
+  /// for one, and a new one each time would open its own connection.
+  pub fn shared(base_url: String, credential: SyncCredential) -> Self {
+    static CURRENT: std::sync::Mutex<Option<SyncClient>> = std::sync::Mutex::new(None);
+    let mut current = CURRENT
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(client) = current.as_ref().filter(|client| {
+      client.base_url == base_url.trim_end_matches('/') && client.credential.same_as(&credential)
+    }) {
+      return client.clone();
+    }
+    let client = Self::with_credential(base_url, credential);
+    *current = Some(client.clone());
+    client
   }
 
   fn url(&self, path: &str) -> String {
@@ -200,8 +240,7 @@ impl SyncClient {
     send(fresh).await
   }
 
-  /// POSTs `body` to an object route and reads the JSON answer. A refusal
-  /// (4xx) is an `AuthError` with the status and the body.
+  /// POSTs `body` to an object route and reads the JSON answer.
   async fn post_object<B: serde::Serialize, T: serde::de::DeserializeOwned>(
     &self,
     route: &str,
@@ -209,11 +248,7 @@ impl SyncClient {
   ) -> SyncResult<T> {
     let url = self.url(route);
     let response = self.authed(|| self.client.post(&url).json(body)).await?;
-    if response.status().is_client_error() {
-      let status = response.status();
-      let body = response.text().await.unwrap_or_default();
-      return Err(SyncError::AuthError(format!("({status}) {body}")));
-    }
+    let response = refused(response).await?;
     response
       .json()
       .await
@@ -690,11 +725,7 @@ impl SyncClient {
   ) -> SyncResult<T> {
     let url = self.url(path);
     let response = self.authed(|| self.client.post(&url).json(body)).await?;
-    let status = response.status();
-    if status.is_client_error() || status.is_server_error() {
-      let body = response.text().await.unwrap_or_default();
-      return Err(SyncError::AuthError(format!("({status}) {body}")));
-    }
+    let response = refused(response).await?;
     response
       .json()
       .await

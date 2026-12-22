@@ -1123,7 +1123,7 @@ test("a synced profile restored from the trash keeps its sync, and a delete made
       for (const name of await readdir(logDir)) {
         if (!name.endsWith(".log")) continue;
         const text = await readFile(path.join(logDir, name), "utf8");
-        count += text.split("Sync scheduler started").length - 1;
+        count += text.split("Sync start check finished").length - 1;
       }
       return count;
     };

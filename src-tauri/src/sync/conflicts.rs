@@ -36,6 +36,11 @@ pub(super) fn note_download(
   log::info!(
     "Sync conflict, newer remote copy kept entity={entity} id={id} local_updated_at={local_updated_at} remote_updated_at={remote_updated_at}"
   );
+  note_lost_edit(entity, id, name);
+}
+
+/// Tells the app that a newer remote edit replaced one made here.
+pub(super) fn note_lost_edit(entity: &str, id: &str, name: Option<impl AsRef<str>>) {
   let payload = serde_json::json!({
     "entity": entity,
     "id": id,
