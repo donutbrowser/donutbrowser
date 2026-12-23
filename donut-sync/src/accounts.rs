@@ -149,7 +149,7 @@ impl DonutAccounts {
   }
 
   /// The token's own, unverified claims name this server and are current.
-  fn claims_fit_this_server(&self, token: &str) -> bool {
+  pub(crate) fn claims_fit_this_server(&self, token: &str) -> bool {
     let Some(payload) = token.split('.').nth(1).filter(|p| !p.is_empty()) else {
       return false;
     };

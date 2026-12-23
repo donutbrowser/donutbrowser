@@ -250,6 +250,45 @@ impl Guard {
     Err(AuthError::Unauthorized("Invalid sync token or JWT"))
   }
 
+  /// Whether the caller behind an open stream still has the access in `ctx`.
+  pub async fn standing(&self, ctx: &UserContext, authorization: Option<&str>) -> Standing {
+    let sub = ctx.sub.as_deref().unwrap_or("");
+    let scope = match ctx.mode {
+      Mode::SelfHosted => return Standing::Same,
+      Mode::Cloud => match self.backend.as_ref().filter(|_| !sub.is_empty()) {
+        None => return Standing::Same,
+        Some(backend) => match backend.team_scope(sub).await {
+          Ok(scope) => scope,
+          Err(_) => return Standing::Unknown,
+        },
+      },
+      Mode::Account => {
+        let token = authorization.and_then(|h| h.strip_prefix("Bearer "));
+        let (Some(accounts), Some(token)) = (&self.accounts, token) else {
+          return Standing::Unknown;
+        };
+        if !accounts.claims_fit_this_server(token) {
+          return Standing::Expired;
+        }
+        match accounts.resolve(token).await {
+          Ok(Some(account)) => account.team,
+          Ok(None) => return Standing::Changed,
+          Err(_) => return Standing::Unknown,
+        }
+      }
+    };
+    let now = scoped_context(ctx.mode, sub, ctx.profile_limit, scope.as_ref());
+    // Outside a team the namespace is the person's own, as it was.
+    let same = now.team_role == ctx.team_role
+      && now.group_ids == ctx.group_ids
+      && (now.team_role.is_none() || now.prefix == ctx.prefix);
+    if same {
+      Standing::Same
+    } else {
+      Standing::Changed
+    }
+  }
+
   async fn cloud_context(
     &self,
     token: &str,
@@ -305,6 +344,17 @@ impl Guard {
     }
     Ok(context)
   }
+}
+
+/// What is known of a caller's access some time after it was granted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+  Same,
+  Changed,
+  /// The token ran out, so nobody can be asked about it.
+  Expired,
+  /// Whoever knows did not answer.
+  Unknown,
 }
 
 /// Why a cloud token gives no context.

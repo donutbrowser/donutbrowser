@@ -70,7 +70,7 @@ impl Store for OriginalTimes {
     body: Vec<u8>,
     content_type: &str,
     metadata: &[(String, String)],
-  ) -> Result<(), StoreError> {
+  ) -> Result<Option<String>, StoreError> {
     self
       .inner
       .put_object(key, body, content_type, metadata)

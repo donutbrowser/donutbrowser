@@ -464,3 +464,195 @@ async fn a_member_who_asks_during_a_backend_restart_still_reaches_the_team() {
   .await;
   assert_eq!((status, &stat["exists"]), (200, &json!(true)));
 }
+
+#[tokio::test]
+async fn a_batch_follows_the_team_role_and_the_groups() {
+  let run = uuid::Uuid::new_v4().simple().to_string()[..8].to_string();
+  let (server, _backend) = start(&run).await;
+  let client = http();
+  let owner = sync_token(&format!("owner-{run}"), 0);
+  let url = |route: &str| format!("{}/v1/objects/{route}", server.url);
+  let upload = async |token: &str, items: &[(&str, Value)]| {
+    let mut writer = donut_sync::frames::FrameWriter::new(true).unwrap();
+    let mut body = Vec::new();
+    for (key, metadata) in items {
+      let header = json!({ "key": key, "size": 2, "metadata": metadata });
+      body.extend_from_slice(&writer.frame(&header, b"{}").unwrap());
+    }
+    body.extend_from_slice(&writer.finish().unwrap());
+    let response = client
+      .post(url("upload-batch"))
+      .bearer_auth(token)
+      .header("content-type", "application/x-donut-frames")
+      .header("content-encoding", "zstd")
+      .body(body)
+      .send()
+      .await
+      .unwrap();
+    let status = response.status().as_u16();
+    (status, response.json::<Value>().await.unwrap())
+  };
+  let (status, stored) = upload(
+    &owner,
+    &[
+      ("profiles/p1/metadata.json", json!({ "group-id": "g1" })),
+      ("profiles/p1/manifest.json", json!(null)),
+      (
+        "profiles/p2/metadata.json",
+        json!({ "group-id": "__ungrouped__" }),
+      ),
+    ],
+  )
+  .await;
+  assert_eq!(status, 200, "{stored}");
+  assert!(
+    stored["items"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .all(|i| i["ok"] == true)
+  );
+
+  let launcher = sync_token(&format!("launcher-{run}"), 0);
+  let (status, _) = upload(&launcher, &[("profiles/p1/manifest.json", json!(null))]).await;
+  assert_eq!(status, 200);
+  let (status, body) = upload(
+    &launcher,
+    &[
+      ("profiles/p1/files/a", json!(null)),
+      ("profiles/p1/metadata.json", json!({ "group-id": "g1" })),
+    ],
+  )
+  .await;
+  assert_eq!(
+    (status, &body["code"]),
+    (403, &json!("TEAM_ROLE_READ_ONLY"))
+  );
+
+  let limited = sync_token(&format!("limited-{run}"), 0);
+  let (_, state) = post(&client, &url("state"), Some(&limited), json!({})).await;
+  let groups: Vec<(&str, &Value)> = state["objects"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .map(|o| (o["key"].as_str().unwrap(), &o["groupId"]))
+    .collect();
+  assert_eq!(
+    groups,
+    [
+      ("profiles/p1/manifest.json", &json!(null)),
+      ("profiles/p1/metadata.json", &json!("g1")),
+    ]
+  );
+  let (_, state) = post(&client, &url("state"), Some(&owner), json!({})).await;
+  assert_eq!(state["objects"][2]["groupId"], "__ungrouped__");
+}
+
+/// A member's stream ends once the backend says the access changed, and goes
+/// on while the backend does not answer.
+#[tokio::test]
+async fn an_open_stream_ends_with_the_access_it_was_opened_with() {
+  use donut_sync::auth::{Guard, Mode, Standing, TeamRole, UserContext};
+  use donut_sync::backend::Backend;
+  use donut_sync::http::AppState;
+  use donut_sync::subscribe::{Subscriber, spawn};
+  use donut_sync::sync::{SyncOptions, SyncService};
+  use std::sync::Arc;
+  use std::time::Duration;
+
+  common::wait_for_s3().await;
+  let backend = Mock::start(|_, body| match body["userId"].as_str().unwrap() {
+    "down" => (500, String::new()),
+    "gone" => (200, String::new()),
+    _ => (
+      200,
+      json!({ "ownerId": "o", "role": "member", "groupIds": ["g1"] }).to_string(),
+    ),
+  })
+  .await;
+  let member = |sub: &str| UserContext {
+    mode: Mode::Cloud,
+    prefix: "users/o/".to_string(),
+    profile_limit: 0.0,
+    sub: Some(sub.to_string()),
+    team_role: Some(TeamRole::Member),
+    group_ids: Some(vec!["g1".to_string()]),
+  };
+  let guard = Guard::new(
+    None,
+    None,
+    Some(Arc::new(Backend::new(backend.url.clone(), "k".to_string()))),
+    None,
+  );
+  assert_eq!(guard.standing(&member("still"), None).await, Standing::Same);
+  assert_eq!(
+    guard.standing(&member("gone"), None).await,
+    Standing::Changed
+  );
+  let every_group = UserContext {
+    group_ids: None,
+    ..member("still")
+  };
+  assert_eq!(guard.standing(&every_group, None).await, Standing::Changed);
+  let alone = UserContext {
+    team_role: None,
+    group_ids: None,
+    prefix: "users/gone/".to_string(),
+    ..member("gone")
+  };
+  assert_eq!(guard.standing(&alone, None).await, Standing::Same);
+
+  let name = bucket("standing");
+  let store = Arc::new(common::raw_store(&name));
+  let presigner = donut_sync::s3::Presigner::new(
+    donut_sync::s3::Location::parse(common::S3_ENDPOINT, &name, true).unwrap(),
+    donut_sync::sigv4::Credentials {
+      access_key_id: "a".to_string(),
+      secret_access_key: "s".to_string(),
+    },
+    "us-east-1".to_string(),
+  );
+  let sync = Arc::new(SyncService::new(
+    store,
+    SyncOptions {
+      presigner,
+      transfer: None,
+      public_endpoint: common::S3_ENDPOINT.to_string(),
+      public_endpoint_configured: true,
+      cloud: true,
+      backend: None,
+    },
+  ));
+  sync.ensure_bucket_exists().await.unwrap();
+  let state = Arc::new(AppState {
+    guard,
+    sync,
+    internal_key: None,
+    account_url: None,
+  });
+  let mut streams = Vec::new();
+  for sub in ["gone", "still"] {
+    let subscriber = Subscriber {
+      ctx: member(sub),
+      authorization: None,
+      since: Some(String::new()),
+    };
+    let mut rx = spawn(state.clone(), subscriber);
+    assert_eq!(&rx.recv().await.unwrap()[..], b"\n");
+    assert!(String::from_utf8_lossy(&rx.recv().await.unwrap()).contains("resync"));
+    streams.push(rx);
+  }
+  tokio::time::sleep(Duration::from_millis(100)).await;
+  tokio::time::pause();
+  tokio::time::advance(Duration::from_secs(301)).await;
+  tokio::time::resume();
+  let mut still = streams.pop().unwrap();
+  let mut gone = streams.pop().unwrap();
+  tokio::time::timeout(Duration::from_secs(10), async {
+    while gone.recv().await.is_some() {}
+  })
+  .await
+  .expect("the stream of a removed member goes on");
+  while still.try_recv().is_ok() {}
+  assert!(!still.is_closed());
+}

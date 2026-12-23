@@ -254,6 +254,7 @@ async fn subscriptions_report_changes_and_deletes() {
   let server = Server::start(&bucket("sse"), &[]).await;
   let client = http();
   put(&client, &server, "profiles/a/metadata.json", "1").await;
+  put(&client, &server, "profiles/a/files/x", "1").await;
   put(&client, &server, "other/ignored", "1").await;
   let mut response = client
     .get(format!("{}/v1/objects/subscribe", server.url))
@@ -266,12 +267,23 @@ async fn subscriptions_report_changes_and_deletes() {
   assert_eq!(response.headers()["x-accel-buffering"], "no");
   let mut text = String::new();
   wait_for(&mut response, "profiles/a/metadata.json", &mut text).await;
-  assert!(
-    text.starts_with("\nid: 1\ndata: {\"type\":\"change\",\"key\":\"profiles/a/metadata.json\"")
-  );
+  let (_, state) = post(
+    &client,
+    &format!("{}/v1/objects/state", server.url),
+    Some(SYNC_TOKEN),
+    json!({}),
+  )
+  .await;
+  let cursor = state["cursor"].as_str().unwrap();
+  assert!(text.starts_with(&format!(
+    "\nid: {cursor}\ndata: {{\"type\":\"change\",\"key\":\"profiles/a/metadata.json\""
+  )));
   assert!(!text.contains("other/ignored"));
+  assert!(!text.contains("profiles/a/files/x"));
 
+  // Straight to storage: a watcher finds it.
   put(&client, &server, "proxies/p.json", "{}").await;
+  wait_for(&mut response, "\"key\":\"proxies/p.json\"", &mut text).await;
   post(
     &client,
     &format!("{}/v1/objects/delete", server.url),
@@ -280,10 +292,29 @@ async fn subscriptions_report_changes_and_deletes() {
   )
   .await;
   wait_for(&mut response, "\"type\":\"delete\"", &mut text).await;
-  assert!(text.contains("id: 2\ndata: {\"type\":\"change\",\"key\":\"proxies/p.json\""));
-  assert!(
-    text.contains("id: 3\ndata: {\"type\":\"delete\",\"key\":\"profiles/a/metadata.json\"}\n\n")
-  );
+  assert!(text.contains("data: {\"type\":\"delete\",\"key\":\"profiles/a/metadata.json\"}\n\n"));
+
+  // A newer app that lost the stream asks for what it missed.
+  let mut resumed = client
+    .get(format!(
+      "{}/v1/objects/subscribe?since={cursor}",
+      server.url
+    ))
+    .bearer_auth(SYNC_TOKEN)
+    .send()
+    .await
+    .unwrap();
+  let mut missed = String::new();
+  wait_for(&mut resumed, "\"type\":\"delete\"", &mut missed).await;
+  assert_eq!(missed.matches("data: ").count(), 2, "{missed}");
+  let mut unknown = client
+    .get(format!("{}/v1/objects/subscribe?since=0000.1", server.url))
+    .bearer_auth(SYNC_TOKEN)
+    .send()
+    .await
+    .unwrap();
+  let mut text = String::new();
+  wait_for(&mut unknown, "data: {\"type\":\"resync\"}\n\n", &mut text).await;
 }
 
 #[tokio::test]

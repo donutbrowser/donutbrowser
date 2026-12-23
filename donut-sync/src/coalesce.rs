@@ -1,44 +1,33 @@
 //! Background work that many requests ask for at once, done once.
 //!
 //! A sync of one profile makes hundreds of requests, and each may ask for the
-//! same follow-up: a usage count, a change marker. One run at a time per key
-//! covers every request that came before it started, and asks made during a
-//! run or its pause share the next one.
+//! same follow-up. One run after a pause covers every request made in it, and
+//! asks made during a run share the next one.
 
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-/// When the first ask of a key runs.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum First {
-  /// At once; asks that follow wait for the pause to end.
-  Now,
-  /// After the pause, with every ask made in it.
-  AfterPause,
-}
-
-/// Keys with a run in progress, and whether another was asked for since.
+/// Keys with a run planned or in progress, and whether another was asked for
+/// since the last one started.
 type Asked = Arc<Mutex<HashMap<String, bool>>>;
 
 pub struct Coalescer {
-  first: First,
   pause: Duration,
   asked: Asked,
 }
 
 impl Coalescer {
-  pub fn new(first: First, pause: Duration) -> Self {
+  pub fn new(pause: Duration) -> Self {
     Self {
-      first,
       pause,
       asked: Asked::default(),
     }
   }
 
-  /// Runs `work` for `key` in the background, unless a run that has not
-  /// started yet already covers it.
+  /// Runs `work` for `key` in the background after the pause, unless a run
+  /// that has not started yet already covers it.
   pub fn ask<F, Fut>(&self, key: &str, work: F)
   where
     F: Fn() -> Fut + Send + 'static,
@@ -56,15 +45,12 @@ impl Coalescer {
       asked: self.asked.clone(),
       key: key.to_string(),
     };
-    let (first, pause) = (self.first, self.pause);
+    let pause = self.pause;
     tokio::spawn(async move {
-      if first == First::AfterPause {
-        tokio::time::sleep(pause).await;
-      }
       loop {
+        tokio::time::sleep(pause).await;
         running.start();
         work().await;
-        tokio::time::sleep(pause).await;
         if running.done() {
           return;
         }
@@ -122,43 +108,39 @@ mod tests {
   }
 
   #[tokio::test(start_paused = true)]
-  async fn a_burst_runs_once_now_and_once_after() {
-    let coalescer = Coalescer::new(First::Now, PAUSE);
+  async fn a_burst_is_one_run_and_the_key_is_free_after_it() {
+    let coalescer = Coalescer::new(PAUSE);
     let runs = Arc::new(AtomicUsize::new(0));
-    coalescer.ask("a", count(&runs));
-    tokio::time::sleep(PAUSE / 10).await;
-    assert_eq!(runs.load(Ordering::SeqCst), 1);
-    for _ in 0..500 {
-      coalescer.ask("a", count(&runs));
+    for round in 1..=2 {
+      for _ in 0..500 {
+        coalescer.ask("a", count(&runs));
+      }
+      tokio::time::sleep(PAUSE / 2).await;
+      assert_eq!(runs.load(Ordering::SeqCst), round - 1);
+      tokio::time::sleep(PAUSE * 5).await;
+      assert_eq!(runs.load(Ordering::SeqCst), round);
     }
-    tokio::time::sleep(PAUSE * 5).await;
-    assert_eq!(runs.load(Ordering::SeqCst), 2);
-    // The key is free again.
-    coalescer.ask("a", count(&runs));
+  }
+
+  #[tokio::test(start_paused = true)]
+  async fn an_ask_during_a_run_gets_the_next_one() {
+    let coalescer = Coalescer::new(PAUSE);
+    let runs = Arc::new(AtomicUsize::new(0));
+    let slow = {
+      let runs = runs.clone();
+      move || {
+        let runs = runs.clone();
+        async move {
+          runs.fetch_add(1, Ordering::SeqCst);
+          tokio::time::sleep(PAUSE).await;
+        }
+      }
+    };
+    coalescer.ask("a", slow.clone());
+    tokio::time::sleep(PAUSE * 3 / 2).await;
+    coalescer.ask("a", slow);
+    coalescer.ask("b", count(&runs));
     tokio::time::sleep(PAUSE * 5).await;
     assert_eq!(runs.load(Ordering::SeqCst), 3);
-  }
-
-  #[tokio::test(start_paused = true)]
-  async fn a_burst_before_a_delayed_run_is_one_run() {
-    let coalescer = Coalescer::new(First::AfterPause, PAUSE);
-    let runs = Arc::new(AtomicUsize::new(0));
-    for _ in 0..500 {
-      coalescer.ask("a", count(&runs));
-    }
-    tokio::time::sleep(PAUSE / 2).await;
-    assert_eq!(runs.load(Ordering::SeqCst), 0);
-    tokio::time::sleep(PAUSE * 5).await;
-    assert_eq!(runs.load(Ordering::SeqCst), 1);
-  }
-
-  #[tokio::test(start_paused = true)]
-  async fn keys_do_not_wait_for_each_other() {
-    let coalescer = Coalescer::new(First::Now, PAUSE);
-    let runs = Arc::new(AtomicUsize::new(0));
-    coalescer.ask("a", count(&runs));
-    coalescer.ask("b", count(&runs));
-    tokio::time::sleep(PAUSE / 10).await;
-    assert_eq!(runs.load(Ordering::SeqCst), 2);
   }
 }

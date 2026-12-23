@@ -82,7 +82,7 @@ impl Store for SealedStore {
     body: Vec<u8>,
     content_type: &str,
     metadata: &[(String, String)],
-  ) -> Result<(), StoreError> {
+  ) -> Result<Option<String>, StoreError> {
     if !self.sealing() {
       return self
         .inner

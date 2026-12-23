@@ -6,6 +6,7 @@ use super::*;
 use crate::auth::{Mode, TeamRole};
 use crate::memory_store::MemoryStore;
 use crate::s3::Presigner;
+use crate::store::Store;
 use crate::sync::SyncOptions;
 
 const ROOT: &str = "profiles/p1/";
@@ -288,4 +289,55 @@ fn ttl_is_bounded() {
   assert_eq!(ttl(json!(100_000)), 300_000);
   assert_eq!(ttl(Value::Null), 120_000);
   assert_eq!(ttl_ms(&Body(Some(json!({})))).unwrap(), 120_000);
+}
+
+#[tokio::test]
+async fn a_lease_says_what_storage_holds_of_the_profile() {
+  let store = Arc::new(MemoryStore::default());
+  let sync = service(store.clone());
+  let me = user("u1");
+  let first = sync
+    .acquire_lease_at(&acquire("dev-a", false), &me, T0)
+    .await
+    .unwrap();
+  assert_eq!(
+    first["profile"],
+    json!({ "manifestEtag": null, "metadataUpdatedAt": null })
+  );
+
+  // Written without the index knowing: storage is asked.
+  let live = format!("users/owner/{ROOT}");
+  store.set(&format!("{live}manifest.json"), "m");
+  store.insert(
+    &format!("{live}metadata.json"),
+    b"{}".to_vec(),
+    vec![("updated-at".to_string(), "17".to_string())],
+    None,
+  );
+  let again = sync
+    .acquire_lease_at(&acquire("dev-a", false), &me, T0)
+    .await
+    .unwrap();
+  let etag = store.head_object(&format!("{live}manifest.json")).await;
+  assert_eq!(
+    again["profile"],
+    json!({ "manifestEtag": etag.unwrap().etag, "metadataUpdatedAt": 17 })
+  );
+  let renewed = sync
+    .renew_lease_at(&with_token(&again["token"]), &me, T0)
+    .await
+    .unwrap();
+  assert!(renewed.get("profile").is_none());
+
+  // The lease is granted all the same; without the answer the device pulls.
+  store
+    .broken
+    .lock()
+    .unwrap()
+    .insert(format!("{live}manifest.json"));
+  let blind = sync
+    .acquire_lease_at(&acquire("dev-a", false), &me, T0)
+    .await
+    .unwrap();
+  assert!(blind["token"].is_string() && blind.get("profile").is_none());
 }

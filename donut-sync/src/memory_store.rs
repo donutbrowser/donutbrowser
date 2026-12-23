@@ -3,9 +3,10 @@
 //! as a device in the middle of a copy. With `versioned`, it keeps every
 //! version and delete marker, as B2 does.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use md5::{Digest, Md5};
@@ -66,6 +67,10 @@ pub struct MemoryStore {
   /// Versions per listed page; 0 is 1000.
   pub version_page: usize,
   pub uploads: Mutex<BTreeMap<String, Multipart>>,
+  /// How long a HEAD takes, once it has looked.
+  pub head_delay: Mutex<Duration>,
+  /// Keys whose HEAD, GET, PUT and copy fail.
+  pub broken: Mutex<BTreeSet<String>>,
 }
 
 fn etag(body: &[u8]) -> String {
@@ -90,6 +95,13 @@ impl MemoryStore {
 
   fn call(&self) {
     self.calls.fetch_add(1, Ordering::SeqCst);
+  }
+
+  fn check(&self, key: &str) -> Result<(), StoreError> {
+    match self.broken.lock().unwrap().contains(key) {
+      true => Err(StoreError::Transport("the store broke".to_string())),
+      false => Ok(()),
+    }
   }
 
   fn tick(&self) -> i64 {
@@ -215,7 +227,13 @@ impl Store for MemoryStore {
     if let Some(hook) = &self.head_hook {
       return hook(key);
     }
-    self.head(key)
+    self.check(key)?;
+    let head = self.head(key);
+    let delay = *self.head_delay.lock().unwrap();
+    if !delay.is_zero() {
+      tokio::time::sleep(delay).await;
+    }
+    head
   }
 
   async fn get_object_text(&self, key: &str) -> Result<String, StoreError> {
@@ -229,10 +247,12 @@ impl Store for MemoryStore {
     body: Vec<u8>,
     content_type: &str,
     metadata: &[(String, String)],
-  ) -> Result<(), StoreError> {
+  ) -> Result<Option<String>, StoreError> {
     self.call();
+    self.check(key)?;
+    let tag = etag(&body);
     self.insert(key, body, metadata.to_vec(), Some(content_type.to_string()));
-    Ok(())
+    Ok(Some(tag))
   }
 
   async fn delete_object(&self, key: &str) -> Result<Option<String>, StoreError> {
@@ -255,6 +275,7 @@ impl Store for MemoryStore {
     spec: CopySpec<'_>,
   ) -> Result<Copied, StoreError> {
     self.call();
+    self.check(to)?;
     if let Some(hook) = self.copy_hook.lock().unwrap().as_ref() {
       hook(self, to);
     }
@@ -406,6 +427,7 @@ impl Store for MemoryStore {
         key: key.clone(),
         last_modified_ms: Some(object.modified_ms),
         size: Some(object.body.len() as u64),
+        etag: Some(etag(&object.body)),
       });
     }
     Ok(out)
@@ -413,6 +435,7 @@ impl Store for MemoryStore {
 
   async fn get_object(&self, key: &str) -> Result<Download, StoreError> {
     self.call();
+    self.check(key)?;
     let head = self.head(key)?;
     let body = self.raw(key).ok_or(StoreError::NotFound)?.body;
     Ok(Download {

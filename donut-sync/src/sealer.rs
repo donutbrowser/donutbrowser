@@ -121,6 +121,7 @@ pub async fn note_direct_uploads(
       &[],
     )
     .await
+    .map(|_| ())
 }
 
 fn record_expiry(record: &str) -> Option<i64> {
@@ -219,6 +220,7 @@ pub async fn save_state(store: &dyn Store, state: &State) -> Result<(), StoreErr
       &[],
     )
     .await
+    .map(|_| ())
 }
 
 /// Tries the failed keys again: a settle where the rewrite is in place, a

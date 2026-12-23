@@ -70,12 +70,12 @@ impl Lease {
   }
 }
 
-/// One lock per profile lease, dropped once nobody waits on it.
+/// One lock per profile, dropped once nobody waits on it.
 #[derive(Default)]
-pub struct LeaseLocks(Mutex<HashMap<String, Weak<tokio::sync::Mutex<()>>>>);
+pub struct ProfileLocks(Mutex<HashMap<String, Weak<tokio::sync::Mutex<()>>>>);
 
-impl LeaseLocks {
-  fn lock_for(&self, key: &str) -> Arc<tokio::sync::Mutex<()>> {
+impl ProfileLocks {
+  pub fn lock_for(&self, key: &str) -> Arc<tokio::sync::Mutex<()>> {
     let mut map = self.0.lock().unwrap();
     if let Some(found) = map.get(key).and_then(Weak::upgrade) {
       return found;
@@ -171,7 +171,7 @@ impl SyncService {
     let live = self.scope_str(ctx, root);
     self.validate_key_access(ctx, Some(&live))?;
     self
-      .assert_reachable(ctx, Some(&format!("{live}manifest.json")))
+      .assert_reachable(ctx, [Some(format!("{live}manifest.json").as_str())])
       .await?;
     Ok(format!("{LEASE_ROOT}{live}lease.json"))
   }
@@ -192,6 +192,7 @@ impl SyncService {
       .store
       .put_object(key, body, "application/json", &[])
       .await
+      .map(|_| ())
       .map_err(store_error)
   }
 
@@ -267,7 +268,33 @@ impl SyncService {
         ),
       );
     }
-    Ok(lease.granted_json())
+    self.index.warm(&ctx.prefix);
+    let mut granted = lease.granted_json();
+    if let Some(stored) = self.stored_profile(&self.scope_str(ctx, root)).await {
+      granted["profile"] = stored;
+    }
+    Ok(granted)
+  }
+
+  /// What storage holds of the profile now: it decides whether a launch may
+  /// skip its pull, so it is never answered from memory. `None` when storage
+  /// did not answer: the device then pulls.
+  async fn stored_profile(&self, live: &str) -> Option<Value> {
+    let read = async |name: &str| match self.store.head_object(&format!("{live}{name}")).await {
+      Ok(head) => Ok(Some(head)),
+      Err(StoreError::NotFound) => Ok(None),
+      Err(e) => Err(e),
+    };
+    match futures_util::future::try_join(read("manifest.json"), read("metadata.json")).await {
+      Ok((manifest, metadata)) => Some(json!({
+        "manifestEtag": manifest.and_then(|head| head.etag),
+        "metadataUpdatedAt": metadata.as_ref().and_then(crate::index::updated_at),
+      })),
+      Err(e) => {
+        log::warn(CONTEXT, &format!("Leased profile not read err=\"{e}\""));
+        None
+      }
+    }
   }
 
   pub async fn renew_lease(&self, body: &Body, ctx: &UserContext) -> Result<Value, ApiError> {

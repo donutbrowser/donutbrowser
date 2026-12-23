@@ -221,6 +221,7 @@ fn limited_store() -> Arc<MemoryStore> {
         key: format!("{OWNER_PREFIX}{relative}"),
         last_modified_ms: None,
         size: None,
+        etag: None,
       })
       .collect(),
       ..Default::default()

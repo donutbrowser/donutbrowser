@@ -44,6 +44,7 @@ pub struct ListObject {
   pub key: String,
   pub last_modified_ms: Option<i64>,
   pub size: Option<u64>,
+  pub etag: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -108,13 +109,14 @@ pub trait Store: Send + Sync {
   async fn create_bucket(&self) -> Result<(), StoreError>;
   async fn head_object(&self, key: &str) -> Result<HeadOutput, StoreError>;
   async fn get_object_text(&self, key: &str) -> Result<String, StoreError>;
+  /// Returns the new object's ETag, where the store names it.
   async fn put_object(
     &self,
     key: &str,
     body: Vec<u8>,
     content_type: &str,
     metadata: &[(String, String)],
-  ) -> Result<(), StoreError>;
+  ) -> Result<Option<String>, StoreError>;
   /// Returns the delete marker's version id, where the bucket keeps versions.
   async fn delete_object(&self, key: &str) -> Result<Option<String>, StoreError>;
   /// Deletes up to 1000 keys in one request; per-key failures are ignored.

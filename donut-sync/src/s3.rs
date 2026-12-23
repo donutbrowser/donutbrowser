@@ -385,6 +385,7 @@ fn parse_list(body: &[u8]) -> Result<ListOutput, StoreError> {
           key,
           last_modified_ms,
           size,
+          etag: child_text(node, "ETag").map(str::to_string),
         });
       }
       "CommonPrefixes" => {
@@ -726,7 +727,7 @@ impl Store for S3Store {
     body: Vec<u8>,
     content_type: &str,
     metadata: &[(String, String)],
-  ) -> Result<(), StoreError> {
+  ) -> Result<Option<String>, StoreError> {
     let path = self.location.object_path(key);
     let mut headers = vec![("content-type".to_string(), content_type.to_string())];
     for (name, value) in metadata {
@@ -735,7 +736,7 @@ impl Store for S3Store {
     self
       .expect_success(Method::PUT, &path, &[], &headers, &body)
       .await
-      .map(|_| ())
+      .map(|reply| head_of(&reply.headers).etag)
   }
 
   async fn delete_object(&self, key: &str) -> Result<Option<String>, StoreError> {

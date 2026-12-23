@@ -20,8 +20,9 @@ use sha2::Sha256;
 
 use crate::at_rest::Keyring;
 use crate::http::{BoxError, ResBody, drain, full};
-use crate::slots::{SLOT_WAIT, Slot, Slots};
+use crate::slots::{SLOT_WAIT, Slot};
 use crate::store::{Store, StoreError, Upload};
+use crate::sync::SyncService;
 use crate::time;
 use crate::transfer_parts;
 
@@ -40,7 +41,6 @@ pub struct TransferSigner {
   /// The current key's first; any of them verifies.
   keys: Vec<[u8; 32]>,
   pub(crate) keyring: Arc<Keyring>,
-  pub(crate) slots: Slots,
   pub(crate) parts: transfer_parts::Ledger,
 }
 
@@ -77,7 +77,6 @@ impl TransferSigner {
     Self {
       keys: keyring.url_keys(),
       keyring: keyring.clone(),
-      slots: Slots::default(),
       parts: transfer_parts::Ledger::default(),
     }
   }
@@ -231,11 +230,12 @@ pub(crate) fn header_text(parts: &Parts, name: impl header::AsHeaderName) -> Opt
 }
 
 pub async fn serve(
-  store: &Arc<dyn Store>,
+  sync: &SyncService,
   signer: &TransferSigner,
   parts: &Parts,
   body: Incoming,
 ) -> Response<ResBody> {
+  let store = sync.store();
   // A GET URL reads; a PUT URL writes, in one request or in parts.
   let signed_for = if parts.method == Method::GET {
     "GET"
@@ -254,10 +254,19 @@ pub async fn serve(
     drain(body).await;
     return s3_error(403, "AccessDenied", "Request has expired");
   }
-  let Some(slot) = signer.slots.acquire(&signed.grant.key, SLOT_WAIT).await else {
+  let Some(slot) = sync.slots().acquire(&signed.grant.key, SLOT_WAIT).await else {
     drain(body).await;
     return busy();
   };
+  // A write of the object, in one request or by joining its parts.
+  let writes = match signed.upload {
+    None => parts.method == Method::PUT,
+    Some(_) => parts.method == Method::POST,
+  };
+  let mut written = sync.index().writes();
+  if writes {
+    written.add(&signed.grant.key);
+  }
   let response = match (&parts.method, signed.upload.is_some()) {
     (&Method::GET, false) => {
       drain(body).await;
@@ -275,6 +284,9 @@ pub async fn serve(
       bad_signature()
     }
   };
+  if response.status().is_success() {
+    written.record().await;
+  }
   drop(slot);
   response
 }
@@ -327,7 +339,6 @@ pub(crate) fn signed_metadata(
   Ok(signed)
 }
 
-/// A request body as a store stream.
 /// A request body as a store stream. A client that sends nothing for
 /// `BODY_IDLE` ends it with an error.
 pub(crate) fn body_stream(body: Incoming) -> crate::store::ByteStream {
@@ -372,6 +383,9 @@ async fn download(store: &Arc<dyn Store>, key: &str, slot: Slot) -> Response<Res
   let mut response = Response::builder().status(200);
   if let Some(length) = object.head.content_length {
     response = response.header(header::CONTENT_LENGTH, length);
+  }
+  if let Some(etag) = &object.head.etag {
+    response = response.header(header::ETAG, etag.as_str());
   }
   if let Some(content_type) = &object.head.content_type {
     response = response.header(header::CONTENT_TYPE, content_type.as_str());

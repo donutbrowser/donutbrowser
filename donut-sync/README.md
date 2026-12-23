@@ -5,6 +5,12 @@ authenticates devices, gives each account its own part of one S3-compatible
 bucket, and signs short-lived URLs, so profile files go directly between each
 device and storage.
 
+Small files go through the server, many in one compressed request
+(`upload-batch`, `download-batch`). The server keeps an index of each active
+account's manifests and settings in memory and sends changes to devices as they
+happen. Run one instance only: a second one would not see the first one's
+changes until it lists storage again, up to 15 minutes later.
+
 To run your own server, use the Docker image `donutbrowser/donut-sync`. The
 [self-hosting guide](https://donutbrowser.com/docs/self-hosting) has the
 compose file and every environment variable.

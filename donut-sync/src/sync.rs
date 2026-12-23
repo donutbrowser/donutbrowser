@@ -6,28 +6,37 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use futures_util::future::try_join_all;
+use futures_util::{StreamExt, TryStreamExt};
 use regex_lite::Regex;
 use serde_json::{Map, Value, json};
 
 use crate::auth::{Mode, TeamRole, UserContext, group_id_valid};
 use crate::backend::Backend;
-use crate::coalesce::{Coalescer, First};
+use crate::coalesce::Coalescer;
 use crate::error::ApiError;
+use crate::group_cache::{Group, GroupCache};
+use crate::index::Index;
 use crate::jsval::{Body, Field};
 use crate::log;
 use crate::s3::Presigner;
+use crate::slots::Slots;
 use crate::store::{HeadOutput, ListInput, Store, StoreError};
 use crate::time;
 use crate::transfer::TransferSigner;
 
+#[path = "batches.rs"]
+pub mod batches;
 #[path = "locks.rs"]
 pub mod locks;
+#[path = "publish.rs"]
+pub mod publish;
+#[path = "state.rs"]
+pub mod state;
 
 const CONTEXT: &str = "SyncService";
 
-/// Marker object written under each scope. Subscribers HEAD it on each poll
-/// and only LIST when its ETag changed. It starts with a dot so it sorts first
-/// and is plainly internal; listings never return it.
+/// A marker object older versions of this server wrote under each scope.
+/// Buckets still have it; listings never return it.
 pub const MANIFEST_KEY: &str = ".donut-sync-manifest";
 
 /// Max presigned-URL lifetime, whatever a client asks for.
@@ -38,11 +47,10 @@ const MAX_BATCH_ITEMS: usize = 1000;
 pub const SNAPSHOTS_PER_KIND: usize = 3;
 /// Objects copied at a time.
 const COPY_CONCURRENCY: usize = 8;
-/// How long a profile's group is trusted before it is read again.
-const GROUP_CACHE_TTL: Duration = Duration::from_secs(30);
-const GROUP_CACHE_MAX: usize = 10_000;
-/// A change marker is written at once, then at most this often.
-const MARKER_PAUSE: Duration = Duration::from_secs(1);
+/// Profile groups read at a time for one request.
+const GROUP_READS: usize = 32;
+/// Accounts whose stored profiles are remembered.
+const STORED_PROFILES_MAX: usize = 10_000;
 /// How long the requests of one sync are waited for before their account's
 /// profiles are counted.
 const USAGE_PAUSE: Duration = Duration::from_secs(5);
@@ -75,16 +83,6 @@ static LAUNCHER_WRITABLE: LazyLock<Regex> = LazyLock::new(|| {
 /// A key inside a profile that counts against the plan, relative to the namespace.
 static COUNTED_PROFILE_KEY: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"^profiles/([^/]+)/").unwrap());
-
-/// A profile's group, read from its metadata object.
-#[derive(Clone, Debug, PartialEq)]
-enum Group {
-  /// No metadata object yet.
-  Missing,
-  /// A metadata object without a group id (written by an older app).
-  Unnamed,
-  Named(String),
-}
 
 /// A client-supplied `expiresIn`, clamped to a sane positive range.
 fn clamp_expires_in(requested: Field) -> f64 {
@@ -188,12 +186,16 @@ pub struct SyncService {
   public_endpoint_configured: bool,
   cloud: bool,
   backend: Option<Arc<Backend>>,
-  group_cache: Mutex<HashMap<String, (Group, Instant)>>,
+  groups: Arc<GroupCache>,
+  index: Arc<Index>,
+  /// Who may stream object bodies through this server.
+  slots: Slots,
+  batch_memory: batches::Memory,
   /// Each account's stored profile ids, as last listed.
   stored_profiles: Mutex<HashMap<String, (ProfileIds, Instant)>>,
-  markers: Coalescer,
   usage_reports: Coalescer,
-  lease_locks: locks::LeaseLocks,
+  lease_locks: locks::ProfileLocks,
+  publish_locks: locks::ProfileLocks,
   direct_uploads: Option<Arc<crate::sealer::DirectUploads>>,
 }
 
@@ -215,7 +217,12 @@ impl SyncService {
       .as_ref()
       .filter(|signer| !signer.keyring.unsealing())
       .map(|_| Arc::new(crate::sealer::DirectUploads::default()));
+    let groups = Arc::new(GroupCache::default());
     Self {
+      index: Arc::new(Index::new(store.clone(), groups.clone())),
+      groups,
+      slots: Slots::default(),
+      batch_memory: batches::Memory::default(),
       store,
       presigner: options.presigner,
       transfer: options.transfer,
@@ -223,17 +230,24 @@ impl SyncService {
       public_endpoint_configured: options.public_endpoint_configured,
       cloud: options.cloud,
       backend: options.backend,
-      group_cache: Mutex::new(HashMap::new()),
       stored_profiles: Mutex::new(HashMap::new()),
-      markers: Coalescer::new(First::Now, MARKER_PAUSE),
-      usage_reports: Coalescer::new(First::AfterPause, USAGE_PAUSE),
-      lease_locks: locks::LeaseLocks::default(),
+      usage_reports: Coalescer::new(USAGE_PAUSE),
+      lease_locks: locks::ProfileLocks::default(),
+      publish_locks: locks::ProfileLocks::default(),
       direct_uploads,
     }
   }
 
   pub fn store(&self) -> &Arc<dyn Store> {
     &self.store
+  }
+
+  pub fn index(&self) -> &Arc<Index> {
+    &self.index
+  }
+
+  pub(crate) fn slots(&self) -> &Slots {
+    &self.slots
   }
 
   pub fn transfer(&self) -> Option<&TransferSigner> {
@@ -356,14 +370,6 @@ impl SyncService {
     }
   }
 
-  fn scope_for_key<'a>(&self, ctx: &'a UserContext, scoped: Option<&str>) -> Option<&'a str> {
-    match ctx.mode {
-      Mode::SelfHosted => Some(""),
-      _ if scoped.is_some_and(|k| k.starts_with(&ctx.prefix)) => Some(&ctx.prefix),
-      _ => None,
-    }
-  }
-
   fn validate_key_access(&self, ctx: &UserContext, key: Option<&str>) -> Result<(), ApiError> {
     if ctx.mode == Mode::SelfHosted || key.is_some_and(|k| k.starts_with(&ctx.prefix)) {
       return Ok(());
@@ -394,50 +400,72 @@ impl SyncService {
 
   async fn profile_group(&self, ctx: &UserContext, root: &str) -> Result<Group, ApiError> {
     let key = format!("{}{root}metadata.json", ctx.prefix);
-    let now = Instant::now();
-    if let Some((group, expires)) = self.group_cache.lock().unwrap().get(&key)
-      && *expires > now
-    {
-      return Ok(group.clone());
+    if let Some(group) = self.groups.get(&key) {
+      return Ok(group);
     }
     let group = match self.store.head_object(&key).await {
-      Ok(head) => match head.metadata_value("group-id") {
-        Some(id) if group_id_valid(id) => Group::Named(id.to_string()),
-        _ => Group::Unnamed,
-      },
+      Ok(head) => Group::from_id(head.metadata_value("group-id")),
       Err(StoreError::NotFound) => Group::Missing,
       Err(e) => return Err(store_error(e)),
     };
-    let mut cache = self.group_cache.lock().unwrap();
-    if cache.len() > GROUP_CACHE_MAX {
-      cache.clear();
-    }
-    cache.insert(key, (group.clone(), now + GROUP_CACHE_TTL));
+    self.groups.insert(key, group.clone());
     Ok(group)
   }
 
-  /// Whether a member limited to some groups may see the object at `key`. A
+  /// Which of the objects at `keys` a member limited to `groups` may see. A
   /// profile's objects follow its group; a group's config object follows the
   /// group itself; everything else is shared team config.
-  async fn can_reach(&self, ctx: &UserContext, key: &str) -> Result<bool, ApiError> {
-    let Some(groups) = &ctx.group_ids else {
-      return Ok(true);
-    };
-    let relative = self.relative(ctx, key);
-    if let Some(found) = GROUP_KEY.captures(relative) {
-      return Ok(groups.iter().any(|g| g == &found[1]));
-    }
-    let Some(profile) = PROFILE_KEY.captures(relative) else {
-      return Ok(true);
-    };
-    Ok(match self.profile_group(ctx, &profile[1]).await? {
-      Group::Named(group) => groups.contains(&group),
-      _ => false,
-    })
+  async fn reachable(
+    &self,
+    ctx: &UserContext,
+    groups: &[String],
+    keys: &[&str],
+  ) -> Result<Vec<bool>, ApiError> {
+    let relative = |key| self.relative(ctx, key);
+    let roots: HashSet<String> = keys
+      .iter()
+      .filter_map(|key| Some(PROFILE_KEY.captures(relative(key))?[1].to_string()))
+      .collect();
+    let profiles: HashMap<String, Group> = futures_util::stream::iter(roots)
+      .map(|root| async move {
+        let group = self.profile_group(ctx, &root).await?;
+        Ok::<_, ApiError>((root, group))
+      })
+      .buffer_unordered(GROUP_READS)
+      .try_collect()
+      .await?;
+    Ok(
+      keys
+        .iter()
+        .map(|key| {
+          let key = relative(key);
+          if let Some(found) = GROUP_KEY.captures(key) {
+            return groups.iter().any(|g| g == &found[1]);
+          }
+          let Some(profile) = PROFILE_KEY.captures(key) else {
+            return true;
+          };
+          matches!(profiles.get(&profile[1]), Some(Group::Named(group)) if groups.contains(group))
+        })
+        .collect(),
+    )
   }
 
-  async fn assert_reachable(&self, ctx: &UserContext, key: Option<&str>) -> Result<(), ApiError> {
-    if ctx.group_ids.is_none() || self.can_reach(ctx, key.unwrap_or("")).await? {
+  async fn assert_reachable<'a>(
+    &self,
+    ctx: &UserContext,
+    keys: impl IntoIterator<Item = Option<&'a str>>,
+  ) -> Result<(), ApiError> {
+    let Some(groups) = &ctx.group_ids else {
+      return Ok(());
+    };
+    let keys: Vec<&str> = keys.into_iter().map(Option::unwrap_or_default).collect();
+    if self
+      .reachable(ctx, groups, &keys)
+      .await?
+      .iter()
+      .all(|&seen| seen)
+    {
       return Ok(());
     }
     Err(group_denied())
@@ -480,10 +508,8 @@ impl SyncService {
       if allowed && is_metadata && named.is_some() {
         // The next read must see the group this write gives the profile.
         self
-          .group_cache
-          .lock()
-          .unwrap()
-          .remove(&format!("{}{root}metadata.json", ctx.prefix));
+          .groups
+          .forget(&format!("{}{root}metadata.json", ctx.prefix));
       }
     }
     if allowed { Ok(()) } else { Err(group_denied()) }
@@ -496,11 +522,12 @@ impl SyncService {
     items: Vec<T>,
     key_of: impl Fn(&T) -> String,
   ) -> Result<Vec<T>, ApiError> {
-    if ctx.group_ids.is_none() {
+    let Some(groups) = &ctx.group_ids else {
       return Ok(items);
-    }
+    };
     let keys: Vec<String> = items.iter().map(&key_of).collect();
-    let verdicts = try_join_all(keys.iter().map(|key| self.can_reach(ctx, key))).await?;
+    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let verdicts = self.reachable(ctx, groups, &keys).await?;
     Ok(
       items
         .into_iter()
@@ -510,40 +537,12 @@ impl SyncService {
     )
   }
 
-  /// Bumps the manifest of the scope that owns `scoped`, so subscribers' HEAD
-  /// polls see a new ETag. Fire-and-forget: a failure only delays other
-  /// devices until their next listing.
-  fn bump_manifest(&self, ctx: &UserContext, scoped: Option<&str>) {
-    let Some(scope) = self.scope_for_key(ctx, scoped) else {
-      return;
-    };
-    let key = format!("{scope}{MANIFEST_KEY}");
-    let store = self.store.clone();
-    self.markers.ask(&key.clone(), move || {
-      let store = store.clone();
-      let key = key.clone();
-      async move {
-        let body = json!({
-          "updatedAt": time::iso_from_ms(time::now_ms()),
-          "nonce": uuid::Uuid::new_v4().to_string(),
-        })
-        .to_string();
-        if let Err(e) = store
-          .put_object(&key, body.into_bytes(), "application/json", &[])
-          .await
-        {
-          log::warn(CONTEXT, &format!("Manifest bump failed for {key}: {e}"));
-        }
-      }
-    });
-  }
-
   // --- object routes ---------------------------------------------------------
 
   pub async fn stat(&self, body: &Body, ctx: &UserContext) -> Result<Value, ApiError> {
     let key = self.scope_key(ctx, body.field("key")?);
     self.validate_key_access(ctx, key.as_deref())?;
-    self.assert_reachable(ctx, key.as_deref()).await?;
+    self.assert_reachable(ctx, [key.as_deref()]).await?;
     match self.store.head_object(require_key(&key)?).await {
       Ok(head) => Ok(stat_json(&head)),
       Err(StoreError::NotFound) => Ok(json!({ "exists": false })),
@@ -582,7 +581,7 @@ impl SyncService {
     if ctx.mode == Mode::Cloud && field_starts_with(raw_key, "profiles/")? {
       self.report_profile_usage_async(ctx);
     }
-    self.bump_manifest(ctx, key.as_deref());
+    self.index.watch([scoped]);
 
     let mut out = Map::new();
     out.insert("url".to_string(), Value::String(url));
@@ -604,7 +603,7 @@ impl SyncService {
   ) -> Result<Value, ApiError> {
     let key = self.scope_key(ctx, body.field("key")?);
     self.validate_key_access(ctx, key.as_deref())?;
-    self.assert_reachable(ctx, key.as_deref()).await?;
+    self.assert_reachable(ctx, [key.as_deref()]).await?;
     let expires_in = clamp_expires_in(body.field("expiresIn")?);
     let now = time::now_ms();
     let expires_at = iso_at(now as f64 + expires_in * 1000.0);
@@ -627,6 +626,10 @@ impl SyncService {
       self.validate_write_access(ctx, tombstone_key.as_deref())?;
     }
 
+    let mut written = self.index.writes();
+    for key in [&key, &tombstone_key].into_iter().flatten() {
+      written.add(key);
+    }
     let deleted = match &key {
       Some(key) => self.store.delete_object(key).await.is_ok(),
       None => false,
@@ -665,9 +668,7 @@ impl SyncService {
     if ctx.mode == Mode::Cloud && field_starts_with(raw_key, "profiles/")? {
       self.report_profile_usage_async(ctx);
     }
-    if deleted || tombstone_created {
-      self.bump_manifest(ctx, key.as_deref());
-    }
+    written.record().await;
     Ok(json!({ "deleted": deleted, "tombstoneCreated": tombstone_created }))
   }
 
@@ -807,14 +808,7 @@ impl SyncService {
       }
     }
 
-    let mut scopes_seen = HashSet::new();
-    for key in &keys {
-      if let Some(scope) = self.scope_for_key(ctx, key.as_deref())
-        && scopes_seen.insert(scope.to_string())
-      {
-        self.bump_manifest(ctx, key.as_deref());
-      }
-    }
+    self.index.watch(&direct);
     Ok(json!({ "items": out_items }))
   }
 
@@ -844,12 +838,9 @@ impl SyncService {
     for key in &keys {
       self.validate_key_access(ctx, key.as_deref())?;
     }
-    try_join_all(
-      keys
-        .iter()
-        .map(|key| self.assert_reachable(ctx, key.as_deref())),
-    )
-    .await?;
+    self
+      .assert_reachable(ctx, keys.iter().map(Option::as_deref))
+      .await?;
     let mut items = Vec::with_capacity(keys.len());
     for (raw, key) in raw_keys.iter().zip(&keys) {
       let url = self.get_url(origin, require_key(key)?, expires_in, now);
@@ -891,6 +882,7 @@ impl SyncService {
     }
 
     let mut deleted_count = 0usize;
+    let mut written = self.index.writes();
     let mut token = None;
     loop {
       let page = self
@@ -906,6 +898,9 @@ impl SyncService {
         .map_err(store_error)?;
       let keys: Vec<String> = page.contents.iter().map(|o| o.key.clone()).collect();
       if !keys.is_empty() {
+        for key in &keys {
+          written.add(key);
+        }
         self
           .store
           .delete_objects(&keys)
@@ -927,6 +922,7 @@ impl SyncService {
       }
       record.insert("deleted_at".to_string(), or_now(body.field("deletedAt")?));
       record.insert("deleted_count".to_string(), json!(deleted_count));
+      written.add(require_key(&tombstone_key)?);
       self
         .store
         .put_object(
@@ -943,9 +939,7 @@ impl SyncService {
     if ctx.mode == Mode::Cloud && field_starts_with(raw_prefix, "profiles/")? {
       self.report_profile_usage_async(ctx);
     }
-    if deleted_count > 0 || tombstone_created {
-      self.bump_manifest(ctx, prefix.as_deref());
-    }
+    written.record().await;
     Ok(json!({ "deletedCount": deleted_count, "tombstoneCreated": tombstone_created }))
   }
 
@@ -1035,7 +1029,9 @@ impl SyncService {
     let base = self.scope_str(ctx, &format!("snapshots/{root}"));
     self.validate_key_access(ctx, Some(&base))?;
     let manifest = self.scope_str(ctx, &format!("{root}manifest.json"));
-    self.assert_reachable(ctx, Some(&manifest)).await?;
+    self
+      .assert_reachable(ctx, [Some(manifest.as_str())])
+      .await?;
     let records: Vec<String> = self
       .list_all(&base)
       .await?
@@ -1209,6 +1205,8 @@ impl SyncService {
       .map(|(key, _)| key)
       .filter(|key| !kept_set.contains(&key[live.len()..]))
       .collect();
+    let mut written = self.index.writes();
+    written.add(&format!("{live}manifest.json"));
     self
       .copy_all(
         kept
@@ -1218,7 +1216,7 @@ impl SyncService {
       )
       .await?;
     self.delete_all(&stale).await?;
-    self.bump_manifest(ctx, Some(&format!("{live}manifest.json")));
+    written.record().await;
     log::log(
       CONTEXT,
       &format!(
@@ -1304,6 +1302,11 @@ impl SyncService {
     let mut deleted = Vec::new();
     for (id, _) in profiles.iter().take(excess) {
       let prefix = format!("{profile_prefix}{id}/");
+      let tombstone = format!("{user_prefix}tombstones/profiles/{id}");
+      let mut written = self.index.writes();
+      written.add(&format!("{prefix}manifest.json"));
+      written.add(&format!("{prefix}metadata.json"));
+      written.add(&tombstone);
       let mut token = None;
       loop {
         let page = self
@@ -1338,13 +1341,14 @@ impl SyncService {
       self
         .store
         .put_object(
-          &format!("{user_prefix}tombstones/profiles/{id}"),
+          &tombstone,
           record.to_string().into_bytes(),
           "application/json",
           &[],
         )
         .await
         .map_err(store_error)?;
+      written.record().await;
       deleted.push(id.clone());
       log::log(CONTEXT, &format!("Cleaned up excess profile {id}"));
     }
@@ -1412,7 +1416,7 @@ impl SyncService {
   async fn stored_profile_ids(&self, ctx: &UserContext) -> Result<ProfileIds, ApiError> {
     let ids = Arc::new(stored_profile_ids(self.store.as_ref(), &ctx.prefix).await?);
     let mut known = self.stored_profiles.lock().unwrap();
-    if known.len() > GROUP_CACHE_MAX {
+    if known.len() > STORED_PROFILES_MAX {
       known.clear();
     }
     known.insert(

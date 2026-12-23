@@ -17,6 +17,7 @@ use crate::auth::{AuthError, Guard, UserContext, safe_equal};
 use crate::error::{ApiError, message_body};
 use crate::jsval::Body;
 use crate::log;
+use crate::subscribe::Subscriber;
 use crate::sync::SyncService;
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
@@ -49,7 +50,7 @@ pub(crate) fn json_response(status: u16, body: &Value) -> Response<ResBody> {
     .expect("static response parts are valid")
 }
 
-fn error_response(error: ApiError) -> Response<ResBody> {
+pub(crate) fn error_response(error: ApiError) -> Response<ResBody> {
   if let ApiError::Internal(message) = &error {
     log::error("ExceptionsHandler", message);
   }
@@ -204,7 +205,18 @@ pub async fn handle(
   if let Some(signer) = state.sync.transfer()
     && route_path(parts.uri.path()) == crate::transfer::PATH
   {
-    let response = crate::transfer::serve(state.sync.store(), signer, &parts, body).await;
+    let response = crate::transfer::serve(&state.sync, signer, &parts, body).await;
+    return Ok(with_cors(response));
+  }
+  // So is a batch of files.
+  if parts.method == Method::POST && route_path(parts.uri.path()) == UPLOAD_BATCH {
+    let response = match authenticate(&state, &parts).await {
+      Ok(ctx) => crate::sync::batches::serve_upload(&state.sync, ctx, &parts, body).await,
+      Err(response) => {
+        drain(body).await;
+        *response
+      }
+    };
     return Ok(with_cors(response));
   }
   let body = match read_json_body(&parts, body).await {
@@ -216,6 +228,8 @@ pub async fn handle(
   }
   Ok(with_cors(route(&state, &parts, body).await))
 }
+
+const UPLOAD_BATCH: &str = "/v1/objects/upload-batch";
 
 /// Routes match without regard to case and with an optional trailing slash.
 fn route_path(path: &str) -> String {
@@ -243,7 +257,11 @@ async fn route(state: &Arc<AppState>, parts: &Parts, body: Body) -> Response<Res
     (&Method::GET, "/health") => json_response(200, &json!({ "status": "ok" })),
     (&Method::GET, "/readyz") => readiness(state).await,
     (&Method::GET, "/v1/objects/subscribe") => match authenticate(state, parts).await {
-      Ok(ctx) => subscribe(state, ctx),
+      Ok(ctx) => subscribe(state, ctx, parts),
+      Err(response) => *response,
+    },
+    (&Method::POST, "/v1/objects/download-batch") => match authenticate(state, parts).await {
+      Ok(ctx) => crate::sync::batches::serve_download(&state.sync, &ctx, &body).await,
       Err(response) => *response,
     },
     (&Method::POST, "/v1/internal/cleanup-excess-profiles") => {
@@ -291,8 +309,9 @@ async fn route(state: &Arc<AppState>, parts: &Parts, body: Body) -> Response<Res
   }
 }
 
-const OBJECT_ROUTES: [&str; 12] = [
+const OBJECT_ROUTES: [&str; 15] = [
   "stat",
+  "state",
   "presign-upload",
   "presign-download",
   "delete",
@@ -300,6 +319,8 @@ const OBJECT_ROUTES: [&str; 12] = [
   "presign-upload-batch",
   "presign-download-batch",
   "delete-prefix",
+  "delete-batch",
+  "publish-profile",
   "snapshots/list",
   "snapshots/create",
   "snapshots/delete",
@@ -384,7 +405,7 @@ fn origin(state: &AppState, parts: &Parts) -> String {
 }
 
 async fn object_route_call(
-  sync: &SyncService,
+  sync: &Arc<SyncService>,
   name: &str,
   body: &Body,
   ctx: &UserContext,
@@ -392,6 +413,7 @@ async fn object_route_call(
 ) -> Result<Value, ApiError> {
   match name {
     "stat" => sync.stat(body, ctx).await,
+    "state" => sync.state(body, ctx).await,
     "presign-upload" => sync.presign_upload(body, ctx, origin).await,
     "presign-download" => sync.presign_download(body, ctx, origin).await,
     "delete" => sync.delete(body, ctx).await,
@@ -399,6 +421,8 @@ async fn object_route_call(
     "presign-upload-batch" => sync.presign_upload_batch(body, ctx, origin).await,
     "presign-download-batch" => sync.presign_download_batch(body, ctx, origin).await,
     "delete-prefix" => sync.delete_prefix(body, ctx).await,
+    "delete-batch" => sync.delete_batch(body, ctx).await,
+    "publish-profile" => sync.publish_profile(body, ctx).await,
     "snapshots/list" => sync.list_snapshots(body, ctx).await,
     "snapshots/create" => sync.create_snapshot(body, ctx).await,
     "snapshots/delete" => sync.delete_snapshot(body, ctx).await,
@@ -458,8 +482,17 @@ async fn readiness(state: &AppState) -> Response<ResBody> {
   json_response(if ready { 200 } else { 503 }, &Value::Object(body))
 }
 
-fn subscribe(state: &AppState, ctx: UserContext) -> Response<ResBody> {
-  let rx = crate::subscribe::spawn(state.sync.clone(), ctx);
+fn subscribe(state: &Arc<AppState>, ctx: UserContext, parts: &Parts) -> Response<ResBody> {
+  let query = parts.uri.query().unwrap_or("").as_bytes();
+  let since = url::form_urlencoded::parse(query)
+    .find(|(name, _)| name == "since")
+    .map(|(_, value)| value.into_owned());
+  let subscriber = Subscriber {
+    ctx,
+    authorization: header_value(parts, header::AUTHORIZATION),
+    since,
+  };
+  let rx = crate::subscribe::spawn(state.clone(), subscriber);
   let stream = futures_util::stream::unfold(rx, |mut rx| async move {
     rx.recv()
       .await
