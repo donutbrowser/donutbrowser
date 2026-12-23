@@ -285,6 +285,7 @@ mod mcp_transfer;
 mod mcp_views;
 mod navigation_watch;
 mod network_capture;
+mod nordvpn;
 mod page_dialog;
 mod tag_manager;
 pub mod team_activity;
@@ -3698,6 +3699,10 @@ pub fn run_with_builder(
       import_proxies_json,
       parse_txt_proxies,
       import_proxies_from_parsed,
+      nordvpn::nordvpn_detect,
+      nordvpn::nordvpn_catalog,
+      nordvpn::nordvpn_test,
+      nordvpn::nordvpn_import,
       update_wayfern_config,
       generate_sample_fingerprint,
       wayfern_manager::get_wayfern_screen_options,

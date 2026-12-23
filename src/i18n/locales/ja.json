@@ -814,6 +814,72 @@
       "requestedMany_other": "{{count}} 件のプロキシの新しい IP をリクエストしました",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "これらのプロキシには IP 変更リンクがありません。プロキシの編集時に追加してください。"
+    },
+    "nordvpn": {
+      "open": "NordVPN",
+      "openTooltip": "Import NordVPN servers into the proxy pool",
+      "title": "NordVPN proxy pool",
+      "description": "Detect your NordVPN setup and import any compatible NordVPN server as an HTTPS proxy for profiles to share.",
+      "detect": {
+        "loading": "Checking NordVPN setup…",
+        "failed": "Could not check the local NordVPN setup. Enter service credentials below to continue.",
+        "cliDetected": "NordVPN app detected",
+        "cliMissing": "NordVPN app not detected. Enter service credentials to continue.",
+        "loggedIn": "Signed in as {{email}}",
+        "loggedOut": "Not signed in",
+        "subscriptionActive": "Subscription active",
+        "subscriptionInactive": "Subscription inactive or unknown",
+        "method": "Compatible transport: HTTPS proxy over TLS · port {{port}}",
+        "usingEnv": "Using service credentials from environment variables",
+        "usingSaved": "Using service credentials saved in existing NordVPN proxies",
+        "noCredentials": "No saved credentials detected"
+      },
+      "credentials": {
+        "title": "Service credentials",
+        "getLink": "Open Nord Account",
+        "requiredHint": "Use your NordVPN service credentials, not your account email and password. Find them under Nord Account → Manual setup.",
+        "optionalHint": "Leave both fields blank to use the detected credentials, or enter another pair to override them.",
+        "username": "Service username",
+        "password": "Service password",
+        "partial": "Enter both the service username and password, or leave both blank to use detected credentials."
+      },
+      "catalog": {
+        "title": "Servers",
+        "loading": "Loading NordVPN countries and servers…",
+        "error": "Could not load the NordVPN server list. Check your connection and try again.",
+        "retry": "Retry",
+        "summary": "Countries: {{countries}} · Compatible servers: {{servers}}",
+        "country": "Country",
+        "countryPlaceholder": "Select a country",
+        "countryCount": "{{count}}",
+        "search": "Search servers",
+        "searchPlaceholder": "Server, city or host",
+        "serverCount": "Servers in this country: {{count}}",
+        "selectAll": "Select all in country",
+        "clear": "Clear selection",
+        "selected": "Selected: {{count}}",
+        "noResults": "No servers match this search.",
+        "listLabel": "Servers in {{country}}",
+        "load": "Load {{load}}%"
+      },
+      "server": {
+        "selectLabel": "Select server {{server}}"
+      },
+      "test": {
+        "button": "Test connection",
+        "success": "Connected through {{server}} · exit IP {{ip}}",
+        "failed": "Could not test the NordVPN connection. Check the service credentials and try again."
+      },
+      "actions": {
+        "import": "Import selected ({{count}})"
+      },
+      "import": {
+        "imported": "Imported proxies: {{count}}",
+        "skipped": "Already in pool: {{count}}",
+        "failedCount": "Failed: {{count}}",
+        "nothing": "No new proxies were imported.",
+        "failed": "Could not import the selected NordVPN servers. Try again."
+      }
     }
   },
   "groups": {
@@ -3015,7 +3081,11 @@
     "profileRequestRemote": "このプロファイルはリモートセッションで実行中のため、譲ることができません。",
     "profileRequestLimit": "依頼が多すぎます。数分待ってからもう一度依頼してください。",
     "profileRequestEnded": "この依頼はすでに終了しています。",
-    "profileRequestFailed": "依頼を送信できませんでした。接続を確認して、もう一度お試しください。"
+    "profileRequestFailed": "依頼を送信できませんでした。接続を確認して、もう一度お試しください。",
+    "nordvpnCatalogUnavailable": "Could not load the NordVPN server catalog. Check your connection and try again.",
+    "nordvpnCredentialsRequired": "Enter your NordVPN service username and password, or configure NORDVPN_SERVICE_USERNAME and NORDVPN_SERVICE_PASSWORD.",
+    "nordvpnProxyAuthFailed": "NordVPN rejected the service credentials. Check them in Nord Account → Manual setup → Service credentials.",
+    "nordvpnUnreachable": "Could not reach that NordVPN proxy. Try another server."
   },
   "rail": {
     "profiles": "プロファイル",

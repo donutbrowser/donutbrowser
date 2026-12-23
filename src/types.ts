@@ -10,6 +10,60 @@ export interface ProxySettings {
   vless_uri?: string;
 }
 
+export interface NordVpnDetection {
+  cli_installed: boolean;
+  logged_in: boolean | null;
+  account_email: string | null;
+  subscription_active: boolean | null;
+  environment_credentials: boolean;
+  saved_credentials: boolean;
+  credentials_source: "environment" | "saved" | "none";
+  proxy_type: string;
+  proxy_port: number;
+}
+
+export interface NordVpnServer {
+  id: string;
+  name: string;
+  server: string;
+  hostname: string;
+  proxy_host: string;
+  country_code: string;
+  country: string;
+  city: string | null;
+  load: number;
+}
+
+export interface NordVpnCountry {
+  code: string;
+  name: string;
+  server_count: number;
+  servers: NordVpnServer[];
+}
+
+export interface NordVpnCatalog {
+  countries: NordVpnCountry[];
+  total_servers: number;
+}
+
+export interface NordVpnImportServer {
+  proxy_host: string;
+  country_code?: string | null;
+  city?: string | null;
+}
+
+export interface NordVpnTestResult {
+  ip: string;
+  server: string;
+}
+
+export interface NordVpnImportResult {
+  imported_count: number;
+  skipped_count: number;
+  failed_count: number;
+  proxies: StoredProxy[];
+}
+
 export interface BrowserProfile {
   id: string; // UUID of the profile
   name: string;

@@ -138,6 +138,10 @@ export const commandCoverage = {
       "import_proxies_json",
       "parse_txt_proxies",
       "import_proxies_from_parsed",
+      "nordvpn::nordvpn_detect",
+      "nordvpn::nordvpn_catalog",
+      "nordvpn::nordvpn_test",
+      "nordvpn::nordvpn_import",
     ],
   },
   extensions: {

@@ -13,6 +13,7 @@ import {
   LuActivity,
   LuArrowLeftRight,
   LuDownload,
+  LuGlobe,
   LuLock,
   LuPencil,
   LuPlus,
@@ -46,6 +47,7 @@ import {
   ManagedDataTable,
   useEntityTableTools,
 } from "@/components/managed-data-table";
+import { NordVpnDialog } from "@/components/nordvpn-dialog";
 import { ProfileUsageButton } from "@/components/profile-usage-button";
 import { ProxyExportDialog } from "@/components/proxy-export-dialog";
 import { ProxyFormDialog } from "@/components/proxy-form-dialog";
@@ -145,6 +147,7 @@ export function ProxyManagementDialog({
   const [showProxyForm, setShowProxyForm] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
+  const [showNordVpnDialog, setShowNordVpnDialog] = useState(false);
   const [editingProxy, setEditingProxy] = useState<StoredProxy | null>(null);
   const [proxyToDelete, setProxyToDelete] = useState<StoredProxy | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -1202,6 +1205,14 @@ export function ProxyManagementDialog({
                   {activeTab === "proxies" ? (
                     <>
                       <PageAction
+                        icon={<LuGlobe className="size-4" />}
+                        label={t("proxies.nordvpn.open")}
+                        tooltip={t("proxies.nordvpn.openTooltip")}
+                        onClick={() => {
+                          setShowNordVpnDialog(true);
+                        }}
+                      />
+                      <PageAction
                         icon={<LuUpload className="size-4" />}
                         label={t("common.buttons.import")}
                         onClick={() => {
@@ -1251,6 +1262,17 @@ export function ProxyManagementDialog({
                       >
                         <LuPlus className="size-4" />
                         {t("proxies.management.newProxy")}
+                      </RippleButton>
+                      <RippleButton
+                        size="sm"
+                        variant="soft"
+                        className="gap-2"
+                        onClick={() => {
+                          setShowNordVpnDialog(true);
+                        }}
+                      >
+                        <LuGlobe className="size-4" />
+                        {t("proxies.nordvpn.open")}
                       </RippleButton>
                       <RippleButton
                         size="sm"
@@ -1341,6 +1363,12 @@ export function ProxyManagementDialog({
         isOpen={showImportDialog}
         onClose={() => {
           setShowImportDialog(false);
+        }}
+      />
+      <NordVpnDialog
+        isOpen={showNordVpnDialog}
+        onClose={() => {
+          setShowNordVpnDialog(false);
         }}
       />
       <ProxyExportDialog

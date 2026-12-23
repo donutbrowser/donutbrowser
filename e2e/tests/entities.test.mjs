@@ -3047,3 +3047,103 @@ test("with no browser to ask, the profile creation allowance is unknown", async 
     assert.equal(await app.invoke("get_profile_creation_allowance"), null);
   });
 });
+
+test("NordVPN detects setup, parses compatible servers, imports proxies, and refuses missing credentials", async () => {
+  await withApp("entities-nordvpn", async (app) => {
+    const detection = await app.invoke("nordvpn_detect");
+    assert.equal(typeof detection.cli_installed, "boolean");
+    assert.equal(typeof detection.environment_credentials, "boolean");
+    assert.equal(typeof detection.saved_credentials, "boolean");
+    assert.equal(detection.proxy_type, "httpstls");
+    assert.equal(detection.proxy_port, 89);
+
+    const fixture = {
+      locations: [
+        {
+          id: 45,
+          country: { id: 227, name: "United Kingdom", code: "GB" },
+          city: { id: 1, name: "London" },
+        },
+        {
+          id: 79,
+          country: { id: 228, name: "United States", code: "US" },
+          city: { id: 2, name: "Dallas" },
+        },
+      ],
+      servers: [
+        {
+          id: 101,
+          name: "United Kingdom #101",
+          hostname: "uk101.nordvpn.com",
+          location_ids: [45],
+          status: "online",
+          load: 25,
+          technologies: [
+            {
+              id: 21,
+              status: "online",
+              metadata: [
+                { name: "proxy_hostname", value: "uk101.proxy.nordvpn.com" },
+              ],
+            },
+          ],
+        },
+        {
+          id: 102,
+          name: "United States #102",
+          hostname: "us102.nordvpn.com",
+          location_ids: [79],
+          status: "online",
+          load: 5,
+          technologies: [{ id: 3, status: "online" }],
+        },
+      ],
+    };
+    const catalog = await app.invoke("nordvpn_catalog", {
+      sourceJson: JSON.stringify(fixture),
+    });
+    assert.equal(catalog.total_servers, 1);
+    assert.equal(catalog.countries.length, 1);
+    assert.equal(catalog.countries[0].code, "GB");
+    assert.equal(
+      catalog.countries[0].servers[0].proxy_host,
+      "uk101.proxy.nordvpn.com",
+    );
+
+    const imported = await app.invoke("nordvpn_import", {
+      username: "service-user",
+      password: "service-password",
+      servers: [
+        {
+          proxy_host: "uk101.proxy.nordvpn.com",
+          country_code: "GB",
+          city: "London",
+        },
+      ],
+    });
+    assert.equal(imported.imported_count, 1);
+    assert.equal(imported.skipped_count, 0);
+    assert.equal(imported.proxies[0].proxy_settings.proxy_type, "httpstls");
+    assert.equal(imported.proxies[0].proxy_settings.port, 89);
+    assert.equal(
+      imported.proxies[0].proxy_settings.host,
+      "uk101.proxy.nordvpn.com",
+    );
+    assert.match(imported.proxies[0].name, /NordVPN uk101/);
+
+    const repeated = await app.invoke("nordvpn_import", {
+      username: "service-user",
+      password: "service-password",
+      servers: [{ proxy_host: "uk101.proxy.nordvpn.com" }],
+    });
+    assert.equal(repeated.imported_count, 0);
+    assert.equal(repeated.skipped_count, 1);
+
+    const missing = await app.invokeError("nordvpn_test", {
+      username: null,
+      password: null,
+      proxyHost: "uk101.proxy.nordvpn.com",
+    });
+    assert.match(missing, /NORDVPN_CREDENTIALS_REQUIRED/);
+  });
+});

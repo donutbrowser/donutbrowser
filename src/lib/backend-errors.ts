@@ -108,6 +108,10 @@ export type BackendErrorCode =
   | "PROXY_NOT_WORKING"
   | "PROXY_PAYMENT_REQUIRED"
   | "PROXY_TLS_HANDSHAKE_FAILED"
+  | "NORDVPN_CATALOG_UNAVAILABLE"
+  | "NORDVPN_CREDENTIALS_REQUIRED"
+  | "NORDVPN_PROXY_AUTH_FAILED"
+  | "NORDVPN_UNREACHABLE"
   | "VPN_NOT_WORKING"
   | "CAMOUFOX_IMPORT_DEPRECATED"
   | "PROXY_SIDECAR_VERSION_MISMATCH"
@@ -1525,6 +1529,14 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.proxyUpstreamTimeout");
     case "PROXY_AUTH_FAILED":
       return t("backendErrors.proxyAuthFailed");
+    case "NORDVPN_CATALOG_UNAVAILABLE":
+      return t("backendErrors.nordvpnCatalogUnavailable");
+    case "NORDVPN_CREDENTIALS_REQUIRED":
+      return t("backendErrors.nordvpnCredentialsRequired");
+    case "NORDVPN_PROXY_AUTH_FAILED":
+      return t("backendErrors.nordvpnProxyAuthFailed");
+    case "NORDVPN_UNREACHABLE":
+      return t("backendErrors.nordvpnUnreachable");
     case "VPN_UNREACHABLE":
       return t("backendErrors.vpnUnreachable");
     case "INTERNAL_ERROR":
