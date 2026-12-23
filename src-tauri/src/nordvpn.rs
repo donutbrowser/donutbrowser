@@ -610,7 +610,7 @@ async fn probe_nordvpn_proxy(
 ) -> Result<NordVpnTestResult, String> {
   let proxy = reqwest::Proxy::all(format!("https://{proxy_host}:{NORDVPN_PROXY_PORT}"))
     .map_err(|_| crate::backend_error("NORDVPN_UNREACHABLE"))?
-    .basic_auth(username.to_string(), Some(password.to_string()));
+    .basic_auth(username, password);
   let client = reqwest::Client::builder()
     .no_proxy()
     .proxy(proxy)
