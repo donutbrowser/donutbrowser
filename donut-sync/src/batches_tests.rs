@@ -285,7 +285,7 @@ async fn a_download_never_passes_the_body_limit() {
 }
 
 #[tokio::test]
-async fn downloads_and_deletes_check_every_key_first() {
+async fn downloads_check_every_key_first() {
   let store = Arc::new(MemoryStore::default());
   let sync = service(store.clone());
   store.insert(
@@ -294,46 +294,47 @@ async fn downloads_and_deletes_check_every_key_first() {
     vec![("group-id".to_string(), "g2".to_string())],
     None,
   );
-  store.set(&scoped("proxies/a.json"), "1");
-  store.set(&scoped("proxies/b.json"), "1");
   let limited = member(TeamRole::Member, Some(&["g1"]));
   let request = body(json!({ "keys": ["proxies/a.json", "profiles/p2/files/a"] }));
-  for error in [
-    sync.check_downloads(&limited, &request).await.unwrap_err(),
-    sync.delete_batch(&request, &limited).await.unwrap_err(),
-  ] {
-    assert_eq!(error.code().as_deref(), Some("TEAM_GROUP_ACCESS_DENIED"));
+  let refused = sync.check_downloads(&limited, &request).await.unwrap_err();
+  assert_eq!(refused.code().as_deref(), Some("TEAM_GROUP_ACCESS_DENIED"));
+  for (keys, status) in [(json!(vec!["k"; 501]), 413), (json!([1]), 400)] {
+    let request = body(json!({ "keys": keys }));
+    let refused = sync.check_downloads(&owner(), &request).await.unwrap_err();
+    assert_eq!(refused.status(), status);
   }
-  let launcher = member(TeamRole::Launcher, None);
-  let refused = sync.delete_batch(&request, &launcher).await.unwrap_err();
-  assert_eq!(refused.code().as_deref(), Some("TEAM_ROLE_READ_ONLY"));
-  assert_eq!(store.keys().len(), 3);
+}
 
-  let many = |n: usize| body(json!({ "keys": vec!["k"; n] }));
-  let status = |r: Result<Value, ApiError>| r.unwrap_err().status();
-  assert_eq!(
-    sync
-      .check_downloads(&owner(), &many(501))
-      .await
-      .unwrap_err()
-      .status(),
-    413
-  );
-  assert_eq!(status(sync.delete_batch(&many(1001), &owner()).await), 400);
-  assert_eq!(
-    status(
-      sync
-        .delete_batch(&body(json!({ "keys": [1] })), &owner())
-        .await
-    ),
-    400
-  );
+#[tokio::test]
+async fn a_checked_item_never_replaces_another_device_s_change() {
+  let store = Arc::new(MemoryStore::default());
+  let sync = service(store.clone());
+  let key = "profiles/p/metadata.json";
+  let put = async |expected: Value, content: &str| {
+    let mut item = json!({ "key": key });
+    if expected != json!("unchecked") {
+      item["expected"] = expected;
+    }
+    let mut frames = frames(json!([item]));
+    frames[0].bytes = content.as_bytes().to_vec();
+    let uploads = sync.check_uploads(&owner(), frames).await.unwrap();
+    sync.write_uploads(&owner(), uploads).await["items"][0].clone()
+  };
+  let first = put(Value::Null, "one").await;
+  assert_eq!(first["ok"], true, "{first}");
+  let late = put(Value::Null, "two").await;
+  assert_eq!((&late["ok"], &late["status"]), (&json!(false), &json!(412)));
 
-  let space = sync.index().space(&owner().prefix).await.unwrap();
-  let gone = body(json!({ "keys": ["proxies/a.json", "proxies/b.json", "proxies/none.json"] }));
-  assert_eq!(
-    sync.delete_batch(&gone, &owner()).await.unwrap(),
-    json!({ "deleted": 3 })
-  );
-  assert_eq!(space.all().seq, 2);
+  let etag = first["etag"].clone();
+  assert!(etag.is_string(), "{first}");
+  let second = put(etag.clone(), "two").await;
+  assert_eq!(second["ok"], true, "{second}");
+  assert_eq!(put(etag, "three").await["status"], 412, "an old version");
+  assert_eq!(put(json!("unchecked"), "four").await["ok"], true);
+
+  // Two at once from the same version: one of them is told.
+  let current = put(json!("unchecked"), "base").await["etag"].clone();
+  let (a, b) = tokio::join!(put(current.clone(), "a"), put(current, "b"));
+  let stored = [a, b].iter().filter(|item| item["ok"] == true).count();
+  assert_eq!(stored, 1);
 }

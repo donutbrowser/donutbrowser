@@ -11,7 +11,7 @@ use tokio::sync::Semaphore;
 use super::{PROFILE_ROOT, SyncService, store_error};
 use crate::auth::{Mode, UserContext};
 use crate::error::ApiError;
-use crate::index::same_etag;
+use crate::expected::Expected;
 use crate::jsval::{Body, Field, field_of};
 use crate::log;
 use crate::store::{CopySpec, HeadOutput, StoreError};
@@ -31,7 +31,7 @@ struct Publish {
   manifest_object: String,
   content_type: Option<String>,
   /// The ETag the manifest must have; `Some(None)`: there must be none.
-  expected: Option<Option<String>>,
+  expected: Option<Expected>,
   copies: Vec<(String, String)>,
   deletes: Vec<String>,
 }
@@ -68,12 +68,7 @@ impl Publish {
   /// `root` is the scoped profile root.
   fn parse(body: &Body, root: &str) -> Result<Self, ApiError> {
     let scoped = |path| Ok::<_, ApiError>(format!("{root}{}", file_path(path)?));
-    let expected = match body.optional_field("expected") {
-      Field::Undefined => None,
-      Field::Value(Value::Null) => Some(None),
-      Field::Value(Value::String(etag)) => Some(Some(etag.clone())),
-      _ => return Err(invalid("expected must be an ETag or null")),
-    };
+    let expected = Expected::parse(body.optional_field("expected"))?;
     Ok(Self {
       manifest: format!("{root}manifest.json"),
       manifest_object: scoped(body.optional_field("manifestObject"))?,
@@ -146,17 +141,12 @@ impl SyncService {
   }
 
   async fn publish(&self, ctx: &UserContext, publish: Publish) -> Result<Value, ApiError> {
-    let lock = self.publish_locks.lock_for(&publish.manifest);
+    let lock = self.write_locks.lock_for(&publish.manifest);
     let _held = lock.lock().await;
 
     if let Some(expected) = &publish.expected {
       let current = self.head_or_none(&publish.manifest).await?;
-      let as_expected = match (&current, expected) {
-        (None, None) => true,
-        (Some(head), Some(expected)) => same_etag(head.etag.as_deref(), Some(expected)),
-        _ => false,
-      };
-      if !as_expected {
+      if !expected.is(current.as_ref()) {
         return Err(ApiError::Http {
           status: 409,
           body: json!({

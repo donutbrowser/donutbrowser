@@ -126,15 +126,6 @@ async fn files_go_up_and_come_down_in_batches() {
       assert_eq!(read[2].bytes, big.as_bytes());
       assert_eq!(read[3].header["missing"], true);
     }
-    let (status, answer) = call(
-      &server,
-      "delete-batch",
-      json!({ "keys": ["profiles/p/files/a", "profiles/p/files/b"] }),
-    )
-    .await;
-    assert_eq!((status, answer), (200, json!({ "deleted": 2 })));
-    let left = fetch(&server, true, &["profiles/p/files/a"]).await;
-    assert_eq!(left[0].header["missing"], true);
   }
 }
 

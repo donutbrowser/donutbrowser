@@ -195,7 +195,8 @@ pub struct SyncService {
   stored_profiles: Mutex<HashMap<String, (ProfileIds, Instant)>>,
   usage_reports: Coalescer,
   lease_locks: locks::ProfileLocks,
-  publish_locks: locks::ProfileLocks,
+  /// One checked write of a key at a time.
+  write_locks: locks::ProfileLocks,
   direct_uploads: Option<Arc<crate::sealer::DirectUploads>>,
 }
 
@@ -233,7 +234,7 @@ impl SyncService {
       stored_profiles: Mutex::new(HashMap::new()),
       usage_reports: Coalescer::new(USAGE_PAUSE),
       lease_locks: locks::ProfileLocks::default(),
-      publish_locks: locks::ProfileLocks::default(),
+      write_locks: locks::ProfileLocks::default(),
       direct_uploads,
     }
   }
@@ -1515,6 +1516,10 @@ fn stat_json(head: &HeadOutput) -> Value {
   }
   if let Some(size) = head.content_length {
     out.insert("size".to_string(), json!(size));
+  }
+  // For a write that must not replace another device's.
+  if let Some(etag) = &head.etag {
+    out.insert("etag".to_string(), json!(etag));
   }
   // User metadata, lowercased, without `x-amz-meta-`: clients read
   // `updated-at` here to resolve conflicts without downloading the body.

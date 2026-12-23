@@ -10,6 +10,7 @@ pub mod coalesce;
 pub mod config;
 pub mod descriptors;
 pub mod error;
+pub mod expected;
 pub mod frames;
 pub mod group_cache;
 pub mod http;

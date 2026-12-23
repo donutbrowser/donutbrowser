@@ -309,7 +309,7 @@ async fn route(state: &Arc<AppState>, parts: &Parts, body: Body) -> Response<Res
   }
 }
 
-const OBJECT_ROUTES: [&str; 15] = [
+const OBJECT_ROUTES: [&str; 14] = [
   "stat",
   "state",
   "presign-upload",
@@ -319,7 +319,6 @@ const OBJECT_ROUTES: [&str; 15] = [
   "presign-upload-batch",
   "presign-download-batch",
   "delete-prefix",
-  "delete-batch",
   "publish-profile",
   "snapshots/list",
   "snapshots/create",
@@ -421,7 +420,6 @@ async fn object_route_call(
     "presign-upload-batch" => sync.presign_upload_batch(body, ctx, origin).await,
     "presign-download-batch" => sync.presign_download_batch(body, ctx, origin).await,
     "delete-prefix" => sync.delete_prefix(body, ctx).await,
-    "delete-batch" => sync.delete_batch(body, ctx).await,
     "publish-profile" => sync.publish_profile(body, ctx).await,
     "snapshots/list" => sync.list_snapshots(body, ctx).await,
     "snapshots/create" => sync.create_snapshot(body, ctx).await,

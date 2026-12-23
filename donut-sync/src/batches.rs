@@ -1,6 +1,6 @@
-//! Many small objects in one request: `upload-batch`, `download-batch` and
-//! `delete-batch`. A profile has hundreds of small files, and one request for
-//! each costs a round trip.
+//! Many small objects in one request: `upload-batch` and `download-batch`. A
+//! profile has hundreds of small files, and one request for each costs a round
+//! trip.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -16,9 +16,10 @@ use hyper::{Response, header};
 use serde_json::{Map, Value, json};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
-use super::{SyncService, sanitize_metadata, store_error};
+use super::{SyncService, sanitize_metadata};
 use crate::auth::{Mode, UserContext};
 use crate::error::ApiError;
+use crate::expected::Expected;
 use crate::frames::{
   Frame, FrameError, FrameReader, FrameWriter, MAX_BODY, MAX_ITEM, MAX_ITEMS, MEDIA_TYPE,
 };
@@ -32,7 +33,6 @@ use crate::transfer::{busy, content_length, header_text};
 const CONTEXT: &str = "Batches";
 /// Objects written or read at a time for one batch.
 const CONCURRENCY: usize = 16;
-const MAX_DELETES: usize = 1000;
 /// A body that sends nothing for this long is dropped, and one that is not
 /// whole by `BODY_TIME`.
 const BODY_IDLE: Duration = Duration::from_secs(60);
@@ -125,10 +125,18 @@ where
 
 struct Upload {
   key: String,
+  /// The version it replaces, when the caller wants that checked.
+  expected: Option<Expected>,
   scoped: String,
   content_type: String,
   metadata: Vec<(String, String)>,
   bytes: Vec<u8>,
+}
+
+enum WriteError {
+  /// It is not the version the caller changed.
+  Changed,
+  Storage(StoreError),
 }
 
 struct Download {
@@ -151,20 +159,18 @@ impl Download {
   }
 }
 
-/// `keys` of a request: texts, at most `max` of them.
-fn keys_of(body: &Body, max: usize, too_many: u16) -> Result<Vec<String>, ApiError> {
+/// The keys of a `download-batch` body.
+fn keys_of(body: &Body) -> Result<Vec<String>, ApiError> {
   let invalid = |status| {
-    ApiError::with_message(
-      status,
-      &format!("keys must be an array of at most {max} keys"),
-    )
+    let message = format!("keys must be an array of at most {MAX_ITEMS} keys");
+    ApiError::with_message(status, &message)
   };
   let keys = body
     .optional_field("keys")
     .as_array()
     .ok_or_else(|| invalid(400))?;
-  if keys.len() > max {
-    return Err(invalid(too_many));
+  if keys.len() > MAX_ITEMS {
+    return Err(invalid(413));
   }
   keys
     .iter()
@@ -200,6 +206,7 @@ impl SyncService {
         .await?;
       uploads.push(Upload {
         key: key.to_string(),
+        expected: Expected::parse(field_of(&header, "expected"))?,
         scoped,
         content_type: field_of(&header, "contentType")
           .as_str()
@@ -220,19 +227,11 @@ impl SyncService {
       written.add(&upload.scoped);
     }
     let any_profile = uploads.iter().any(|u| u.key.starts_with("profiles/"));
-    let outcomes: Vec<(String, Result<Option<String>, StoreError>)> =
+    let outcomes: Vec<(String, Result<Option<String>, WriteError>)> =
       futures_util::stream::iter(uploads)
         .map(|upload| async move {
-          let outcome = self
-            .store
-            .put_object(
-              &upload.scoped,
-              upload.bytes,
-              &upload.content_type,
-              &upload.metadata,
-            )
-            .await;
-          (upload.key, outcome)
+          let key = upload.key.clone();
+          (key, self.write_upload(upload).await)
         })
         .buffered(CONCURRENCY)
         .collect()
@@ -247,7 +246,10 @@ impl SyncService {
       .map(|(key, outcome)| match outcome {
         Ok(Some(etag)) => json!({ "key": key, "ok": true, "etag": etag }),
         Ok(None) => json!({ "key": key, "ok": true }),
-        Err(e) => {
+        Err(WriteError::Changed) => {
+          json!({ "key": key, "ok": false, "status": 412, "message": "Another device changed it first" })
+        }
+        Err(WriteError::Storage(e)) => {
           failures.add(&e);
           json!({ "key": key, "ok": false, "status": 500, "message": "Storage did not store this item" })
         }
@@ -257,13 +259,43 @@ impl SyncService {
     json!({ "items": items })
   }
 
+  async fn write_upload(&self, upload: Upload) -> Result<Option<String>, WriteError> {
+    let lock;
+    let _held = match &upload.expected {
+      Some(expected) => {
+        lock = self.write_locks.lock_for(&upload.scoped);
+        let held = lock.lock().await;
+        let current = match self.store.head_object(&upload.scoped).await {
+          Ok(head) => Some(head),
+          Err(StoreError::NotFound) => None,
+          Err(e) => return Err(WriteError::Storage(e)),
+        };
+        if !expected.is(current.as_ref()) {
+          return Err(WriteError::Changed);
+        }
+        Some(held)
+      }
+      None => None,
+    };
+    self
+      .store
+      .put_object(
+        &upload.scoped,
+        upload.bytes,
+        &upload.content_type,
+        &upload.metadata,
+      )
+      .await
+      .map_err(WriteError::Storage)
+  }
+
   /// The scoped keys of a download, once every one of them may be read.
   async fn check_downloads(
     &self,
     ctx: &UserContext,
     body: &Body,
   ) -> Result<Vec<(String, String)>, ApiError> {
-    let keys: Vec<(String, String)> = keys_of(body, MAX_ITEMS, 413)?
+    let keys: Vec<(String, String)> = keys_of(body)?
       .into_iter()
       .map(|key| {
         let scoped = self.scope_str(ctx, &key);
@@ -383,35 +415,6 @@ impl SyncService {
       writer = Some(frames);
       Ok(sent)
     }))
-  }
-
-  pub async fn delete_batch(&self, body: &Body, ctx: &UserContext) -> Result<Value, ApiError> {
-    let keys = keys_of(body, MAX_DELETES, 400)?;
-    let any_profile = keys.iter().any(|key| key.starts_with("profiles/"));
-    let mut scoped = Vec::with_capacity(keys.len());
-    let mut written = self.index.writes();
-    for key in &keys {
-      let key = self.scope_str(ctx, key);
-      self.validate_write_access(ctx, Some(&key))?;
-      self.assert_group_write(ctx, Some(&key), None).await?;
-      scoped.push(key);
-    }
-    if scoped.is_empty() {
-      return Ok(json!({ "deleted": 0 }));
-    }
-    for key in &scoped {
-      written.add(key);
-    }
-    self
-      .store
-      .delete_objects(&scoped)
-      .await
-      .map_err(store_error)?;
-    if ctx.mode == Mode::Cloud && any_profile {
-      self.report_profile_usage_async(ctx);
-    }
-    written.record().await;
-    Ok(json!({ "deleted": scoped.len() }))
   }
 }
 
