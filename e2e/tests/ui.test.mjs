@@ -3808,12 +3808,14 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
           const layout = await app.waitFor(
             async () => {
               const state = await welcomeLayout(app);
-              return state?.step === step ? state : null;
+              // A step that moves in overflows until it is in place.
+              return state?.step === step && !state.scrolls ? state : null;
             },
-            { description: `the ${step} step at ${width}x${height}` },
+            {
+              description: `the ${step} step to fit without a scroll at ${width}x${height}`,
+            },
           );
           assert.ok(layout.inside, `${step} inside ${width}x${height}`);
-          assert.ok(!layout.scrolls, `${step} fits ${width}x${height}`);
           assert.equal(layout.clip, false, "no cropped clip on a short window");
           if (step === "intro") {
             assert.equal(layout.focused, en.welcome.next, "Enter goes on");
