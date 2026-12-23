@@ -112,7 +112,7 @@ impl EntityKind {
         .get_group(id)
         .is_ok_and(|group| group.sync_enabled),
       // These have no switch of their own.
-      Self::Status | Self::Template => true,
+      Self::Status | Self::Template => self.is_here(id),
     }
   }
 
