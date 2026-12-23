@@ -148,7 +148,8 @@ impl SyncEngine {
     let mut manifest = self
       .download_manifest(&snapshot_manifest, encryption_key.as_ref())
       .await?
-      .ok_or_else(|| SyncError::InvalidData("restore point has no manifest".to_string()))?;
+      .ok_or_else(|| SyncError::InvalidData("restore point has no manifest".to_string()))?
+      .manifest;
     self.client.snapshots_restore_files(&root, id).await?;
     manifest.updated_at = chrono::Utc::now().to_rfc3339();
     self

@@ -250,7 +250,20 @@ pub struct StoredProxy {
   pub rotation_url: Option<String>,
 }
 
-/// Current unix time in whole seconds. Used to stamp `updated_at` on edits.
+/// The `updated_at` of an edit of a copy stamped `previous`: now, and always
+/// later than that copy. Two edits can fall in one second, and another device
+/// may have stamped the copy with a clock that runs ahead. Sync takes the later
+/// of two copies, so an equal stamp would keep the edit on this device.
+pub fn edited_after(previous: u64) -> u64 {
+  edited_at(now_secs(), previous)
+}
+
+/// `edited_after` for an edit made at `now`.
+pub fn edited_at(now: u64, previous: u64) -> u64 {
+  now.max(previous + 1)
+}
+
+/// Current unix time in whole seconds.
 pub fn now_secs() -> u64 {
   SystemTime::now()
     .duration_since(UNIX_EPOCH)
@@ -525,12 +538,12 @@ impl StoredProxy {
 
   pub fn update_settings(&mut self, proxy_settings: ProxySettings) {
     self.proxy_settings = proxy_settings;
-    self.updated_at = Some(now_secs());
+    self.updated_at = Some(edited_after(self.updated_at.unwrap_or(0)));
   }
 
   pub fn update_name(&mut self, name: String) {
     self.name = name;
-    self.updated_at = Some(now_secs());
+    self.updated_at = Some(edited_after(self.updated_at.unwrap_or(0)));
   }
 }
 
@@ -1155,7 +1168,7 @@ impl ProxyManager {
         &proxy.geo_isp,
       );
 
-      proxy.updated_at = Some(now_secs());
+      proxy.updated_at = Some(edited_after(proxy.updated_at.unwrap_or(0)));
       proxy.proxy_settings.username = Some(geo_username);
       proxy.proxy_settings.password = base_proxy.proxy_settings.password.clone();
       proxy.proxy_settings.host = base_proxy.proxy_settings.host.clone();
@@ -1318,7 +1331,7 @@ impl ProxyManager {
         return Ok(proxy.clone());
       }
       proxy.rotation_url = rotation_url;
-      proxy.updated_at = Some(now_secs());
+      proxy.updated_at = Some(edited_after(proxy.updated_at.unwrap_or(0)));
       proxy.clone()
     };
     self

@@ -290,7 +290,7 @@ pub async fn update(
       .ok_or_else(|| code("TEMPLATE_NOT_FOUND"))?;
     template.name = name;
     template.settings = settings;
-    template.updated_at = crate::proxy_manager::now_secs();
+    template.updated_at = crate::proxy_manager::edited_after(template.updated_at);
     Ok(template.clone())
   })?;
   config_entities::changed_locally::<ProfileTemplate>(&template.id);

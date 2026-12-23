@@ -953,7 +953,9 @@
       "profileLockedShort": "Используется",
       "cannotLaunchLocked": "Невозможно запустить: профиль используется {{email}}",
       "createdBy": "Создано {{email}}",
-      "roleLauncher": "Запуск"
+      "roleLauncher": "Запуск",
+      "profileSaving": "Профиль закрыт ({{email}}). Сеанс сохраняется.",
+      "cannotLaunchSaving": "Запуск невозможен: сеанс {{email}} сохраняется"
     },
     "disabled": "Отключена",
     "toast": {
@@ -3042,7 +3044,18 @@
     "agentRoutineDisabled": "Рутина выключена.",
     "agentActionCap": "Достигнут дневной лимит действий.",
     "noteIconInvalid": "Этот значок заметки недоступен.",
-    "noteColorInvalid": "Этот цвет заметки недоступен."
+    "noteColorInvalid": "Этот цвет заметки недоступен.",
+    "profileSavingByMember": "{{email}} больше не использует этот профиль, но сеанс ещё сохраняется. Повторите попытку чуть позже.",
+    "profileReservedForMember": "Этот профиль на минуту закреплён за {{email}}. Повторите попытку чуть позже.",
+    "profileNotLocked": "Сейчас этот профиль никто не использует. Его можно запустить.",
+    "profileReserved": "Этот профиль обещан другому участнику команды.",
+    "profileSaving": "Сеанс этого профиля сохраняется. Повторите попытку чуть позже.",
+    "profileRequestTeamOnly": "Просить профиль могут только участники команды с активным тарифом.",
+    "profileRequestOwnLock": "Вы уже используете этот профиль на другом устройстве.",
+    "profileRequestRemote": "Этот профиль работает в удалённом сеансе, поэтому передать его нельзя.",
+    "profileRequestLimit": "Слишком много запросов. Подождите несколько минут и попросите снова.",
+    "profileRequestEnded": "Этот запрос уже завершён.",
+    "profileRequestFailed": "Не удалось отправить запрос. Проверьте подключение и повторите попытку."
   },
   "rail": {
     "profiles": "Профили",
@@ -5319,7 +5332,9 @@
       "statusUpdate": "изменил(а) статус {{target}}",
       "statusDelete": "удалил(а) статус {{target}}",
       "other": "выполнил(а) {{action}} для {{target}}",
-      "memberAccessChange": "изменил(а) доступ {{target}}"
+      "memberAccessChange": "изменил(а) доступ {{target}}",
+      "profileRequest": "попросил(а) {{target}}",
+      "profileHandOver": "передал(а) {{target}}"
     },
     "fields": {
       "name": "Название",
@@ -5685,5 +5700,26 @@
     "syncStopped": "Синхронизация остановлена",
     "browserQuit": "Браузер закрылся вскоре после запуска",
     "logoLabel": "Логотип Donut Browser: {{what}}"
+  },
+  "teamRequests": {
+    "ask": "Попросить профиль",
+    "cancel": "Отменить запрос",
+    "waiting": "Вы попросили профиль. Ожидается ответ от {{email}}.",
+    "granted": "{{email}} передаёт профиль вам. Сеанс сохраняется.",
+    "asked": "Запрос на {{profile}} отправлен: {{email}}",
+    "unnamedProfile": "профиль",
+    "asks": "{{email}} просит профиль {{profile}}",
+    "asksHint": "Если вы передадите его, браузер закроется, а сеанс сначала сохранится.",
+    "notNow": "Не сейчас",
+    "handOver": "Передать",
+    "handingOver": "Передача {{profile}}…",
+    "handedOver": "{{profile}} перейдёт к {{email}}, когда сеанс сохранится",
+    "launch": "Запустить",
+    "ready": "{{profile}} готов для вас",
+    "readyHint": "Профиль закреплён за вами до {{time}}.",
+    "free": "{{profile}} теперь свободен",
+    "declined": "{{email}} пока оставляет {{profile}} себе",
+    "unanswered": "Нет ответа от {{email}} о профиле {{profile}}",
+    "givenToOther": "{{profile}} передан другому участнику команды"
   }
 }

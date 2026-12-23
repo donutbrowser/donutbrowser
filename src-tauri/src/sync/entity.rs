@@ -3,7 +3,7 @@
 
 use super::config_entities::{self, ConfigKind};
 use super::engine::SyncEngine;
-use super::types::SyncResult;
+use super::types::{SyncError, SyncResult};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -116,6 +116,41 @@ impl EntityKind {
     }
   }
 
+  /// Whether this device has the entity, synced or not.
+  pub fn is_here(self, id: &str) -> bool {
+    match self {
+      Self::Proxy => crate::proxy_manager::PROXY_MANAGER
+        .get_stored_proxies()
+        .iter()
+        .any(|p| p.id == id),
+      Self::Group => crate::group_manager::GROUP_MANAGER
+        .lock()
+        .unwrap()
+        .get_all_groups()
+        .unwrap_or_default()
+        .iter()
+        .any(|g| g.id == id),
+      Self::Vpn => crate::vpn::VPN_STORAGE
+        .lock()
+        .unwrap()
+        .load_config(id)
+        .is_ok(),
+      Self::Extension => crate::extension_manager::EXTENSION_MANAGER
+        .lock()
+        .unwrap()
+        .get_extension(id)
+        .is_ok(),
+      Self::ExtensionGroup => crate::extension_manager::EXTENSION_MANAGER
+        .lock()
+        .unwrap()
+        .get_group(id)
+        .is_ok(),
+      Self::Status | Self::Template => config_entities::all_local_ids()
+        .iter()
+        .any(|(kind, local)| Self::from(*kind) == self && local == id),
+    }
+  }
+
   /// Removes this device's copy, and nothing in the cloud.
   pub fn delete_here(self, id: &str) {
     let changed = match self {
@@ -169,6 +204,23 @@ impl From<ConfigKind> for EntityKind {
 impl SyncEngine {
   /// Reconciles one entity: the newer copy wins.
   pub async fn sync_entity(
+    &self,
+    app_handle: &tauri::AppHandle,
+    kind: EntityKind,
+    id: &str,
+  ) -> SyncResult<()> {
+    match self.reconcile_entity(app_handle, kind, id).await {
+      Err(SyncError::ConflictError(_)) => {
+        self
+          .after_conflict()
+          .reconcile_entity(app_handle, kind, id)
+          .await
+      }
+      done => done,
+    }
+  }
+
+  async fn reconcile_entity(
     &self,
     app_handle: &tauri::AppHandle,
     kind: EntityKind,

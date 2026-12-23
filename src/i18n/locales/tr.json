@@ -943,7 +943,9 @@
       "profileLockedShort": "Kullanımda",
       "cannotLaunchLocked": "Başlatılamıyor: profil {{email}} tarafından kullanılıyor",
       "createdBy": "{{email}} tarafından oluşturuldu",
-      "roleLauncher": "Başlatıcı"
+      "roleLauncher": "Başlatıcı",
+      "profileSaving": "{{email}} kapattı. Oturum kaydediliyor.",
+      "cannotLaunchSaving": "Başlatılamıyor: {{email}} oturumu kaydediliyor"
     },
     "disabled": "Devre Dışı",
     "toast": {
@@ -3002,7 +3004,18 @@
     "agentRoutineDisabled": "Rutin kapalı.",
     "agentActionCap": "Günlük eylem sınırına ulaşıldı.",
     "noteIconInvalid": "Bu not simgesi kullanılamıyor.",
-    "noteColorInvalid": "Bu not rengi kullanılamıyor."
+    "noteColorInvalid": "Bu not rengi kullanılamıyor.",
+    "profileSavingByMember": "{{email}} bu profili kapattı ve oturumu hâlâ kaydediliyor. Birazdan yeniden deneyin.",
+    "profileReservedForMember": "Bu profil bir dakikalığına {{email}} için ayrıldı. Birazdan yeniden deneyin.",
+    "profileNotLocked": "Bu profili şu anda kimse kullanmıyor. Başlatabilirsiniz.",
+    "profileReserved": "Bu profil başka bir ekip üyesine söz verildi.",
+    "profileSaving": "Bu profilin oturumu kaydediliyor. Birazdan yeniden deneyin.",
+    "profileRequestTeamOnly": "Yalnızca etkin planı olan bir ekibin üyeleri profil isteyebilir.",
+    "profileRequestOwnLock": "Bu profili zaten başka bir cihazda kullanıyorsunuz.",
+    "profileRequestRemote": "Bu profil uzak bir oturumda çalışıyor, bu yüzden devredilemez.",
+    "profileRequestLimit": "Çok fazla istek. Birkaç dakika bekleyip yeniden isteyin.",
+    "profileRequestEnded": "Bu istek zaten sona erdi.",
+    "profileRequestFailed": "İstek gönderilemedi. Bağlantınızı kontrol edip yeniden deneyin."
   },
   "rail": {
     "profiles": "Profiller",
@@ -5201,7 +5214,9 @@
       "statusUpdate": "{{target}} durumunu değiştirdi",
       "statusDelete": "{{target}} durumunu sildi",
       "other": "{{target}} üzerinde {{action}} yaptı",
-      "memberAccessChange": "{{target}} kişisinin erişimini değiştirdi"
+      "memberAccessChange": "{{target}} kişisinin erişimini değiştirdi",
+      "profileRequest": "{{target}} için istek gönderdi",
+      "profileHandOver": "{{target}} profilini devretti"
     },
     "fields": {
       "name": "Ad",
@@ -5563,5 +5578,26 @@
     "syncStopped": "Eşitleme durdu",
     "browserQuit": "Bir tarayıcı başlatıldıktan kısa süre sonra kapandı",
     "logoLabel": "Donut Browser logosu: {{what}}"
+  },
+  "teamRequests": {
+    "ask": "Profili iste",
+    "cancel": "İsteği iptal et",
+    "waiting": "Profili istediniz. {{email}} yanıtı bekleniyor.",
+    "granted": "{{email}} profili size devrediyor. Oturum kaydediliyor.",
+    "asked": "{{profile}} için {{email}} adresine istek gönderildi",
+    "unnamedProfile": "bir profil",
+    "asks": "{{email}} {{profile}} profilini istiyor",
+    "asksHint": "Devrederseniz önce oturum kaydedilir ve tarayıcı kapanır.",
+    "notNow": "Şimdi değil",
+    "handOver": "Devret",
+    "handingOver": "{{profile}} devrediliyor…",
+    "handedOver": "Oturum kaydedilince {{profile}} {{email}} kullanıcısına geçer",
+    "launch": "Başlat",
+    "ready": "{{profile}} sizin için hazır",
+    "readyHint": "{{time}} saatine kadar sizin için ayrıldı.",
+    "free": "{{profile}} artık boşta",
+    "declined": "{{email}} {{profile}} profilini şimdilik bırakmıyor",
+    "unanswered": "{{email}} {{profile}} isteğine yanıt vermedi",
+    "givenToOther": "{{profile}} başka bir ekip üyesine devredildi"
   }
 }

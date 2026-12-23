@@ -1,7 +1,9 @@
-use super::client::{SyncClient, SyncCredential};
+use super::client::{BatchItem, SyncClient, SyncCredential};
 use super::encryption;
 use super::entity::EntityKind;
 use super::manifest::DiffBias;
+use super::profile_metadata::Agreed;
+use super::profile_sync::RemoteVersion;
 use super::types::*;
 use crate::events;
 use crate::log_redaction::Plain;
@@ -382,9 +384,17 @@ const LAUNCH_UPLOAD_CHECK: std::time::Duration = std::time::Duration::from_milli
 pub(super) async fn pull_before_launch(
   app_handle: &tauri::AppHandle,
   profile: &BrowserProfile,
+  stored: Option<&RemoteVersion>,
 ) -> Result<(), String> {
   let started = Instant::now();
   let profile_id = profile.id.to_string();
+  let profile_dir = ProfileManager::instance()
+    .get_profiles_dir()
+    .join(&profile_id);
+  if stored.is_some_and(|stored| stored.is_here(profile, &profile_dir)) {
+    log::info!("Profile not pulled before launch, nothing new profile={profile_id}");
+    return Ok(());
+  }
   let engine = match SyncEngine::create_from_settings(app_handle).await {
     Ok(engine) => engine,
     Err(e) => {
@@ -477,6 +487,8 @@ pub struct SyncEngine {
   /// A team launcher's engine: the team's copy of every setting wins, and
   /// only what a session changed goes up (`team_roles.rs`).
   pub(super) read_only: bool,
+  /// Another device's write got in first: its copy also wins a tie.
+  pub(super) yields_ties: bool,
 }
 
 impl SyncEngine {
@@ -484,6 +496,7 @@ impl SyncEngine {
     Self {
       client: SyncClient::new(server_url, token),
       read_only: false,
+      yields_ties: false,
     }
   }
 
@@ -491,7 +504,16 @@ impl SyncEngine {
   /// read-only engine any difference does, so a local change never sticks.
   pub(super) fn remote_wins(&self, local_updated_at: u64, remote_updated_at: u64) -> bool {
     remote_updated_at > local_updated_at
+      || (self.yields_ties && remote_updated_at == local_updated_at)
       || (self.read_only && local_updated_at != remote_updated_at)
+  }
+
+  /// This engine for a second try, after a checked write was refused.
+  pub(super) fn after_conflict(&self) -> Self {
+    Self {
+      yields_ties: true,
+      ..self.clone()
+    }
   }
 
   /// Whether this engine must leave the remote copy of `what` alone.
@@ -532,6 +554,7 @@ impl SyncEngine {
       let mut engine = Self {
         client: SyncClient::shared(url, credential),
         read_only: false,
+        yields_ties: false,
       };
       engine.read_only = crate::team_roles::is_read_only();
       return Ok(engine);
@@ -556,6 +579,7 @@ impl SyncEngine {
     Ok(Self {
       client: SyncClient::shared(server_url, SyncCredential::Fixed(token)),
       read_only: false,
+      yields_ties: false,
     })
   }
 
@@ -644,9 +668,10 @@ impl SyncEngine {
     remote_key: &str,
     json: &str,
     updated_at: u64,
+    expected: Expected,
   ) -> SyncResult<()> {
     self
-      .upload_config_json_with(remote_key, json, updated_at, HashMap::new())
+      .upload_config_json_with(remote_key, json, updated_at, HashMap::new(), expected)
       .await
   }
 
@@ -657,6 +682,7 @@ impl SyncEngine {
     json: &str,
     updated_at: u64,
     mut meta: HashMap<String, String>,
+    expected: Expected,
   ) -> SyncResult<()> {
     if self.skips_remote_write(&format!("key={remote_key}")) {
       return Ok(());
@@ -664,6 +690,18 @@ impl SyncEngine {
     let (payload, content_type) = encryption::maybe_seal_for_upload(json.as_bytes())
       .map_err(|e| SyncError::InvalidData(format!("Failed to seal config: {e}")))?;
     meta.insert(UPDATED_AT_META_KEY.to_string(), updated_at.to_string());
+    if self.client.can_publish().await {
+      return self
+        .client
+        .put_small(BatchItem {
+          key: remote_key.to_string(),
+          data: payload,
+          content_type: Some(content_type.to_string()),
+          metadata: Some(meta),
+          expected,
+        })
+        .await;
+    }
     let wants_group = meta.contains_key(GROUP_ID_META_KEY);
     let presign = self
       .client
@@ -763,12 +801,12 @@ impl SyncEngine {
           );
           self.download_proxy(proxy_id, app_handle).await?;
         } else if local_updated_at > remote_updated {
-          self.upload_proxy(&proxy).await?;
+          self.upload_proxy(&proxy, stat.as_expected()).await?;
         }
       }
       (Some(proxy), false) => {
         // Only local exists - upload
-        self.upload_proxy(&proxy).await?;
+        self.upload_proxy(&proxy, stat.as_expected()).await?;
       }
       (None, true) => {
         // Only remote exists - download
@@ -783,7 +821,11 @@ impl SyncEngine {
     Ok(())
   }
 
-  async fn upload_proxy(&self, proxy: &crate::proxy_manager::StoredProxy) -> SyncResult<()> {
+  async fn upload_proxy(
+    &self,
+    proxy: &crate::proxy_manager::StoredProxy,
+    expected: Expected,
+  ) -> SyncResult<()> {
     let mut updated_proxy = proxy.clone();
     updated_proxy.last_sync = Some(
       std::time::SystemTime::now()
@@ -797,7 +839,12 @@ impl SyncEngine {
 
     let remote_key = format!("proxies/{}.json", proxy.id);
     self
-      .upload_config_json(&remote_key, &json, updated_proxy.updated_at.unwrap_or(0))
+      .upload_config_json(
+        &remote_key,
+        &json,
+        updated_proxy.updated_at.unwrap_or(0),
+        expected,
+      )
       .await?;
 
     // Update local proxy with new last_sync (always write plaintext locally)
@@ -921,12 +968,12 @@ impl SyncEngine {
           );
           self.download_group(group_id, app_handle).await?;
         } else if local_updated_at > remote_updated {
-          self.upload_group(&group).await?;
+          self.upload_group(&group, stat.as_expected()).await?;
         }
       }
       (Some(group), false) => {
         // Only local exists - upload
-        self.upload_group(&group).await?;
+        self.upload_group(&group, stat.as_expected()).await?;
       }
       (None, true) => {
         // Only remote exists - download
@@ -941,7 +988,11 @@ impl SyncEngine {
     Ok(())
   }
 
-  async fn upload_group(&self, group: &crate::group_manager::ProfileGroup) -> SyncResult<()> {
+  async fn upload_group(
+    &self,
+    group: &crate::group_manager::ProfileGroup,
+    expected: Expected,
+  ) -> SyncResult<()> {
     let mut updated_group = group.clone();
     updated_group.last_sync = Some(
       std::time::SystemTime::now()
@@ -955,7 +1006,12 @@ impl SyncEngine {
 
     let remote_key = format!("groups/{}.json", group.id);
     self
-      .upload_config_json(&remote_key, &json, updated_group.updated_at.unwrap_or(0))
+      .upload_config_json(
+        &remote_key,
+        &json,
+        updated_group.updated_at.unwrap_or(0),
+        expected,
+      )
       .await?;
 
     // Update local group with new last_sync
@@ -1054,7 +1110,7 @@ impl SyncEngine {
   /// reconcile, and an erase cannot be undone.
   pub async fn profile_tombstone_exists(&self, profile: &BrowserProfile) -> bool {
     for key in Self::profile_tombstone_keys(profile).await {
-      match self.client.stat(&key).await {
+      match self.client.stat_now(&key).await {
         Ok(stat) if stat.exists => {
           TOMBSTONE_CHECK.succeeded(&format!("key={key}"));
           return true;
@@ -1127,11 +1183,11 @@ impl SyncEngine {
           );
           self.download_vpn(vpn_id, app_handle).await?;
         } else if local_updated_at > remote_updated {
-          self.upload_vpn(&vpn).await?;
+          self.upload_vpn(&vpn, stat.as_expected()).await?;
         }
       }
       (Some(vpn), false) => {
-        self.upload_vpn(&vpn).await?;
+        self.upload_vpn(&vpn, stat.as_expected()).await?;
       }
       (None, true) => {
         self.download_vpn(vpn_id, app_handle).await?;
@@ -1144,7 +1200,7 @@ impl SyncEngine {
     Ok(())
   }
 
-  async fn upload_vpn(&self, vpn: &crate::vpn::VpnConfig) -> SyncResult<()> {
+  async fn upload_vpn(&self, vpn: &crate::vpn::VpnConfig, expected: Expected) -> SyncResult<()> {
     let now = std::time::SystemTime::now()
       .duration_since(std::time::UNIX_EPOCH)
       .unwrap()
@@ -1158,7 +1214,12 @@ impl SyncEngine {
 
     let remote_key = format!("vpns/{}.json", vpn.id);
     self
-      .upload_config_json(&remote_key, &json, updated_vpn.updated_at.unwrap_or(0))
+      .upload_config_json(
+        &remote_key,
+        &json,
+        updated_vpn.updated_at.unwrap_or(0),
+        expected,
+      )
       .await?;
 
     // Update local VPN with new last_sync
@@ -1269,7 +1330,7 @@ impl SyncEngine {
           );
           self.download_extension(ext_id, app_handle).await?;
         } else if local_updated_at > remote_updated {
-          self.upload_extension(&ext).await?;
+          self.upload_extension(&ext, stat.as_expected()).await?;
         } else if !self.read_only {
           // Same edit on both sides. An earlier upload could still have
           // written the metadata without the file it describes, so restore
@@ -1278,7 +1339,7 @@ impl SyncEngine {
         }
       }
       (Some(ext), false) => {
-        self.upload_extension(&ext).await?;
+        self.upload_extension(&ext, stat.as_expected()).await?;
       }
       (None, true) => {
         self.download_extension(ext_id, app_handle).await?;
@@ -1291,7 +1352,11 @@ impl SyncEngine {
     Ok(())
   }
 
-  async fn upload_extension(&self, ext: &crate::extension_manager::Extension) -> SyncResult<()> {
+  async fn upload_extension(
+    &self,
+    ext: &crate::extension_manager::Extension,
+    expected: Expected,
+  ) -> SyncResult<()> {
     let now = std::time::SystemTime::now()
       .duration_since(std::time::UNIX_EPOCH)
       .unwrap()
@@ -1311,7 +1376,7 @@ impl SyncEngine {
 
     let remote_key = format!("extensions/{}.json", ext.id);
     self
-      .upload_config_json(&remote_key, &json, updated_ext.updated_at)
+      .upload_config_json(&remote_key, &json, updated_ext.updated_at, expected)
       .await?;
 
     // Update local extension with new last_sync
@@ -1501,11 +1566,15 @@ impl SyncEngine {
           );
           self.download_extension_group(group_id, app_handle).await?;
         } else if local_updated_at > remote_updated {
-          self.upload_extension_group(&group).await?;
+          self
+            .upload_extension_group(&group, stat.as_expected())
+            .await?;
         }
       }
       (Some(group), false) => {
-        self.upload_extension_group(&group).await?;
+        self
+          .upload_extension_group(&group, stat.as_expected())
+          .await?;
       }
       (None, true) => {
         self.download_extension_group(group_id, app_handle).await?;
@@ -1521,6 +1590,7 @@ impl SyncEngine {
   async fn upload_extension_group(
     &self,
     group: &crate::extension_manager::ExtensionGroup,
+    expected: Expected,
   ) -> SyncResult<()> {
     let now = std::time::SystemTime::now()
       .duration_since(std::time::UNIX_EPOCH)
@@ -1536,7 +1606,7 @@ impl SyncEngine {
 
     let remote_key = format!("extension_groups/{}.json", group.id);
     self
-      .upload_config_json(&remote_key, &json, updated_group.updated_at)
+      .upload_config_json(&remote_key, &json, updated_group.updated_at, expected)
       .await?;
 
     // Update local group with new last_sync
@@ -1612,7 +1682,7 @@ impl SyncEngine {
   /// `None` when the cloud could not be asked.
   pub async fn config_tombstone_exists(&self, folder: &str, id: &str) -> Option<bool> {
     let key = format!("tombstones/{folder}/{id}.json");
-    match self.client.stat(&key).await {
+    match self.client.stat_now(&key).await {
       Ok(stat) => {
         TOMBSTONE_CHECK.succeeded(&format!("key={key}"));
         Some(stat.exists)
@@ -1681,6 +1751,7 @@ impl SyncEngine {
     })?;
     let mut profile: BrowserProfile = serde_json::from_slice(&metadata_data)
       .map_err(|e| SyncError::SerializationError(format!("Failed to parse metadata: {e}")))?;
+    let from_cloud = profile.clone();
 
     // A profile bound to another OS: save metadata only, skip manifest + file
     // downloads. A Wayfern profile from any OS downloads in full below.
@@ -1705,6 +1776,7 @@ impl SyncEngine {
       profile_manager
         .save_profile(&profile)
         .map_err(|e| SyncError::IoError(format!("Failed to save cross-OS profile: {e}")))?;
+      Agreed::note(&from_cloud);
       crate::profile::origin::record_in(&profile_dir, crate::profile::origin::Origin::SyncedDown);
 
       let _ = events::emit("profiles-changed", ());
@@ -1749,7 +1821,7 @@ impl SyncEngine {
     let manifest = self
       .download_manifest(&manifest_key, encryption_key.as_ref())
       .await?;
-    let Some(manifest) = manifest else {
+    let Some(stored) = manifest else {
       return Err(SyncError::InvalidData(
         "Remote manifest not found".to_string(),
       ));
@@ -1763,15 +1835,10 @@ impl SyncEngine {
       ))
     })?;
 
+    let manifest = &stored.manifest;
     let total_size: u64 = manifest.files.iter().map(|f| f.size).sum();
     self
-      .download_all_files(
-        &profile,
-        &profile_dir,
-        &manifest,
-        encryption_key,
-        key_prefix,
-      )
+      .download_all_files(&profile, &profile_dir, &stored, encryption_key, key_prefix)
       .await?;
 
     // Verify critical files after download
@@ -1805,6 +1872,7 @@ impl SyncEngine {
     profile_manager
       .save_profile(&profile)
       .map_err(|e| SyncError::IoError(format!("Failed to save downloaded profile: {e}")))?;
+    Agreed::note(&from_cloud);
     crate::profile::origin::record_in(&profile_dir, crate::profile::origin::Origin::SyncedDown);
 
     let _ = events::emit("profiles-changed", ());
@@ -1884,12 +1952,12 @@ impl SyncEngine {
     _app_handle: &tauri::AppHandle,
   ) -> SyncResult<()> {
     // List all personal profiles from S3 (paginated)
-    let all_objects = self.client.list_all("profiles/").await?;
+    let all_keys = self.client.keys_under("profiles/").await?;
 
     // Extract unique profile IDs with their key prefix
     let mut profiles_to_check: HashMap<String, String> = HashMap::new();
-    for obj in all_objects {
-      if let Some(profile_id) = profile_manifest_id(&obj.key) {
+    for key in all_keys {
+      if let Some(profile_id) = profile_manifest_id(&key) {
         profiles_to_check.insert(profile_id.to_string(), String::new());
       }
     }
@@ -1899,9 +1967,9 @@ impl SyncEngine {
       if let Some(team_id) = &auth.user.team_id {
         let team_prefix = format!("teams/{}/", team_id);
         let team_list_key = format!("{}profiles/", team_prefix);
-        if let Ok(team_objects) = self.client.list_all(&team_list_key).await {
-          for obj in team_objects {
-            if let Some(profile_id) = profile_manifest_id(&obj.key) {
+        if let Ok(team_keys) = self.client.keys_under(&team_list_key).await {
+          for key in team_keys {
+            if let Some(profile_id) = profile_manifest_id(&key) {
               profiles_to_check.insert(profile_id.to_string(), team_prefix.clone());
             }
           }
@@ -2091,169 +2159,23 @@ impl SyncEngine {
     Ok(())
   }
 
-  /// Check for remote entities (proxies, groups, VPNs) not present locally and download them
-  pub async fn check_for_missing_synced_entities(
-    &self,
-    app_handle: &tauri::AppHandle,
-  ) -> SyncResult<()> {
-    // Check for remote proxies not present locally
-    let remote_proxies = self.client.list("proxies/").await?;
-    for obj in &remote_proxies.objects {
-      if let Some(proxy_id) = obj
-        .key
-        .strip_prefix("proxies/")
-        .and_then(|s| s.strip_suffix(".json"))
-      {
-        let exists_locally = crate::proxy_manager::PROXY_MANAGER
-          .get_stored_proxies()
+  /// The entities the cloud has and this device lacks.
+  pub(super) async fn missing_entities(&self) -> SyncResult<Vec<(EntityKind, String)>> {
+    let mut missing = Vec::new();
+    for kind in EntityKind::ALL {
+      let keys = self
+        .client
+        .keys_under(&format!("{}/", kind.folder()))
+        .await?;
+      missing.extend(
+        keys
           .iter()
-          .any(|p| p.id == proxy_id);
-        if !exists_locally {
-          if self
-            .tombstone_blocks("proxies", proxy_id, 0)
-            .await
-            .unwrap_or(true)
-          {
-            continue;
-          }
-          if let Err(e) = self.download_proxy(proxy_id, Some(app_handle)).await {
-            log::warn!("Missing proxy download failed proxy={proxy_id} err=\"{e}\"");
-          }
-        }
-      }
+          .filter_map(|key| EntityKind::of_key(key))
+          .filter(|(kind, id)| !kind.is_here(id))
+          .map(|(kind, id)| (kind, id.to_string())),
+      );
     }
-
-    // Check for remote groups not present locally
-    let remote_groups = self.client.list("groups/").await?;
-    for obj in &remote_groups.objects {
-      if let Some(group_id) = obj
-        .key
-        .strip_prefix("groups/")
-        .and_then(|s| s.strip_suffix(".json"))
-      {
-        let exists_locally = {
-          let group_manager = crate::group_manager::GROUP_MANAGER.lock().unwrap();
-          group_manager
-            .get_all_groups()
-            .unwrap_or_default()
-            .iter()
-            .any(|g| g.id == group_id)
-        };
-        if !exists_locally {
-          if self
-            .tombstone_blocks("groups", group_id, 0)
-            .await
-            .unwrap_or(true)
-          {
-            continue;
-          }
-          if let Err(e) = self.download_group(group_id, Some(app_handle)).await {
-            log::warn!("Missing group download failed group={group_id} err=\"{e}\"");
-          }
-        }
-      }
-    }
-
-    // Check for remote VPNs not present locally
-    let remote_vpns = self.client.list("vpns/").await?;
-    for obj in &remote_vpns.objects {
-      if let Some(vpn_id) = obj
-        .key
-        .strip_prefix("vpns/")
-        .and_then(|s| s.strip_suffix(".json"))
-      {
-        let exists_locally = {
-          let storage = crate::vpn::VPN_STORAGE.lock().unwrap();
-          storage.load_config(vpn_id).is_ok()
-        };
-        if !exists_locally {
-          if self
-            .tombstone_blocks("vpns", vpn_id, 0)
-            .await
-            .unwrap_or(true)
-          {
-            continue;
-          }
-          if let Err(e) = self.download_vpn(vpn_id, Some(app_handle)).await {
-            log::warn!("Missing VPN download failed vpn={vpn_id} err=\"{e}\"");
-          }
-        }
-      }
-    }
-
-    // Check for remote extensions not present locally. The extensions/ prefix
-    // also holds binary files under extensions/{id}/file/..., so the `/` filter
-    // keeps only the top-level extensions/{id}.json entries.
-    let remote_extensions = self.client.list("extensions/").await?;
-    for obj in &remote_extensions.objects {
-      if let Some(ext_id) = obj
-        .key
-        .strip_prefix("extensions/")
-        .and_then(|s| s.strip_suffix(".json"))
-        .filter(|s| !s.contains('/'))
-      {
-        let exists_locally = {
-          let manager = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
-          manager
-            .list_extensions()
-            .unwrap_or_default()
-            .iter()
-            .any(|e| e.id == ext_id)
-        };
-        if !exists_locally {
-          if self
-            .tombstone_blocks("extensions", ext_id, 0)
-            .await
-            .unwrap_or(true)
-          {
-            continue;
-          }
-          if let Err(e) = self.download_extension(ext_id, Some(app_handle)).await {
-            log::warn!("Missing extension download failed extension={ext_id} err=\"{e}\"");
-          }
-        }
-      }
-    }
-
-    // Check for remote extension groups not present locally
-    let remote_ext_groups = self.client.list("extension_groups/").await?;
-    for obj in &remote_ext_groups.objects {
-      if let Some(group_id) = obj
-        .key
-        .strip_prefix("extension_groups/")
-        .and_then(|s| s.strip_suffix(".json"))
-        .filter(|s| !s.contains('/'))
-      {
-        let exists_locally = {
-          let manager = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
-          manager
-            .list_groups()
-            .unwrap_or_default()
-            .iter()
-            .any(|g| g.id == group_id)
-        };
-        if !exists_locally {
-          if self
-            .tombstone_blocks("extension_groups", group_id, 0)
-            .await
-            .unwrap_or(true)
-          {
-            continue;
-          }
-          if let Err(e) = self
-            .download_extension_group(group_id, Some(app_handle))
-            .await
-          {
-            log::warn!(
-              "Missing extension group download failed extension_group={group_id} err=\"{e}\""
-            );
-          }
-        }
-      }
-    }
-
-    log::debug!("Missing entity check done");
-    Ok(())
+    Ok(missing)
   }
 }
 
@@ -2473,10 +2395,9 @@ fn switch_sync_mode(profile: &mut BrowserProfile, mode: SyncMode) {
     changed = true;
   }
   if changed {
-    // Strictly newer than the copy last synced, even within the same second
-    // or under a clock behind the other device's.
-    let edited = crate::proxy_manager::now_secs().max(profile.updated_at.unwrap_or(0) + 1);
-    profile.updated_at = Some(edited);
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
   }
   profile.sync_mode = mode;
 }
@@ -3374,7 +3295,7 @@ pub async fn rollover_encryption_for_all_entities(
     // profile and repopulate it with files encrypted by the previous password.
     let key_prefix = SyncEngine::get_team_key_prefix(profile).await;
     engine
-      .upload_profile_metadata(&id_str, profile, &key_prefix)
+      .upload_profile_metadata(&id_str, profile, &key_prefix, None)
       .await
       .map_err(|e| {
         internal_error(format!(
@@ -3400,7 +3321,7 @@ pub async fn rollover_encryption_for_all_entities(
   let total_proxies = synced_proxies.len();
   for (i, proxy) in synced_proxies.iter().enumerate() {
     engine
-      .upload_proxy(proxy)
+      .upload_proxy(proxy, None)
       .await
       .map_err(|e| internal_error(format!("Failed to roll over proxy {}: {e}", proxy.id)))?;
     let _ = events::emit(
@@ -3418,7 +3339,7 @@ pub async fn rollover_encryption_for_all_entities(
   let total_groups = synced_groups.len();
   for (i, group) in synced_groups.iter().enumerate() {
     engine
-      .upload_group(group)
+      .upload_group(group, None)
       .await
       .map_err(|e| internal_error(format!("Failed to roll over group {}: {e}", group.id)))?;
     let _ = events::emit(
@@ -3437,7 +3358,7 @@ pub async fn rollover_encryption_for_all_entities(
   let total_vpns = synced_vpns.len();
   for (i, config) in synced_vpns.iter().enumerate() {
     engine
-      .upload_vpn(config)
+      .upload_vpn(config, None)
       .await
       .map_err(|e| internal_error(format!("Failed to roll over VPN {}: {e}", config.id)))?;
     let _ = events::emit(
@@ -3455,7 +3376,7 @@ pub async fn rollover_encryption_for_all_entities(
   let total_exts = synced_exts.len();
   for (i, ext) in synced_exts.iter().enumerate() {
     engine
-      .upload_extension(ext)
+      .upload_extension(ext, None)
       .await
       .map_err(|e| internal_error(format!("Failed to roll over extension {}: {e}", ext.id)))?;
     let _ = events::emit(
@@ -3472,12 +3393,15 @@ pub async fn rollover_encryption_for_all_entities(
   let synced_ext_groups: Vec<_> = ext_groups.iter().filter(|g| g.sync_enabled).collect();
   let total_eg = synced_ext_groups.len();
   for (i, group) in synced_ext_groups.iter().enumerate() {
-    engine.upload_extension_group(group).await.map_err(|e| {
-      internal_error(format!(
-        "Failed to roll over extension group {}: {e}",
-        group.id
-      ))
-    })?;
+    engine
+      .upload_extension_group(group, None)
+      .await
+      .map_err(|e| {
+        internal_error(format!(
+          "Failed to roll over extension group {}: {e}",
+          group.id
+        ))
+      })?;
     let _ = events::emit(
       "e2e-rollover-progress",
       serde_json::json!({"stage": "extension_groups", "done": i + 1, "total": total_eg}),
@@ -3580,6 +3504,8 @@ mod tests {
     assert!(engine.remote_wins(1, 2));
     assert!(!engine.remote_wins(2, 1));
     assert!(!engine.remote_wins(2, 2));
+    assert!(engine.after_conflict().remote_wins(2, 2));
+    assert!(!engine.after_conflict().remote_wins(3, 2));
 
     engine.read_only = true;
     assert!(engine.remote_wins(2, 1));
@@ -3587,7 +3513,7 @@ mod tests {
     // Nothing reaches the server: these would fail against the closed port.
     let json = r#"{"id":"p1"}"#;
     assert!(engine
-      .upload_config_json("proxies/p1.json", json, 2)
+      .upload_config_json("proxies/p1.json", json, 2, None)
       .await
       .is_ok());
     assert!(engine.delete_entity(EntityKind::Proxy, "p1").await.is_ok());
@@ -4159,7 +4085,7 @@ mod tests {
       .await;
       agree.reconcile_profile_metadata(&shared).await.unwrap();
 
-      for (here_at, there_at) in [(250, 300), (300, 250)] {
+      for (here_at, there_at) in [(250, 300), (300, 250), (300, 300)] {
         let mut here = shared.clone();
         here.proxy_id = Some(PROXY.to_string());
         here.tags = vec!["here".to_string()];
@@ -4225,6 +4151,75 @@ mod tests {
         .await;
         agree.reconcile_profile_metadata(&shared).await.unwrap();
       }
+    }
+
+    /// Another device saves the settings between this device's look and its
+    /// upload: the write is refused, and both edits stay.
+    #[tokio::test]
+    async fn an_edit_that_got_in_first_is_joined_not_replaced() {
+      let _dirs = isolated();
+      let shared = saved(200, None);
+      let key = format!("profiles/{}/metadata.json", shared.id);
+      let server = MockServer::start().await;
+      let answers = |updated_at: u64, etag: &str| {
+        Mock::given(method("POST"))
+          .and(path("/v1/objects/stat"))
+          .and(body_partial_json(json!({ "key": key })))
+          .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "exists": true,
+            "metadata": { "updated-at": updated_at.to_string() },
+            "etag": etag,
+          })))
+      };
+      answers(200, "one").mount(&server).await;
+      let engine = SyncEngine::new(server.uri(), "token".to_string());
+      engine.reconcile_profile_metadata(&shared).await.unwrap();
+
+      let mut here = shared.clone();
+      here.proxy_id = Some(PROXY.to_string());
+      here.updated_at = Some(300);
+      ProfileManager::instance().save_profile(&here).unwrap();
+      let mut there = shared.clone();
+      there.note = Some("from a teammate".to_string());
+      there.updated_at = Some(300);
+
+      server.reset().await;
+      answers(200, "one").up_to_n_times(1).mount(&server).await;
+      let engine = remote(
+        &server,
+        &shared,
+        300,
+        ResponseTemplate::new(200).set_body_bytes(uploaded(&there)),
+      )
+      .await;
+      Mock::given(method("POST"))
+        .and(path("/v1/objects/state"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+          "cursor": "c", "full": true, "objects": [], "deleted": [],
+        })))
+        .mount(&server)
+        .await;
+      let stored_answer =
+        |item| ResponseTemplate::new(200).set_body_json(json!({ "items": [item] }));
+      Mock::given(method("POST"))
+        .and(path("/v1/objects/upload-batch"))
+        .respond_with(stored_answer(
+          json!({ "ok": false, "status": 412, "message": "changed" }),
+        ))
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+      Mock::given(method("POST"))
+        .and(path("/v1/objects/upload-batch"))
+        .respond_with(stored_answer(json!({ "ok": true })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+      let joined = engine.reconcile_profile_metadata(&here).await.unwrap();
+      assert_eq!(joined.proxy_id.as_deref(), Some(PROXY));
+      assert_eq!(joined.note.as_deref(), Some("from a teammate"));
+      assert_eq!(joined.updated_at, Some(301));
     }
 
     #[test]

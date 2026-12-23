@@ -274,11 +274,77 @@ printf '{"terms":"%s"}' "$terms" > "$result"
 `;
 
 /**
+ * A stand-in browser: it answers CDP like one page of a running Wayfern and
+ * closes when asked. For suites that need a profile to run, not a browser.
+ */
+const WAYFERN_BROWSER_STUB = `
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import http from "node:http";
+const value = (name) =>
+  process.argv.find((arg) => arg.startsWith(name + "="))?.slice(name.length + 1);
+const port = Number(value("--remote-debugging-port"));
+const file = value("--wayfern-identity-file");
+const identityId = file ? JSON.parse(readFileSync(file, "utf8")).identityId : null;
+const page = () => [{
+  id: "page", type: "page", title: "", url: "about:blank",
+  webSocketDebuggerUrl: "ws://127.0.0.1:" + port + "/devtools/page/page",
+}];
+const server = http.createServer((request, response) => {
+  response.setHeader("content-type", "application/json");
+  response.end(JSON.stringify(request.url.startsWith("/json/version")
+    ? { Browser: "Wayfern", webSocketDebuggerUrl: "ws://127.0.0.1:" + port + "/devtools/browser/b" }
+    : page()));
+});
+server.on("upgrade", (request, socket) => {
+  const accept = createHash("sha1")
+    .update(request.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+    .digest("base64");
+  socket.write("HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\n" +
+    "Connection: Upgrade\\r\\nSec-WebSocket-Accept: " + accept + "\\r\\n\\r\\n");
+  socket.on("error", () => {});
+  let buffer = Buffer.alloc(0);
+  socket.on("data", (chunk) => {
+    buffer = Buffer.concat([buffer, chunk]);
+    while (buffer.length >= 6) {
+      let length = buffer[1] & 127;
+      let at = 2;
+      if (length === 126) { length = buffer.readUInt16BE(2); at = 4; }
+      else if (length === 127) { length = Number(buffer.readBigUInt64BE(2)); at = 10; }
+      if (buffer.length < at + 4 + length) return;
+      const mask = buffer.subarray(at, at + 4);
+      const data = Buffer.from(buffer.subarray(at + 4, at + 4 + length)).map((b, i) => b ^ mask[i % 4]);
+      const opcode = buffer[0] & 15;
+      buffer = buffer.subarray(at + 4 + length);
+      if (opcode === 8) { socket.end(); return; }
+      if (opcode !== 1) continue;
+      const { id, method } = JSON.parse(data.toString());
+      const reply = Buffer.from(JSON.stringify({ id, result: method === "Wayfern.getIdentity" ? { identityId, identity: {} } : {} }));
+      const head = reply.length < 126
+        ? Buffer.from([129, reply.length])
+        : Buffer.from([129, 126, reply.length >> 8, reply.length & 255]);
+      socket.write(Buffer.concat([head, reply]));
+      if (method === "Browser.close") setTimeout(() => process.exit(0), 50);
+    }
+  });
+});
+server.listen(port, "127.0.0.1");
+process.on("SIGTERM", () => process.exit(0));
+// A failed test can leave it behind.
+setTimeout(() => process.exit(0), 600_000);
+`;
+
+/**
  * Puts the stand-in Wayfern into `installDir`, for suites that never launch a
  * browser but meet the terms gate, which asks the browser. Windows runs a real
  * executable only, so there the cached Wayfern fixture stands in when present.
+ * With `runs` it also stays open as a stand-in browser when a profile launches.
  */
-export async function installWayfernStatusStub(installDir, projectRoot) {
+export async function installWayfernStatusStub(
+  installDir,
+  projectRoot,
+  { runs = false } = {},
+) {
   if (process.platform === "win32") {
     const fixture = defaultWayfernPath(projectRoot);
     if (existsSync(fixture)) {
@@ -291,7 +357,20 @@ export async function installWayfernStatusStub(installDir, projectRoot) {
       ? path.join(installDir, "Wayfern.app", "Contents", "MacOS", "Wayfern")
       : path.join(installDir, "wayfern");
   await mkdir(path.dirname(executable), { recursive: true });
-  await writeFile(executable, WAYFERN_STATUS_STUB, { mode: 0o755 });
+  if (runs) {
+    const browser = path.join(installDir, "stand-in-browser.mjs");
+    await writeFile(browser, WAYFERN_BROWSER_STUB);
+    await writeFile(
+      executable,
+      WAYFERN_STATUS_STUB.replace(
+        "doc=\n",
+        `case "$*" in *--remote-debugging-port=*) exec "${process.execPath}" "${browser}" "$@" ;; esac\ndoc=\n`,
+      ),
+      { mode: 0o755 },
+    );
+  } else {
+    await writeFile(executable, WAYFERN_STATUS_STUB, { mode: 0o755 });
+  }
   // The app counts a build as installed only with its font packs.
   const fonts =
     process.platform === "darwin"

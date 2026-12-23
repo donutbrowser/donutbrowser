@@ -948,7 +948,9 @@
       "profileLockedShort": "En cours d'utilisation",
       "cannotLaunchLocked": "Impossible de lancer: le profil est utilisé par {{email}}",
       "createdBy": "Créé par {{email}}",
-      "roleLauncher": "Lanceur"
+      "roleLauncher": "Lanceur",
+      "profileSaving": "{{email}} l'a fermé. La session est en cours d'enregistrement.",
+      "cannotLaunchSaving": "Lancement impossible : la session de {{email}} est en cours d'enregistrement"
     },
     "disabled": "Désactivée",
     "toast": {
@@ -3022,7 +3024,18 @@
     "agentRoutineDisabled": "La routine est désactivée.",
     "agentActionCap": "La limite quotidienne d’actions est atteinte.",
     "noteIconInvalid": "Cette icône de note n'est pas disponible.",
-    "noteColorInvalid": "Cette couleur de note n'est pas disponible."
+    "noteColorInvalid": "Cette couleur de note n'est pas disponible.",
+    "profileSavingByMember": "{{email}} a fermé ce profil et sa session est encore en cours d'enregistrement. Réessayez dans un instant.",
+    "profileReservedForMember": "Ce profil est réservé à {{email}} pendant une minute. Réessayez dans un instant.",
+    "profileNotLocked": "Personne n'utilise ce profil pour le moment. Vous pouvez le lancer.",
+    "profileReserved": "Ce profil est promis à un autre membre de l'équipe.",
+    "profileSaving": "La session de ce profil est en cours d'enregistrement. Réessayez dans un instant.",
+    "profileRequestTeamOnly": "Seuls les membres d'une équipe avec un abonnement actif peuvent demander un profil.",
+    "profileRequestOwnLock": "Vous utilisez déjà ce profil sur un autre appareil.",
+    "profileRequestRemote": "Ce profil tourne dans une session distante, personne ne peut donc le céder.",
+    "profileRequestLimit": "Trop de demandes. Patientez quelques minutes, puis redemandez.",
+    "profileRequestEnded": "Cette demande est déjà terminée.",
+    "profileRequestFailed": "La demande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez."
   },
   "rail": {
     "profiles": "Profils",
@@ -5255,7 +5268,9 @@
       "statusUpdate": "a modifié le statut {{target}}",
       "statusDelete": "a supprimé le statut {{target}}",
       "other": "a effectué {{action}} sur {{target}}",
-      "memberAccessChange": "a modifié l’accès de {{target}}"
+      "memberAccessChange": "a modifié l’accès de {{target}}",
+      "profileRequest": "a demandé {{target}}",
+      "profileHandOver": "a cédé {{target}}"
     },
     "fields": {
       "name": "Nom",
@@ -5619,5 +5634,26 @@
     "syncStopped": "Synchronisation arrêtée",
     "browserQuit": "Un navigateur s'est fermé peu après le lancement",
     "logoLabel": "Logo de Donut Browser : {{what}}"
+  },
+  "teamRequests": {
+    "ask": "Demander le profil",
+    "cancel": "Annuler la demande",
+    "waiting": "Vous l'avez demandé. En attente de la réponse de {{email}}.",
+    "granted": "{{email}} vous le cède. La session est en cours d'enregistrement.",
+    "asked": "{{profile}} demandé à {{email}}",
+    "unnamedProfile": "un profil",
+    "asks": "{{email}} demande {{profile}}",
+    "asksHint": "Si vous le cédez, le navigateur se ferme et la session est d'abord enregistrée.",
+    "notNow": "Pas maintenant",
+    "handOver": "Céder",
+    "handingOver": "Transfert de {{profile}}…",
+    "handedOver": "{{profile}} passera à {{email}} une fois la session enregistrée",
+    "launch": "Lancer",
+    "ready": "{{profile}} est prêt pour vous",
+    "readyHint": "Il vous est réservé jusqu'à {{time}}.",
+    "free": "{{profile}} est libre maintenant",
+    "declined": "{{email}} garde {{profile}} pour l'instant",
+    "unanswered": "{{email}} n'a pas répondu au sujet de {{profile}}",
+    "givenToOther": "{{profile}} a été cédé à un autre membre de l'équipe"
   }
 }

@@ -118,7 +118,7 @@ pub fn update(status_id: &str, name: &str, color: &str) -> Result<ProfileStatus,
     if status.name != name || status.color != color {
       status.name = name;
       status.color = color;
-      status.updated_at = crate::proxy_manager::now_secs();
+      status.updated_at = crate::proxy_manager::edited_after(status.updated_at);
     }
     Ok(status.clone())
   })?;

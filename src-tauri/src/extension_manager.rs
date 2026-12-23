@@ -1222,7 +1222,7 @@ impl ExtensionManager {
   }
 
   fn finish_update(&self, mut ext: Extension) -> Result<Extension, Box<dyn std::error::Error>> {
-    ext.updated_at = now_secs();
+    ext.updated_at = crate::proxy_manager::edited_after(ext.updated_at);
 
     let metadata_path = self.get_metadata_path(&ext.id);
     let json = serde_json::to_string_pretty(&ext)?;
@@ -1399,7 +1399,7 @@ impl ExtensionManager {
     if let Some(new_ids) = extension_ids {
       group.extension_ids = new_ids;
     }
-    group.updated_at = now_secs();
+    group.updated_at = crate::proxy_manager::edited_after(group.updated_at);
 
     let updated = group.clone();
     self.save_groups_data(&data)?;
@@ -1482,7 +1482,7 @@ impl ExtensionManager {
 
     if !group.extension_ids.contains(&extension_id.to_string()) {
       group.extension_ids.push(extension_id.to_string());
-      group.updated_at = now_secs();
+      group.updated_at = crate::proxy_manager::edited_after(group.updated_at);
     }
 
     let updated = group.clone();
@@ -1518,7 +1518,7 @@ impl ExtensionManager {
       .ok_or_else(|| format!("Extension group with id '{group_id}' not found"))?;
 
     group.extension_ids.retain(|eid| eid != extension_id);
-    group.updated_at = now_secs();
+    group.updated_at = crate::proxy_manager::edited_after(group.updated_at);
 
     let updated = group.clone();
     self.save_groups_data(&data)?;
@@ -1693,7 +1693,7 @@ impl ExtensionManager {
     {
       if !group.extension_ids.contains(&ext.id) {
         group.extension_ids.push(ext.id.clone());
-        group.updated_at = now;
+        group.updated_at = crate::proxy_manager::edited_at(now, group.updated_at);
         rejoined.push(group.clone());
       }
     }

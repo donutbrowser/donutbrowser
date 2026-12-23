@@ -40,7 +40,7 @@ const SHAPE: Shape = Shape {
 
 /// The settings both sides last agreed on.
 #[derive(Serialize, Deserialize)]
-struct Agreed {
+pub(super) struct Agreed {
   updated_at: u64,
   fields: Fields,
 }
@@ -58,7 +58,7 @@ impl Agreed {
     serde_json::from_slice(&std::fs::read(Self::path(profile_id)).ok()?).ok()
   }
 
-  fn note(profile: &BrowserProfile) {
+  pub(super) fn note(profile: &BrowserProfile) {
     let path = Self::path(&profile.id.to_string());
     let saved = fields_of(profile)
       .map_err(std::io::Error::other)
@@ -139,27 +139,44 @@ impl SyncEngine {
     &self,
     profile: &BrowserProfile,
   ) -> SyncResult<BrowserProfile> {
+    match self.reconcile_metadata_once(profile).await {
+      Err(SyncError::ConflictError(_)) => {
+        log::info!(
+          "Profile settings changed on another device at the same time, compared again profile={}",
+          profile.id
+        );
+        let stored = ProfileManager::instance()
+          .update_stored(&profile.id, |_| false)
+          .map_err(|e| SyncError::IoError(format!("Failed to read profile settings: {e}")))?;
+        self.after_conflict().reconcile_metadata_once(&stored).await
+      }
+      done => done,
+    }
+  }
+
+  async fn reconcile_metadata_once(&self, profile: &BrowserProfile) -> SyncResult<BrowserProfile> {
     let profile_id = profile.id.to_string();
     let key_prefix = Self::get_team_key_prefix(profile).await;
     let remote_key = format!("{key_prefix}profiles/{profile_id}/metadata.json");
     let stat = self.client.stat(&remote_key).await?;
     if !stat.exists {
       self
-        .upload_profile_metadata(&profile_id, profile, &key_prefix)
+        .upload_profile_metadata(&profile_id, profile, &key_prefix, stat.as_expected())
         .await?;
       return Ok(profile.clone());
     }
 
     let local_updated = profile.updated_at.unwrap_or(0);
     let remote_updated = self.remote_updated_at(&stat, &remote_key).await;
+    // An upload of this device would be what both agree on. So a local edit
+    // newer than that never went up, also when the remote one carries the
+    // same second.
     let agreed = Agreed::load(&profile_id).filter(|agreed| {
-      !self.read_only
-        && local_updated > agreed.updated_at
-        && ![agreed.updated_at, local_updated].contains(&remote_updated)
+      !self.read_only && local_updated > agreed.updated_at && remote_updated != agreed.updated_at
     });
     if let Some(agreed) = agreed {
       return self
-        .join_profile_metadata(profile, &agreed, &remote_key, &key_prefix)
+        .join_profile_metadata(profile, &agreed, &key_prefix, stat.as_expected())
         .await;
     }
 
@@ -172,7 +189,7 @@ impl SyncEngine {
         && Self::is_team_seat().await;
       if local_updated > remote_updated || group_differs {
         self
-          .upload_profile_metadata(&profile_id, profile, &key_prefix)
+          .upload_profile_metadata(&profile_id, profile, &key_prefix, stat.as_expected())
           .await?;
       } else if Agreed::load(&profile_id).is_none_or(|a| a.updated_at != local_updated) {
         Agreed::note(profile);
@@ -201,11 +218,12 @@ impl SyncEngine {
     &self,
     profile: &BrowserProfile,
     agreed: &Agreed,
-    remote_key: &str,
     key_prefix: &str,
+    expected: Expected,
   ) -> SyncResult<BrowserProfile> {
     let profile_id = profile.id.to_string();
-    let remote = self.download_profile_metadata(remote_key).await?;
+    let remote_key = format!("{key_prefix}profiles/{profile_id}/metadata.json");
+    let remote = self.download_profile_metadata(&remote_key).await?;
     let remote_is_newer = remote.updated_at > profile.updated_at;
     let (merged, conflicts) =
       joined(agreed, profile, &remote).map_err(SyncError::SerializationError)?;
@@ -225,7 +243,7 @@ impl SyncEngine {
       super::conflicts::note_lost_edit("profile", &profile_id, Some(&profile.name));
     }
     self
-      .upload_profile_metadata(&profile_id, &stored, key_prefix)
+      .upload_profile_metadata(&profile_id, &stored, key_prefix, expected)
       .await?;
     let _ = events::emit("profiles-changed", ());
     Ok(stored)
@@ -269,6 +287,7 @@ impl SyncEngine {
     profile_id: &str,
     profile: &BrowserProfile,
     key_prefix: &str,
+    expected: Expected,
   ) -> SyncResult<()> {
     let sent = for_cloud(profile);
     let json = serde_json::to_string_pretty(&sent)
@@ -276,7 +295,13 @@ impl SyncEngine {
     let remote_key = format!("{key_prefix}profiles/{profile_id}/metadata.json");
     let meta = HashMap::from([(GROUP_ID_META_KEY.to_string(), group_meta(&sent))]);
     self
-      .upload_config_json_with(&remote_key, &json, sent.updated_at.unwrap_or(0), meta)
+      .upload_config_json_with(
+        &remote_key,
+        &json,
+        sent.updated_at.unwrap_or(0),
+        meta,
+        expected,
+      )
       .await?;
     if !self.read_only {
       Agreed::note(profile);

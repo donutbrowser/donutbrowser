@@ -107,12 +107,10 @@ pub(crate) fn resolve(
 
 /// Whether `url` is Donut cloud's address, in any scheme or spelling.
 fn is_cloud_address(url: &str) -> bool {
-  let without_scheme = |url: &str| {
-    normalize_server_url(url)
-      .and_then(|url| url.split_once("://").map(|(_, rest)| rest.to_string()))
-  };
-  without_scheme(url)
-    .is_some_and(|rest| Some(rest) == without_scheme(crate::cloud_auth::CLOUD_SYNC_URL))
+  let cloud = crate::cloud_auth::CLOUD_SYNC_URL.split_once("://");
+  normalize_server_url(url).is_some_and(|url| {
+    url.split_once("://").map(|(_, address)| address) == cloud.map(|(_, address)| address)
+  })
 }
 
 /// The stored shared-token server a signed-in device may pick. Older versions

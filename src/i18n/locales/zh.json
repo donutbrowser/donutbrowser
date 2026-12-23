@@ -943,7 +943,9 @@
       "profileLockedShort": "使用中",
       "cannotLaunchLocked": "无法启动。配置文件正被 {{email}} 使用",
       "createdBy": "由 {{email}} 创建",
-      "roleLauncher": "启动者"
+      "roleLauncher": "启动者",
+      "profileSaving": "{{email}} 已关闭此配置文件，正在保存会话。",
+      "cannotLaunchSaving": "无法启动：正在保存 {{email}} 的会话"
     },
     "disabled": "已禁用",
     "toast": {
@@ -3002,7 +3004,18 @@
     "agentRoutineDisabled": "例程已关闭。",
     "agentActionCap": "已达到每日操作上限。",
     "noteIconInvalid": "此备注图标不可用。",
-    "noteColorInvalid": "此备注颜色不可用。"
+    "noteColorInvalid": "此备注颜色不可用。",
+    "profileSavingByMember": "{{email}} 已关闭此配置文件，会话仍在保存。请稍后重试。",
+    "profileReservedForMember": "此配置文件为 {{email}} 保留一分钟。请稍后重试。",
+    "profileNotLocked": "现在没有人使用此配置文件，你可以启动它。",
+    "profileReserved": "此配置文件已答应移交给其他团队成员。",
+    "profileSaving": "正在保存此配置文件的会话。请稍后重试。",
+    "profileRequestTeamOnly": "只有套餐有效的团队成员才能请求使用配置文件。",
+    "profileRequestOwnLock": "你已在另一台设备上使用此配置文件。",
+    "profileRequestRemote": "此配置文件在远程会话中运行，无法移交。",
+    "profileRequestLimit": "请求过多。请等待几分钟后再请求。",
+    "profileRequestEnded": "此请求已结束。",
+    "profileRequestFailed": "无法发送请求。请检查网络连接后重试。"
   },
   "rail": {
     "profiles": "配置文件",
@@ -5201,7 +5214,9 @@
       "statusUpdate": "更改了状态 {{target}}",
       "statusDelete": "删除了状态 {{target}}",
       "other": "对 {{target}} 执行了 {{action}}",
-      "memberAccessChange": "更改了 {{target}} 的权限"
+      "memberAccessChange": "更改了 {{target}} 的权限",
+      "profileRequest": "请求使用 {{target}}",
+      "profileHandOver": "移交了 {{target}}"
     },
     "fields": {
       "name": "名称",
@@ -5563,5 +5578,26 @@
     "syncStopped": "同步已停止",
     "browserQuit": "浏览器启动后不久就关闭了",
     "logoLabel": "Donut Browser 标识：{{what}}"
+  },
+  "teamRequests": {
+    "ask": "请求使用",
+    "cancel": "取消请求",
+    "waiting": "你已请求使用，正在等待 {{email}} 回复。",
+    "granted": "{{email}} 将其移交给你，正在保存会话。",
+    "asked": "已向 {{email}} 请求使用 {{profile}}",
+    "unnamedProfile": "配置文件",
+    "asks": "{{email}} 请求使用 {{profile}}",
+    "asksHint": "移交后会先保存会话，然后关闭浏览器。",
+    "notNow": "暂不",
+    "handOver": "移交",
+    "handingOver": "正在移交 {{profile}}…",
+    "handedOver": "会话保存后，{{profile}} 将移交给 {{email}}",
+    "launch": "启动",
+    "ready": "{{profile}} 可供你使用了",
+    "readyHint": "为你保留至 {{time}}。",
+    "free": "{{profile}} 现在空闲",
+    "declined": "{{email}} 暂时继续使用 {{profile}}",
+    "unanswered": "{{email}} 未回复关于 {{profile}} 的请求",
+    "givenToOther": "{{profile}} 已移交给其他团队成员"
   }
 }

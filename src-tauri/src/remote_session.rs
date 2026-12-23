@@ -1236,10 +1236,18 @@ pub(crate) fn stream_client() -> &'static reqwest::Client {
 async fn connect_session_events(
   last_event_id: Option<&str>,
 ) -> Result<reqwest::Response, RemoteSessionError> {
-  let endpoint = format!(
-    "{}/api/remote-sessions/events",
-    crate::cloud_auth::CLOUD_API_URL
-  );
+  open_event_stream("/api/remote-sessions/events", last_event_id)
+    .await
+    .map_err(|e| classify_error_string(&e))
+}
+
+/// Open one of the cloud's `text/event-stream` routes. The error keeps the
+/// `(status) body` text `classify_error_string` reads.
+pub(crate) async fn open_event_stream(
+  path: &str,
+  last_event_id: Option<&str>,
+) -> Result<reqwest::Response, String> {
+  let endpoint = format!("{}{path}", crate::cloud_auth::CLOUD_API_URL);
 
   crate::cloud_auth::CLOUD_AUTH
     .api_call_with_retry(|token| {
@@ -1260,7 +1268,7 @@ async fn connect_session_events(
 
         let response = tokio::time::timeout(STREAM_CONNECT_TIMEOUT, request.send())
           .await
-          .map_err(|_| "reach backend: session stream response timed out".to_string())?
+          .map_err(|_| "reach backend: event stream response timed out".to_string())?
           .map_err(|e| format!("reach backend: {e}"))?;
 
         let status = response.status().as_u16();
@@ -1272,7 +1280,6 @@ async fn connect_session_events(
       }
     })
     .await
-    .map_err(|e| classify_error_string(&e))
 }
 
 async fn consume_session_events(
@@ -1280,34 +1287,51 @@ async fn consume_session_events(
   response: reqwest::Response,
   last_event_id: &mut Option<String>,
 ) -> Result<(), String> {
-  use futures_util::StreamExt;
-
-  let mut stream = response.bytes_stream();
-  let mut decoder = SseDecoder::new();
-
+  let mut reader = EventStreamReader::new(response);
   loop {
     if !STREAM_RUNNING.load(Ordering::SeqCst) {
       return Ok(());
     }
-
-    let next = tokio::select! {
-      next = tokio::time::timeout(STREAM_IDLE_TIMEOUT, stream.next()) => next,
+    let frames = tokio::select! {
+      frames = reader.next() => frames?,
       _ = STREAM_WAKE.notified() => return Ok(()),
     };
-    let chunk = match next {
-      // No heartbeat. The socket is gone even though nothing errored, which
-      // is what a machine returning from sleep sees.
-      Err(_) => return Err("no heartbeat within the idle timeout".to_string()),
-      Ok(None) => return Ok(()),
-      Ok(Some(Err(e))) => return Err(format!("stream error: {e}")),
-      Ok(Some(Ok(bytes))) => bytes,
+    let Some(frames) = frames else {
+      return Ok(());
     };
-
-    for frame in decoder.push(&chunk) {
+    for frame in frames {
       if let Some(id) = &frame.id {
         *last_event_id = Some(id.clone());
       }
       dispatch_frame(app, &frame);
+    }
+  }
+}
+
+/// Reads the frames of an open event stream.
+pub(crate) struct EventStreamReader {
+  response: reqwest::Response,
+  decoder: SseDecoder,
+}
+
+impl EventStreamReader {
+  pub(crate) fn new(response: reqwest::Response) -> Self {
+    Self {
+      response,
+      decoder: SseDecoder::new(),
+    }
+  }
+
+  /// The frames of the next chunk, which can be none; `None` once the server
+  /// closed the stream. Dropping the future loses nothing.
+  pub(crate) async fn next(&mut self) -> Result<Option<Vec<SseFrame>>, String> {
+    match tokio::time::timeout(STREAM_IDLE_TIMEOUT, self.response.chunk()).await {
+      // No heartbeat. The socket is gone even though nothing errored, which
+      // is what a machine returning from sleep sees.
+      Err(_) => Err("no heartbeat within the idle timeout".to_string()),
+      Ok(Err(e)) => Err(format!("stream error: {e}")),
+      Ok(Ok(None)) => Ok(None),
+      Ok(Ok(Some(chunk))) => Ok(Some(self.decoder.push(&chunk))),
     }
   }
 }

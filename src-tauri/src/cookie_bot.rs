@@ -1751,7 +1751,7 @@ mod tests {
       .expect("sync_profile_inner must exist");
     let profile_sync = &profile_sync[..profile_sync.find("\n  }").unwrap()];
     let uploaded = profile_sync
-      .find(".upload_manifest(")
+      .find("self.publish(&files, change")
       .expect("the manifest upload");
     let reported = profile_sync
       .find("crate::cookie_bot::report_profile_state(&updated_profile);")

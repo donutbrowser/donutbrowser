@@ -361,6 +361,10 @@ export const commandCoverage = {
       "cloud_auth::cloud_refresh_wayfern_token",
       "team_lock::get_team_locks",
       "team_lock::get_team_lock_status",
+      "profile_requests::get_profile_requests",
+      "profile_requests::request_profile",
+      "profile_requests::cancel_profile_request",
+      "profile_requests::answer_profile_request",
     ],
   },
   remoteSessions: {

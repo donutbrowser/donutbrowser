@@ -11,7 +11,7 @@
 //! profiles refer to by id, and a team shares them through the owner's space.
 
 use super::engine::SyncEngine;
-use super::types::{SyncError, SyncResult};
+use super::types::{Expected, SyncError, SyncResult};
 use crate::events;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -235,15 +235,6 @@ pub async fn sync_one(engine: &SyncEngine, kind: ConfigKind, id: &str) -> SyncRe
   }
 }
 
-pub async fn fetch_missing(engine: &SyncEngine) -> SyncResult<()> {
-  engine
-    .fetch_missing_configs::<crate::profile_statuses::ProfileStatus>()
-    .await?;
-  engine
-    .fetch_missing_configs::<crate::profile_templates::ProfileTemplate>()
-    .await
-}
-
 impl SyncEngine {
   pub async fn sync_config<T: ConfigEntity>(&self, id: &str) -> SyncResult<()> {
     let kind = T::KIND;
@@ -269,22 +260,22 @@ impl SyncEngine {
         if self.remote_wins(local_updated_at, remote_updated_at) {
           self.download_config::<T>(id).await?;
         } else if local_updated_at > remote_updated_at {
-          self.upload_config(&item).await?;
+          self.upload_config(&item, stat.as_expected()).await?;
         }
       }
-      (Some(item), false) => self.upload_config(&item).await?,
+      (Some(item), false) => self.upload_config(&item, stat.as_expected()).await?,
       (None, true) => self.download_config::<T>(id).await?,
       (None, false) => {}
     }
     Ok(())
   }
 
-  async fn upload_config<T: ConfigEntity>(&self, item: &T) -> SyncResult<()> {
+  async fn upload_config<T: ConfigEntity>(&self, item: &T, expected: Expected) -> SyncResult<()> {
     let json = serde_json::to_string_pretty(item)
       .map_err(|e| SyncError::SerializationError(e.to_string()))?;
     let remote_key = format!("{}/{}.json", T::KIND.folder(), item.id());
     self
-      .upload_config_json(&remote_key, &json, item.updated_at())
+      .upload_config_json(&remote_key, &json, item.updated_at(), expected)
       .await?;
     log::info!("{} uploaded id={}", T::KIND.tombstone_type(), item.id());
     Ok(())
@@ -308,38 +299,6 @@ impl SyncEngine {
     T::store().put(item).map_err(SyncError::InvalidData)?;
     notify(T::KIND);
     log::info!("{} downloaded id={id}", T::KIND.tombstone_type());
-    Ok(())
-  }
-
-  /// Download every entity of this kind the cloud has and this device lacks.
-  pub async fn fetch_missing_configs<T: ConfigEntity>(&self) -> SyncResult<()> {
-    let folder = T::KIND.folder();
-    let prefix = format!("{folder}/");
-    let local: std::collections::HashSet<String> = T::store()
-      .list()
-      .iter()
-      .map(|item| item.id().to_string())
-      .collect();
-    let remote = self.client.list(&prefix).await?;
-    for object in &remote.objects {
-      let Some(id) = object
-        .key
-        .strip_prefix(&prefix)
-        .and_then(|rest| rest.strip_suffix(".json"))
-        .filter(|id| crate::app_dirs::is_plain_path_part(id))
-      else {
-        continue;
-      };
-      if local.contains(id) || self.tombstone_blocks(folder, id, 0).await.unwrap_or(true) {
-        continue;
-      }
-      if let Err(e) = self.download_config::<T>(id).await {
-        log::warn!(
-          "Missing {} download failed id={id} err=\"{e}\"",
-          T::KIND.tombstone_type()
-        );
-      }
-    }
     Ok(())
   }
 }

@@ -481,7 +481,9 @@ impl VpnStorage {
       Self::ensure_single_peer(config.vpn_type, &content)?;
       config.config_data = content;
     }
-    config.updated_at = Some(crate::proxy_manager::now_secs());
+    config.updated_at = Some(crate::proxy_manager::edited_after(
+      config.updated_at.unwrap_or(0),
+    ));
     self.save_config(&config)?;
     Ok(config)
   }

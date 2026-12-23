@@ -3384,6 +3384,18 @@
     "license": "MIT"
   },
   {
+    "name": "zstd",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "zstd-safe",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "zstd-sys",
+    "license": "BSD-3-Clause AND BSD-2-Clause"
+  },
+  {
     "name": "zune-core",
     "license": "MIT OR Apache-2.0 OR Zlib"
   },

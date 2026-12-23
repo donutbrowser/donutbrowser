@@ -82,7 +82,7 @@ donutbrowser/
 │   │   ├── agent_schedules.rs       # Thin client for scheduled recipes (paid plans; the cloud checks the plan)
 │   │   ├── cloud_api.rs             # Signed-in JSON calls to Donut cloud, with token refresh and error codes
 │   │   ├── feedback.rs              # Feedback to the Donut team from the dialog and the send_feedback MCP tool, optional redacted logs
-│   │   ├── sync/                    # Cloud sync (engine, encryption, manifest, scheduler, lease: one device at a time per profile)
+│   │   ├── sync/                    # Cloud sync: profile_sync.rs (one profile's reconcile), profile_files.rs (its files, small ones many to a request), incoming.rs (downloads wait there until all are in), profile_metadata.rs + merge.rs (settings, joined by field), entity.rs (proxies, groups, ...), scheduler.rs, owed.rs (unsent work, on disk), remote_index.rs (what the cloud holds, kept by the subscription), lease.rs (one device at a time per profile), encryption, manifest
 │   │   ├── vpn/                     # WireGuard and AmneziaWG tunnels (amnezia.rs: the obfuscation that gets past DPI)
 │   │   ├── ramfs/                   # Windows RAM volume for ephemeral profiles: in-memory file system on WinFsp, hosted by donut-proxy
 │   │   ├── xray/                    # Xray share links (VLESS, VMess, Trojan, Hysteria2): parse, export, client config
@@ -112,19 +112,23 @@ donutbrowser/
 │   │   ├── group_manager.rs        # Profile group management
 │   │   ├── synchronizer.rs         # Real-time profile synchronizer (pause/resume, hold a follower out, window layouts)
 │   │   ├── legacy_autostart.rs     # Removes the autostart entry the removed tray daemon (0.14-0.17) left behind
+│   │   ├── team_lock.rs            # The account's profile locks: held until the upload after a session ended (`saving`)
+│   │   ├── team_lock_stream.rs     # Their live stream from the cloud; the lock heartbeat polls while it is down
+│   │   ├── profile_requests.rs     # Asking a team member for a profile they run, and handing it over
 │   │   ├── team_roles.rs           # Launcher seat: refuses team-data commands and MCP tools, read-only sync
 │   │   ├── team_activity.rs        # Team activity log: batched reports of member edits, owner/admin viewer
 │   │   └── cloud_auth.rs           # Cloud authentication
 │   ├── tests/                      # Integration tests
 │   └── Cargo.toml                  # Rust dependencies
 ├── donut-sync/                     # Sync server in Rust (self-hostable): auth, presigned S3 URLs, team rules
-│   ├── src/                        # http.rs routing, sync.rs object routes, locks.rs profile leases (/v1/locks/*), auth.rs, s3.rs + sigv4.rs, subscribe.rs (SSE),
+│   ├── src/                        # http.rs routing, sync.rs object routes, index.rs + state.rs + subscribe.rs (what each account stores and what changed: `state`, SSE), batches.rs + frames.rs (many small files in one request),
+│   │                               # publish.rs (switches a profile to new files in one write), locks.rs profile leases (/v1/locks/*), auth.rs, s3.rs + sigv4.rs,
 │   │                               # at_rest.rs + sealed_store.rs + transfer.rs (optional encryption at rest, SYNC_AT_REST_KEY), migrate.rs (migrate/verify-at-rest)
 │   └── tests/                      # End-to-end tests: the binary against the compose S3 server
 │   └── src/                        # Controllers, services, auth, S3 sync
 ├── e2e/                            # Isolated native UI/sync/Wayfern E2E system
 │   ├── app/                        # Test-only Tauri harness that injects the private driver
-│   ├── lib/                        # WebDriver, CDP, fixtures, app-session helpers
+│   ├── lib/                        # WebDriver, CDP, fixtures, app-session helpers, a stand-in team cloud (cloud.mjs)
 │   └── tests/                      # Smoke, UI/motion, entity, network, integration, sync, browser suites
 ├── sdk/                            # Standalone Python + Node clients for the local REST API
 │   ├── api-paths.json              # Snapshot of every published operation; drift check for both SDKs
@@ -579,10 +583,39 @@ edit (in the manager/storage mutators: `update_stored_proxy`, `update_settings`,
 `update_config_name`, `update_group`, the `update_profile_*` metadata mutators,
 etc.), NEVER by sync bookkeeping. Use `crate::proxy_manager::now_secs()`.
 
+Stamp an edit with `edited_after(previous)`, never plain `now_secs()`: two edits
+can fall in one second, and an equal stamp keeps the second one on the device.
+
+A profile's settings have one more rule. When both sides changed since they last
+agreed (`.donut-sync/agreed-settings.json`), their fields are joined
+(`merge.rs`): a field one side changed keeps that change, and only a field both
+changed goes to the newer edit. A new field that makes sense only together with
+another belongs in `SHAPE` in `profile_metadata.rs`.
+
 `last_sync` is display/bookkeeping only ("last synced at"). It is written on
 every upload/download and must NOT decide sync direction. (The
 edit-reverts-after-restart bug was caused by using `last_sync` as if it were an
 edit timestamp: an edit didn't bump it, so the stale remote always re-downloaded.)
+
+The files of a profile:
+
+- The manifest others see names only what storage holds: `manifest::applied`
+  builds it from what was sent, never from the folder. A device that could not
+  send or fetch a file must not tell the others that it is gone.
+- A download goes to `.donut-sync/incoming` and moves into the profile when
+  every file is there (`incoming.rs`), so a sync that stops changes nothing.
+- An upload puts files at `files/.objects/<hash>`, then `publish-profile`
+  switches the manifest in one write and copies them to `files/<path>` for older
+  apps. The server refuses the switch when another device was first. A server
+  without that route gets files at their paths and the manifest last.
+- A file whose stored bytes are not what the manifest says is noted in
+  `.donut-sync/unmatched.json`, so it does not look like an edit of this device.
+
+What this device owes the cloud (edits, deletes, failed syncs) is in
+`sync_owed.json` until it is done. Queue an edited entity with
+`sync::queue_sync(kind, id)` and a deleted one with
+`sync::delete_from_cloud(kind, id)`, never with a request of your own. A profile
+whose last upload failed keeps its lease and lock until the retry is through.
 
 A sync waits on the network for seconds or minutes after it reads a profile.
 It never saves the copy it read: it changes the stored copy with
@@ -599,7 +632,9 @@ sync of the profile that only uploads: the upload after the session sends
 those changes.
 
 Reconcile (`engine.rs::remote_updated_at` + each `sync_X`):
-1. `stat` (HEAD) the remote object. Its `updated_at` is read from S3 object
+1. `stat` the remote object: answered by the remote index while the subscription
+   keeps it current, else a HEAD (`stat_now` always asks, for what cannot be
+   undone). Its `updated_at` is read from S3 object
    metadata (`x-amz-meta-updated-at`), with no body download when nothing changed.
 2. Compare local `updated_at` vs remote: local newer → upload; remote newer →
    download; equal → no transfer. Legacy objects with no timestamp resolve to 0,
@@ -608,11 +643,29 @@ Reconcile (`engine.rs::remote_updated_at` + each `sync_X`):
    small JSON body and read its embedded `updated_at`. Correctness is preserved
    everywhere; the HEAD path is just a class-B-op optimization.
 
+An upload of settings names the version it was compared with
+(`StatResponse::as_expected`). When another device wrote in between, the server
+refuses it (`SyncError::ConflictError`), and the app compares once more: a
+profile's settings are joined, and for the other kinds the cloud's copy also
+wins a tie (`after_conflict`).
+
 Uploads go through `engine.rs::upload_config_json`, which writes `updated_at`
 into BOTH the JSON body and the S3 object metadata, so after a download both
 sides agree on `updated_at` (no ping-pong). Adding a new synced config field?
 Add `updated_at` to its struct (`#[serde(default)]`), bump it in every real edit
 path, and route its reconcile through `remote_updated_at` + `upload_config_json`.
+
+### Server (`donut-sync/`): index and newer routes
+
+`index.rs` keeps, per account and in memory, every settings object, manifest,
+metadata and tombstone, and the last changes. `POST /v1/objects/state` answers it,
+and `GET /v1/objects/subscribe?since=<cursor>` streams what changed after. It is
+right only on one replica. `upload-batch` and `download-batch` carry small files in
+one request, `publish-profile` switches a profile. An item of `upload-batch` can name the
+version it replaces (`expected`: an ETag, or `null` for no object yet), and the answer is 412 for
+that item when another device was first. The app treats 404 as an
+older server and goes the old way. The E2E stand-ins in `sync.test.mjs` answer 404
+to these routes on purpose.
 
 ### Server (`donut-sync/`) metadata passthrough
 

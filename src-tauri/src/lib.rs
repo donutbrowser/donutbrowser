@@ -222,6 +222,7 @@ mod profile_dns;
 mod profile_import;
 mod profile_importer;
 mod profile_previews;
+mod profile_requests;
 mod profile_statuses;
 mod profile_templates;
 mod profile_totp;
@@ -288,6 +289,7 @@ mod page_dialog;
 mod tag_manager;
 pub mod team_activity;
 mod team_lock;
+mod team_lock_stream;
 mod team_members;
 pub mod team_roles;
 mod totp;
@@ -3896,6 +3898,10 @@ pub fn run_with_builder(
       // Team lock commands
       team_lock::get_team_locks,
       team_lock::get_team_lock_status,
+      profile_requests::get_profile_requests,
+      profile_requests::request_profile,
+      profile_requests::cancel_profile_request,
+      profile_requests::answer_profile_request,
       sync::lease::take_over_profile_lease,
       // Synchronizer commands
       synchronizer::start_sync_session,

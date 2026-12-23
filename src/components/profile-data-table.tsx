@@ -108,6 +108,7 @@ import {
   RowPresence,
   useRowEntrance,
 } from "@/components/profile-table/row-presence";
+import { TeamLockMark } from "@/components/profile-table/team-lock-mark";
 import {
   RunningTrafficCell,
   useTrafficPolling,
@@ -168,6 +169,7 @@ import { useBrowserState } from "@/hooks/use-browser-state";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { cookieBotScopeFor, useCookieBot } from "@/hooks/use-cookie-bot";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
+import { useProfileRequests } from "@/hooks/use-profile-requests";
 import { useProxyEvents } from "@/hooks/use-proxy-events";
 import { type ProxyHealth, useProxyHealth } from "@/hooks/use-proxy-health";
 import { useRemoteHandoff } from "@/hooks/use-remote-handoff";
@@ -208,6 +210,7 @@ import {
   MOTION_SPRING_POSITION,
 } from "@/lib/motion";
 import { isMacOS } from "@/lib/platform";
+import { ownRequest } from "@/lib/profile-requests";
 import { formatDuration, formatTimeAgo } from "@/lib/relative-time";
 import type { RemoteHandoffState } from "@/lib/remote-sessions";
 import { isKey } from "@/lib/shortcuts";
@@ -225,6 +228,8 @@ import type {
   ExtensionGroup,
   LocationItem,
   ProfileBotState,
+  ProfileLockInfo,
+  ProfileRequest,
   ProfileStatus,
   StoredProxy,
   SyncSessionInfo,
@@ -387,7 +392,9 @@ interface TableMeta {
 
   // Team locks
   isProfileLockedByAnother: (profileId: string) => boolean;
-  getProfileLockEmail: (profileId: string) => string | undefined;
+  getProfileLock: (profileId: string) => ProfileLockInfo | undefined;
+  /** This account's live ask for the profile. */
+  getOwnRequest: (profileId: string) => ProfileRequest | undefined;
 
   // Remote execution.
   //
@@ -2243,6 +2250,7 @@ export function ProfilesDataTable({
   const { vpnConfigs } = useVpnEvents();
   const { user } = useCloudAuth();
   const { isProfileLocked, getLockInfo } = useTeamLocks(user?.id);
+  const profileRequests = useProfileRequests();
   // Which profiles cannot be opened on this computer, and why. Event-driven and
   // read from the backend's own gate, so the button state and the refusal the
   // backend would give can never disagree.
@@ -3028,8 +3036,9 @@ export function ProfilesDataTable({
 
       // Team locks
       isProfileLockedByAnother: isProfileLocked,
-      getProfileLockEmail: (profileId: string) =>
-        getLockInfo(profileId)?.lockedByEmail,
+      getProfileLock: getLockInfo,
+      getOwnRequest: (profileId: string) =>
+        ownRequest(profileRequests, profileId),
 
       // Remote execution
       getRemoteHandoff: handoffFor,
@@ -3118,6 +3127,7 @@ export function ProfilesDataTable({
       loadCountries,
       handleCreateCountryProxy,
       isProfileLocked,
+      profileRequests,
       getLockInfo,
       handoffFor,
       getProfileSyncInfo,
@@ -3207,13 +3217,18 @@ export function ProfilesDataTable({
           const meta = table.options.meta as TableMeta;
           const profile = row.original;
           const runtime = getRowRuntime(profile, meta);
-          const lockEmail = meta.getProfileLockEmail(profile.id);
+          const lock = meta.getProfileLock(profile.id);
           const tooltipContent = runtime.isRunningRemotely
             ? meta.t("profiles.remote.runningTooltip")
             : runtime.isPendingRemotePull
               ? meta.t("profiles.remote.pendingSyncTooltip")
               : runtime.isLockedByAnother
-                ? meta.t("sync.team.cannotLaunchLocked", { email: lockEmail })
+                ? meta.t(
+                    lock?.state === "saving"
+                      ? "sync.team.cannotLaunchSaving"
+                      : "sync.team.cannotLaunchLocked",
+                    { email: lock?.lockedByEmail },
+                  )
                 : meta.browserState.getLaunchTooltipContent(profile);
 
           const syncInfo = meta.getProfileSyncInfo(profile.id);
@@ -3412,7 +3427,7 @@ export function ProfilesDataTable({
             );
           }
 
-          const lockedEmail = meta.getProfileLockEmail(profile.id);
+          const lock = meta.getProfileLock(profile.id);
           const agentHold = meta.agentHolds.get(profile.id);
           const isLocked = meta.isProfileLockedByAnother(profile.id);
           const dragProfiles = meta.selectedProfiles.includes(profile.id)
@@ -3514,17 +3529,12 @@ export function ProfilesDataTable({
                     : undefined
                 }
               />
-              {isLocked && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span>
-                      <LuLock className="size-3 text-muted-foreground" />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {meta.t("sync.team.profileLocked", { email: lockedEmail })}
-                  </TooltipContent>
-                </Tooltip>
+              {isLocked && lock && (
+                <TeamLockMark
+                  profileName={name}
+                  lock={lock}
+                  request={meta.getOwnRequest(profile.id)}
+                />
               )}
               {agentHold && (
                 <AgentHoldMark

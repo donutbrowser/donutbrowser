@@ -943,7 +943,9 @@
       "profileLockedShort": "使用中",
       "cannotLaunchLocked": "起動できません。{{email}} がプロファイルを使用中です",
       "createdBy": "{{email}} が作成",
-      "roleLauncher": "ランチャー"
+      "roleLauncher": "ランチャー",
+      "profileSaving": "{{email}} が閉じました。セッションを保存しています。",
+      "cannotLaunchSaving": "起動できません: {{email}} のセッションを保存しています"
     },
     "disabled": "無効",
     "toast": {
@@ -3002,7 +3004,18 @@
     "agentRoutineDisabled": "ルーティンはオフです。",
     "agentActionCap": "1日のアクション上限に達しました。",
     "noteIconInvalid": "このメモのアイコンは使えません。",
-    "noteColorInvalid": "このメモの色は使えません。"
+    "noteColorInvalid": "このメモの色は使えません。",
+    "profileSavingByMember": "{{email}} がこのプロファイルを閉じ、セッションを保存しています。しばらくしてからもう一度お試しください。",
+    "profileReservedForMember": "このプロファイルは 1 分間 {{email}} のために確保されています。しばらくしてからもう一度お試しください。",
+    "profileNotLocked": "このプロファイルは現在誰も使用していません。起動できます。",
+    "profileReserved": "このプロファイルは別のチームメンバーに譲られる予定です。",
+    "profileSaving": "このプロファイルのセッションを保存しています。しばらくしてからもう一度お試しください。",
+    "profileRequestTeamOnly": "プロファイルの使用を依頼できるのは、有効なプランのチームのメンバーだけです。",
+    "profileRequestOwnLock": "このプロファイルは別のデバイスですでに使用しています。",
+    "profileRequestRemote": "このプロファイルはリモートセッションで実行中のため、譲ることができません。",
+    "profileRequestLimit": "依頼が多すぎます。数分待ってからもう一度依頼してください。",
+    "profileRequestEnded": "この依頼はすでに終了しています。",
+    "profileRequestFailed": "依頼を送信できませんでした。接続を確認して、もう一度お試しください。"
   },
   "rail": {
     "profiles": "プロファイル",
@@ -5201,7 +5214,9 @@
       "statusUpdate": "がステータス {{target}} を変更しました",
       "statusDelete": "がステータス {{target}} を削除しました",
       "other": "が {{target}} に {{action}} を実行しました",
-      "memberAccessChange": "が {{target}} のアクセスを変更しました"
+      "memberAccessChange": "が {{target}} のアクセスを変更しました",
+      "profileRequest": "が {{target}} の使用を依頼しました",
+      "profileHandOver": "が {{target}} を譲りました"
     },
     "fields": {
       "name": "名前",
@@ -5563,5 +5578,26 @@
     "syncStopped": "同期が停止しました",
     "browserQuit": "ブラウザが起動直後に終了しました",
     "logoLabel": "Donut Browser ロゴ: {{what}}"
+  },
+  "teamRequests": {
+    "ask": "使用を依頼",
+    "cancel": "依頼を取り消す",
+    "waiting": "依頼済みです。{{email}} の返答を待っています。",
+    "granted": "{{email}} が譲ってくれます。セッションを保存しています。",
+    "asked": "{{email}} に {{profile}} の使用を依頼しました",
+    "unnamedProfile": "プロファイル",
+    "asks": "{{email}} が {{profile}} の使用を希望しています",
+    "asksHint": "譲ると、セッションを保存してからブラウザーを閉じます。",
+    "notNow": "今はしない",
+    "handOver": "譲る",
+    "handingOver": "{{profile}} を譲っています…",
+    "handedOver": "セッションの保存後、{{profile}} は {{email}} に渡ります",
+    "launch": "起動",
+    "ready": "{{profile}} を使用できます",
+    "readyHint": "{{time}} まで確保されています。",
+    "free": "{{profile}} が空きました",
+    "declined": "{{email}} は {{profile}} を引き続き使用します",
+    "unanswered": "{{profile}} について {{email}} から返答がありませんでした",
+    "givenToOther": "{{profile}} は別のチームメンバーに譲られました"
   }
 }

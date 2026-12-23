@@ -169,7 +169,9 @@ impl GroupManager {
       .ok_or_else(|| serde_json::json!({ "code": "GROUP_NOT_FOUND" }).to_string())?;
 
     group.name = name;
-    group.updated_at = Some(crate::proxy_manager::now_secs());
+    group.updated_at = Some(crate::proxy_manager::edited_after(
+      group.updated_at.unwrap_or(0),
+    ));
     let updated_group = group.clone();
 
     self.save_groups_data(&groups_data)?;
@@ -307,7 +309,9 @@ impl GroupManager {
       .ok_or_else(|| serde_json::json!({ "code": "GROUP_NOT_FOUND" }).to_string())?;
 
     group.bookmarks = bookmarks;
-    group.updated_at = Some(crate::proxy_manager::now_secs());
+    group.updated_at = Some(crate::proxy_manager::edited_after(
+      group.updated_at.unwrap_or(0),
+    ));
     let updated_group = group.clone();
 
     self.save_groups_data(&groups_data)?;

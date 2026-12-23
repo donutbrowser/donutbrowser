@@ -244,6 +244,18 @@ export type BackendErrorCode =
   | "PROFILE_DATA_NOT_DOWNLOADED"
   | "PROFILE_LOCKED_BY_MEMBER"
   | "PROFILE_LOCKED_ELSEWHERE"
+  | "PROFILE_SAVING_BY_MEMBER"
+  | "PROFILE_RESERVED_FOR_MEMBER"
+  | "PROFILE_REQUEST_NOT_FOUND"
+  | "PROFILE_NOT_LOCKED"
+  | "PROFILE_RESERVED"
+  | "PROFILE_SAVING"
+  | "PROFILE_REQUEST_TEAM_ONLY"
+  | "PROFILE_REQUEST_OWN_LOCK"
+  | "PROFILE_REQUEST_REMOTE"
+  | "PROFILE_REQUEST_LIMIT"
+  | "PROFILE_REQUEST_ENDED"
+  | "PROFILE_REQUEST_FAILED"
   | "PROFILE_LOCK_UNAVAILABLE"
   // Another device of the account, or a teammate, runs this synced profile.
   // `params.device` names it, `params.expiresAt` is when its lease ends,
@@ -1079,6 +1091,33 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       });
     case "PROFILE_LOCKED_ELSEWHERE":
       return t("backendErrors.profileLockedElsewhere");
+    case "PROFILE_SAVING_BY_MEMBER":
+      return t("backendErrors.profileSavingByMember", {
+        email: parsed.params?.email ?? "",
+      });
+    case "PROFILE_RESERVED_FOR_MEMBER":
+      return t("backendErrors.profileReservedForMember", {
+        email: parsed.params?.email ?? "",
+      });
+    case "PROFILE_REQUEST_NOT_FOUND":
+    case "PROFILE_REQUEST_ENDED":
+      return t("backendErrors.profileRequestEnded");
+    case "PROFILE_NOT_LOCKED":
+      return t("backendErrors.profileNotLocked");
+    case "PROFILE_RESERVED":
+      return t("backendErrors.profileReserved");
+    case "PROFILE_SAVING":
+      return t("backendErrors.profileSaving");
+    case "PROFILE_REQUEST_TEAM_ONLY":
+      return t("backendErrors.profileRequestTeamOnly");
+    case "PROFILE_REQUEST_OWN_LOCK":
+      return t("backendErrors.profileRequestOwnLock");
+    case "PROFILE_REQUEST_REMOTE":
+      return t("backendErrors.profileRequestRemote");
+    case "PROFILE_REQUEST_LIMIT":
+      return t("backendErrors.profileRequestLimit");
+    case "PROFILE_REQUEST_FAILED":
+      return t("backendErrors.profileRequestFailed");
     case "PROFILE_LEASE_HELD":
       return t("backendErrors.profileLeaseHeld", {
         device: parsed.params?.device ?? "",

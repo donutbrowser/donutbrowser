@@ -943,7 +943,9 @@
       "profileLockedShort": "In use",
       "cannotLaunchLocked": "Cannot launch: {{email}} is using this profile",
       "createdBy": "Created by {{email}}",
-      "roleLauncher": "Launcher"
+      "roleLauncher": "Launcher",
+      "profileSaving": "{{email}} closed it. The session is being saved.",
+      "cannotLaunchSaving": "Cannot launch: the session of {{email}} is being saved"
     },
     "disabled": "Disabled",
     "toast": {
@@ -3002,7 +3004,18 @@
     "agentRoutineDisabled": "The routine is off.",
     "agentActionCap": "The daily action cap was reached.",
     "noteIconInvalid": "This note icon is not available.",
-    "noteColorInvalid": "This note color is not available."
+    "noteColorInvalid": "This note color is not available.",
+    "profileSavingByMember": "{{email}} closed this profile and its session is still being saved. Try again shortly.",
+    "profileReservedForMember": "This profile is kept for {{email}} for a minute. Try again shortly.",
+    "profileNotLocked": "Nobody uses this profile now. You can launch it.",
+    "profileReserved": "This profile is promised to another team member.",
+    "profileSaving": "The session of this profile is being saved. Try again shortly.",
+    "profileRequestTeamOnly": "Only members of a team with an active plan can ask for a profile.",
+    "profileRequestOwnLock": "You already use this profile on another device.",
+    "profileRequestRemote": "This profile runs in a remote session, so nobody can hand it over.",
+    "profileRequestLimit": "Too many requests. Wait a few minutes, then ask again.",
+    "profileRequestEnded": "This request has already ended.",
+    "profileRequestFailed": "The request could not be sent. Check your connection and try again."
   },
   "rail": {
     "profiles": "Profiles",
@@ -5201,7 +5214,9 @@
       "statusUpdate": "changed the status {{target}}",
       "statusDelete": "deleted the status {{target}}",
       "other": "did {{action}} on {{target}}",
-      "memberAccessChange": "changed the access of {{target}}"
+      "memberAccessChange": "changed the access of {{target}}",
+      "profileRequest": "asked for {{target}}",
+      "profileHandOver": "handed over {{target}}"
     },
     "fields": {
       "name": "Name",
@@ -5563,5 +5578,26 @@
     "syncStopped": "Sync stopped",
     "browserQuit": "A browser closed soon after launch",
     "logoLabel": "Donut Browser logo: {{what}}"
+  },
+  "teamRequests": {
+    "ask": "Ask for it",
+    "cancel": "Cancel request",
+    "waiting": "You asked for it. Waiting for {{email}} to answer.",
+    "granted": "{{email}} hands it over to you. The session is being saved.",
+    "asked": "Asked {{email}} for {{profile}}",
+    "unnamedProfile": "a profile",
+    "asks": "{{email}} asks for {{profile}}",
+    "asksHint": "If you hand it over, its browser closes and the session is saved first.",
+    "notNow": "Not now",
+    "handOver": "Hand over",
+    "handingOver": "Handing over {{profile}}…",
+    "handedOver": "{{profile}} goes to {{email}} when its session is saved",
+    "launch": "Launch",
+    "ready": "{{profile}} is ready for you",
+    "readyHint": "It is kept for you until {{time}}.",
+    "free": "{{profile}} is free now",
+    "declined": "{{email}} keeps {{profile}} for now",
+    "unanswered": "{{email}} did not answer about {{profile}}",
+    "givenToOther": "{{profile}} was handed over to another team member"
   }
 }

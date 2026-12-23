@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use super::profile_sync::RemoteVersion;
 use super::{SyncClient, SyncEngine};
 use crate::log_streak::{KeyedStreak, Streak};
 use crate::profile::BrowserProfile;
@@ -190,25 +191,35 @@ async fn target(profile: &BrowserProfile) -> Option<(SyncClient, String)> {
 /// one; `Err` with `PROFILE_LEASE_HELD` when another device holds it.
 /// `force` takes it from another device of the same account.
 pub(crate) async fn acquire(profile: &BrowserProfile, force: bool) -> Result<bool, String> {
-  let taken = take(profile, force).await?;
+  let Some(taken) = take(profile, force).await? else {
+    return Ok(false);
+  };
   // Another device may have run the profile since this one last synced it:
   // its newest copy comes down before the browser starts. A forced take is
   // followed by a launch, which pulls then.
-  if taken && !force {
+  if !force {
     if let Some(app) = APP.get() {
-      if let Err(refusal) = super::engine::pull_before_launch(app, profile).await {
+      if let Err(refusal) =
+        super::engine::pull_before_launch(app, profile, taken.stored.as_ref()).await
+      {
         // No browser starts, so the lease is not needed.
         release(&profile.id.to_string(), "pull_unfinished").await;
         return Err(refusal);
       }
     }
   }
-  Ok(taken)
+  Ok(true)
 }
 
-async fn take(profile: &BrowserProfile, force: bool) -> Result<bool, String> {
+/// A lease this device got.
+struct Taken {
+  /// The version of the profile the server holds, when it said so.
+  stored: Option<RemoteVersion>,
+}
+
+async fn take(profile: &BrowserProfile, force: bool) -> Result<Option<Taken>, String> {
   let Some((client, root)) = target(profile).await else {
-    return Ok(false);
+    return Ok(None);
   };
   let profile_id = profile.id.to_string();
   let device = device_id();
@@ -227,7 +238,7 @@ async fn take(profile: &BrowserProfile, force: bool) -> Result<bool, String> {
     }
     Err(e) => {
       UNREACHABLE.failed(format_args!("profile={profile_id} err=\"{e}\""));
-      return Ok(false);
+      return Ok(None);
     }
   };
   match status {
@@ -235,7 +246,7 @@ async fn take(profile: &BrowserProfile, force: bool) -> Result<bool, String> {
       UNSUPPORTED.succeeded();
       let Some(token) = reply["token"].as_str() else {
         log::warn!("Sync lease answer has no token profile={profile_id}");
-        return Ok(false);
+        return Ok(None);
       };
       held().insert(
         profile_id.clone(),
@@ -254,7 +265,9 @@ async fn take(profile: &BrowserProfile, force: bool) -> Result<bool, String> {
         short(&device),
         started.elapsed().as_millis()
       );
-      Ok(true)
+      Ok(Some(Taken {
+        stored: serde_json::from_value(reply["profile"].clone()).ok(),
+      }))
     }
     409 => {
       log::info!(
@@ -267,11 +280,11 @@ async fn take(profile: &BrowserProfile, force: bool) -> Result<bool, String> {
     }
     404 => {
       UNSUPPORTED.failed(format_args!("profile={profile_id} status=404"));
-      Ok(false)
+      Ok(None)
     }
     _ => {
       UNREACHABLE.failed(format_args!("profile={profile_id} status={status}"));
-      Ok(false)
+      Ok(None)
     }
   }
 }
@@ -302,26 +315,50 @@ async fn sync_pending(profile_id: &str) -> bool {
 }
 
 /// The browser stopped. The lease stays until the upload that follows is
-/// done, or goes now when no upload is coming.
-pub(crate) async fn browser_stopped(profile_id: &str) {
-  {
-    let mut leases = held();
-    let Some(lease) = leases.get_mut(profile_id) else {
-      return;
-    };
-    if lease.stopped.is_none() {
-      lease.stopped = Some(Instant::now());
-    }
+/// done, or goes now when no upload is coming. Returns whether one is.
+pub(crate) async fn browser_stopped(profile_id: &str) -> bool {
+  if let Some(lease) = held().get_mut(profile_id) {
+    lease.stopped.get_or_insert_with(Instant::now);
   }
-  if !sync_pending(profile_id).await {
+  let uploading = sync_pending(profile_id).await;
+  if !uploading {
     release(profile_id, "no_upload").await;
   }
+  uploading
 }
 
-/// A sync of the profile ended. After the browser stopped, that sync was
-/// its upload: a success frees the lease; a failure leaves it to expire, so
-/// another device does not start from a copy that lacks this session.
-pub(crate) async fn sync_finished(profile_id: &str, uploaded: bool) {
+/// Whether the upload of a browser that stopped at `stopped` is still to be
+/// waited for: by the lease here, and by the account's profile lock.
+pub(crate) async fn upload_pending(profile_id: &str, stopped: Instant) -> bool {
+  stopped.elapsed() <= STOPPED_LIMIT && sync_pending(profile_id).await
+}
+
+/// How a sync of a profile ended, for whoever waits for the profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Ended {
+  /// The cloud has this device's copy.
+  Saved,
+  /// It does not, and the sync runs again soon.
+  Again,
+  /// It does not, and only a person can change that.
+  Unsaved,
+}
+
+/// A sync of the profile ended. After the browser stopped, that sync was its
+/// upload. Success frees the lease. Until a failed one has run again the
+/// profile stays taken: a teammate who started now would work on a copy that
+/// lacks this session, and one of the two would be lost. A sync that cannot
+/// succeed leaves the lease to expire.
+pub(crate) async fn sync_finished(profile_id: &str, ended: Ended) {
+  if ended == Ended::Again {
+    return;
+  }
+  finish_lease(profile_id, ended == Ended::Saved).await;
+  // After the lease: whoever waits for the profile needs both free.
+  crate::team_lock::upload_finished(profile_id).await;
+}
+
+async fn finish_lease(profile_id: &str, uploaded: bool) {
   let stopped = held()
     .get(profile_id)
     .is_some_and(|lease| lease.stopped.is_some());
@@ -381,7 +418,7 @@ async fn heartbeat() {
     .collect();
   for (profile_id, root, token, client, stopped) in leases {
     if let Some(at) = stopped {
-      if at.elapsed() > STOPPED_LIMIT || !sync_pending(&profile_id).await {
+      if !upload_pending(&profile_id, at).await {
         release(
           &profile_id,
           if at.elapsed() > STOPPED_LIMIT {

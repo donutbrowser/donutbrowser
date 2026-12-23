@@ -401,7 +401,10 @@ pub fn restore_profile(
     }
   }
   profile.process_id = None;
-  profile.updated_at = Some(now);
+  profile.updated_at = Some(crate::proxy_manager::edited_at(
+    now,
+    profile.updated_at.unwrap_or(0),
+  ));
   let sync_mode = std::mem::replace(&mut profile.sync_mode, SyncMode::Disabled);
 
   let entry_dir = trash_root.join(profile_id);
@@ -800,6 +803,20 @@ mod tests {
     .unwrap();
     assert_eq!(restored.name, "Shop Account (restored 2)");
     assert_eq!(restored.id, profile.id);
+  }
+
+  #[test]
+  fn a_restore_is_later_than_an_edit_stamped_ahead() {
+    let root = TempDir::new().unwrap();
+    let mut profile = sample_profile("Ahead");
+    profile.updated_at = Some(NOW + 100);
+    let profiles_dir = seed_profile(root.path(), &profile, false);
+    let trash_root = root.path().join("trash");
+    trash_profile(&profiles_dir, &trash_root, &profile, NOW, DAYS).unwrap();
+    let id = profile.id.to_string();
+    let (restored, _) =
+      restore_profile(&profiles_dir, &trash_root, &id, &[], &group_exists, NOW).unwrap();
+    assert_eq!(restored.updated_at, Some(NOW + 101));
   }
 
   #[test]

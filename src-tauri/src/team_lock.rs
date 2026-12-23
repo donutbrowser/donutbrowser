@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, RwLock};
 use tokio::task::JoinHandle;
@@ -16,7 +16,17 @@ const RELEASE_RETRY_DELAYS: [Duration; 4] = [
   Duration::from_secs(8),
 ];
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// What the holder of a lock does with the profile.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LockState {
+  #[default]
+  Running,
+  /// The browser stopped, and the upload of its session runs.
+  Saving,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProfileLockInfo {
   #[serde(rename = "profileId")]
   pub profile_id: String,
@@ -28,16 +38,23 @@ pub struct ProfileLockInfo {
   pub locked_at: String,
   #[serde(rename = "expiresAt", default)]
   pub expires_at: Option<String>,
+  #[serde(default)]
+  pub state: LockState,
+  /// The cloud lets this account ask the holder for the profile.
+  #[serde(rename = "canRequest", default)]
+  pub can_request: bool,
 }
 
-#[derive(Debug, Deserialize)]
-#[allow(dead_code)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct AcquireLockResponse {
   success: bool,
-  #[serde(rename = "lockedBy")]
   locked_by: Option<String>,
-  #[serde(rename = "lockedByEmail")]
   locked_by_email: Option<String>,
+  /// `PROFILE_SAVING` or `PROFILE_RESERVED`; none for a running browser.
+  code: Option<String>,
+  #[serde(default)]
+  can_request: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -83,10 +100,19 @@ fn release_retry_delay(attempt: usize) -> Option<Duration> {
   RELEASE_RETRY_DELAYS.get(attempt).copied()
 }
 
-fn lock_signature(locks: &HashMap<String, ProfileLockInfo>) -> BTreeSet<(String, String)> {
+fn lock_signature(
+  locks: &HashMap<String, ProfileLockInfo>,
+) -> BTreeSet<(String, String, LockState, bool)> {
   locks
     .values()
-    .map(|lock| (lock.profile_id.clone(), lock.locked_by.clone()))
+    .map(|lock| {
+      (
+        lock.profile_id.clone(),
+        lock.locked_by.clone(),
+        lock.state,
+        lock.can_request,
+      )
+    })
     .collect()
 }
 
@@ -145,7 +171,9 @@ async fn release_with_retry(profile_id: String, mut pending: Option<Duration>) {
 
 pub struct ProfileLockManager {
   locks: RwLock<HashMap<String, ProfileLockInfo>>,
-  held: RwLock<HashSet<String>>,
+  /// The profiles this process holds, and since when their browser is
+  /// stopped and their upload runs.
+  held: RwLock<HashMap<String, Option<Instant>>>,
   heartbeat_handle: Mutex<Option<JoinHandle<()>>>,
   connected: Mutex<bool>,
   paused_until: std::sync::Mutex<Option<Instant>>,
@@ -161,7 +189,7 @@ impl ProfileLockManager {
   fn new() -> Self {
     Self {
       locks: RwLock::new(HashMap::new()),
-      held: RwLock::new(HashSet::new()),
+      held: RwLock::new(HashMap::new()),
       heartbeat_handle: Mutex::new(None),
       connected: Mutex::new(false),
       paused_until: std::sync::Mutex::new(None),
@@ -180,10 +208,13 @@ impl ProfileLockManager {
     }
 
     self.start_heartbeat_loop().await;
+    crate::team_lock_stream::start();
   }
 
   pub async fn disconnect(&self) {
     log::info!("Profile lock manager disconnected");
+    crate::team_lock_stream::stop();
+    crate::profile_requests::clear().await;
 
     {
       let mut handle = self.heartbeat_handle.lock().await;
@@ -210,11 +241,42 @@ impl ProfileLockManager {
   }
 
   pub async fn holds(&self, profile_id: &str) -> bool {
-    self.held.read().await.contains(profile_id)
+    self.held.read().await.contains_key(profile_id)
   }
 
-  async fn held_ids(&self) -> Vec<String> {
-    self.held.read().await.iter().cloned().collect()
+  async fn held_now(&self) -> Vec<(String, Option<Instant>)> {
+    self
+      .held
+      .read()
+      .await
+      .iter()
+      .map(|(id, saving)| (id.clone(), *saving))
+      .collect()
+  }
+
+  /// Since when a held profile's upload runs; None while its browser runs, and
+  /// for a profile that is not held.
+  async fn saving_since(&self, profile_id: &str) -> Option<Instant> {
+    self.held.read().await.get(profile_id).copied().flatten()
+  }
+
+  /// The browser of a held profile stopped, so what follows is its upload.
+  async fn mark_saving(&self, profile_id: &str) {
+    if let Some(saving) = self.held.write().await.get_mut(profile_id) {
+      saving.get_or_insert_with(Instant::now);
+    }
+  }
+
+  /// Tells the account that a held profile is being saved. A failure is not
+  /// final: each heartbeat says it again.
+  async fn announce_saving(&self, profile_id: &str) {
+    if let Some(lock) = self.locks.write().await.get_mut(profile_id) {
+      lock.state = LockState::Saving;
+    }
+    emit_lock_change(Some(profile_id), "saving");
+    if let Err(e) = self.renew(profile_id, LockState::Saving).await {
+      log::debug!("Profile lock saving state not sent profile={profile_id} err=\"{e}\"");
+    }
   }
 
   async fn forget(&self, profile_id: &str) {
@@ -270,14 +332,10 @@ impl ProfileLockManager {
     })?;
 
     if !result.success {
-      return Err(lock_conflict_error(
-        profile_id,
-        result.locked_by.as_deref(),
-        result.locked_by_email.as_deref(),
-      ));
+      return Err(lock_conflict_error(profile_id, &result));
     }
 
-    self.held.write().await.insert(profile_id.to_string());
+    self.held.write().await.insert(profile_id.to_string(), None);
 
     // Update local cache
     if let Some(user) = CLOUD_AUTH.get_user().await {
@@ -290,6 +348,8 @@ impl ProfileLockManager {
           locked_by_email: user.user.email.clone(),
           locked_at: chrono::Utc::now().to_rfc3339(),
           expires_at: None,
+          state: LockState::Running,
+          can_request: false,
         },
       );
     }
@@ -311,7 +371,7 @@ impl ProfileLockManager {
   }
 
   pub async fn release_all_held_within(&self, limit: Duration) {
-    let held: Vec<String> = self.held.write().await.drain().collect();
+    let held: Vec<String> = self.held.write().await.drain().map(|(id, _)| id).collect();
     if held.is_empty() {
       return;
     }
@@ -360,8 +420,22 @@ impl ProfileLockManager {
     false
   }
 
+  /// This account holds the profile, but not from this process.
+  async fn runs_on_another_device(&self, profile_id: &str) -> bool {
+    if self.holds(profile_id).await {
+      return false;
+    }
+    let Some(lock) = self.get_lock_status(profile_id).await else {
+      return false;
+    };
+    CLOUD_AUTH
+      .get_user()
+      .await
+      .is_some_and(|user| user.user.id == lock.locked_by)
+  }
+
   pub(crate) async fn fetch_locks(&self) -> Result<(), String> {
-    let url = format!("{CLOUD_API_URL}/api/profile-locks");
+    let url = format!("{CLOUD_API_URL}/api/profile-locks?scope=team");
     let response = CLOUD_AUTH
       .authorized_request(|client, token| client.get(&url).bearer_auth(token))
       .await
@@ -379,11 +453,36 @@ impl ProfileLockManager {
       .await
       .map_err(|e| format!("Failed to parse locks: {e}"))?;
 
+    self.show_all(lock_list).await;
+    Ok(())
+  }
+
+  /// Every lock the account may see, from the stream or the list.
+  pub(crate) async fn show_all(&self, lock_list: Vec<ProfileLockInfo>) {
     if self.replace_display_locks(lock_list).await {
       emit_lock_change(None, "refreshed");
     }
+  }
 
-    Ok(())
+  /// One lock was taken or changed.
+  pub(crate) async fn show(&self, lock: ProfileLockInfo) {
+    let profile_id = lock.profile_id.clone();
+    let mut locks = self.locks.write().await;
+    let before = lock_signature(&locks);
+    locks.insert(profile_id.clone(), lock);
+    let changed = lock_signature(&locks) != before;
+    drop(locks);
+    if changed {
+      emit_lock_change(Some(&profile_id), "acquired");
+    }
+  }
+
+  /// One lock is gone. Whether this process still counts as its holder is for
+  /// the next heartbeat to find out.
+  pub(crate) async fn show_released(&self, profile_id: &str) {
+    if self.locks.write().await.remove(profile_id).is_some() {
+      emit_lock_change(Some(profile_id), "released");
+    }
   }
 
   async fn replace_display_locks(&self, lock_list: Vec<ProfileLockInfo>) -> bool {
@@ -396,10 +495,11 @@ impl ProfileLockManager {
     lock_signature(&locks) != before
   }
 
-  async fn renew(&self, profile_id: &str) -> Result<Renewal, AuthorizedError> {
+  async fn renew(&self, profile_id: &str, state: LockState) -> Result<Renewal, AuthorizedError> {
     let url = format!("{}/heartbeat", lock_url(profile_id));
+    let body = serde_json::json!({ "state": state });
     let response = CLOUD_AUTH
-      .authorized_request(|client, token| client.post(&url).bearer_auth(token))
+      .authorized_request(|client, token| client.post(&url).bearer_auth(token).json(&body))
       .await?;
     let status = response.status().as_u16();
     let body = response.text().await.unwrap_or_default();
@@ -410,12 +510,20 @@ impl ProfileLockManager {
     if !self.holds(profile_id).await {
       return;
     }
-    if crate::browser_runner::browser_is_running_for(profile_id) {
-      log::warn!("Profile lock lost while running, taking it again profile={profile_id}");
+    let saving = self.saving_since(profile_id).await;
+    if saving.is_some() || crate::browser_runner::browser_is_running_for(profile_id) {
+      log::warn!("Profile lock lost while in use, taking it again profile={profile_id}");
       if let Err(e) = self.acquire_lock(profile_id).await {
         log::warn!("Profile lock not taken again profile={profile_id} err=\"{e}\"");
         self.forget(profile_id).await;
         emit_lock_change(Some(profile_id), "released");
+      } else if saving.is_some() {
+        self
+          .held
+          .write()
+          .await
+          .insert(profile_id.to_string(), saving);
+        self.announce_saving(profile_id).await;
       }
     } else {
       self.forget(profile_id).await;
@@ -442,11 +550,22 @@ impl ProfileLockManager {
         }
 
         // Send heartbeat for each held lock
-        let held_locks = PROFILE_LOCK.held_ids().await;
+        let held_locks = PROFILE_LOCK.held_now().await;
         let mut signed_out = false;
 
-        for profile_id in held_locks {
-          match PROFILE_LOCK.renew(&profile_id).await {
+        for (profile_id, saving) in held_locks {
+          if let Some(since) = saving {
+            if !crate::sync::lease::upload_pending(&profile_id, since).await {
+              PROFILE_LOCK.release_lock(&profile_id).await;
+              continue;
+            }
+          }
+          let state = if saving.is_some() {
+            LockState::Saving
+          } else {
+            LockState::Running
+          };
+          match PROFILE_LOCK.renew(&profile_id, state).await {
             Ok(Renewal::Refreshed) => {}
             Ok(Renewal::Lost) => PROFILE_LOCK.recover_lost_lock(&profile_id).await,
             Ok(Renewal::Failed) => {
@@ -466,11 +585,11 @@ impl ProfileLockManager {
           }
         }
 
-        if signed_out || PROFILE_LOCK.is_paused() {
+        // The stream keeps the list; without it, ask for it.
+        if signed_out || PROFILE_LOCK.is_paused() || crate::team_lock_stream::is_live() {
           continue;
         }
 
-        // Refresh lock state from server
         if let Err(e) = PROFILE_LOCK.fetch_locks().await {
           log::debug!("Profile lock refresh failed err=\"{e}\"");
         }
@@ -492,21 +611,26 @@ impl ProfileLockManager {
 const VM_HOLDER_SEPARATOR: &str = ":vm:";
 
 /// The `{"code":…}` for a lock this caller could not take.
-fn lock_conflict_error(
-  profile_id: &str,
-  holder: Option<&str>,
-  holder_email: Option<&str>,
-) -> String {
-  if holder.is_some_and(|id| id.contains(VM_HOLDER_SEPARATOR)) {
+fn lock_conflict_error(profile_id: &str, refusal: &AcquireLockResponse) -> String {
+  if refusal
+    .locked_by
+    .as_ref()
+    .is_some_and(|id| id.contains(VM_HOLDER_SEPARATOR))
+  {
     // The user's own remote session. Saying "in use by you@example.com" here,
     // which is what the raw backend message did, reads as a bug.
     log::info!("Profile lock held by a remote session profile={profile_id}");
     return crate::backend_error("PROFILE_RUNNING_REMOTELY");
   }
-  match holder_email {
+  let code = match refusal.code.as_deref() {
+    Some("PROFILE_SAVING") => "PROFILE_SAVING_BY_MEMBER",
+    Some("PROFILE_RESERVED") => "PROFILE_RESERVED_FOR_MEMBER",
+    _ => "PROFILE_LOCKED_BY_MEMBER",
+  };
+  match &refusal.locked_by_email {
     Some(email) if !email.is_empty() => serde_json::json!({
-      "code": "PROFILE_LOCKED_BY_MEMBER",
-      "params": { "email": email }
+      "code": code,
+      "params": { "email": email, "canRequest": refusal.can_request.to_string() }
     })
     .to_string(),
     _ => crate::backend_error("PROFILE_LOCKED_ELSEWHERE"),
@@ -526,12 +650,17 @@ pub async fn acquire_team_lock_if_needed(
   if !profile.is_sync_enabled() {
     return Ok(false);
   }
+  let profile_id = profile.id.to_string();
+  // Another device of this account shares its lock, and may still save.
+  let other_device = PROFILE_LOCK.runs_on_another_device(&profile_id).await;
   let locked = acquire_cloud_lock(profile).await?;
   match crate::sync::lease::acquire(profile, false).await {
     Ok(leased) => Ok(locked || leased),
     Err(e) => {
-      if locked {
-        PROFILE_LOCK.release_lock(&profile.id.to_string()).await;
+      if locked && other_device {
+        PROFILE_LOCK.held.write().await.remove(&profile_id);
+      } else if locked {
+        PROFILE_LOCK.release_lock(&profile_id).await;
       }
       Err(e)
     }
@@ -549,18 +678,8 @@ async fn acquire_cloud_lock(profile: &crate::profile::BrowserProfile) -> Result<
     PROFILE_LOCK.connect().await;
   }
 
-  if PROFILE_LOCK
-    .is_locked_by_another(&profile.id.to_string())
-    .await
-  {
-    let held = PROFILE_LOCK.get_lock_status(&profile.id.to_string()).await;
-    return Err(lock_conflict_error(
-      &profile.id.to_string(),
-      held.as_ref().map(|lock| lock.locked_by.as_str()),
-      held.as_ref().map(|lock| lock.locked_by_email.as_str()),
-    ));
-  }
-
+  // The cloud decides, also for a lock this device already knows of: only its
+  // answer says whether the profile is being saved or can be asked for.
   PROFILE_LOCK
     .acquire_lock(&profile.id.to_string())
     .await
@@ -604,15 +723,33 @@ where
 }
 
 /// Gives back what `acquire_team_lock_if_needed` took once the browser
-/// stopped. The sync lease waits for the upload that follows.
+/// stopped. The sync lease and the account's lock wait for the upload that
+/// follows: `upload_finished` gives the lock back.
 pub async fn release_team_lock_if_needed(profile: &crate::profile::BrowserProfile) {
   let profile_id = profile.id.to_string();
-  crate::sync::lease::browser_stopped(&profile_id).await;
+  // Marked before the question, so an upload that ends in between is not
+  // missed.
+  PROFILE_LOCK.mark_saving(&profile_id).await;
+  let uploading = crate::sync::lease::browser_stopped(&profile_id).await;
   if !PROFILE_LOCK.holds(&profile_id).await {
     return;
   }
 
-  PROFILE_LOCK.release_lock(&profile_id).await;
+  if uploading {
+    PROFILE_LOCK.announce_saving(&profile_id).await;
+  } else {
+    PROFILE_LOCK.release_lock(&profile_id).await;
+  }
+}
+
+/// A sync of the profile ended, well or not. After the browser stopped, that
+/// was the upload its lock waited for.
+pub(crate) async fn upload_finished(profile_id: &str) {
+  if PROFILE_LOCK.saving_since(profile_id).await.is_some()
+    && !crate::browser_runner::browser_is_running_for(profile_id)
+  {
+    PROFILE_LOCK.release_lock(profile_id).await;
+  }
 }
 
 // --- Tauri commands ---
@@ -649,6 +786,14 @@ mod tests {
     assert_eq!(refused, Err("COOKIE_DB_UNAVAILABLE".to_string()));
   }
 
+  fn refusal(holder: Option<&str>, email: Option<&str>) -> AcquireLockResponse {
+    AcquireLockResponse {
+      locked_by: holder.map(str::to_string),
+      locked_by_email: email.map(str::to_string),
+      ..Default::default()
+    }
+  }
+
   #[test]
   fn a_users_own_remote_session_is_not_reported_as_a_teammate() {
     // The holder for a remote session is `<user id>:vm:<session id>` and it
@@ -656,8 +801,10 @@ mod tests {
     // by you@example.com" — the user's own address, about their own profile.
     let err = lock_conflict_error(
       "p1",
-      Some("11111111-2222-3333-4444-555555555555:vm:run-remote:p1:abc"),
-      Some("owner@example.com"),
+      &refusal(
+        Some("11111111-2222-3333-4444-555555555555:vm:run-remote:p1:abc"),
+        Some("owner@example.com"),
+      ),
     );
     assert_eq!(err, r#"{"code":"PROFILE_RUNNING_REMOTELY"}"#);
     assert!(!err.contains("owner@example.com"));
@@ -665,10 +812,20 @@ mod tests {
 
   #[test]
   fn a_teammates_lock_names_them_through_a_translatable_code() {
-    let err = lock_conflict_error("p1", Some("other-user-id"), Some("mate@example.com"));
-    let json: serde_json::Value = serde_json::from_str(&err).expect("a code envelope");
-    assert_eq!(json["code"], "PROFILE_LOCKED_BY_MEMBER");
-    assert_eq!(json["params"]["email"], "mate@example.com");
+    for (sent, code) in [
+      (None, "PROFILE_LOCKED_BY_MEMBER"),
+      (Some("PROFILE_SAVING"), "PROFILE_SAVING_BY_MEMBER"),
+      (Some("PROFILE_RESERVED"), "PROFILE_RESERVED_FOR_MEMBER"),
+    ] {
+      let mut answer = refusal(Some("other-user-id"), Some("mate@example.com"));
+      answer.code = sent.map(str::to_string);
+      answer.can_request = sent.is_none();
+      let json: serde_json::Value =
+        serde_json::from_str(&lock_conflict_error("p1", &answer)).expect("a code envelope");
+      assert_eq!(json["code"], code);
+      assert_eq!(json["params"]["email"], "mate@example.com");
+      assert_eq!(json["params"]["canRequest"], sent.is_none().to_string());
+    }
   }
 
   fn server_lock(profile_id: &str, holder: &str) -> ProfileLockInfo {
@@ -678,13 +835,76 @@ mod tests {
       locked_by_email: "owner@example.com".to_string(),
       locked_at: "2026-09-27T00:00:00Z".to_string(),
       expires_at: None,
+      state: LockState::Running,
+      can_request: false,
     }
+  }
+
+  #[test]
+  fn a_lock_from_an_older_backend_runs_and_cannot_be_asked_for() {
+    let lock: ProfileLockInfo = serde_json::from_value(serde_json::json!({
+      "profileId": "p1", "lockedBy": "u", "lockedByEmail": "u@example.com", "lockedAt": "t"
+    }))
+    .unwrap();
+    assert_eq!(lock.state, LockState::Running);
+    assert!(!lock.can_request);
+    let sent = serde_json::to_value(ProfileLockInfo {
+      state: LockState::Saving,
+      can_request: true,
+      ..lock
+    })
+    .unwrap();
+    assert_eq!(sent["state"], "saving");
+    assert_eq!(sent["canRequest"], true);
+  }
+
+  #[tokio::test]
+  async fn a_held_profile_is_saving_from_the_first_stop_until_it_runs_again() {
+    let manager = ProfileLockManager::new();
+    manager.mark_saving("p1").await;
+    assert!(manager.saving_since("p1").await.is_none());
+
+    manager.held.write().await.insert("p1".to_string(), None);
+    assert!(manager.saving_since("p1").await.is_none());
+    manager.mark_saving("p1").await;
+    let since = manager.saving_since("p1").await;
+    assert!(since.is_some());
+    // A second report of the same stop does not restart the wait.
+    manager.mark_saving("p1").await;
+    assert_eq!(manager.saving_since("p1").await, since);
+    assert!(manager.holds("p1").await);
+
+    manager.held.write().await.insert("p1".to_string(), None);
+    assert!(manager.saving_since("p1").await.is_none());
+  }
+
+  #[tokio::test]
+  async fn streamed_changes_move_one_lock_and_leave_what_is_held() {
+    let manager = ProfileLockManager::new();
+    manager.held.write().await.insert("p1".to_string(), None);
+    manager.show_all(vec![server_lock("p1", "me")]).await;
+    manager.show(server_lock("p2", "mate")).await;
+    let mut saving = server_lock("p2", "mate");
+    saving.state = LockState::Saving;
+    manager.show(saving).await;
+    assert_eq!(
+      manager.get_lock_status("p2").await.unwrap().state,
+      LockState::Saving
+    );
+    manager.show_released("p2").await;
+    manager.show_released("p1").await;
+    assert!(manager.get_locks().await.is_empty());
+    assert!(manager.holds("p1").await);
   }
 
   #[tokio::test]
   async fn listing_the_server_locks_never_makes_them_renewal_targets() {
     let manager = ProfileLockManager::new();
-    manager.held.write().await.insert("taken-here".to_string());
+    manager
+      .held
+      .write()
+      .await
+      .insert("taken-here".to_string(), None);
 
     let changed = manager
       .replace_display_locks(vec![
@@ -693,7 +913,10 @@ mod tests {
       ])
       .await;
     assert!(changed);
-    assert_eq!(manager.held_ids().await, vec!["taken-here".to_string()]);
+    assert_eq!(
+      manager.held_now().await,
+      vec![("taken-here".to_string(), None)]
+    );
     assert_eq!(manager.get_locks().await.len(), 2);
 
     manager.replace_display_locks(vec![]).await;
@@ -715,6 +938,9 @@ mod tests {
         .replace_display_locks(vec![server_lock("p1", "user-1")])
         .await
     );
+    let mut saving = server_lock("p1", "user-1");
+    saving.state = LockState::Saving;
+    assert!(manager.replace_display_locks(vec![saving]).await);
     assert!(
       manager
         .replace_display_locks(vec![server_lock("p1", "user-2")])
@@ -725,12 +951,12 @@ mod tests {
   #[tokio::test]
   async fn disconnecting_forgets_every_lock_taken_here() {
     let manager = ProfileLockManager::new();
-    manager.held.write().await.insert("p1".to_string());
+    manager.held.write().await.insert("p1".to_string(), None);
     manager
       .replace_display_locks(vec![server_lock("p1", "user-1")])
       .await;
     manager.disconnect().await;
-    assert!(manager.held_ids().await.is_empty());
+    assert!(manager.held_now().await.is_empty());
     assert!(manager.get_locks().await.is_empty());
     assert!(!manager.is_connected().await);
   }
@@ -823,7 +1049,7 @@ mod tests {
   fn a_lock_with_no_identifiable_holder_still_produces_a_code() {
     // Raw English here is what reaches a Russian user untranslated.
     for holder in [None, Some("")] {
-      let err = lock_conflict_error("p1", holder, None);
+      let err = lock_conflict_error("p1", &refusal(holder, None));
       assert_eq!(err, r#"{"code":"PROFILE_LOCKED_ELSEWHERE"}"#);
     }
   }

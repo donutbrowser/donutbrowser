@@ -1,4 +1,6 @@
+use super::client::{SyncClient, SyncCredential};
 use super::entity::EntityKind;
+use super::remote_index::RemoteObject;
 use super::scheduler::Tombstone;
 use crate::events;
 use crate::log_streak::Streak;
@@ -11,14 +13,18 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio::time::sleep;
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct SubscribeEvent {
+/// One event of the stream.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+struct SubscribeEvent {
   #[serde(rename = "type")]
-  pub event_type: String,
-  pub key: Option<String>,
-  #[serde(rename = "lastModified")]
-  pub last_modified: Option<String>,
-  pub size: Option<u64>,
+  event_type: String,
+  /// The object it is about, for a change or a delete.
+  #[serde(flatten)]
+  object: RemoteObject,
+  /// Where the stream is after it: the `id:` line.
+  #[serde(skip)]
+  cursor: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -103,8 +109,13 @@ async fn sleep_while_running(running: &AtomicBool, total: Duration) {
   }
 }
 
+/// How long sync at the start of the app waits to hear what the server holds.
+const STATE_WAIT: Duration = Duration::from_secs(10);
+
 pub struct SyncSubscription {
   client: Client,
+  /// The client whose index this stream keeps current.
+  sync: SyncClient,
   base_url: String,
   token: String,
   source: TokenSource,
@@ -119,8 +130,14 @@ impl SyncSubscription {
     source: TokenSource,
     work_tx: mpsc::UnboundedSender<SyncWorkItem>,
   ) -> Self {
+    let credential = match source {
+      TokenSource::Cloud => SyncCredential::Cloud,
+      TokenSource::Account => SyncCredential::Server(base_url.clone()),
+      TokenSource::SelfHosted => SyncCredential::Fixed(token.clone()),
+    };
     Self {
       client: Client::new(),
+      sync: SyncClient::shared(base_url.clone(), credential),
       base_url: base_url.trim_end_matches('/').to_string(),
       token,
       source,
@@ -199,7 +216,15 @@ impl SyncSubscription {
       return;
     }
 
+    // The first syncs of the app start knowing what the server holds.
+    if let Err(e) =
+      tokio::time::timeout(STATE_WAIT, Self::load_state(&self.sync, &self.work_tx)).await
+    {
+      log::debug!("Sync state not loaded in time err=\"{e}\"");
+    }
+
     let running = self.running.clone();
+    let sync = self.sync.clone();
     let base_url = self.base_url.clone();
     let source = self.source;
     let work_tx = self.work_tx.clone();
@@ -216,8 +241,12 @@ impl SyncSubscription {
 
         if let Some(current) = token.clone() {
           let mut connected = false;
+          if sync.index.cursor().is_none() {
+            Self::load_state(&sync, &work_tx).await;
+          }
           let outcome = Self::connect_and_listen(
             &client,
+            &sync,
             &base_url,
             &current,
             &work_tx,
@@ -225,6 +254,7 @@ impl SyncSubscription {
             &mut connected,
           )
           .await;
+          sync.index.disconnected();
           if connected {
             failures = 0;
           }
@@ -322,18 +352,38 @@ impl SyncSubscription {
     }
   }
 
+  /// Asks the server what it holds, and queues what is new to this device.
+  /// An older server has no such answer: its stream begins with every key.
+  async fn load_state(sync: &SyncClient, work_tx: &mpsc::UnboundedSender<SyncWorkItem>) {
+    match sync.load_state(None).await {
+      Ok(Some(changed)) => {
+        for key in changed {
+          Self::queue(&key, work_tx);
+        }
+      }
+      Ok(None) => {}
+      Err(e) => log::debug!("Sync state not loaded err=\"{e}\""),
+    }
+  }
+
   async fn connect_and_listen(
     client: &Client,
+    sync: &SyncClient,
     base_url: &str,
     token: &str,
     work_tx: &mpsc::UnboundedSender<SyncWorkItem>,
     running: &Arc<AtomicBool>,
     connected: &mut bool,
   ) -> Result<(), StreamFailure> {
-    let url = format!("{base_url}/v1/objects/subscribe");
+    let since = sync.index.cursor();
+    let mut url = reqwest::Url::parse(&format!("{base_url}/v1/objects/subscribe"))
+      .map_err(|e| StreamFailure::Failed(e.to_string()))?;
+    if let Some(cursor) = &since {
+      url.query_pairs_mut().append_pair("since", cursor);
+    }
 
     let response = client
-      .get(&url)
+      .get(url)
       .header("Authorization", format!("Bearer {token}"))
       .header("Accept", "text/event-stream")
       .send()
@@ -348,6 +398,9 @@ impl SyncSubscription {
     }
 
     *connected = true;
+    if since.is_some() {
+      sync.index.connected();
+    }
     log::debug!("Sync SSE connected");
     let _ = events::emit("sync-subscription-status", "connected");
     if let Some(scheduler) = super::get_global_scheduler() {
@@ -376,8 +429,14 @@ impl SyncSubscription {
             let event_str = buffer[..event_end].to_string();
             buffer = buffer[event_end + 2..].to_string();
 
-            if let Some(event) = Self::parse_sse_event(&event_str) {
-              Self::handle_event(&event, work_tx);
+            let Some(event) = Self::parse_sse_event(&event_str) else {
+              continue;
+            };
+            if event.event_type == "resync" {
+              // The server cannot say what this device missed.
+              Self::load_state(sync, work_tx).await;
+            } else {
+              Self::handle_event(event, sync, work_tx);
             }
           }
         }
@@ -397,15 +456,13 @@ impl SyncSubscription {
   }
 
   fn parse_sse_event(event_str: &str) -> Option<SubscribeEvent> {
-    let mut data_line = None;
-
-    for line in event_str.lines() {
-      if let Some(data) = line.strip_prefix("data:") {
-        data_line = Some(data.trim());
-      }
-    }
-
-    data_line.and_then(|data| serde_json::from_str(data).ok())
+    let line = |name: &str| {
+      let mut found = event_str.lines().filter_map(|line| line.strip_prefix(name));
+      found.next_back().map(str::trim)
+    };
+    let mut event: SubscribeEvent = serde_json::from_str(line("data:")?).ok()?;
+    event.cursor = line("id:").map(str::to_string);
+    Some(event)
   }
 
   fn strip_team_prefix(key: &str) -> &str {
@@ -443,13 +500,26 @@ impl SyncSubscription {
     EntityKind::of_key(key).map(|(kind, id)| SyncWorkItem::Entity(kind, id.to_string()))
   }
 
-  fn handle_event(event: &SubscribeEvent, work_tx: &mpsc::UnboundedSender<SyncWorkItem>) {
-    // A delete brings its tombstone, which is what this device goes by: an
-    // object that is only gone may be about to be written again.
-    if event.event_type != "change" {
-      return;
+  fn handle_event(
+    event: SubscribeEvent,
+    sync: &SyncClient,
+    work_tx: &mpsc::UnboundedSender<SyncWorkItem>,
+  ) {
+    let key = event.object.key.clone();
+    match event.event_type.as_str() {
+      "change" => {
+        sync.index.changed(event.object, event.cursor);
+        Self::queue(&key, work_tx);
+      }
+      // A delete brings its tombstone, which is what this device goes by: an
+      // object that is only gone may be about to be written again.
+      "delete" => sync.index.deleted(&key, event.cursor),
+      _ => {}
     }
-    if let Some(item) = event.key.as_deref().and_then(Self::work_for) {
+  }
+
+  fn queue(key: &str, work_tx: &mpsc::UnboundedSender<SyncWorkItem>) {
+    if let Some(item) = Self::work_for(key) {
       log::debug!("Sync work queued item={item:?}");
       let _ = work_tx.send(item);
     }
@@ -523,15 +593,11 @@ mod tests {
   use super::*;
 
   fn work_for(key: &str) -> Option<SyncWorkItem> {
-    let (tx, mut rx) = mpsc::unbounded_channel();
-    let event = SubscribeEvent {
-      event_type: "change".to_string(),
-      key: Some(key.to_string()),
-      last_modified: None,
-      size: None,
-    };
-    SyncSubscription::handle_event(&event, &tx);
-    rx.try_recv().ok()
+    SyncSubscription::work_for(key)
+  }
+
+  fn sync() -> SyncClient {
+    SyncClient::new("http://127.0.0.1:1".to_string(), "unused".to_string())
   }
 
   #[test]
@@ -573,16 +639,43 @@ mod tests {
   }
 
   #[test]
-  fn an_object_that_is_only_gone_starts_no_sync() {
+  fn events_keep_the_index_current_and_only_changes_start_a_sync() {
+    let sync = sync();
+    sync.index.take(super::super::remote_index::StateAnswer {
+      cursor: "i.1".to_string(),
+      full: true,
+      ..Default::default()
+    });
     let (tx, mut rx) = mpsc::unbounded_channel();
-    let event = SubscribeEvent {
-      event_type: "delete".to_string(),
-      key: Some("profiles/p/manifest.json".to_string()),
-      last_modified: None,
-      size: None,
-    };
-    SyncSubscription::handle_event(&event, &tx);
-    assert!(rx.try_recv().is_err());
+    let key = "profiles/p/manifest.json";
+    let change = format!(
+      "id: i.2\ndata: {{\"type\":\"change\",\"key\":\"{key}\",\"etag\":\"\\\"e\\\"\",\"size\":3}}"
+    );
+    let event = SyncSubscription::parse_sse_event(&change).unwrap();
+    SyncSubscription::handle_event(event, &sync, &tx);
+    assert!(matches!(rx.try_recv(), Ok(SyncWorkItem::Profile(id)) if id == "p"));
+    assert_eq!(sync.index.look(key).unwrap().etag.as_deref(), Some("\"e\""));
+    assert_eq!(sync.index.cursor().as_deref(), Some("i.2"));
+
+    let delete = format!("id: i.3\ndata: {{\"type\":\"delete\",\"key\":\"{key}\"}}");
+    let event = SyncSubscription::parse_sse_event(&delete).unwrap();
+    SyncSubscription::handle_event(event, &sync, &tx);
+    assert!(rx.try_recv().is_err(), "a delete alone starts nothing");
+    assert!(!sync.index.look(key).unwrap().exists);
+  }
+
+  #[test]
+  fn an_older_server_s_events_leave_the_index_unused() {
+    let sync = sync();
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let event = SyncSubscription::parse_sse_event(
+      "id: 7\ndata: {\"type\":\"change\",\"key\":\"proxies/a.json\",\"lastModified\":\"\",\"size\":1}",
+    )
+    .unwrap();
+    SyncSubscription::handle_event(event, &sync, &tx);
+    assert!(rx.try_recv().is_ok());
+    assert!(sync.index.cursor().is_none());
+    assert!(sync.index.look("proxies/a.json").is_none());
   }
 
   #[test]

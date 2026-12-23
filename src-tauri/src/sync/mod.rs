@@ -5,6 +5,7 @@ mod conflicts;
 pub mod encryption;
 mod engine;
 mod entity;
+mod frames;
 pub mod health;
 mod incoming;
 pub mod lease;
@@ -16,6 +17,7 @@ pub mod preflight;
 mod profile_files;
 mod profile_metadata;
 mod profile_sync;
+mod remote_index;
 pub mod restore_points;
 pub mod scheduler;
 pub mod subscription;
@@ -70,6 +72,7 @@ pub fn stop_pipeline() {
     scheduler.stop();
   }
   health::reset();
+  SyncClient::forget_shared();
   if let Ok(mut guard) = GLOBAL_SUBSCRIPTION.lock() {
     if let Some(subscription) = guard.as_mut() {
       subscription.stop();
@@ -175,11 +178,13 @@ pub async fn start_pipeline(app_handle: tauri::AppHandle) {
         return;
       }
     };
-    if let Err(e) = engine.check_for_missing_synced_entities(&app_handle).await {
-      log::warn!("Missing entity check failed err=\"{e}\"");
-    }
-    if let Err(e) = config_entities::fetch_missing(&engine).await {
-      log::warn!("Missing config entity check failed err=\"{e}\"");
+    match engine.missing_entities().await {
+      Ok(missing) => {
+        for (kind, id) in missing {
+          scheduler.queue_remote_change(kind, id).await;
+        }
+      }
+      Err(e) => log::warn!("Missing entity check failed err=\"{e}\""),
     }
     if let Err(e) = engine.check_for_missing_synced_profiles(&app_handle).await {
       log::warn!("Missing profile check failed err=\"{e}\"");

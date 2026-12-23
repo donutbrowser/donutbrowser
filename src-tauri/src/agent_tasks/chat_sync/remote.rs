@@ -112,14 +112,17 @@ pub struct Http<T> {
 
 impl Http<Cloud> {
   pub fn cloud() -> Self {
-    Self::new(crate::cloud_auth::CLOUD_API_URL, Cloud)
+    Self::new(
+      crate::cloud_auth::CLOUD_API_URL.trim_end_matches('/'),
+      Cloud,
+    )
   }
 }
 
 impl<T: Transport> Http<T> {
   pub fn new(api: &str, transport: T) -> Self {
     Self {
-      base: format!("{}/api/agent", api.trim_end_matches('/')),
+      base: format!("{api}/api/agent"),
       transport,
     }
   }

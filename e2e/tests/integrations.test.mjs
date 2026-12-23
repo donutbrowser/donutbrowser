@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { withApp } from "../lib/app.mjs";
+import en from "../../src/i18n/locales/en.json" with { type: "json" };
+import { appFromEnvironment, withApp } from "../lib/app.mjs";
+import { teamCloud } from "../lib/cloud.mjs";
 import { feedbackCaptureServer } from "../lib/feedback.mjs";
 import {
   extensionZipBase64,
@@ -3176,4 +3178,193 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
     },
     { wayfernTermsAccepted: false },
   );
+});
+
+const fill = (text, values) =>
+  text.replace(/{{(\w+)}}/g, (_, name) => values[name]);
+
+test("a member asks for a running profile, gets it after its session is saved, and launches it", {
+  // The stand-in browser is a script, which Windows does not run.
+  skip: process.platform === "win32",
+}, async () => {
+  const cloud = await teamCloud();
+  const options = {
+    extraEnv: cloud.env,
+    seedDownloadedBrowser: true,
+    browserRuns: true,
+  };
+  const ann = appFromEnvironment("integrations-team-ann", options);
+  const bob = appFromEnvironment("integrations-team-bob", options);
+  const profilesDir = (app) => path.join(app.dataRoot, "data", "profiles");
+  try {
+    await ann.start();
+    const profile = await ann.invoke("create_browser_profile_new", {
+      name: "Shared Shop",
+      browserStr: "wayfern",
+      version: TEST_BROWSER_VERSION,
+      releaseType: "stable",
+      proxyId: null,
+      vpnId: null,
+      wayfernConfig: { identity_id: TEST_IDENTITY_ID },
+      groupId: null,
+      ephemeral: false,
+      dnsBlocklist: null,
+      launchHook: null,
+    });
+    await ann.close();
+    // Both members have the synced profile. It syncs with a stand-in, so
+    // the copy is made here.
+    const metadataFile = path.join(
+      profilesDir(ann),
+      profile.id,
+      "metadata.json",
+    );
+    const metadata = JSON.parse(await readFile(metadataFile, "utf8"));
+    await writeFile(
+      metadataFile,
+      JSON.stringify({ ...metadata, sync_mode: "Regular" }),
+    );
+    await mkdir(profilesDir(bob), { recursive: true });
+    await cp(
+      path.join(profilesDir(ann), profile.id),
+      path.join(profilesDir(bob), profile.id),
+      { recursive: true },
+    );
+    await Promise.all([ann.start(), bob.start()]);
+    for (const [app, code] of [
+      [ann, "ann"],
+      [bob, "bob"],
+    ]) {
+      await app.invoke("cloud_exchange_device_code", { code });
+      await app.waitForText(en.paidWelcome.body);
+      await app.clickText(en.paidWelcome.later, { roles: ["button"] });
+    }
+
+    // As the window sends it: the stored profile, which syncs.
+    const launchRefusal = async (app) => {
+      const stored = (await app.invoke("list_browser_profiles")).find(
+        (item) => item.id === profile.id,
+      );
+      assert.equal(stored.sync_mode, "Regular");
+      return app.invokeError("launch_browser_profile", {
+        profile: stored,
+        url: null,
+      });
+    };
+    const launchButton = `[data-launch-control="${profile.id}"]`;
+    const mark = '[data-slot="profile-team-lock"]';
+    const markKind = (app) =>
+      app.execute(
+        "return document.querySelector(arguments[0])?.dataset.stateKind ?? null;",
+        [mark],
+      );
+    const isRunning = (app) =>
+      app.execute(
+        "return document.querySelector(arguments[0])?.dataset.running === 'true';",
+        [launchButton],
+      );
+    const names = { profile: "Shared Shop" };
+
+    // Ann runs it. Bob's row shows that at once, from the stream.
+    await ann.clickSelector(launchButton);
+    await ann.waitFor(() => isRunning(ann), {
+      description: "Ann's browser runs",
+      timeoutMs: 60_000,
+    });
+    await bob.waitFor(async () => (await markKind(bob)) === "inUse", {
+      description: "Bob sees who uses the profile",
+    });
+    assert.equal(await markKind(ann), null);
+    const [seen] = await bob.invoke("get_team_locks");
+    assert.equal(seen.lockedByEmail, "ann@example.com");
+    assert.equal(seen.state, "running");
+
+    // Not now.
+    await bob.clickSelector(mark);
+    await bob.clickSelector('[data-testid="profile-team-ask"]');
+    const asks = fill(en.teamRequests.asks, {
+      ...names,
+      email: "bob@example.com",
+    });
+    await ann.waitForText(asks);
+    await ann.capture("asked");
+    assert.equal(await isRunning(ann), true);
+    await ann.clickText(en.teamRequests.notNow, { roles: ["button"] });
+    await bob.waitForText(
+      fill(en.teamRequests.declined, { ...names, email: "ann@example.com" }),
+    );
+    assert.equal(await isRunning(ann), true, "a no stops nothing");
+    assert.deepEqual(await ann.invoke("get_profile_requests"), []);
+
+    // A cancelled ask leaves the holder's screen.
+    const cancelled = await bob.invoke("request_profile", {
+      profileId: profile.id,
+    });
+    await ann.waitForText(asks);
+    await bob.waitFor(async () => (await markKind(bob)) === "asked", {
+      description: "Bob's row says that he waits",
+    });
+    await bob.invoke("cancel_profile_request", { requestId: cancelled.id });
+    await ann.waitFor(async () => !(await ann.visibleTextIncludes(asks)), {
+      description: "the question goes away",
+    });
+    await assertCommandErrorCode(
+      ann,
+      "answer_profile_request",
+      "PROFILE_REQUEST_ENDED",
+      { requestId: cancelled.id, handOver: true },
+    );
+
+    // Hand over: Ann's browser stops, and the profile is saved first.
+    await bob.invoke("request_profile", { profileId: profile.id });
+    await ann.waitForText(asks);
+    const [open] = await ann.invoke("get_profile_requests");
+    assert.equal(open.role, "holder");
+    await ann.clickText(en.teamRequests.handOver, { roles: ["button"] });
+    await bob.waitFor(async () => (await markKind(bob)) === "handingOver", {
+      description: "Bob sees that the session is being saved",
+      timeoutMs: 60_000,
+    });
+    await ann.waitFor(async () => !(await isRunning(ann)), {
+      description: "Ann's browser stops",
+    });
+    await bob.waitFor(() => cloud.lockOf(profile.id)?.state === "saving", {
+      description: "the lock is kept while the session uploads",
+    });
+    await bob.capture("handing-over");
+    assert.match(await launchRefusal(bob), /"code":"PROFILE_SAVING_BY_MEMBER"/);
+
+    cloud.finishUploads();
+    await bob.waitForText(fill(en.teamRequests.ready, names), 60_000);
+    assert.equal(cloud.lockOf(profile.id), null);
+    await bob.capture("ready");
+    const kept = await launchRefusal(ann);
+    assert.match(kept, /PROFILE_RESERVED_FOR_MEMBER/);
+    assert.match(kept, /bob@example\.com/);
+
+    await bob.clickTextIn("[data-sonner-toast]", en.teamRequests.launch, {
+      roles: ["button"],
+    });
+    await bob.waitFor(() => isRunning(bob), {
+      description: "Bob's browser runs",
+      timeoutMs: 60_000,
+    });
+    assert.equal(cloud.lockOf(profile.id).lockedBy, "user-bob");
+    await ann.waitFor(async () => (await markKind(ann)) === "inUse", {
+      description: "Ann sees that Bob uses it",
+    });
+    assert.deepEqual(await bob.invoke("get_profile_requests"), []);
+
+    await bob.clickSelector(launchButton);
+    await bob.waitFor(() => cloud.lockOf(profile.id) === null, {
+      description: "the lock goes after the last session",
+      timeoutMs: 60_000,
+    });
+  } catch (error) {
+    await Promise.all([ann.capture("failure"), bob.capture("failure")]);
+    throw error;
+  } finally {
+    await Promise.all([ann.close(), bob.close()]);
+    await cloud.close();
+  }
 });

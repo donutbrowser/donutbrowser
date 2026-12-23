@@ -943,7 +943,9 @@
       "profileLockedShort": "Đang sử dụng",
       "cannotLaunchLocked": "Không thể khởi chạy: profile đang được sử dụng bởi {{email}}",
       "createdBy": "Được tạo bởi {{email}}",
-      "roleLauncher": "Người khởi chạy"
+      "roleLauncher": "Người khởi chạy",
+      "profileSaving": "{{email}} đã đóng hồ sơ. Phiên đang được lưu.",
+      "cannotLaunchSaving": "Không thể khởi chạy: phiên của {{email}} đang được lưu"
     },
     "disabled": "Tắt",
     "toast": {
@@ -3002,7 +3004,18 @@
     "agentRoutineDisabled": "Quy trình đang tắt.",
     "agentActionCap": "Đã đạt giới hạn thao tác hằng ngày.",
     "noteIconInvalid": "Biểu tượng ghi chú này không có sẵn.",
-    "noteColorInvalid": "Màu ghi chú này không có sẵn."
+    "noteColorInvalid": "Màu ghi chú này không có sẵn.",
+    "profileSavingByMember": "{{email}} đã đóng hồ sơ này và phiên vẫn đang được lưu. Hãy thử lại sau giây lát.",
+    "profileReservedForMember": "Hồ sơ này được giữ cho {{email}} trong một phút. Hãy thử lại sau giây lát.",
+    "profileNotLocked": "Hiện không ai dùng hồ sơ này. Bạn có thể khởi chạy.",
+    "profileReserved": "Hồ sơ này đã được hứa cho thành viên khác trong nhóm.",
+    "profileSaving": "Phiên của hồ sơ này đang được lưu. Hãy thử lại sau giây lát.",
+    "profileRequestTeamOnly": "Chỉ thành viên của nhóm có gói đang hoạt động mới có thể xin dùng hồ sơ.",
+    "profileRequestOwnLock": "Bạn đang dùng hồ sơ này trên thiết bị khác.",
+    "profileRequestRemote": "Hồ sơ này chạy trong phiên từ xa nên không ai có thể nhường.",
+    "profileRequestLimit": "Quá nhiều yêu cầu. Hãy đợi vài phút rồi xin lại.",
+    "profileRequestEnded": "Yêu cầu này đã kết thúc.",
+    "profileRequestFailed": "Không thể gửi yêu cầu. Hãy kiểm tra kết nối rồi thử lại."
   },
   "rail": {
     "profiles": "Profile",
@@ -5201,7 +5214,9 @@
       "statusUpdate": "đã thay đổi trạng thái {{target}}",
       "statusDelete": "đã xóa trạng thái {{target}}",
       "other": "đã thực hiện {{action}} với {{target}}",
-      "memberAccessChange": "đã đổi quyền truy cập của {{target}}"
+      "memberAccessChange": "đã đổi quyền truy cập của {{target}}",
+      "profileRequest": "đã xin dùng {{target}}",
+      "profileHandOver": "đã nhường {{target}}"
     },
     "fields": {
       "name": "Tên",
@@ -5563,5 +5578,26 @@
     "syncStopped": "Đồng bộ đã dừng",
     "browserQuit": "Một trình duyệt đã đóng ngay sau khi khởi chạy",
     "logoLabel": "Logo Donut Browser: {{what}}"
+  },
+  "teamRequests": {
+    "ask": "Xin dùng hồ sơ",
+    "cancel": "Hủy yêu cầu",
+    "waiting": "Bạn đã xin dùng hồ sơ. Đang chờ {{email}} trả lời.",
+    "granted": "{{email}} nhường hồ sơ cho bạn. Phiên đang được lưu.",
+    "asked": "Đã xin {{email}} cho dùng {{profile}}",
+    "unnamedProfile": "một hồ sơ",
+    "asks": "{{email}} xin dùng {{profile}}",
+    "asksHint": "Nếu bạn nhường, phiên được lưu trước rồi trình duyệt đóng lại.",
+    "notNow": "Để sau",
+    "handOver": "Nhường",
+    "handingOver": "Đang nhường {{profile}}…",
+    "handedOver": "{{profile}} sẽ chuyển cho {{email}} khi phiên được lưu xong",
+    "launch": "Khởi chạy",
+    "ready": "{{profile}} đã sẵn sàng cho bạn",
+    "readyHint": "Hồ sơ được giữ cho bạn đến {{time}}.",
+    "free": "{{profile}} hiện đang trống",
+    "declined": "{{email}} vẫn giữ {{profile}}",
+    "unanswered": "{{email}} không trả lời về {{profile}}",
+    "givenToOther": "{{profile}} đã được nhường cho thành viên khác trong nhóm"
   }
 }

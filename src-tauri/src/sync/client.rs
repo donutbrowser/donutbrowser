@@ -1,6 +1,11 @@
+use super::frames;
+use super::remote_index::{RemoteIndex, StateAnswer};
 use super::types::*;
 use reqwest::Client;
-use std::time::Duration;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// How long to wait for a storage host to accept a connection.
 ///
@@ -27,8 +32,16 @@ const READ_TIMEOUT: Duration = Duration::from_secs(60);
 /// rest) at a time, across every profile this app syncs: such a server
 /// serves 32 per account, and more only wait there. Two devices fit.
 const SERVER_TRANSFERS: usize = 16;
-static SERVER_TRANSFER_SLOTS: std::sync::LazyLock<std::sync::Arc<tokio::sync::Semaphore>> =
-  std::sync::LazyLock::new(|| std::sync::Arc::new(tokio::sync::Semaphore::new(SERVER_TRANSFERS)));
+static SERVER_TRANSFER_SLOTS: tokio::sync::Semaphore =
+  tokio::sync::Semaphore::const_new(SERVER_TRANSFERS);
+
+async fn server_slot() -> tokio::sync::SemaphorePermit<'static> {
+  SERVER_TRANSFER_SLOTS
+    .acquire()
+    .await
+    .expect("the semaphore is never closed")
+}
+
 /// The path of a sync server's own transfer URLs.
 const SERVER_TRANSFER_PATH: &str = "/v1/transfer?";
 
@@ -163,11 +176,86 @@ async fn refused(response: reqwest::Response) -> SyncResult<reqwest::Response> {
   })
 }
 
+async fn json_of<T: serde::de::DeserializeOwned>(response: reqwest::Response) -> SyncResult<T> {
+  response
+    .json()
+    .await
+    .map_err(|e| SyncError::SerializationError(e.to_string()))
+}
+
+/// The largest file a batch takes.
+const BATCH_ITEM: usize = 1024 * 1024;
+
+/// How long a route the server did not have is not asked for again.
+const ASK_AGAIN: Duration = Duration::from_secs(3600);
+
+static CURRENT: Mutex<Option<SyncClient>> = Mutex::new(None);
+
+/// What a download brought: the bytes, and which version they are.
+pub struct Downloaded {
+  pub data: Vec<u8>,
+  pub etag: Option<String>,
+}
+
 #[derive(Clone)]
 pub struct SyncClient {
   client: Client,
   base_url: String,
   credential: SyncCredential,
+  /// What the server holds, while a subscription keeps it current.
+  pub index: Arc<RemoteIndex>,
+  /// The newer routes this server does not have, and when it said so: an
+  /// updated server is asked again after a while.
+  missing_routes: Arc<Mutex<HashMap<&'static str, Instant>>>,
+  /// Set once the server answered `state`, which came with all of them.
+  speaks_new_protocol: Arc<AtomicBool>,
+}
+
+/// One file of an upload batch.
+pub struct BatchItem {
+  pub key: String,
+  pub data: Vec<u8>,
+  pub content_type: Option<String>,
+  pub metadata: Option<HashMap<String, String>>,
+  /// Checked by servers with batches only.
+  pub expected: Expected,
+}
+
+/// How a file of a download batch came.
+#[derive(Debug, PartialEq)]
+pub enum BatchFile {
+  Data(Vec<u8>),
+  Missing,
+  /// Too large for a batch: it has to be fetched on its own.
+  TooLarge,
+}
+
+/// A change of a profile's published files (`publish-profile`).
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Publish {
+  pub profile_root: String,
+  pub manifest_object: String,
+  pub content_type: &'static str,
+  /// The manifest this change was made against; `None` leaves it unchecked,
+  /// `Some(None)` wants there to be none.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub expected: Expected,
+  pub copies: Vec<PublishCopy>,
+  pub deletes: Vec<String>,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct PublishCopy {
+  pub from: String,
+  pub to: String,
+}
+
+#[derive(Debug, serde::Deserialize)]
+pub struct Published {
+  pub etag: Option<String>,
+  #[serde(default)]
+  pub failed: u64,
 }
 
 impl SyncClient {
@@ -188,13 +276,15 @@ impl SyncClient {
         .unwrap_or_default(),
       base_url: base_url.trim_end_matches('/').to_string(),
       credential,
+      index: Arc::default(),
+      missing_routes: Arc::default(),
+      speaks_new_protocol: Arc::default(),
     }
   }
 
   /// The app's client for this server and credential. Every sync pass asks
   /// for one, and a new one each time would open its own connection.
   pub fn shared(base_url: String, credential: SyncCredential) -> Self {
-    static CURRENT: std::sync::Mutex<Option<SyncClient>> = std::sync::Mutex::new(None);
     let mut current = CURRENT
       .lock()
       .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -206,6 +296,13 @@ impl SyncClient {
     let client = Self::with_credential(base_url, credential);
     *current = Some(client.clone());
     client
+  }
+
+  /// Forgets the app's client and what it knows: another account may sign in.
+  pub fn forget_shared() {
+    *CURRENT
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
   }
 
   fn url(&self, path: &str) -> String {
@@ -248,14 +345,318 @@ impl SyncClient {
   ) -> SyncResult<T> {
     let url = self.url(route);
     let response = self.authed(|| self.client.post(&url).json(body)).await?;
-    let response = refused(response).await?;
-    response
-      .json()
-      .await
-      .map_err(|e| SyncError::SerializationError(e.to_string()))
+    json_of(refused(response).await?).await
   }
 
+  /// Whether the server may have a newer route.
+  pub fn may_have(&self, route: &'static str) -> bool {
+    self
+      .missing_routes
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner)
+      .get(route)
+      .is_none_or(|said| said.elapsed() > ASK_AGAIN)
+  }
+
+  /// Sends a request to a newer route. `None` when the server is older and
+  /// does not have it: the caller goes the old way. A busy server is waited
+  /// for as a transfer is.
+  async fn newer_route(
+    &self,
+    route: &'static str,
+    build: impl Fn(&str) -> reqwest::RequestBuilder,
+  ) -> SyncResult<Option<reqwest::Response>> {
+    if !self.may_have(route) {
+      return Ok(None);
+    }
+    let url = self.url(route);
+    let started = Instant::now();
+    let mut backoff = Duration::from_secs(1);
+    let response = loop {
+      let response = self.authed(|| build(&url)).await?;
+      let busy = matches!(response.status().as_u16(), 429 | 503);
+      let wait = retry_after(&response).unwrap_or(backoff).min(BUSY_WAIT_MAX);
+      if !busy || started.elapsed() + wait > BUSY_BUDGET {
+        break response;
+      }
+      log::debug!(
+        "Sync server busy route={route} wait_ms={}",
+        wait.as_millis()
+      );
+      tokio::time::sleep(wait).await;
+      backoff = (backoff * 2).min(BUSY_WAIT_MAX);
+    };
+    // A proxy in front of the server can refuse a body this large. The old
+    // way sends files on their own, so it still works there.
+    let refused = [
+      reqwest::StatusCode::NOT_FOUND,
+      reqwest::StatusCode::PAYLOAD_TOO_LARGE,
+    ];
+    if refused.contains(&response.status()) {
+      log::debug!(
+        "Sync server does not take route={route} status={}",
+        response.status().as_u16()
+      );
+      self
+        .missing_routes
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(route, Instant::now());
+      return Ok(None);
+    }
+    Ok(Some(response))
+  }
+
+  /// Asks what the server holds and takes it into the index. Returns the
+  /// keys that are new or changed, or `None` from an older server.
+  pub async fn load_state(&self, since: Option<&str>) -> SyncResult<Option<Vec<String>>> {
+    let body = match since {
+      Some(cursor) => serde_json::json!({ "since": cursor }),
+      None => serde_json::json!({}),
+    };
+    let Some(response) = self
+      .newer_route("state", |url| self.client.post(url).json(&body))
+      .await?
+    else {
+      return Ok(None);
+    };
+    let answer: StateAnswer = json_of(refused(response).await?).await?;
+    self.speaks_new_protocol.store(true, Ordering::Relaxed);
+    Ok(Some(self.index.take(answer)))
+  }
+
+  /// Stores small files with one request. `None` from an older server; else
+  /// how each one went, in order.
+  pub async fn upload_batch(
+    &self,
+    items: &[BatchItem],
+    compress: bool,
+  ) -> SyncResult<Option<Vec<SyncResult<()>>>> {
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Header<'a> {
+      key: &'a str,
+      size: usize,
+      #[serde(skip_serializing_if = "Option::is_none")]
+      content_type: Option<&'a str>,
+      #[serde(skip_serializing_if = "Option::is_none")]
+      metadata: Option<&'a HashMap<String, String>>,
+      #[serde(skip_serializing_if = "Option::is_none")]
+      expected: Option<&'a Option<String>>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Answer {
+      items: Vec<Stored>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Stored {
+      ok: bool,
+      #[serde(default)]
+      status: u16,
+      #[serde(default)]
+      message: String,
+    }
+    if !self.may_have("upload-batch") {
+      return Ok(None);
+    }
+    let mut body = Vec::with_capacity(items.iter().map(|i| i.data.len() + 256).sum());
+    for item in items {
+      self.index.writing(&item.key);
+      let header = Header {
+        key: &item.key,
+        size: item.data.len(),
+        content_type: item.content_type.as_deref(),
+        metadata: item.metadata.as_ref(),
+        expected: item.expected.as_ref(),
+      };
+      frames::push(&mut body, &header, &item.data)?;
+    }
+    if compress {
+      body = frames::compress(&body)?;
+    }
+    let body = hyper::body::Bytes::from(body);
+    let _slot = server_slot().await;
+    let sent = self
+      .newer_route("upload-batch", |url| {
+        let request = self
+          .client
+          .post(url)
+          .header("Content-Type", frames::MEDIA_TYPE)
+          .body(body.clone());
+        match compress {
+          true => request.header("Content-Encoding", "zstd"),
+          false => request,
+        }
+      })
+      .await?;
+    let Some(response) = sent else {
+      return Ok(None);
+    };
+    let answer: Answer = json_of(refused(response).await?).await?;
+    if answer.items.len() != items.len() {
+      return Err(SyncError::NetworkError(
+        "The sync server answered for other files".to_string(),
+      ));
+    }
+    let results = answer.items.into_iter().map(|item| match item {
+      Stored { ok: true, .. } => Ok(()),
+      Stored { status: 412, .. } => Err(SyncError::ConflictError(item.message)),
+      Stored { status, .. } => Err(SyncError::NetworkError(format!(
+        "Upload failed with status {status}: {}",
+        item.message
+      ))),
+    });
+    Ok(Some(results.collect()))
+  }
+
+  /// Fetches small files with one request, by key. `None` from an older
+  /// server. A file the server failed to read is an error.
+  pub async fn download_batch(
+    &self,
+    keys: &[String],
+  ) -> SyncResult<Option<HashMap<String, BatchFile>>> {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Header {
+      #[serde(default)]
+      key: String,
+      #[serde(default)]
+      size: u64,
+      #[serde(default)]
+      missing: bool,
+      #[serde(default)]
+      too_large: bool,
+      error: Option<String>,
+      #[serde(default)]
+      end: bool,
+    }
+    if !self.may_have("download-batch") {
+      return Ok(None);
+    }
+    let body = serde_json::json!({ "keys": keys, "zstd": true });
+    let _slot = server_slot().await;
+    let sent = self
+      .newer_route("download-batch", |url| self.client.post(url).json(&body))
+      .await?;
+    let Some(response) = sent else {
+      return Ok(None);
+    };
+    let response = refused(response).await?;
+    let compressed = response
+      .headers()
+      .get(frames::ENCODING_HEADER)
+      .is_some_and(|encoding| encoding == "zstd");
+    let body = response
+      .bytes()
+      .await
+      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
+    let mut files = HashMap::new();
+    let mut complete = false;
+    for (header, data) in frames::read_all(&body, compressed, |h: &Header| h.size)? {
+      if header.end {
+        complete = true;
+        break;
+      }
+      if let Some(error) = header.error {
+        return Err(SyncError::NetworkError(format!(
+          "The sync server could not read a file: {error}"
+        )));
+      }
+      let file = match (header.missing, header.too_large) {
+        (true, _) => BatchFile::Missing,
+        (_, true) => BatchFile::TooLarge,
+        _ => BatchFile::Data(data),
+      };
+      files.insert(header.key, file);
+    }
+    if !complete {
+      return Err(SyncError::NetworkError(
+        "The sync server gave an incomplete batch".to_string(),
+      ));
+    }
+    Ok(Some(files))
+  }
+
+  /// Switches a profile to new files. `None` from an older server. A
+  /// `ConflictError` when another device changed the profile first.
+  pub async fn publish(&self, change: &Publish) -> SyncResult<Option<Published>> {
+    self
+      .index
+      .writing(&format!("{}manifest.json", change.profile_root));
+    let Some(response) = self
+      .newer_route("publish-profile", |url| self.client.post(url).json(change))
+      .await?
+    else {
+      return Ok(None);
+    };
+    if response.status() == reqwest::StatusCode::CONFLICT {
+      return Err(SyncError::ConflictError(
+        "Another device changed the profile first".to_string(),
+      ));
+    }
+    json_of(refused(response).await?).await.map(Some)
+  }
+
+  /// Whether the server switches a profile to new files in one write. An
+  /// upload has to know before its first file.
+  pub async fn can_publish(&self) -> bool {
+    let speaks_new = self.speaks_new_protocol.load(Ordering::Relaxed)
+      || (self.may_have("state") && matches!(self.load_state(None).await, Ok(Some(_))));
+    speaks_new && self.may_have("publish-profile")
+  }
+
+  /// Stores one small object: with one request where the server can.
+  pub async fn put_small(&self, item: BatchItem) -> SyncResult<()> {
+    let item = [item];
+    if item[0].data.len() <= BATCH_ITEM {
+      if let Some(mut results) = self.upload_batch(&item, false).await? {
+        return results.pop().unwrap_or(Ok(()));
+      }
+    }
+    let [item] = item;
+    let presign = self
+      .presign_upload_with_metadata(&item.key, item.content_type.as_deref(), item.metadata)
+      .await?;
+    self
+      .upload_bytes_with_metadata(
+        &presign.url,
+        presign.transfer.as_ref(),
+        &item.data,
+        item.content_type.as_deref(),
+        presign.metadata.as_ref(),
+      )
+      .await
+  }
+
+  /// Fetches one small object; `None` when storage has none.
+  pub async fn get_small(&self, key: &str) -> SyncResult<Option<Vec<u8>>> {
+    let keys = [key.to_string()];
+    if let Some(mut files) = self.download_batch(&keys).await? {
+      match files.remove(key) {
+        Some(BatchFile::Data(data)) => return Ok(Some(data)),
+        Some(BatchFile::Missing) | None => return Ok(None),
+        Some(BatchFile::TooLarge) => {}
+      }
+    }
+    let presign = self.presign_download(key).await?;
+    match self.download(&presign.url).await {
+      Ok(downloaded) => Ok(Some(downloaded.data)),
+      Err(e) if e.http_status() == Some(404) => Ok(None),
+      Err(e) => Err(e),
+    }
+  }
+
+  /// What storage holds under `key`. While the index is current this asks
+  /// nobody.
   pub async fn stat(&self, key: &str) -> SyncResult<StatResponse> {
+    match self.index.look(key) {
+      Some(known) => Ok(known),
+      None => self.stat_now(key).await,
+    }
+  }
+
+  /// `stat` from the server itself, for what cannot be undone.
+  pub async fn stat_now(&self, key: &str) -> SyncResult<StatResponse> {
     self
       .post_object(
         "stat",
@@ -286,6 +687,7 @@ impl SyncClient {
     content_type: Option<&str>,
     metadata: Option<std::collections::HashMap<String, String>>,
   ) -> SyncResult<PresignUploadResponse> {
+    self.index.writing(key);
     self
       .post_object(
         "presign-upload",
@@ -312,6 +714,10 @@ impl SyncClient {
   }
 
   pub async fn delete(&self, key: &str, tombstone_key: Option<&str>) -> SyncResult<DeleteResponse> {
+    self.index.writing(key);
+    if let Some(tombstone) = tombstone_key {
+      self.index.writing(tombstone);
+    }
     self
       .post_object(
         "delete",
@@ -343,6 +749,16 @@ impl SyncClient {
         },
       )
       .await
+  }
+
+  /// The keys under `prefix`, without a request while the index is current.
+  /// It lists settings, manifests and metadata only, no browser files.
+  pub async fn keys_under(&self, prefix: &str) -> SyncResult<Vec<String>> {
+    if let Some(keys) = self.index.keys_under(prefix) {
+      return Ok(keys);
+    }
+    let listed = self.list_all(prefix).await?;
+    Ok(listed.into_iter().map(|object| object.key).collect())
   }
 
   /// List all objects under a prefix, paginating through all results
@@ -392,13 +808,7 @@ impl SyncClient {
     metadata: Option<&std::collections::HashMap<String, String>>,
   ) -> SyncResult<()> {
     let _slot = match transfer {
-      Some(_) => Some(
-        SERVER_TRANSFER_SLOTS
-          .clone()
-          .acquire_owned()
-          .await
-          .expect("the semaphore is never closed"),
-      ),
+      Some(_) => Some(server_slot().await),
       None => None,
     };
     match transfer {
@@ -623,14 +1033,15 @@ impl SyncClient {
   }
 
   pub async fn download_bytes(&self, presigned_url: &str) -> SyncResult<Vec<u8>> {
+    self
+      .download(presigned_url)
+      .await
+      .map(|downloaded| downloaded.data)
+  }
+
+  pub async fn download(&self, presigned_url: &str) -> SyncResult<Downloaded> {
     let _slot = match presigned_url.contains(SERVER_TRANSFER_PATH) {
-      true => Some(
-        SERVER_TRANSFER_SLOTS
-          .clone()
-          .acquire_owned()
-          .await
-          .expect("the semaphore is never closed"),
-      ),
+      true => Some(server_slot().await),
       false => None,
     };
     let response = self
@@ -644,11 +1055,19 @@ impl SyncClient {
       )));
     }
 
-    response
+    let etag = response
+      .headers()
+      .get(reqwest::header::ETAG)
+      .and_then(|etag| etag.to_str().ok())
+      .map(str::to_string);
+    let data = response
       .bytes()
       .await
-      .map(|b| b.to_vec())
-      .map_err(|e| SyncError::NetworkError(e.to_string()))
+      .map_err(|e| SyncError::NetworkError(e.to_string()))?;
+    Ok(Downloaded {
+      data: data.into(),
+      etag,
+    })
   }
 
   pub async fn presign_upload_batch(
@@ -706,6 +1125,10 @@ impl SyncClient {
     prefix: &str,
     tombstone_key: Option<&str>,
   ) -> SyncResult<DeletePrefixResponse> {
+    self.index.deleting_under(prefix);
+    if let Some(tombstone) = tombstone_key {
+      self.index.writing(tombstone);
+    }
     self
       .post_object(
         "delete-prefix",
@@ -725,11 +1148,7 @@ impl SyncClient {
   ) -> SyncResult<T> {
     let url = self.url(path);
     let response = self.authed(|| self.client.post(&url).json(body)).await?;
-    let response = refused(response).await?;
-    response
-      .json()
-      .await
-      .map_err(|e| SyncError::SerializationError(e.to_string()))
+    json_of(refused(response).await?).await
   }
 
   /// A call to the server's profile lease routes (`/v1/locks/<route>`): the
@@ -1084,6 +1503,163 @@ mod tests {
       .await;
     let url = format!("{}/bucket/k?X-Amz-Signature=s", server.uri());
     assert!(client().download_bytes(&url).await.is_err());
+  }
+
+  async fn answering(route: &str, answer: ResponseTemplate) -> (MockServer, SyncClient) {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+      .and(path(format!("/v1/objects/{route}")))
+      .respond_with(answer)
+      .mount(&server)
+      .await;
+    let client = SyncClient::new(server.uri(), "token".to_string());
+    (server, client)
+  }
+
+  #[tokio::test]
+  async fn state_fills_the_index_and_later_stats_ask_nobody() {
+    let (server, client) = answering(
+      "state",
+      ResponseTemplate::new(200).set_body_json(serde_json::json!({
+        "cursor": "i.4",
+        "full": true,
+        "objects": [{
+          "key": "profiles/p/metadata.json",
+          "etag": "\"e\"",
+          "lastModified": "2026-01-01T00:00:00.000Z",
+          "size": 9,
+          "updatedAt": 7,
+          "groupId": "__ungrouped__",
+        }],
+        "deleted": [],
+      })),
+    )
+    .await;
+    assert!(client.can_publish().await);
+    let stat = client.stat("profiles/p/metadata.json").await.unwrap();
+    assert_eq!(stat.etag.as_deref(), Some("\"e\""));
+    let metadata = stat.metadata.unwrap();
+    assert_eq!(metadata["updated-at"], "7");
+    assert_eq!(metadata["group-id"], "__ungrouped__");
+    assert!(!client.stat("proxies/none.json").await.unwrap().exists);
+    assert_eq!(
+      client.keys_under("profiles/").await.unwrap(),
+      ["profiles/p/metadata.json"]
+    );
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+  }
+
+  #[tokio::test]
+  async fn an_older_server_is_not_asked_for_a_new_route_again() {
+    let (server, client) = answering("other", ResponseTemplate::new(200)).await;
+    assert!(!client.can_publish().await);
+    assert!(!client.can_publish().await);
+    assert!(client.load_state(None).await.unwrap().is_none());
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+  }
+
+  #[tokio::test]
+  async fn a_proxy_that_limits_bodies_turns_batches_off() {
+    let (server, client) = answering("upload-batch", ResponseTemplate::new(413)).await;
+    let item = || BatchItem {
+      key: "k".to_string(),
+      data: b"data".to_vec(),
+      content_type: None,
+      metadata: None,
+      expected: None,
+    };
+    assert!(client
+      .upload_batch(&[item()], false)
+      .await
+      .unwrap()
+      .is_none());
+    assert!(!client.may_have("upload-batch"));
+    assert!(client.may_have("download-batch"));
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+  }
+
+  #[tokio::test]
+  async fn a_publish_over_another_device_s_change_is_a_conflict() {
+    let (server, client) = answering(
+      "publish-profile",
+      ResponseTemplate::new(409).set_body_json(serde_json::json!({ "code": "MANIFEST_CHANGED" })),
+    )
+    .await;
+    let change = |expected| Publish {
+      profile_root: "profiles/p/".to_string(),
+      manifest_object: "files/.objects/m".to_string(),
+      content_type: "application/json",
+      expected,
+      copies: Vec::new(),
+      deletes: Vec::new(),
+    };
+    for expected in [None, Some(None), Some(Some("\"e\"".to_string()))] {
+      let refused = client.publish(&change(expected)).await;
+      assert!(matches!(refused, Err(SyncError::ConflictError(_))));
+    }
+    let sent: Vec<serde_json::Value> = server
+      .received_requests()
+      .await
+      .unwrap()
+      .iter()
+      .map(|r| serde_json::from_slice(&r.body).unwrap())
+      .collect();
+    assert!(sent[0].get("expected").is_none(), "unchecked");
+    assert!(sent[1]["expected"].is_null() && sent[1].get("expected").is_some());
+    assert_eq!(sent[2]["expected"], "\"e\"");
+  }
+
+  #[tokio::test]
+  async fn a_checked_file_another_device_changed_is_a_conflict() {
+    let (server, client) = answering(
+      "upload-batch",
+      ResponseTemplate::new(200).set_body_json(serde_json::json!({
+        "items": [{ "ok": false, "status": 412, "message": "changed" }],
+      })),
+    )
+    .await;
+    for expected in [None, Some(None), Some(Some("\"e\"".to_string()))] {
+      let item = BatchItem {
+        key: "proxies/p.json".to_string(),
+        data: b"x".to_vec(),
+        content_type: None,
+        metadata: None,
+        expected,
+      };
+      let refused = client.put_small(item).await;
+      assert!(matches!(refused, Err(SyncError::ConflictError(_))));
+    }
+    let sent: Vec<serde_json::Value> = server
+      .received_requests()
+      .await
+      .unwrap()
+      .iter()
+      .map(|r| {
+        frames::read_all(&r.body, false, |header: &serde_json::Value| {
+          header["size"].as_u64().unwrap()
+        })
+        .unwrap()[0]
+          .0
+          .clone()
+      })
+      .collect();
+    assert!(sent[0].get("expected").is_none(), "unchecked");
+    assert!(sent[1]["expected"].is_null() && sent[1].get("expected").is_some());
+    assert_eq!(sent[2]["expected"], "\"e\"");
+  }
+
+  #[tokio::test]
+  async fn a_batch_answer_that_was_cut_off_is_no_answer() {
+    let mut body = Vec::new();
+    let header = serde_json::json!({ "key": "a", "size": 1 });
+    frames::push(&mut body, &header, b"x").unwrap();
+    let (_server, client) = answering(
+      "download-batch",
+      ResponseTemplate::new(200).set_body_bytes(body),
+    )
+    .await;
+    let cut = client.download_batch(&["a".to_string()]).await;
+    assert!(matches!(cut, Err(SyncError::NetworkError(_))));
   }
 
   #[test]

@@ -102,6 +102,10 @@ import { useMainWindowReady } from "@/hooks/use-main-window-ready";
 import type { PermissionType } from "@/hooks/use-permissions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useProfileEvents } from "@/hooks/use-profile-events";
+import {
+  useAskForProfile,
+  useProfileRequestToasts,
+} from "@/hooks/use-profile-requests";
 import { useProfileStatuses } from "@/hooks/use-profile-statuses";
 import { useProfileTableFilters } from "@/hooks/use-profile-table-filters";
 import { useProxyEvents } from "@/hooks/use-proxy-events";
@@ -1719,6 +1723,7 @@ export default function Home() {
     });
   }, []);
 
+  const askForProfile = useAskForProfile();
   const launchProfile = useCallback(
     async (
       profile: BrowserProfile,
@@ -1917,18 +1922,44 @@ export default function Home() {
         console.error("Failed to launch browser:", err);
         noteLaunchError(profile.id, err);
         if (!opts?.quiet) {
+          const id = `launch-failed-${profile.id}`;
+          const canAsk =
+            parsed?.code === "PROFILE_LOCKED_BY_MEMBER" &&
+            parsed.params?.canRequest === "true";
           showErrorToast(
             t("errors.launchBrowserFailed", {
               name: profile.name,
               error: translateBackendError(t, err),
             }),
+            canAsk
+              ? {
+                  id,
+                  action: {
+                    label: t("teamRequests.ask"),
+                    onClick: () => {
+                      dismissToast(id);
+                      void askForProfile(profile.id, profile.name);
+                    },
+                  },
+                }
+              : undefined,
           );
         }
         throw err;
       }
     },
-    [persistGateAcks, requestGateDecision, noteLaunchError, t],
+    [persistGateAcks, requestGateDecision, noteLaunchError, askForProfile, t],
   );
+
+  useProfileRequestToasts({
+    nameOf: (profileId) =>
+      profiles.find((profile) => profile.id === profileId)?.name ?? null,
+    onLaunch: (profileId) => {
+      const profile = profiles.find((item) => item.id === profileId);
+      // launchProfile reports its own failure.
+      if (profile) void launchProfile(profile).catch(() => undefined);
+    },
+  });
 
   const confirmLeaseTakeOver = useCallback(async () => {
     if (!leaseConflict) return;

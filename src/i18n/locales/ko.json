@@ -943,7 +943,9 @@
       "profileLockedShort": "사용 중",
       "cannotLaunchLocked": "실행할 수 없습니다: 프로필을 {{email}}이(가) 사용 중",
       "createdBy": "{{email}}이(가) 생성",
-      "roleLauncher": "런처"
+      "roleLauncher": "런처",
+      "profileSaving": "{{email}} 님이 닫았습니다. 세션을 저장하는 중입니다.",
+      "cannotLaunchSaving": "실행할 수 없음: {{email}} 님의 세션을 저장하는 중입니다"
     },
     "disabled": "사용 안 함",
     "toast": {
@@ -3002,7 +3004,18 @@
     "agentRoutineDisabled": "루틴이 꺼져 있습니다.",
     "agentActionCap": "하루 작업 한도에 도달했습니다.",
     "noteIconInvalid": "이 메모 아이콘은 사용할 수 없습니다.",
-    "noteColorInvalid": "이 메모 색상은 사용할 수 없습니다."
+    "noteColorInvalid": "이 메모 색상은 사용할 수 없습니다.",
+    "profileSavingByMember": "{{email}} 님이 이 프로필을 닫았고 세션을 아직 저장하는 중입니다. 잠시 후 다시 시도하세요.",
+    "profileReservedForMember": "이 프로필은 1분 동안 {{email}} 님에게 예약되어 있습니다. 잠시 후 다시 시도하세요.",
+    "profileNotLocked": "지금은 아무도 이 프로필을 사용하지 않습니다. 실행할 수 있습니다.",
+    "profileReserved": "이 프로필은 다른 팀원에게 넘겨주기로 되어 있습니다.",
+    "profileSaving": "이 프로필의 세션을 저장하는 중입니다. 잠시 후 다시 시도하세요.",
+    "profileRequestTeamOnly": "활성 요금제가 있는 팀의 팀원만 프로필을 요청할 수 있습니다.",
+    "profileRequestOwnLock": "이미 다른 기기에서 이 프로필을 사용하고 있습니다.",
+    "profileRequestRemote": "이 프로필은 원격 세션에서 실행 중이라 넘겨줄 수 없습니다.",
+    "profileRequestLimit": "요청이 너무 많습니다. 몇 분 후 다시 요청하세요.",
+    "profileRequestEnded": "이 요청은 이미 종료되었습니다.",
+    "profileRequestFailed": "요청을 보낼 수 없습니다. 연결을 확인하고 다시 시도하세요."
   },
   "rail": {
     "profiles": "프로필",
@@ -5201,7 +5214,9 @@
       "statusUpdate": "님이 상태 {{target}}을(를) 변경했습니다",
       "statusDelete": "님이 상태 {{target}}을(를) 삭제했습니다",
       "other": "님이 {{target}}에 {{action}}을(를) 실행했습니다",
-      "memberAccessChange": "님이 {{target}} 님의 접근 권한을 변경했습니다"
+      "memberAccessChange": "님이 {{target}} 님의 접근 권한을 변경했습니다",
+      "profileRequest": "님이 {{target}} 사용을 요청했습니다",
+      "profileHandOver": "님이 {{target}}을(를) 넘겨주었습니다"
     },
     "fields": {
       "name": "이름",
@@ -5563,5 +5578,26 @@
     "syncStopped": "동기화가 멈췄습니다",
     "browserQuit": "브라우저가 실행 직후 종료되었습니다",
     "logoLabel": "Donut Browser 로고: {{what}}"
+  },
+  "teamRequests": {
+    "ask": "사용 요청",
+    "cancel": "요청 취소",
+    "waiting": "요청했습니다. {{email}} 님의 답변을 기다리는 중입니다.",
+    "granted": "{{email}} 님이 넘겨줍니다. 세션을 저장하는 중입니다.",
+    "asked": "{{email}} 님에게 {{profile}} 사용을 요청했습니다",
+    "unnamedProfile": "프로필",
+    "asks": "{{email}} 님이 {{profile}} 사용을 요청합니다",
+    "asksHint": "넘겨주면 세션을 먼저 저장하고 브라우저를 닫습니다.",
+    "notNow": "나중에",
+    "handOver": "넘겨주기",
+    "handingOver": "{{profile}} 넘겨주는 중…",
+    "handedOver": "세션이 저장되면 {{profile}} 프로필이 {{email}} 님에게 넘어갑니다",
+    "launch": "실행",
+    "ready": "{{profile}} 프로필을 사용할 수 있습니다",
+    "readyHint": "{{time}}까지 예약되어 있습니다.",
+    "free": "{{profile}} 프로필이 이제 비어 있습니다",
+    "declined": "{{email}} 님이 {{profile}} 프로필을 계속 사용합니다",
+    "unanswered": "{{email}} 님이 {{profile}} 요청에 답하지 않았습니다",
+    "givenToOther": "{{profile}} 프로필이 다른 팀원에게 넘어갔습니다"
   }
 }

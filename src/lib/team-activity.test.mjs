@@ -13,6 +13,7 @@ test("known actions have words and unknown ones do not", () => {
   assert.equal(actionKey("profile.bulk_update"), "profileBulkUpdate");
   assert.equal(actionKey("extension.group_create"), "extensionGroupCreate");
   assert.equal(actionKey("member.role_change"), "memberRoleChange");
+  assert.equal(actionKey("profile.hand_over"), "profileHandOver");
   assert.equal(actionKey("profile.teleport"), null);
 });
 

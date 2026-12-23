@@ -13,8 +13,50 @@ use crate::proxy_manager::PROXY_MANAGER;
 use crate::settings_manager::{SettingsManager, StoredMcpRemoteKey};
 use crate::sync;
 
+#[cfg(not(feature = "e2e"))]
 pub const CLOUD_API_URL: &str = "https://api.donutbrowser.com";
+#[cfg(not(feature = "e2e"))]
 pub const CLOUD_SYNC_URL: &str = "https://sync.donutbrowser.com";
+#[cfg(feature = "e2e")]
+pub use test_cloud::{CLOUD_API_URL, CLOUD_SYNC_URL};
+
+/// The E2E build signs in to a stand-in cloud when a test names one.
+#[cfg(feature = "e2e")]
+mod test_cloud {
+  use std::sync::LazyLock;
+
+  pub struct Url(LazyLock<String>);
+
+  pub static CLOUD_API_URL: Url = Url(LazyLock::new(|| {
+    named("DONUT_E2E_CLOUD_API_URL", "https://api.donutbrowser.com")
+  }));
+  pub static CLOUD_SYNC_URL: Url = Url(LazyLock::new(|| {
+    named("DONUT_E2E_CLOUD_SYNC_URL", "https://sync.donutbrowser.com")
+  }));
+
+  fn named(variable: &str, otherwise: &str) -> String {
+    std::env::var(variable).unwrap_or_else(|_| otherwise.to_string())
+  }
+
+  impl std::ops::Deref for Url {
+    type Target = str;
+    fn deref(&self) -> &str {
+      &self.0
+    }
+  }
+
+  impl std::fmt::Display for Url {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+      f.write_str(self)
+    }
+  }
+
+  impl serde::Serialize for Url {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+      serializer.serialize_str(self)
+    }
+  }
+}
 
 /// Default per-hour cap on local automation API / MCP requests, used when the
 /// cloud API has not sent one.

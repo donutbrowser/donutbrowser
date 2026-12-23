@@ -83,6 +83,9 @@ runner redirects:
 - all REST, WebDriver, fixture, S3, and sync-server ports;
 - each sync test to a new S3 bucket (served by `rclone serve s3`) and random token.
 
+A test that needs a signed-in account starts `teamCloud()` from `e2e/lib/cloud.mjs` and passes its
+`env` to the app. Only the E2E build reads `DONUT_E2E_CLOUD_API_URL` and `DONUT_E2E_CLOUD_SYNC_URL`.
+
 The E2E feature suppresses automatic updater/download traffic, but explicit browser tests still
 exercise published Wayfern downloads whenever the cache fixture is missing or holds a different
 version than the published build. Only the E2E build reads `WAYFERN_TEST_TOKEN` and includes the

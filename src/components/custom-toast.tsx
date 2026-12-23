@@ -19,6 +19,8 @@ interface BaseToastProps {
   description?: string;
   duration?: number;
   action?: ExternalToast["action"];
+  /** A quieter button before `action`. */
+  secondaryAction?: { label: string; onClick: () => void };
   onCancel?: () => void;
 }
 
@@ -221,7 +223,7 @@ function getToastIcon(type: ToastProps["type"], stage?: string) {
 
 export function UnifiedToast(props: ToastProps) {
   const { t } = useTranslation();
-  const { title, description, type, action, onCancel } = props;
+  const { title, description, type, action, secondaryAction, onCancel } = props;
   const stage = "stage" in props ? props.stage : undefined;
   const progress = "progress" in props ? props.progress : undefined;
 
@@ -389,10 +391,18 @@ export function UnifiedToast(props: ToastProps) {
         {action &&
           "onClick" in (action as { onClick?: () => void; label?: string }) &&
           "label" in (action as { onClick?: () => void; label?: string }) && (
-            <div className="mt-2 w-full">
+            <div className="mt-2 flex w-full flex-wrap justify-end gap-2">
+              {secondaryAction && (
+                <RippleButton
+                  size="sm"
+                  variant="soft"
+                  onClick={secondaryAction.onClick}
+                >
+                  {secondaryAction.label}
+                </RippleButton>
+              )}
               <RippleButton
                 size="sm"
-                className="ml-auto"
                 onClick={
                   (action as { onClick: () => void; label: string }).onClick
                 }

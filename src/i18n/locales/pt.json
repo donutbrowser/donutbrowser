@@ -948,7 +948,9 @@
       "profileLockedShort": "Em uso",
       "cannotLaunchLocked": "Não é possível iniciar: o perfil está em uso por {{email}}",
       "createdBy": "Criado por {{email}}",
-      "roleLauncher": "Iniciador"
+      "roleLauncher": "Iniciador",
+      "profileSaving": "{{email}} fechou-o. A sessão está sendo salva.",
+      "cannotLaunchSaving": "Não é possível iniciar: a sessão de {{email}} está sendo salva"
     },
     "disabled": "Desativada",
     "toast": {
@@ -3022,7 +3024,18 @@
     "agentRoutineDisabled": "A rotina está desligada.",
     "agentActionCap": "O limite diário de ações foi atingido.",
     "noteIconInvalid": "Este ícone de nota não está disponível.",
-    "noteColorInvalid": "Esta cor de nota não está disponível."
+    "noteColorInvalid": "Esta cor de nota não está disponível.",
+    "profileSavingByMember": "{{email}} fechou este perfil e a sessão ainda está sendo salva. Tente de novo em instantes.",
+    "profileReservedForMember": "Este perfil está reservado para {{email}} por um minuto. Tente de novo em instantes.",
+    "profileNotLocked": "Ninguém usa este perfil agora. Você pode iniciá-lo.",
+    "profileReserved": "Este perfil está prometido a outro membro da equipe.",
+    "profileSaving": "A sessão deste perfil está sendo salva. Tente de novo em instantes.",
+    "profileRequestTeamOnly": "Só membros de uma equipe com plano ativo podem pedir um perfil.",
+    "profileRequestOwnLock": "Você já usa este perfil em outro dispositivo.",
+    "profileRequestRemote": "Este perfil está em uma sessão remota, então ninguém pode passá-lo.",
+    "profileRequestLimit": "Pedidos demais. Espere alguns minutos e peça de novo.",
+    "profileRequestEnded": "Este pedido já terminou.",
+    "profileRequestFailed": "Não foi possível enviar o pedido. Verifique sua conexão e tente de novo."
   },
   "rail": {
     "profiles": "Perfis",
@@ -5255,7 +5268,9 @@
       "statusUpdate": "alterou o status {{target}}",
       "statusDelete": "excluiu o status {{target}}",
       "other": "fez {{action}} em {{target}}",
-      "memberAccessChange": "alterou o acesso de {{target}}"
+      "memberAccessChange": "alterou o acesso de {{target}}",
+      "profileRequest": "pediu {{target}}",
+      "profileHandOver": "passou {{target}}"
     },
     "fields": {
       "name": "Nome",
@@ -5619,5 +5634,26 @@
     "syncStopped": "Sincronização parada",
     "browserQuit": "Um navegador fechou logo após iniciar",
     "logoLabel": "Logotipo do Donut Browser: {{what}}"
+  },
+  "teamRequests": {
+    "ask": "Pedir o perfil",
+    "cancel": "Cancelar pedido",
+    "waiting": "Você pediu o perfil. Aguardando a resposta de {{email}}.",
+    "granted": "{{email}} vai passá-lo para você. A sessão está sendo salva.",
+    "asked": "{{profile}} pedido a {{email}}",
+    "unnamedProfile": "um perfil",
+    "asks": "{{email}} pede {{profile}}",
+    "asksHint": "Se você o passar, o navegador fecha e a sessão é salva antes.",
+    "notNow": "Agora não",
+    "handOver": "Passar",
+    "handingOver": "Passando {{profile}}…",
+    "handedOver": "{{profile}} vai para {{email}} quando a sessão for salva",
+    "launch": "Iniciar",
+    "ready": "{{profile}} está pronto para você",
+    "readyHint": "Está reservado para você até {{time}}.",
+    "free": "{{profile}} está livre agora",
+    "declined": "{{email}} fica com {{profile}} por enquanto",
+    "unanswered": "{{email}} não respondeu sobre {{profile}}",
+    "givenToOther": "{{profile}} foi passado a outro membro da equipe"
   }
 }

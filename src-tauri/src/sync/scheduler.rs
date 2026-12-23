@@ -1,5 +1,6 @@
 use super::engine::SyncEngine;
 use super::entity::EntityKind;
+use super::lease::Ended;
 use super::owed::{self, Work};
 use super::subscription::SyncWorkItem;
 use super::types::SyncError;
@@ -195,7 +196,8 @@ impl SyncScheduler {
     self.wake.notify_one();
   }
 
-  /// Whether this specific profile is mid-sync or queued to sync.
+  /// Whether this specific profile is mid-sync, queued to sync, or waits for
+  /// a failed sync to run again.
   ///
   /// A remote host materialises the profile by pulling the synced manifest, so
   /// launching one while the upload is still running hands it a torn snapshot:
@@ -207,10 +209,9 @@ impl SyncScheduler {
   /// {@link Self::is_sync_in_progress}: an unrelated profile uploading 80 MB
   /// must not block launching this one.
   pub async fn is_profile_sync_in_progress(&self, profile_id: &str) -> bool {
-    if self.in_flight_profiles.lock().await.contains(profile_id) {
-      return true;
-    }
-    self.pending_profiles.lock().await.contains(profile_id)
+    self.in_flight_profiles.lock().await.contains(profile_id)
+      || self.pending_profiles.lock().await.contains(profile_id)
+      || owed::is_retried_soon(profile_id)
   }
 
   /// Check if any sync operation is currently in progress
@@ -650,7 +651,7 @@ impl SyncScheduler {
       Some(_) => {
         self.in_flight_profiles.lock().await.remove(profile_id);
         emit_row_status(profile_id, "disabled");
-        super::lease::sync_finished(profile_id, true).await;
+        super::lease::sync_finished(profile_id, Ended::Saved).await;
         return;
       }
       // Made on another device while this one runs.
@@ -661,13 +662,11 @@ impl SyncScheduler {
     };
 
     self.in_flight_profiles.lock().await.remove(profile_id);
-    let uploaded = matches!(result, Ok(_) | Err(SyncError::NotConfigured));
-    super::lease::sync_finished(profile_id, uploaded).await;
 
     let work = Work::SyncProfile {
       id: profile_id.to_string(),
     };
-    match result {
+    let ended = match result {
       Ok(super::ProfileSyncOutcome::Completed) => {
         owed::done(&work);
         log_sync_success("profile", profile_id);
@@ -676,6 +675,7 @@ impl SyncScheduler {
           started.elapsed().as_millis()
         );
         emit_row_status(profile_id, "synced");
+        Ended::Saved
       }
       Ok(outcome @ super::ProfileSyncOutcome::Skipped(reason)) => {
         // What it waits for queues it again.
@@ -684,21 +684,31 @@ impl SyncScheduler {
         // "syncing" went out when the sync started; without a last status
         // the row pulses for ever.
         emit_row_status(profile_id, outcome.row_status());
+        Ended::Saved
       }
       Err(e) => {
-        match &e {
+        let ended = match &e {
           // Stopped by the person or by a launch, whose own sync follows.
           SyncError::Cancelled => {
             owed::done(&work);
             log::debug!("Profile sync cancelled profile={profile_id}");
+            Ended::Unsaved
           }
-          SyncError::NotConfigured => owed::done(&work),
+          SyncError::NotConfigured => {
+            owed::done(&work);
+            Ended::Saved
+          }
           _ => {
             let wait = owed::failed(&work, &e, now_secs());
             log_sync_failure("profile", profile_id, &e);
             log::debug!("Profile sync will be tried again profile={profile_id} retry_s={wait}");
+            if wait < owed::WAIT_FOR_CHANGE {
+              Ended::Again
+            } else {
+              Ended::Unsaved
+            }
           }
-        }
+        };
         let _ = events::emit(
           "profile-sync-status",
           serde_json::json!({
@@ -707,8 +717,10 @@ impl SyncScheduler {
             "error": e.to_code_json()
           }),
         );
+        ended
       }
-    }
+    };
+    super::lease::sync_finished(profile_id, ended).await;
     // Queued again while it ran.
     self.wake.notify_one();
   }
@@ -777,10 +789,11 @@ struct SetupWait {
 impl SetupWait {
   const LONGEST: Duration = Duration::from_secs(300);
 
-  fn failed(&mut self) {
+  fn failed(&mut self) -> Duration {
     let wait = Duration::from_secs(5 << self.failures.min(6)).min(Self::LONGEST);
     self.failures += 1;
     self.until = Some(Instant::now() + wait);
+    wait
   }
 
   fn clear(&mut self) {
@@ -1017,16 +1030,9 @@ mod tests {
   fn a_queue_with_no_engine_waits_longer_each_time() {
     let mut wait = SetupWait::default();
     assert!(!wait.holds());
-    let mut last = Instant::now();
-    for seconds in [5, 10, 20, 40, 80, 160, 300, 300] {
-      let before = Instant::now();
-      wait.failed();
-      let until = wait.until.unwrap();
-      assert!(wait.holds());
-      assert_eq!((until - before).as_secs_f64().round() as u64, seconds);
-      assert!(until > last);
-      last = before;
-    }
+    let waits: Vec<u64> = (0..8).map(|_| wait.failed().as_secs()).collect();
+    assert_eq!(waits, [5, 10, 20, 40, 80, 160, 300, 300]);
+    assert!(wait.holds());
     wait.clear();
     assert!(!wait.holds());
   }

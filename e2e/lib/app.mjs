@@ -85,6 +85,7 @@ export class AppSession {
     args = [],
     seedVersionCache = true,
     seedDownloadedBrowser = false,
+    browserRuns = false,
     onboardingCompleted = true,
     wayfernTermsAccepted = true,
     settings = {},
@@ -99,6 +100,8 @@ export class AppSession {
     this.args = args;
     this.seedVersionCache = seedVersionCache;
     this.seedDownloadedBrowser = seedDownloadedBrowser;
+    // The stand-in browser also stays open when a profile launches.
+    this.browserRuns = browserRuns;
     this.onboardingCompleted = onboardingCompleted;
     this.wayfernTermsAccepted = wayfernTermsAccepted;
     // Extra keys for the seeded app_settings.json, on top of the defaults.
@@ -225,7 +228,9 @@ export class AppSession {
         seededVersion,
       );
       await mkdir(installDir, { recursive: true });
-      await installWayfernStatusStub(installDir, this.cwd);
+      await installWayfernStatusStub(installDir, this.cwd, {
+        runs: this.browserRuns,
+      });
       const registryPath = path.join(
         this.dataRoot,
         "data",
@@ -669,6 +674,7 @@ export function appFromEnvironment(name, options = {}) {
     args: options.args,
     seedVersionCache: options.seedVersionCache,
     seedDownloadedBrowser: options.seedDownloadedBrowser,
+    browserRuns: options.browserRuns,
     onboardingCompleted: options.onboardingCompleted,
     wayfernTermsAccepted: options.wayfernTermsAccepted,
     settings: options.settings,

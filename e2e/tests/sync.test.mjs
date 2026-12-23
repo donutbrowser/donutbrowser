@@ -100,20 +100,32 @@ async function waitFor(app, callback, description, timeoutMs = 45_000) {
   return app.waitFor(callback, { description, timeoutMs, intervalMs: 250 });
 }
 
+/**
+ * The routes newer sync servers have. A stand-in that answers 404 to them, as
+ * an older server does, also checks that the app still syncs with one.
+ */
+const NEWER_ROUTES =
+  /\/v1\/objects\/(state|upload-batch|download-batch|publish-profile)$/;
+
 test("remote profile changes return after a long outage without another app restart", async () => {
   assert.ok(syncUrl && syncToken, "Sync infrastructure was not started");
   const app = appFromEnvironment("sync-remote-return");
-  let mode = "missing";
+  let mode = "healthy";
   let profileId;
   let missingManifests = 0;
   let failedPulls = 0;
   let failedFiles = 0;
+  let historyKey;
   let proxyUrl;
   const proxy = createServer(async (request, response) => {
     try {
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
       const body = Buffer.concat(chunks).toString();
+      if (NEWER_ROUTES.test(request.url)) {
+        response.writeHead(404).end("{}");
+        return;
+      }
       const input = body ? JSON.parse(body) : {};
       if (request.url === "/failed-file") {
         failedFiles += 1;
@@ -157,8 +169,7 @@ test("remote profile changes return after a long outage without another app rest
       ) {
         const result = JSON.parse(text);
         for (const item of result.items ?? []) {
-          if (item.key.endsWith("/History"))
-            item.url = `${proxyUrl}/failed-file`;
+          if (item.key === historyKey) item.url = `${proxyUrl}/failed-file`;
         }
         text = JSON.stringify(result);
       }
@@ -200,6 +211,10 @@ test("remote profile changes return after a long outage without another app rest
     );
     const manifestKey = `profiles/${profileId}/manifest.json`;
     const originalManifest = await downloadRemote(manifestKey);
+    const storedHistory = JSON.parse(
+      originalManifest.toString("utf8"),
+    ).files.find((file) => file.path.endsWith("/History"));
+    historyKey = `profiles/${profileId}/${storedHistory.object}`;
     await app.invoke("save_sync_settings", {
       syncServerUrl: proxyUrl,
       syncToken,
@@ -236,6 +251,7 @@ test("remote profile changes return after a long outage without another app rest
         },
       }),
     );
+    mode = "missing";
     await app.start();
     const pending = async () =>
       (await app.invoke("get_remote_handoff_states"))[profileId] ===
@@ -498,13 +514,6 @@ test("two real app devices reconcile profile files and every config entity with 
     );
     await deviceB.invoke("request_profile_sync", { profileId: profile.id });
     await waitFor(
-      deviceB,
-      async () =>
-        !(await listRemote("")).some((object) => object.key === remoteKey),
-      "device B's copy without the key reaches the cloud",
-    );
-    await deviceA.invoke("request_profile_sync", { profileId: profile.id });
-    await waitFor(
       deviceA,
       async () =>
         (
@@ -608,6 +617,97 @@ test("two real app devices reconcile profile files and every config entity with 
       },
       "remote tombstones delete every entity from device A",
     );
+  } catch (error) {
+    await Promise.all([deviceA.capture("failure"), deviceB.capture("failure")]);
+    throw error;
+  } finally {
+    await Promise.all([deviceA.close(), deviceB.close()]);
+  }
+});
+
+test("a profile made on one device comes to another that runs, and edits on both stay", async () => {
+  assert.ok(syncUrl && syncToken, "Sync infrastructure was not started");
+  const deviceA = appFromEnvironment("sync-live-a");
+  const deviceB = appFromEnvironment("sync-live-b");
+  try {
+    await Promise.all([deviceA.start(), deviceB.start()]);
+    await configureSync(deviceA);
+    await configureSync(deviceB);
+
+    const profile = await createProfile(deviceA, "Appears Elsewhere");
+    const folder = (device) =>
+      path.join(device.dataRoot, "data", "profiles", profile.id, "profile");
+    const files = {
+      "Default/Preferences": '{"live":true}',
+      "Default/IndexedDB/https_example.com_0.indexeddb.leveldb/CURRENT":
+        "MANIFEST-000001\n",
+      "Default/IndexedDB/https_example.com_0.indexeddb.leveldb/000003.log": "a",
+      os_crypt_key: "a key",
+    };
+    for (const [name, content] of Object.entries(files)) {
+      const target = path.join(folder(deviceA), name);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, content);
+    }
+    await deviceA.invoke("set_profile_sync_mode", {
+      profileId: profile.id,
+      syncMode: "Regular",
+    });
+
+    const on = async (device) =>
+      (await device.invoke("list_browser_profiles")).find(
+        (item) => item.id === profile.id,
+      );
+    await waitFor(
+      deviceB,
+      async () => (await on(deviceB)) != null,
+      "the profile comes to the running device B",
+    );
+    for (const [name, content] of Object.entries(files)) {
+      assert.equal(
+        await readFile(path.join(folder(deviceB), name), "utf8"),
+        content,
+      );
+    }
+
+    // The manifest names each file by its content, and older apps find the
+    // same bytes at the file's own path.
+    const root = `profiles/${profile.id}/`;
+    const manifest = JSON.parse(
+      (await downloadRemote(`${root}manifest.json`)).toString("utf8"),
+    );
+    assert.equal(manifest.files.length, Object.keys(files).length);
+    for (const file of manifest.files) {
+      assert.match(file.object, /^files\/\.objects\/[0-9a-f]{64}$/);
+      const content = files[file.path.replace(/^profile\//, "")];
+      for (const key of [file.object, `files/${file.path}`]) {
+        assert.equal(
+          (await downloadRemote(root + key)).toString("utf8"),
+          content,
+        );
+      }
+    }
+
+    await Promise.all([
+      deviceA.invoke("update_profile_tags", {
+        profileId: profile.id,
+        tags: ["from-a"],
+      }),
+      deviceB.invoke("update_profile_note", {
+        profileId: profile.id,
+        note: "from b",
+      }),
+    ]);
+    for (const device of [deviceA, deviceB]) {
+      await waitFor(
+        device,
+        async () => {
+          const copy = await on(device);
+          return copy.note === "from b" && copy.tags.includes("from-a");
+        },
+        "both edits are on both devices",
+      );
+    }
   } catch (error) {
     await Promise.all([deviceA.capture("failure"), deviceB.capture("failure")]);
     throw error;
@@ -1617,6 +1717,10 @@ test("a proxy set while the profile syncs stays set, and the launch that waits f
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
       const body = Buffer.concat(chunks).toString();
+      if (NEWER_ROUTES.test(request.url)) {
+        response.writeHead(404).end("{}");
+        return;
+      }
       if (request.url.endsWith("/subscribe")) {
         response.writeHead(503).end();
         return;
@@ -1752,6 +1856,10 @@ test("a launch stops an upload of the profile and its changes go up afterwards",
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
       const body = Buffer.concat(chunks).toString();
+      if (NEWER_ROUTES.test(request.url)) {
+        response.writeHead(404).end("{}");
+        return;
+      }
       if (request.url.endsWith("/subscribe")) {
         response.writeHead(503).end();
         return;

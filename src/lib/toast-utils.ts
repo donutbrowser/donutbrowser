@@ -14,6 +14,8 @@ interface BaseToastProps {
   description?: string;
   duration?: number;
   action?: ExternalToast["action"];
+  /** A quieter button before `action`. */
+  secondaryAction?: { label: string; onClick: () => void };
   onCancel?: () => void;
   // When false, the toast cannot be dismissed by the user (no swipe; combine
   // with duration: Infinity and no onCancel to make it fully non-closable).

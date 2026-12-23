@@ -5,7 +5,7 @@
 //! still, the local edit is gone, and the person should hear about it.
 
 /// The local copy changed after its last sync, and the remote copy replacing
-/// it is newer than that change. A copy never synced from this device has no
+/// it is not older than that change. A copy never synced from this device has no
 /// unsent edit to lose.
 pub(super) fn replaces_unsent_edit(
   local_updated_at: u64,
@@ -15,7 +15,7 @@ pub(super) fn replaces_unsent_edit(
   let Some(last_sync) = last_sync else {
     return false;
   };
-  local_updated_at > last_sync && remote_updated_at > local_updated_at
+  local_updated_at > last_sync && remote_updated_at >= local_updated_at
 }
 
 /// Tell the app, when this download replaces an unsent edit. Called with
@@ -81,7 +81,11 @@ mod tests {
   #[test]
   fn an_older_remote_never_replaces_anything() {
     assert!(!replaces_unsent_edit(150, Some(100), 120));
-    assert!(!replaces_unsent_edit(150, Some(100), 150));
+  }
+
+  #[test]
+  fn a_remote_that_wins_a_tie_replaces_the_edit() {
+    assert!(replaces_unsent_edit(150, Some(100), 150));
   }
 
   #[test]

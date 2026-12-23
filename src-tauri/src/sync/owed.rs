@@ -17,7 +17,7 @@ const FILE_NAME: &str = "sync_owed.json";
 const WAITS: [u64; 6] = [5, 20, 60, 300, 900, 1800];
 /// A failure that lasts until a person or a plan changes something: a
 /// refusal, or data this device cannot open.
-const WAIT_FOR_CHANGE: u64 = 1800;
+pub const WAIT_FOR_CHANGE: u64 = 3600;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -37,6 +37,9 @@ pub struct Owed {
   pub failures: usize,
   #[serde(default)]
   pub due_at: u64,
+  /// The last failure lasts until someone changes something.
+  #[serde(default)]
+  pub needs_change: bool,
 }
 
 struct Ledger {
@@ -110,6 +113,7 @@ pub fn add_all(works: impl IntoIterator<Item = Work>, now: u64) {
         since: now,
         failures: 0,
         due_at: now,
+        needs_change: false,
       });
     }
     ledger.save();
@@ -153,6 +157,7 @@ pub fn failed(work: &Work, error: &SyncError, now: u64) -> u64 {
           since: now,
           failures: 0,
           due_at: now,
+          needs_change: false,
         });
         ledger.entries.len() - 1
       }
@@ -165,6 +170,7 @@ pub fn failed(work: &Work, error: &SyncError, now: u64) -> u64 {
       _ => WAITS[owed.failures.min(WAITS.len() - 1)],
     };
     owed.failures += 1;
+    owed.needs_change = wait == WAIT_FOR_CHANGE;
     owed.due_at = now + wait;
     ledger.save();
     wait
@@ -197,6 +203,17 @@ pub fn retry_now() {
       ledger.save();
     }
   });
+}
+
+/// Whether a sync of the profile failed and runs again without anyone's help.
+pub fn is_retried_soon(profile_id: &str) -> bool {
+  with_ledger(|ledger| {
+    ledger.entries.iter().any(|owed| {
+      owed.failures > 0
+        && !owed.needs_change
+        && matches!(&owed.work, Work::SyncProfile { id } if id == profile_id)
+    })
+  })
 }
 
 /// When the entity was deleted here, while the cloud has not heard of it.
@@ -266,7 +283,10 @@ mod tests {
       id: "p".to_string(),
     };
     let refused = SyncError::AuthError("(403 Forbidden) limit".to_string());
+    assert_eq!(failed(&profile, &offline(), 0), 5);
+    assert!(is_retried_soon("p"));
     assert_eq!(failed(&profile, &refused, 0), WAIT_FOR_CHANGE);
+    assert!(!is_retried_soon("p"), "only a person can help now");
     assert_eq!(due(WAIT_FOR_CHANGE), [profile]);
   }
 

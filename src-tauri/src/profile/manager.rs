@@ -844,7 +844,9 @@ impl ProfileManager {
 
     // Update profile name (no need to move directories since we use UUID)
     profile.name = new_name.to_string();
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     // Save profile with new name
     self.save_profile(&profile)?;
@@ -1290,7 +1292,9 @@ impl ProfileManager {
       }
 
       profile.group_id = group_id.clone();
-      profile.updated_at = Some(crate::proxy_manager::now_secs());
+      profile.updated_at = Some(crate::proxy_manager::edited_after(
+        profile.updated_at.unwrap_or(0),
+      ));
       self.save_profile(&profile)?;
 
       crate::sync::queue_profile_sync_if_eligible(&profile);
@@ -1332,7 +1336,9 @@ impl ProfileManager {
       }
     }
     profile.tags = deduped;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     // Save profile
     self.save_profile(&profile)?;
@@ -1359,7 +1365,9 @@ impl ProfileManager {
     if !note.apply_to(&mut profile) {
       return Ok(profile);
     }
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     // Save profile
     self.save_profile(&profile)?;
@@ -1396,7 +1404,9 @@ impl ProfileManager {
         Some(choice)
       }
     };
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
     self.save_profile(&profile)?;
     crate::sync::queue_profile_sync_if_eligible(&profile);
     report_team_edit(&profile, "profile.update", &["save_downloads"]);
@@ -1436,7 +1446,9 @@ impl ProfileManager {
     }
 
     profile.clear_on_close = clear_on_close;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     self.save_profile(&profile)?;
 
@@ -1465,7 +1477,9 @@ impl ProfileManager {
       (hex.len() == 6 && hex.chars().all(|ch| ch.is_ascii_hexdigit()))
         .then(|| format!("#{}", hex.to_lowercase()))
     });
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     self.save_profile(&profile)?;
     crate::sync::queue_profile_sync_if_eligible(&profile);
@@ -1486,7 +1500,9 @@ impl ProfileManager {
     let mut profile = self.find_profile(profile_id)?;
 
     profile.launch_hook = Self::normalize_launch_hook(launch_hook)?;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     self.save_profile(&profile)?;
 
@@ -1517,7 +1533,9 @@ impl ProfileManager {
     }
 
     profile.proxy_bypass_rules = rules;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     self.save_profile(&profile)?;
 
@@ -1539,7 +1557,9 @@ impl ProfileManager {
     let mut profile = self.find_profile(profile_id)?;
 
     profile.dns_blocklist = dns_blocklist;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     self.save_profile(&profile)?;
 
@@ -1567,7 +1587,9 @@ impl ProfileManager {
     }
 
     profile.dns_server = dns_server;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     self.save_profile(&profile)?;
 
@@ -1594,7 +1616,9 @@ impl ProfileManager {
       return Ok(profile);
     }
     config.launch_args = launch_args;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
     self.save_profile(&profile)?;
     crate::sync::queue_profile_sync_if_eligible(&profile);
     // The field the settings form reports for the same edit.
@@ -1617,7 +1641,9 @@ impl ProfileManager {
       return Ok(profile);
     }
     profile.start_urls = start_urls;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
     self.save_profile(&profile)?;
     crate::sync::queue_profile_sync_if_eligible(&profile);
     report_team_edit(&profile, "profile.update", &["start_urls"]);
@@ -1653,7 +1679,9 @@ impl ProfileManager {
       if !patch.apply_to(&mut profile) {
         continue;
       }
-      profile.updated_at = Some(crate::proxy_manager::now_secs());
+      profile.updated_at = Some(crate::proxy_manager::edited_after(
+        profile.updated_at.unwrap_or(0),
+      ));
       match self.write_profile(&profile) {
         Ok(tags) => tags_changed |= tags,
         Err(e) => {
@@ -1712,7 +1740,9 @@ impl ProfileManager {
     if !patch.apply_to(&mut profile) {
       return Ok(profile);
     }
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
     self.save_profile(&profile)?;
     crate::sync::queue_profile_sync_if_eligible(&profile);
     report_team_edit(&profile, "profile.create", &[]);
@@ -1741,7 +1771,9 @@ impl ProfileManager {
     }
     for mut profile in changed {
       profile.status_id = status_id.clone();
-      profile.updated_at = Some(crate::proxy_manager::now_secs());
+      profile.updated_at = Some(crate::proxy_manager::edited_after(
+        profile.updated_at.unwrap_or(0),
+      ));
       self.save_profile(&profile)?;
       crate::sync::queue_profile_sync_if_eligible(&profile);
       report_team_edit(&profile, "profile.update", &["status"]);
@@ -2076,7 +2108,9 @@ impl ProfileManager {
       .transpose()?
       != Some(serde_json::to_value(&config)?)
     {
-      profile.updated_at = Some(crate::proxy_manager::now_secs());
+      profile.updated_at = Some(crate::proxy_manager::edited_after(
+        profile.updated_at.unwrap_or(0),
+      ));
     }
     profile.wayfern_config = Some(config);
 
@@ -2128,7 +2162,9 @@ impl ProfileManager {
     // Update proxy settings and clear VPN (mutual exclusion)
     profile.proxy_id = proxy_id.clone();
     profile.vpn_id = None;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     // Save the updated profile
     self
@@ -2191,7 +2227,9 @@ impl ProfileManager {
     // Update VPN and clear proxy (mutual exclusion)
     profile.vpn_id = vpn_id.clone();
     profile.proxy_id = None;
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
 
     self
       .save_profile(&profile)
@@ -2233,7 +2271,9 @@ impl ProfileManager {
     let mut profile = self.find_profile(profile_id)?;
 
     profile.extension_group_id = extension_group_id.clone();
-    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    profile.updated_at = Some(crate::proxy_manager::edited_after(
+      profile.updated_at.unwrap_or(0),
+    ));
     self.save_profile(&profile)?;
 
     crate::sync::queue_profile_sync_if_eligible(&profile);

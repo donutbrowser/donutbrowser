@@ -290,6 +290,25 @@ export interface ProfileLockInfo {
   lockedByEmail: string;
   lockedAt: string;
   expiresAt?: string;
+  /** `saving`: the browser stopped, and its session uploads. */
+  state: "running" | "saving";
+  /** The cloud lets this account ask the holder for the profile. */
+  canRequest: boolean;
+}
+
+/** One ask for a profile a team member runs, as this account sees it. */
+export interface ProfileRequest {
+  id: string;
+  profileId: string;
+  role: "asker" | "holder";
+  status: "open" | "granted" | "ready" | "declined" | "ended";
+  reason: string | null;
+  holderEmail: string;
+  requesterEmail: string;
+  createdAt: string;
+  expiresAt: string;
+  /** Until when a `ready` profile is kept for the asker. */
+  reservedUntil: string | null;
 }
 
 export interface CloudAuthState {

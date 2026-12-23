@@ -39,7 +39,7 @@ use crate::extension_manager::{Extension, ExtensionGroup, EXTENSION_MANAGER};
 use crate::group_manager::{ProfileGroup, GROUP_MANAGER};
 use crate::profile::trash::{dir_size, normalized_name, unique_restored_name};
 use crate::profile_templates::ProfileTemplate;
-use crate::proxy_manager::{StoredProxy, PROXY_MANAGER};
+use crate::proxy_manager::{edited_at, StoredProxy, PROXY_MANAGER};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
@@ -684,7 +684,7 @@ fn put_back(
       proxy.name = name.to_string();
       proxy.sync_enabled = false;
       proxy.last_sync = None;
-      proxy.updated_at = Some(now);
+      proxy.updated_at = Some(edited_at(now, proxy.updated_at.unwrap_or(0)));
       let file = PROXY_MANAGER.get_proxy_file_path(&proxy.id);
       if let Some(parent) = file.parent() {
         fs::create_dir_all(parent).map_err(err_internal)?;
@@ -704,8 +704,9 @@ fn put_back(
       Ok(Vec::new())
     }
     EntityKind::Vpn => {
+      let previous = entry.entity["updated_at"].as_u64().unwrap_or(0);
       let restored = lock(&crate::vpn::VPN_STORAGE)
-        .put_sealed(entry.entity.clone(), name, false, now)
+        .put_sealed(entry.entity.clone(), name, false, edited_at(now, previous))
         .map_err(err_internal)?;
       if !restored {
         return Err(crate::backend_error("TRASH_RESTORE_CONFLICT"));
@@ -717,7 +718,7 @@ fn put_back(
       group.name = name.to_string();
       group.sync_enabled = false;
       group.last_sync = None;
-      group.updated_at = Some(now);
+      group.updated_at = Some(edited_at(now, group.updated_at.unwrap_or(0)));
       lock(&GROUP_MANAGER)
         .upsert_group_internal(&group)
         .map_err(|e| crate::wrap_backend_error(e, "Failed to save group"))?;
@@ -728,7 +729,7 @@ fn put_back(
       ext.name = name.to_string();
       ext.sync_enabled = false;
       ext.last_sync = None;
-      ext.updated_at = now;
+      ext.updated_at = edited_at(now, ext.updated_at);
       lock(&EXTENSION_MANAGER)
         .restore_from_trash(&ext, files, &entry.groups, now)
         .map_err(|e| crate::wrap_backend_error(e, "Failed to restore extension"))
@@ -743,7 +744,7 @@ fn put_back(
       group.name = name.to_string();
       group.sync_enabled = false;
       group.last_sync = None;
-      group.updated_at = now;
+      group.updated_at = edited_at(now, group.updated_at);
       manager
         .upsert_group_internal(&group)
         .map_err(|e| crate::wrap_backend_error(e, "Failed to save extension group"))?;
@@ -752,7 +753,7 @@ fn put_back(
     EntityKind::Template => {
       let mut template: ProfileTemplate = from_value(&entry.entity)?;
       template.name = name.to_string();
-      template.updated_at = now;
+      template.updated_at = edited_at(now, template.updated_at);
       if !crate::profile_templates::restore_from_trash(template)? {
         return Err(crate::backend_error("TRASH_RESTORE_CONFLICT"));
       }
@@ -1246,7 +1247,11 @@ mod tests {
     restore_now(&trash, EntityKind::Proxy, &proxy.id, NOW + 1).unwrap();
     let back = stored_proxy(&proxy.id).unwrap();
     assert_eq!(back.proxy_settings.password.as_deref(), Some("pass"));
-    assert_eq!(back.updated_at, Some(NOW + 1));
+    assert_eq!(
+      back.updated_at,
+      proxy.updated_at.map(|at| at + 1),
+      "later than the copy that was deleted"
+    );
     assert!(PROXY_MANAGER.get_proxy_file_path(&proxy.id).is_file());
     assert_eq!(fs::read(&history).unwrap(), b"[]");
     PROXY_MANAGER.remove_from_memory(&proxy.id);
@@ -1267,11 +1272,8 @@ mod tests {
     assert_eq!(entry.groups, vec![group.id.clone()]);
     assert_eq!(entry.detail.as_deref(), Some("1.2.3"));
     assert!(lock(&EXTENSION_MANAGER).get_extension(&ext.id).is_err());
-    assert!(lock(&EXTENSION_MANAGER)
-      .get_group(&group.id)
-      .unwrap()
-      .extension_ids
-      .is_empty());
+    let removed_from = lock(&EXTENSION_MANAGER).get_group(&group.id).unwrap();
+    assert!(removed_from.extension_ids.is_empty());
     assert!(summaries(&trash, DAYS)[0].size_bytes > 7);
 
     let (_, _, rejoined) = restore_now(&trash, EntityKind::Extension, &ext.id, NOW + 9).unwrap();
@@ -1286,7 +1288,7 @@ mod tests {
     );
     let group = manager.get_group(&group.id).unwrap();
     assert_eq!(group.extension_ids, vec![ext.id.clone()]);
-    assert_eq!(group.updated_at, NOW + 9);
+    assert!(group.updated_at > removed_from.updated_at);
   }
 
   #[test]

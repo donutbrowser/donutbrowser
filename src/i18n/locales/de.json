@@ -943,7 +943,9 @@
       "profileLockedShort": "In Verwendung",
       "cannotLaunchLocked": "Start nicht möglich: Das Profil wird von {{email}} verwendet",
       "createdBy": "Erstellt von {{email}}",
-      "roleLauncher": "Starter"
+      "roleLauncher": "Starter",
+      "profileSaving": "{{email}} hat es geschlossen. Die Sitzung wird gespeichert.",
+      "cannotLaunchSaving": "Start nicht möglich: Die Sitzung von {{email}} wird gespeichert"
     },
     "disabled": "Deaktiviert",
     "toast": {
@@ -3002,7 +3004,18 @@
     "agentRoutineDisabled": "Die Routine ist aus.",
     "agentActionCap": "Das tägliche Aktionslimit ist erreicht.",
     "noteIconInvalid": "Dieses Notizsymbol ist nicht verfügbar.",
-    "noteColorInvalid": "Diese Notizfarbe ist nicht verfügbar."
+    "noteColorInvalid": "Diese Notizfarbe ist nicht verfügbar.",
+    "profileSavingByMember": "{{email}} hat dieses Profil geschlossen, die Sitzung wird noch gespeichert. Versuchen Sie es gleich noch einmal.",
+    "profileReservedForMember": "Dieses Profil ist eine Minute lang für {{email}} reserviert. Versuchen Sie es gleich noch einmal.",
+    "profileNotLocked": "Niemand verwendet dieses Profil gerade. Sie können es starten.",
+    "profileReserved": "Dieses Profil ist einem anderen Teammitglied zugesagt.",
+    "profileSaving": "Die Sitzung dieses Profils wird gespeichert. Versuchen Sie es gleich noch einmal.",
+    "profileRequestTeamOnly": "Nur Mitglieder eines Teams mit aktivem Tarif können ein Profil anfragen.",
+    "profileRequestOwnLock": "Sie verwenden dieses Profil bereits auf einem anderen Gerät.",
+    "profileRequestRemote": "Dieses Profil läuft in einer Remote-Sitzung, daher kann es niemand übergeben.",
+    "profileRequestLimit": "Zu viele Anfragen. Warten Sie ein paar Minuten und fragen Sie dann erneut.",
+    "profileRequestEnded": "Diese Anfrage ist bereits beendet.",
+    "profileRequestFailed": "Die Anfrage konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
   },
   "rail": {
     "profiles": "Profile",
@@ -5201,7 +5214,9 @@
       "statusUpdate": "hat den Status {{target}} geändert",
       "statusDelete": "hat den Status {{target}} gelöscht",
       "other": "hat {{action}} für {{target}} ausgeführt",
-      "memberAccessChange": "hat den Zugriff von {{target}} geändert"
+      "memberAccessChange": "hat den Zugriff von {{target}} geändert",
+      "profileRequest": "hat {{target}} angefragt",
+      "profileHandOver": "hat {{target}} übergeben"
     },
     "fields": {
       "name": "Name",
@@ -5563,5 +5578,26 @@
     "syncStopped": "Synchronisierung angehalten",
     "browserQuit": "Ein Browser wurde kurz nach dem Start beendet",
     "logoLabel": "Logo von Donut Browser: {{what}}"
+  },
+  "teamRequests": {
+    "ask": "Profil anfragen",
+    "cancel": "Anfrage zurückziehen",
+    "waiting": "Sie haben es angefragt. {{email}} hat noch nicht geantwortet.",
+    "granted": "{{email}} übergibt es Ihnen. Die Sitzung wird gespeichert.",
+    "asked": "{{profile}} bei {{email}} angefragt",
+    "unnamedProfile": "ein Profil",
+    "asks": "{{email}} möchte {{profile}} verwenden",
+    "asksHint": "Wenn Sie es übergeben, wird der Browser geschlossen und die Sitzung zuerst gespeichert.",
+    "notNow": "Jetzt nicht",
+    "handOver": "Übergeben",
+    "handingOver": "{{profile}} wird übergeben…",
+    "handedOver": "{{profile}} geht an {{email}}, sobald die Sitzung gespeichert ist",
+    "launch": "Starten",
+    "ready": "{{profile}} ist für Sie bereit",
+    "readyHint": "Es ist bis {{time}} für Sie reserviert.",
+    "free": "{{profile}} ist jetzt frei",
+    "declined": "{{email}} behält {{profile}} vorerst",
+    "unanswered": "{{email}} hat auf die Anfrage zu {{profile}} nicht geantwortet",
+    "givenToOther": "{{profile}} wurde an ein anderes Teammitglied übergeben"
   }
 }

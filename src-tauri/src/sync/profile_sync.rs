@@ -1,6 +1,7 @@
 //! One profile's reconcile with storage: which way each file goes, and when
 //! the copy the others see changes.
 
+use super::client::{BatchItem, Publish, PublishCopy};
 use super::encryption;
 use super::engine::{
   register_sync_cancel, sync_lock, syncs_browser_files, ProfileSyncOutcome, SyncCancelGuard,
@@ -11,12 +12,14 @@ use super::manifest::{
   self, compute_diff_with_bias, generate_manifest, get_cache_path, DiffBias, HashCache,
   ManifestFileEntry, SyncManifest, Unmatched, UnmatchedFile,
 };
-use super::profile_files::{self, Fetched, ProfileFiles};
+use super::profile_files::{self, Fetched, ProfileFiles, Target, Uploaded, OBJECTS};
 use super::types::*;
 use crate::events;
 use crate::profile::types::BrowserProfile;
 use crate::profile::ProfileManager;
 use futures_util::StreamExt;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -146,13 +149,53 @@ pub(super) fn install(
   cache.save(&cache_path)
 }
 
-/// Notes the copy both sides hold now, and ends a taken-over session's hold
-/// on the profile: its next sync goes by what changed again.
-pub(super) fn note_synced(profile_id: &str, profile_dir: &Path, manifest: &SyncManifest) {
-  if let Err(e) = manifest::save_synced(profile_dir, manifest) {
-    log::warn!("Synced state not saved profile={profile_id} err=\"{e}\"");
+/// A profile's manifest in storage, and which version of it this is.
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct Stored {
+  pub etag: Option<String>,
+  pub manifest: SyncManifest,
+}
+
+impl Stored {
+  fn path(profile_dir: &Path) -> std::path::PathBuf {
+    profile_dir.join(".donut-sync").join("remote-manifest.json")
   }
-  super::lease::clear_taken_over(profile_id);
+
+  /// The one this device last synced with.
+  pub fn last_synced(profile_dir: &Path) -> Option<Self> {
+    serde_json::from_slice(&std::fs::read(Self::path(profile_dir)).ok()?).ok()
+  }
+
+  /// Notes that both sides hold this copy now, and ends a taken-over
+  /// session's hold on the profile: its next sync goes by what changed again.
+  fn note_synced(&self, profile_id: &str, profile_dir: &Path) {
+    let noted = manifest::save_synced(profile_dir, &self.manifest)
+      .and_then(|()| std::fs::write(Self::path(profile_dir), serde_json::to_vec(self)?));
+    if let Err(e) = noted {
+      log::warn!("Synced state not saved profile={profile_id} err=\"{e}\"");
+    }
+    super::lease::clear_taken_over(profile_id);
+  }
+}
+
+/// Which version of a profile the server holds, as a lease answers it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct RemoteVersion {
+  pub manifest_etag: Option<String>,
+  pub metadata_updated_at: Option<u64>,
+}
+
+impl RemoteVersion {
+  /// Whether this device already has it.
+  pub fn is_here(&self, profile: &BrowserProfile, profile_dir: &Path) -> bool {
+    let Some(etag) = &self.manifest_etag else {
+      // Never uploaded: there is nothing to have.
+      return self.metadata_updated_at.is_none();
+    };
+    self.metadata_updated_at == profile.updated_at
+      && Stored::last_synced(profile_dir).is_some_and(|last| last.etag.as_ref() == Some(etag))
+  }
 }
 
 /// Records the finished sync of `synced` on the stored profile, and returns
@@ -293,6 +336,7 @@ impl SyncEngine {
     let cancel_flag = register_sync_cancel(&profile_id);
     let _cancel_guard = SyncCancelGuard(profile_id.clone());
     let key_prefix = Self::get_team_key_prefix(profile).await;
+    let root = format!("{key_prefix}profiles/{profile_id}/");
 
     log::debug!(
       "Profile sync started profile={profile_id} team={}",
@@ -318,9 +362,9 @@ impl SyncEngine {
       // race this upload and publish one nobody can decrypt anymore.
       None
     } else {
-      let key = format!("{key_prefix}profiles/{profile_id}/manifest.json");
+      let key = format!("{root}manifest.json");
       self
-        .download_manifest(&key, encryption_key.as_ref())
+        .stored_manifest(&key, &profile_dir, encryption_key.as_ref())
         .await?
     };
     if remote.is_none() {
@@ -342,14 +386,14 @@ impl SyncEngine {
     let bias = match (&remote, bias, &pending_session) {
       (Some(remote), DiffBias::Auto, None) => {
         self
-          .direction_since_sync(profile, &profile_dir, &local, remote)
+          .direction_since_sync(profile, &profile_dir, &local, &remote.manifest)
           .await
       }
       _ => bias,
     };
-    let mut diff = compute_diff_with_bias(&local, remote.as_ref(), bias);
+    let mut diff = compute_diff_with_bias(&local, remote.as_ref().map(|r| &r.manifest), bias);
     if let Some(remote) = &remote {
-      diff.take_settled(&unmatched, remote);
+      diff.take_settled(&unmatched, &remote.manifest);
     }
 
     if let Some(remote) = remote
@@ -364,7 +408,7 @@ impl SyncEngine {
       if let Some(session_id) = &pending_session {
         crate::remote_handoff::clear_pending(&profile_id, session_id);
       }
-      note_synced(&profile_id, &profile_dir, remote);
+      remote.note_synced(&profile_id, &profile_dir);
       // Nothing to transfer IS a completed reconcile: the local copy already
       // matches what the host pushed, which is exactly what the caller waits for.
       return Ok(settled(profile, ProfileSyncOutcome::Completed));
@@ -445,7 +489,14 @@ impl SyncEngine {
       }
       Ok(())
     };
-    let uploaded = files.upload(&diff.files_to_upload).await?;
+    // A server that can switch a profile in one write gets the files beside
+    // the live ones: an upload cut off here changes nothing for the others.
+    let beside = match !diff.files_to_upload.is_empty() || !diff.files_to_delete_remote.is_empty() {
+      true if self.client.can_publish().await => Some(self.stored_objects(&root).await?),
+      _ => None,
+    };
+    let target = beside.as_ref().map_or(Target::Live, Target::Objects);
+    let uploaded = files.upload(&diff.files_to_upload, &target).await?;
     cancelled("upload")?;
     let fetched = files.fetch(&diff.files_to_download).await?;
     cancelled("download")?;
@@ -481,30 +532,19 @@ impl SyncEngine {
     let stored = match (publish, remote) {
       (false, Some(remote)) => remote,
       (_, remote) => {
-        let mut published = manifest::applied(
-          &local,
-          remote.as_ref(),
-          &uploaded.stored,
-          &diff.files_to_delete_remote,
-        );
-        published.encrypted = encryption_key.is_some();
-        self
-          .upload_manifest(
-            &profile_id,
-            &published,
-            encryption_key.as_ref(),
-            &key_prefix,
-          )
-          .await?;
-        // Only now: a manifest must never name a file that is gone.
-        self
-          .delete_remote_files(&key_prefix, &profile_id, &diff.files_to_delete_remote)
-          .await;
-        published
+        let change = Change {
+          root: &root,
+          local: &local,
+          remote: remote.as_ref(),
+          uploaded: &uploaded,
+          deleted: &diff.files_to_delete_remote,
+          checked: !reencrypt,
+        };
+        self.publish(&files, change, beside.as_ref()).await?
       }
     };
     profile_files::forget_upload_record(&profile_dir);
-    note_synced(&profile_id, &profile_dir, &stored);
+    stored.note_synced(&profile_id, &profile_dir);
 
     if pending_session.is_none() {
       self.sync_used_by(app_handle, profile).await;
@@ -543,10 +583,120 @@ impl SyncEngine {
     }
   }
 
-  async fn delete_remote_files(&self, key_prefix: &str, profile_id: &str, paths: &[String]) {
+  /// The objects of a profile named by their content, by key.
+  async fn stored_objects(&self, root: &str) -> SyncResult<HashSet<String>> {
+    let listed = self.client.list_all(&format!("{root}{OBJECTS}")).await?;
+    Ok(listed.into_iter().map(|object| object.key).collect())
+  }
+
+  /// Makes storage show the others what this sync sent and deleted.
+  async fn publish(
+    &self,
+    files: &ProfileFiles<'_>,
+    change: Change<'_>,
+    beside: Option<&HashSet<String>>,
+  ) -> SyncResult<Stored> {
+    let mut manifest = manifest::applied(
+      change.local,
+      change.remote.map(|remote| &remote.manifest),
+      &change.uploaded.stored,
+      change.deleted,
+    );
+    manifest.encrypted = files.key.is_some();
+    let Some(objects) = beside else {
+      let key = files.key.as_ref();
+      self
+        .upload_manifest(files.profile_id, &manifest, key, files.key_prefix)
+        .await?;
+      // Only now: a manifest must never name a file that is gone.
+      self.delete_remote_files(change.root, change.deleted).await;
+      return Ok(Stored {
+        etag: None,
+        manifest,
+      });
+    };
+
+    let (data, content_type) = manifest_bytes(&manifest, files.key.as_ref())?;
+    let name = files.content_name(blake3::hash(&data).to_hex().as_str());
+    let manifest_object = format!("{OBJECTS}manifest-{name}");
+    self
+      .client
+      .put_small(BatchItem {
+        key: format!("{}{manifest_object}", change.root),
+        data,
+        content_type: Some(content_type.to_string()),
+        metadata: None,
+        expected: None,
+      })
+      .await?;
+    // Objects of the copy this one replaces stay for devices that read it
+    // right now; older ones go.
+    let named: HashSet<&str> = change
+      .remote
+      .into_iter()
+      .flat_map(|remote| &remote.manifest.files)
+      .chain(&manifest.files)
+      .filter_map(|file| file.object.as_deref())
+      .collect();
+    let unused = objects
+      .iter()
+      .filter_map(|key| key.strip_prefix(change.root))
+      .filter(|object| !named.contains(object))
+      .map(str::to_string);
+    let published = self
+      .client
+      .publish(&Publish {
+        profile_root: change.root.to_string(),
+        manifest_object,
+        content_type,
+        expected: match change.remote {
+          Some(remote) => remote.etag.clone().map(Some),
+          None => change.checked.then_some(None),
+        },
+        // Older apps read a file only at its path.
+        copies: change
+          .uploaded
+          .stored
+          .iter()
+          .filter_map(|file| {
+            Some(PublishCopy {
+              from: file.object.clone()?,
+              to: format!("files/{}", file.path),
+            })
+          })
+          .collect(),
+        deletes: change
+          .deleted
+          .iter()
+          .map(|path| format!("files/{path}"))
+          .chain(unused)
+          .collect(),
+      })
+      .await?
+      .ok_or_else(|| {
+        // The route is off now, so the next try goes the old way.
+        SyncError::NetworkError("The sync server does not take the profile's files".to_string())
+      })?;
+    if published.failed > 0 {
+      log::warn!(
+        "Copies for older apps incomplete profile={} failed={}",
+        files.profile_id,
+        published.failed
+      );
+    }
+    Ok(Stored {
+      etag: published.etag,
+      manifest,
+    })
+  }
+
+  async fn delete_remote_files(&self, root: &str, paths: &[String]) {
     let delete = |path: String| async move {
-      let key = format!("{key_prefix}profiles/{profile_id}/files/{path}");
-      if let Err(e) = self.client.delete(&key, None).await {
+      if let Err(e) = self
+        .client
+        .delete(&format!("{root}files/{path}"), None)
+        .await
+      {
         log::debug!("Unused file stays in storage path={path} err=\"{e}\"");
       }
     };
@@ -587,18 +737,41 @@ impl SyncEngine {
     changed.bias()
   }
 
-  pub(super) async fn download_manifest(
+  /// The manifest under `key`, from this device when the server still holds
+  /// the version it last synced with.
+  async fn stored_manifest(
     &self,
     key: &str,
+    profile_dir: &Path,
     encryption_key: Option<&[u8; 32]>,
-  ) -> SyncResult<Option<SyncManifest>> {
+  ) -> SyncResult<Option<Stored>> {
     let stat = self.client.stat(key).await?;
     if !stat.exists {
       return Ok(None);
     }
+    if stat.etag.is_some() {
+      if let Some(last) = Stored::last_synced(profile_dir).filter(|last| last.etag == stat.etag) {
+        return Ok(Some(last));
+      }
+    }
+    self.download_manifest(key, encryption_key).await
+  }
+
+  pub(super) async fn download_manifest(
+    &self,
+    key: &str,
+    encryption_key: Option<&[u8; 32]>,
+  ) -> SyncResult<Option<Stored>> {
     let presign = self.client.presign_download(key).await?;
-    let data = self.client.download_bytes(&presign.url).await?;
-    parse_manifest(&data, encryption_key).map(Some)
+    let downloaded = match self.client.download(&presign.url).await {
+      Ok(downloaded) => downloaded,
+      Err(e) if e.http_status() == Some(404) => return Ok(None),
+      Err(e) => return Err(e),
+    };
+    Ok(Some(Stored {
+      manifest: parse_manifest(&downloaded.data, encryption_key)?,
+      etag: downloaded.etag,
+    }))
   }
 
   pub(super) async fn upload_manifest(
@@ -608,29 +781,16 @@ impl SyncEngine {
     encryption_key: Option<&[u8; 32]>,
     key_prefix: &str,
   ) -> SyncResult<()> {
-    let json = serde_json::to_vec(manifest)
-      .map_err(|e| SyncError::SerializationError(format!("Failed to serialize manifest: {e}")))?;
-    let (data, content_type) = match encryption_key {
-      Some(key) => (
-        encryption::encrypt_bytes(key, &json)
-          .map_err(|e| SyncError::InvalidData(format!("Failed to encrypt manifest: {e}")))?,
-        "application/octet-stream",
-      ),
-      None => (json, "application/json"),
-    };
-    let remote_key = format!("{key_prefix}profiles/{profile_id}/manifest.json");
-    let presign = self
-      .client
-      .presign_upload(&remote_key, Some(content_type))
-      .await?;
+    let (data, content_type) = manifest_bytes(manifest, encryption_key)?;
     self
       .client
-      .upload_bytes(
-        &presign.url,
-        presign.transfer.as_ref(),
-        &data,
-        Some(content_type),
-      )
+      .put_small(BatchItem {
+        key: format!("{key_prefix}profiles/{profile_id}/manifest.json"),
+        data,
+        content_type: Some(content_type.to_string()),
+        metadata: None,
+        expected: None,
+      })
       .await
   }
 
@@ -639,7 +799,7 @@ impl SyncEngine {
     &self,
     profile: &BrowserProfile,
     profile_dir: &Path,
-    manifest: &SyncManifest,
+    stored: &Stored,
     encryption_key: Option<[u8; 32]>,
     key_prefix: &str,
   ) -> SyncResult<()> {
@@ -656,12 +816,39 @@ impl SyncEngine {
       key_prefix,
       cancel: &cancel_flag,
     }
-    .fetch(&manifest.files)
+    .fetch(&stored.manifest.files)
     .await?;
     let dir = profile_dir.to_path_buf();
     on_disk(move || install(&dir, fetched, Vec::new())).await?;
-    note_synced(&profile_id, profile_dir, manifest);
+    stored.note_synced(&profile_id, profile_dir);
     Ok(())
+  }
+}
+
+/// What one sync changes in storage.
+struct Change<'a> {
+  root: &'a str,
+  local: &'a SyncManifest,
+  /// The copy it was made against.
+  remote: Option<&'a Stored>,
+  uploaded: &'a Uploaded,
+  deleted: &'a [String],
+  /// Whether the server refuses it when that copy is not the current one.
+  checked: bool,
+}
+
+/// A manifest as it is stored, and its content type.
+fn manifest_bytes(
+  manifest: &SyncManifest,
+  encryption_key: Option<&[u8; 32]>,
+) -> SyncResult<(Vec<u8>, &'static str)> {
+  let json = serde_json::to_vec(manifest)
+    .map_err(|e| SyncError::SerializationError(format!("Failed to serialize manifest: {e}")))?;
+  match encryption_key {
+    Some(key) => encryption::encrypt_bytes(key, &json)
+      .map(|data| (data, "application/octet-stream"))
+      .map_err(|e| SyncError::InvalidData(format!("Failed to encrypt manifest: {e}"))),
+    None => Ok((json, "application/json")),
   }
 }
 
@@ -679,4 +866,37 @@ fn parse_manifest(data: &[u8], encryption_key: Option<&[u8; 32]>) -> SyncResult<
     .map_err(|e| SyncError::InvalidData(format!("Failed to decrypt manifest: {e}")))?;
   serde_json::from_slice(&decrypted)
     .map_err(|e| SyncError::SerializationError(format!("Failed to parse decrypted manifest: {e}")))
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn a_launch_needs_no_pull_only_for_the_version_this_device_has() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::create_dir_all(dir.path().join(".donut-sync")).unwrap();
+    let profile = BrowserProfile {
+      updated_at: Some(5),
+      ..BrowserProfile::default()
+    };
+    let version = |etag: Option<&str>, metadata_updated_at| RemoteVersion {
+      manifest_etag: etag.map(str::to_string),
+      metadata_updated_at,
+    };
+    assert!(!version(Some("a"), Some(5)).is_here(&profile, dir.path()));
+    Stored {
+      etag: Some("a".to_string()),
+      manifest: SyncManifest::new("p".to_string(), Vec::new()),
+    }
+    .note_synced("p", dir.path());
+    assert!(version(Some("a"), Some(5)).is_here(&profile, dir.path()));
+    assert!(!version(Some("b"), Some(5)).is_here(&profile, dir.path()));
+    assert!(!version(Some("a"), Some(6)).is_here(&profile, dir.path()));
+    assert!(
+      version(None, None).is_here(&profile, dir.path()),
+      "never uploaded"
+    );
+    assert!(!version(None, Some(5)).is_here(&profile, dir.path()));
+  }
 }

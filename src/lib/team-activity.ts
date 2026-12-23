@@ -26,6 +26,8 @@ const ACTION_KEYS: Record<string, string> = {
   "invitation.cancel": "invitationCancel",
   "profile.launch": "profileLaunch",
   "profile.stop": "profileStop",
+  "profile.request": "profileRequest",
+  "profile.hand_over": "profileHandOver",
   "profile.create": "profileCreate",
   "profile.rename": "profileRename",
   "profile.update": "profileUpdate",

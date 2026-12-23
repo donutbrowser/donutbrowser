@@ -3,8 +3,11 @@
 //! Each file is tried a few times. A failure that may pass (the network, a
 //! busy server) fails the sync, which the scheduler runs again. A file that
 //! can never pass is left out, unless the profile is of no use without it.
+//!
+//! Small files travel many to a request where the server can: a profile has
+//! hundreds of them, and a request for each costs a round trip.
 
-use super::client::SyncClient;
+use super::client::{BatchFile, BatchItem, SyncClient};
 use super::encryption;
 use super::incoming::{slot, Incoming};
 use super::manifest::ManifestFileEntry;
@@ -21,9 +24,17 @@ use std::time::{Duration, Instant};
 
 /// Files moving at a time.
 const FILES_AT_ONCE: usize = 32;
-/// Files whose URLs are asked for together. A URL lives an hour, so a long
-/// sync asks for the next ones only when it gets there.
+/// Files whose URLs are asked for together.
 const URLS_AT_ONCE: usize = 256;
+/// A file up to this size shares a request with others.
+const SMALL_FILE: u64 = 256 * 1024;
+/// What one such request carries at most.
+const BATCH_BYTES: u64 = 4 * 1024 * 1024;
+const BATCH_FILES: usize = 200;
+/// Where files go that a manifest names by their content.
+pub(super) const OBJECTS: &str = "files/.objects/";
+/// Files of one group moving at a time, on a server without batches.
+const GROUP_FILES_AT_ONCE: usize = 8;
 /// The waits between the tries of one file.
 const RETRY_WAITS: [Duration; 2] = [Duration::from_millis(500), Duration::from_secs(2)];
 
@@ -285,6 +296,15 @@ pub(super) struct ProfileFiles<'a> {
   pub cancel: &'a Arc<AtomicBool>,
 }
 
+/// Where an upload puts its files.
+pub(super) enum Target<'a> {
+  /// At `files/{path}`, over the copy others read.
+  Live,
+  /// Under their content's name, where no manifest reads them yet. Holds the
+  /// keys storage already has.
+  Objects(&'a HashSet<String>),
+}
+
 /// What an upload left in storage.
 #[derive(Debug, Default)]
 pub(super) struct Uploaded {
@@ -309,6 +329,82 @@ pub(super) struct Fetched {
   pub staged: Vec<Staged>,
   /// Files the manifest names and storage does not have.
   pub missing: Vec<ManifestFileEntry>,
+}
+
+/// Presigned URLs, asked for many at a time and only once one of them is
+/// needed: a URL lives an hour, and a long sync takes longer.
+struct Urls {
+  chunks: Vec<UrlChunk>,
+  chunk_of: HashMap<String, usize>,
+}
+
+struct UrlChunk {
+  /// Storage key and content type.
+  items: Vec<(String, Option<String>)>,
+  urls: tokio::sync::OnceCell<HashMap<String, PresignedUrl>>,
+}
+
+type PresignedUrl = (String, Option<SealedTransfer>);
+
+#[derive(Clone, Copy, PartialEq)]
+enum Way {
+  Up,
+  Down,
+}
+
+impl Urls {
+  /// URLs for `files`. Large ones come first: small ones need a URL only
+  /// from a server without batches.
+  fn of(files: &ProfileFiles<'_>, wanted: &[ManifestFileEntry]) -> Self {
+    let mut wanted: Vec<&ManifestFileEntry> = wanted.iter().collect();
+    wanted.sort_by_key(|file| file.size <= SMALL_FILE);
+    let chunks: Vec<UrlChunk> = wanted
+      .chunks(URLS_AT_ONCE)
+      .map(|chunk| UrlChunk {
+        items: chunk
+          .iter()
+          .map(|file| {
+            let key = file.storage_key(files.key_prefix, files.profile_id);
+            (key, content_type(&file.path))
+          })
+          .collect(),
+        urls: tokio::sync::OnceCell::new(),
+      })
+      .collect();
+    let chunk_of = chunks
+      .iter()
+      .enumerate()
+      .flat_map(|(i, chunk)| chunk.items.iter().map(move |(key, _)| (key.clone(), i)))
+      .collect();
+    Self { chunks, chunk_of }
+  }
+
+  async fn get(&self, client: &SyncClient, key: &str, way: Way) -> SyncResult<PresignedUrl> {
+    let missing = || SyncError::NetworkError(format!("No presigned URL for {key}"));
+    let chunk = &self.chunks[*self.chunk_of.get(key).ok_or_else(missing)?];
+    let urls = chunk
+      .urls
+      .get_or_try_init(|| async {
+        Ok::<_, SyncError>(match way {
+          Way::Up => client
+            .presign_upload_batch(chunk.items.clone())
+            .await?
+            .items
+            .into_iter()
+            .map(|item| (item.key, (item.url, item.transfer)))
+            .collect(),
+          Way::Down => client
+            .presign_download_batch(chunk.items.iter().map(|(key, _)| key.clone()).collect())
+            .await?
+            .items
+            .into_iter()
+            .map(|item| (item.key, (item.url, None)))
+            .collect(),
+        })
+      })
+      .await?;
+    urls.get(key).cloned().ok_or_else(missing)
+  }
 }
 
 /// The tries one file has left.
@@ -355,7 +451,11 @@ impl ProfileFiles<'_> {
   }
 
   /// Sends `files` to storage.
-  pub async fn upload(&self, files: &[ManifestFileEntry]) -> SyncResult<Uploaded> {
+  pub async fn upload(
+    &self,
+    files: &[ManifestFileEntry],
+    target: &Target<'_>,
+  ) -> SyncResult<Uploaded> {
     let mut uploaded = Uploaded::default();
     if files.is_empty() {
       return Ok(uploaded);
@@ -363,9 +463,15 @@ impl ProfileFiles<'_> {
     let mut record = UploadRecord::load(self.profile_dir, self.profile_id);
     let (done, todo): (Vec<_>, Vec<_>) = files
       .iter()
-      .partition(|f| record.completed_files.contains(&transfer_done_key(f)));
+      .map(|file| self.placed(file, target))
+      .partition(|file| match target {
+        Target::Live => record.completed_files.contains(&transfer_done_key(file)),
+        Target::Objects(present) => {
+          present.contains(&file.storage_key(self.key_prefix, self.profile_id))
+        }
+      });
     let progress = Progress::new(self, "uploading", files);
-    let resumed = progress.skip(done.iter().copied());
+    let resumed = progress.skip(done.iter());
     if resumed > 0 {
       log::info!(
         "Profile upload resumed profile={} done={resumed} left={}",
@@ -373,31 +479,26 @@ impl ProfileFiles<'_> {
         todo.len()
       );
     }
-    uploaded.stored.extend(done.into_iter().cloned());
+    uploaded.stored.extend(done);
     progress.emit();
 
     let mut critical: Vec<Failure> = Vec::new();
     let mut left_out: Vec<Failure> = Vec::new();
     let mut outcome = Ok(());
-    'all: for chunk in todo.chunks(URLS_AT_ONCE) {
-      let urls = match self.upload_urls(chunk).await {
-        Ok(urls) => urls,
-        Err(e) => {
-          outcome = Err(e);
-          break;
-        }
-      };
-      let sends: Vec<_> = chunk
-        .iter()
-        .map(|&file| self.send(file, &urls).map(move |sent| (file, sent)).boxed())
-        .collect();
-      let mut sends = futures_util::stream::iter(sends).buffer_unordered(FILES_AT_ONCE);
-      while let Some((file, sent)) = sends.next().await {
+    let urls = Urls::of(self, &todo);
+    let sends: Vec<_> = self
+      .groups(&todo, "upload-batch")
+      .into_iter()
+      .map(|group| self.send_group(group, &urls).boxed())
+      .collect();
+    let mut sends = futures_util::stream::iter(sends).buffer_unordered(FILES_AT_ONCE);
+    'all: while let Some(group) = sends.next().await {
+      for (file, sent) in group {
         match sent {
-          Ok(Moved::Done(stored)) => {
+          Ok(Moved::Done(())) => {
             progress.moved(file.size);
-            record.completed_files.insert(transfer_done_key(&stored));
-            uploaded.stored.push(stored);
+            record.completed_files.insert(transfer_done_key(file));
+            uploaded.stored.push(file.clone());
           }
           Ok(Moved::Absent) => progress.moved(0),
           Ok(Moved::Never(cause)) => {
@@ -416,7 +517,9 @@ impl ProfileFiles<'_> {
         }
       }
     }
-    record.save(self.profile_dir);
+    if matches!(target, Target::Live) {
+      record.save(self.profile_dir);
+    }
     progress.emit();
     outcome?;
     if !critical.is_empty() {
@@ -435,89 +538,200 @@ impl ProfileFiles<'_> {
     Ok(uploaded)
   }
 
-  /// The upload URL of each file, by storage key.
-  async fn upload_urls(
-    &self,
-    files: &[&ManifestFileEntry],
-  ) -> SyncResult<HashMap<String, (String, Option<SealedTransfer>)>> {
-    let items = files
-      .iter()
-      .map(|f| (self.live_key(&f.path), content_type(&f.path)))
-      .collect();
-    let batch = self.client.presign_upload_batch(items).await?;
-    Ok(
-      batch
-        .items
-        .into_iter()
-        .map(|item| (item.key, (item.url, item.transfer)))
-        .collect(),
-    )
-  }
-
-  fn live_key(&self, path: &str) -> String {
-    format!(
-      "{}profiles/{}/files/{path}",
-      self.key_prefix, self.profile_id
-    )
-  }
-
-  /// Sends one file. The entry that comes back describes the bytes sent.
-  async fn send(
-    &self,
-    file: &ManifestFileEntry,
-    urls: &HashMap<String, (String, Option<SealedTransfer>)>,
-  ) -> SyncResult<Moved<ManifestFileEntry>> {
-    let Some((url, transfer)) = urls.get(&self.live_key(&file.path)) else {
-      return Err(SyncError::NetworkError(format!(
-        "No presigned URL for {}",
-        file.path
-      )));
+  /// `file` with the place this upload gives its content.
+  fn placed(&self, file: &ManifestFileEntry, target: &Target<'_>) -> ManifestFileEntry {
+    let object = match target {
+      Target::Live => None,
+      Target::Objects(_) => Some(format!("{OBJECTS}{}", self.content_name(&file.hash))),
     };
+    ManifestFileEntry {
+      object,
+      ..file.clone()
+    }
+  }
+
+  /// The name of some content in storage. The hash of an encrypted profile's
+  /// file would tell the server which known file it is, so there it is keyed.
+  pub fn content_name(&self, hash: &str) -> String {
+    match &self.key {
+      Some(key) => blake3::keyed_hash(key, hash.as_bytes())
+        .to_hex()
+        .to_string(),
+      None => hash.to_string(),
+    }
+  }
+
+  /// Splits files into requests: small ones share one, when the server has
+  /// `route`.
+  fn groups<'f>(
+    &self,
+    files: &'f [ManifestFileEntry],
+    route: &'static str,
+  ) -> Vec<Vec<&'f ManifestFileEntry>> {
+    let shares = |file: &&ManifestFileEntry| file.size <= SMALL_FILE && self.client.may_have(route);
+    let (small, large): (Vec<_>, Vec<_>) = files.iter().partition(shares);
+    let mut groups: Vec<Vec<&ManifestFileEntry>> = Vec::new();
+    let mut bytes = 0;
+    for file in small {
+      match groups.last_mut() {
+        Some(group) if group.len() < BATCH_FILES && bytes + file.size <= BATCH_BYTES => {
+          bytes += file.size;
+          group.push(file);
+        }
+        _ => {
+          bytes = file.size;
+          groups.push(vec![file]);
+        }
+      }
+    }
+    groups.extend(large.into_iter().map(|file| vec![file]));
+    groups
+  }
+
+  async fn send_group<'f>(
+    &self,
+    group: Vec<&'f ManifestFileEntry>,
+    urls: &Urls,
+  ) -> Vec<(&'f ManifestFileEntry, SyncResult<Moved<()>>)> {
+    let mut results = Vec::with_capacity(group.len());
+    let mut ready = Vec::with_capacity(group.len());
+    for file in group {
+      match self.sealed(file).await {
+        Ok(Moved::Done(data)) => ready.push((file, data)),
+        Ok(Moved::Absent) => results.push((file, Ok(Moved::Absent))),
+        Ok(Moved::Never(cause)) => results.push((file, Ok(Moved::Never(cause)))),
+        Err(e) => results.push((file, Err(e))),
+      }
+    }
+    if ready.len() > 1 {
+      match self.send_together(&ready).await {
+        Ok(Some(sent)) => {
+          let files = ready.into_iter().map(|(file, _)| file);
+          results.extend(files.zip(sent));
+          return results;
+        }
+        // An older server: one by one.
+        Ok(None) => {}
+        Err(e) => {
+          let (first, _) = ready[0];
+          results.push((first, Err(e)));
+          return results;
+        }
+      }
+    }
+    let sends: Vec<_> = ready
+      .iter()
+      .map(|(file, data)| {
+        let sent = self.send_alone(file, data, urls);
+        sent.map(|sent| (*file, sent)).boxed()
+      })
+      .collect();
+    let alone: Vec<_> = futures_util::stream::iter(sends)
+      .buffer_unordered(GROUP_FILES_AT_ONCE)
+      .collect()
+      .await;
+    results.extend(alone);
+    results
+  }
+
+  /// Sends files with one request, and again those that may still pass.
+  async fn send_together(
+    &self,
+    files: &[(&ManifestFileEntry, Vec<u8>)],
+  ) -> SyncResult<Option<Vec<SyncResult<Moved<()>>>>> {
+    let mut results: Vec<Option<SyncResult<Moved<()>>>> = files.iter().map(|_| None).collect();
+    let mut tries = Tries::of("batch");
+    loop {
+      self.stop_if_cancelled()?;
+      let left: Vec<usize> = (0..files.len()).filter(|i| results[*i].is_none()).collect();
+      let items: Vec<BatchItem> = left
+        .iter()
+        .map(|i| {
+          let (file, data) = &files[*i];
+          BatchItem {
+            key: file.storage_key(self.key_prefix, self.profile_id),
+            data: data.clone(),
+            content_type: content_type(&file.path),
+            metadata: None,
+            expected: None,
+          }
+        })
+        .collect();
+      // Sealed bytes do not compress.
+      let error = match self.client.upload_batch(&items, self.key.is_none()).await {
+        Ok(None) => return Ok(None),
+        Ok(Some(sent)) => {
+          let mut last = None;
+          for (i, sent) in left.into_iter().zip(sent) {
+            match sent {
+              Ok(()) => results[i] = Some(Ok(Moved::Done(()))),
+              Err(e) if e.is_refusal() => results[i] = Some(Ok(Moved::Never(e.to_string()))),
+              Err(e) => last = Some(e),
+            }
+          }
+          match last {
+            Some(e) => e,
+            None => break,
+          }
+        }
+        Err(e) => e,
+      };
+      tries.again(error).await?;
+    }
+    Ok(Some(results.into_iter().flatten().collect()))
+  }
+
+  /// The bytes of a local file as storage gets them.
+  async fn sealed(&self, file: &ManifestFileEntry) -> SyncResult<Moved<Vec<u8>>> {
     let source = self.profile_dir.join(&file.path);
     let key = self.key;
+    let expected = file.hash.clone();
     let sealed = tokio::task::spawn_blocking(move || {
       let data = fs::read(source)?;
-      let hash = blake3::hash(&data).to_hex().to_string();
-      let size = data.len() as u64;
-      let data = match key {
-        Some(key) => encryption::encrypt_bytes(&key, &data).map_err(Unreadable::Broken)?,
-        None => data,
-      };
-      Ok::<_, Unreadable>((data, hash, size))
+      if blake3::hash(&data).to_hex().as_str() != expected {
+        return Err(Unreadable::Changed);
+      }
+      match key {
+        Some(key) => encryption::encrypt_bytes(&key, &data).map_err(Unreadable::Broken),
+        None => Ok(data),
+      }
     })
     .await
     .map_err(|e| SyncError::IoError(format!("File task failed: {e}")))?;
-    let (data, hash, size) = match sealed {
-      Ok(sealed) => sealed,
-      Err(Unreadable::Gone) => return Ok(Moved::Absent),
-      Err(Unreadable::Broken(cause)) => return Ok(Moved::Never(cause)),
-    };
+    match sealed {
+      Ok(data) => Ok(Moved::Done(data)),
+      Err(Unreadable::Gone) => Ok(Moved::Absent),
+      Err(Unreadable::Changed) => Err(SyncError::ConflictError(format!(
+        "{} changed during the sync",
+        file.path
+      ))),
+      Err(Unreadable::Broken(cause)) => Ok(Moved::Never(cause)),
+    }
+  }
+
+  async fn send_alone(
+    &self,
+    file: &ManifestFileEntry,
+    data: &[u8],
+    urls: &Urls,
+  ) -> SyncResult<Moved<()>> {
+    let key = file.storage_key(self.key_prefix, self.profile_id);
     let content_type = content_type(&file.path);
     let mut tries = Tries::of(&file.path);
-    let sent = loop {
+    loop {
       self.stop_if_cancelled()?;
-      let sent = self
-        .client
-        .upload_bytes(url, transfer.as_ref(), &data, content_type.as_deref())
-        .await;
-      match sent {
-        Ok(()) => break Ok(()),
-        Err(e) => {
-          if let Err(e) = tries.again(e).await {
-            break Err(e);
-          }
-        }
+      let sent = async {
+        let (url, transfer) = urls.get(self.client, &key, Way::Up).await?;
+        self
+          .client
+          .upload_bytes(&url, transfer.as_ref(), data, content_type.as_deref())
+          .await
+      };
+      match sent.await {
+        Ok(()) => return Ok(Moved::Done(())),
+        Err(e) if e.is_refusal() => return Ok(Moved::Never(e.to_string())),
+        Err(e) => tries.again(e).await?,
       }
-    };
-    match sent {
-      Ok(()) => Ok(Moved::Done(ManifestFileEntry {
-        size,
-        hash,
-        object: None,
-        ..file.clone()
-      })),
-      Err(e) if e.is_refusal() => Ok(Moved::Never(e.to_string())),
-      Err(e) => Err(e),
     }
   }
 
@@ -536,9 +750,10 @@ impl ProfileFiles<'_> {
     let incoming = Incoming::of(self.profile_dir);
     let (done, todo): (Vec<_>, Vec<_>) = files
       .iter()
+      .cloned()
       .partition(|f| incoming.holds(&slot(&f.path, &f.hash)));
     let progress = Progress::new(self, "downloading", files);
-    let resumed = progress.skip(done.iter().copied());
+    let resumed = progress.skip(done.iter());
     if resumed > 0 {
       log::info!(
         "Profile download resumed profile={} done={resumed} left={}",
@@ -554,24 +769,16 @@ impl ProfileFiles<'_> {
     }));
     progress.emit();
 
+    let urls = Urls::of(self, &todo);
+    let reads: Vec<_> = self
+      .groups(&todo, "download-batch")
+      .into_iter()
+      .map(|group| self.receive_group(group, &urls, &incoming).boxed())
+      .collect();
+    let mut reads = futures_util::stream::iter(reads).buffer_unordered(FILES_AT_ONCE);
     let mut outcome = Ok(());
-    'all: for chunk in todo.chunks(URLS_AT_ONCE) {
-      let urls = match self.download_urls(chunk).await {
-        Ok(urls) => urls,
-        Err(e) => {
-          outcome = Err(e);
-          break;
-        }
-      };
-      let reads: Vec<_> = chunk
-        .iter()
-        .map(|&file| {
-          let got = self.receive(file, &urls, &incoming);
-          got.map(move |got| (file, got)).boxed()
-        })
-        .collect();
-      let mut reads = futures_util::stream::iter(reads).buffer_unordered(FILES_AT_ONCE);
-      while let Some((file, got)) = reads.next().await {
+    'all: while let Some(group) = reads.next().await {
+      for (file, got) in group {
         match got {
           Ok(Some(staged)) => {
             progress.moved(file.size);
@@ -605,45 +812,122 @@ impl ProfileFiles<'_> {
     Ok(fetched)
   }
 
-  async fn download_urls(
+  async fn receive_group<'f>(
     &self,
-    files: &[&ManifestFileEntry],
-  ) -> SyncResult<HashMap<String, String>> {
-    let keys = files
-      .iter()
-      .map(|f| f.storage_key(self.key_prefix, self.profile_id))
+    group: Vec<&'f ManifestFileEntry>,
+    urls: &Urls,
+    incoming: &Incoming,
+  ) -> Vec<(&'f ManifestFileEntry, SyncResult<Option<Staged>>)> {
+    let mut results = Vec::with_capacity(group.len());
+    let mut alone = group;
+    if alone.len() > 1 {
+      match self.receive_together(&alone, incoming).await {
+        Ok((mut got, left)) => {
+          results.append(&mut got);
+          alone = left;
+        }
+        Err(e) => return vec![(alone[0], Err(e))],
+      }
+    }
+    let reads: Vec<_> = alone
+      .into_iter()
+      .map(|file| {
+        let got = self.receive(file, urls, incoming);
+        got.map(move |got| (file, got)).boxed()
+      })
       .collect();
-    let batch = self.client.presign_download_batch(keys).await?;
-    Ok(
-      batch
-        .items
-        .into_iter()
-        .map(|item| (item.key, item.url))
-        .collect(),
-    )
+    let alone: Vec<_> = futures_util::stream::iter(reads)
+      .buffer_unordered(GROUP_FILES_AT_ONCE)
+      .collect()
+      .await;
+    results.extend(alone);
+    results
+  }
+
+  /// Fetches files with one request. Returns what came, and the files to
+  /// fetch one by one: all of them from an older server, else those whose
+  /// bytes are not what the manifest says.
+  #[allow(clippy::type_complexity)]
+  async fn receive_together<'f>(
+    &self,
+    files: &[&'f ManifestFileEntry],
+    incoming: &Incoming,
+  ) -> SyncResult<(
+    Vec<(&'f ManifestFileEntry, SyncResult<Option<Staged>>)>,
+    Vec<&'f ManifestFileEntry>,
+  )> {
+    let keys: Vec<String> = files
+      .iter()
+      .map(|file| file.storage_key(self.key_prefix, self.profile_id))
+      .collect();
+    let mut tries = Tries::of("batch");
+    let mut stored = loop {
+      self.stop_if_cancelled()?;
+      match self.client.download_batch(&keys).await {
+        Ok(Some(stored)) => break stored,
+        Ok(None) => return Ok((Vec::new(), files.to_vec())),
+        Err(e) => tries.again(e).await?,
+      }
+    };
+    let mut results = Vec::with_capacity(files.len());
+    let mut left = Vec::new();
+    for (file, key) in files.iter().zip(&keys) {
+      match stored.remove(key) {
+        Some(BatchFile::Data(data)) => {
+          let (data, hash) = self.open(data).await?;
+          if hash == file.hash {
+            results.push((*file, self.stage(file, &data, hash, incoming).map(Some)));
+          } else {
+            left.push(*file);
+          }
+        }
+        Some(BatchFile::Missing) if file.object.is_none() => results.push((*file, Ok(None))),
+        // The single fetch has the rules for the rest.
+        _ => left.push(*file),
+      }
+    }
+    Ok((results, left))
+  }
+
+  /// Keeps a downloaded file until everything is there.
+  fn stage(
+    &self,
+    file: &ManifestFileEntry,
+    data: &[u8],
+    hash: String,
+    incoming: &Incoming,
+  ) -> SyncResult<Staged> {
+    let slot = slot(&file.path, &hash);
+    incoming
+      .put(&slot, data)
+      .map_err(|e| SyncError::IoError(format!("Failed to keep {}: {e}", file.path)))?;
+    Ok(Staged {
+      path: file.path.clone(),
+      slot,
+      hash,
+      wanted: file.hash.clone(),
+    })
   }
 
   /// Brings one file down into `incoming`; `None` when storage has none.
   async fn receive(
     &self,
     file: &ManifestFileEntry,
-    urls: &HashMap<String, String>,
+    urls: &Urls,
     incoming: &Incoming,
   ) -> SyncResult<Option<Staged>> {
     let key = file.storage_key(self.key_prefix, self.profile_id);
-    let Some(url) = urls.get(&key) else {
-      return Err(SyncError::NetworkError(format!(
-        "No presigned URL for {}",
-        file.path
-      )));
-    };
     // A copy whose writer stopped between its files and its manifest serves
     // bytes the manifest does not describe. They are read again in case the
     // object was being replaced; after that they are all there is.
     let mut tries = Tries::of(&file.path);
     let (data, hash) = loop {
       self.stop_if_cancelled()?;
-      let error = match self.client.download_bytes(url).await {
+      let got = async {
+        let (url, _) = urls.get(self.client, &key, Way::Down).await?;
+        self.client.download_bytes(&url).await
+      };
+      let error = match got.await {
         Ok(data) => {
           let (data, hash) = self.open(data).await?;
           if hash == file.hash {
@@ -664,16 +948,7 @@ impl ProfileFiles<'_> {
       }
       tries.again(error).await?;
     };
-    let slot = slot(&file.path, &hash);
-    incoming
-      .put(&slot, &data)
-      .map_err(|e| SyncError::IoError(format!("Failed to keep {}: {e}", file.path)))?;
-    Ok(Some(Staged {
-      path: file.path.clone(),
-      slot,
-      hash,
-      wanted: file.hash.clone(),
-    }))
+    self.stage(file, &data, hash, incoming).map(Some)
   }
 
   /// The plain bytes of a stored file and their hash.
@@ -697,6 +972,8 @@ impl ProfileFiles<'_> {
 enum Unreadable {
   /// Deleted since the folder was listed.
   Gone,
+  /// Written since then.
+  Changed,
   Broken(String),
 }
 
@@ -716,6 +993,7 @@ fn content_type(path: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+  use super::super::frames;
   use super::*;
   use serde_json::json;
   use wiremock::matchers::{method, path};
@@ -845,7 +1123,11 @@ mod tests {
     fixture
       .answer("PUT", "IndexedDB/b", ResponseTemplate::new(500))
       .await;
-    let error = fixture.files().upload(&files).await.unwrap_err();
+    let error = fixture
+      .files()
+      .upload(&files, &Target::Live)
+      .await
+      .unwrap_err();
     assert_eq!(error.http_status(), Some(500), "{error}");
     assert_eq!(fixture.requests("IndexedDB/b").await, 3);
 
@@ -856,7 +1138,7 @@ mod tests {
       .mount(&fixture.server)
       .await;
     fixture.answer("PUT", "IndexedDB/b", ok("")).await;
-    let uploaded = fixture.files().upload(&files).await.unwrap();
+    let uploaded = fixture.files().upload(&files, &Target::Live).await.unwrap();
     assert_eq!(uploaded.stored.len(), 2);
     assert_eq!(uploaded.left_out, 0);
   }
@@ -871,12 +1153,20 @@ mod tests {
         .answer("PUT", file, ResponseTemplate::new(413))
         .await;
     }
-    let uploaded = fixture.files().upload(&[large]).await.unwrap();
+    let uploaded = fixture
+      .files()
+      .upload(&[large], &Target::Live)
+      .await
+      .unwrap();
     assert!(uploaded.stored.is_empty());
     assert_eq!(uploaded.left_out, 1);
     assert_eq!(fixture.requests("IndexedDB/large").await, 1, "no retry");
 
-    let error = fixture.files().upload(&[cookies]).await.unwrap_err();
+    let error = fixture
+      .files()
+      .upload(&[cookies], &Target::Live)
+      .await
+      .unwrap_err();
     assert!(error.to_string().contains("Default/Cookies"), "{error}");
   }
 
@@ -884,7 +1174,11 @@ mod tests {
   async fn a_file_gone_before_its_upload_is_not_named_as_stored() {
     let fixture = Fixture::new().await;
     let gone = entry("IndexedDB/gone", "x");
-    let uploaded = fixture.files().upload(&[gone]).await.unwrap();
+    let uploaded = fixture
+      .files()
+      .upload(&[gone], &Target::Live)
+      .await
+      .unwrap();
     assert!(uploaded.stored.is_empty());
     assert_eq!(uploaded.left_out, 0);
   }
@@ -978,10 +1272,177 @@ mod tests {
     let fixture = Fixture::new().await;
     fixture.cancel.store(true, Ordering::SeqCst);
     let file = fixture.write("a", "a");
-    let upload = fixture.files().upload(std::slice::from_ref(&file)).await;
+    let upload = fixture
+      .files()
+      .upload(std::slice::from_ref(&file), &Target::Live)
+      .await;
     assert!(matches!(upload, Err(SyncError::Cancelled)));
     let fetch = fixture.files().fetch(&[entry("b", "b")]).await;
     assert!(matches!(fetch, Err(SyncError::Cancelled)));
+  }
+
+  /// A server with batches: it keeps what they store, and fails a key as
+  /// often as it is told to.
+  #[derive(Clone, Default)]
+  struct Batches {
+    stored: Arc<Mutex<HashMap<String, Vec<u8>>>>,
+    failing: Arc<Mutex<HashMap<String, u32>>>,
+  }
+
+  #[derive(serde::Deserialize)]
+  struct Sent {
+    key: String,
+    size: u64,
+  }
+
+  impl wiremock::Respond for Batches {
+    fn respond(&self, request: &wiremock::Request) -> ResponseTemplate {
+      let mut stored = self.stored.lock().unwrap();
+      if request.url.path().ends_with("/upload-batch") {
+        let compressed = request.headers.get("content-encoding").is_some();
+        let sent = frames::read_all(&request.body, compressed, |s: &Sent| s.size).unwrap();
+        let mut failing = self.failing.lock().unwrap();
+        let items: Vec<serde_json::Value> = sent
+          .into_iter()
+          .map(|(sent, data)| {
+            if let Some(times) = failing.get_mut(&sent.key).filter(|times| **times > 0) {
+              *times -= 1;
+              return json!({ "key": sent.key, "ok": false, "status": 500, "message": "no" });
+            }
+            let item = json!({ "key": sent.key, "ok": true });
+            stored.insert(sent.key, data);
+            item
+          })
+          .collect();
+        return ResponseTemplate::new(200).set_body_json(json!({ "items": items }));
+      }
+      let wanted: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+      let mut body = Vec::new();
+      for key in wanted["keys"].as_array().unwrap() {
+        match stored.get(key.as_str().unwrap()) {
+          Some(data) => {
+            let header = json!({ "key": key, "size": data.len() });
+            frames::push(&mut body, &header, data).unwrap();
+          }
+          None => {
+            let header = json!({ "key": key, "size": 0, "missing": true });
+            frames::push(&mut body, &header, b"").unwrap();
+          }
+        }
+      }
+      frames::push(&mut body, &json!({ "end": true, "size": 0 }), b"").unwrap();
+      ResponseTemplate::new(200)
+        .insert_header(frames::ENCODING_HEADER, "zstd")
+        .set_body_bytes(frames::compress(&body).unwrap())
+    }
+  }
+
+  impl Fixture {
+    async fn with_batches() -> (Self, Batches) {
+      let fixture = Self::new().await;
+      let batches = Batches::default();
+      for route in ["upload-batch", "download-batch"] {
+        Mock::given(method("POST"))
+          .and(path(format!("/v1/objects/{route}")))
+          .respond_with(batches.clone())
+          .mount(&fixture.server)
+          .await;
+      }
+      (fixture, batches)
+    }
+
+    async fn calls(&self, route: &str) -> usize {
+      let wanted = format!("/v1/objects/{route}");
+      let requests = self.server.received_requests().await.unwrap();
+      requests.iter().filter(|r| r.url.path() == wanted).count()
+    }
+  }
+
+  #[tokio::test]
+  async fn small_files_share_requests_and_a_failed_one_goes_again_alone() {
+    let (fixture, batches) = Fixture::with_batches().await;
+    let files: Vec<ManifestFileEntry> = (0..450)
+      .map(|i| fixture.write(&format!("IndexedDB/{i}"), &format!("content {i}")))
+      .collect();
+    let failing = format!("{ROOT}/IndexedDB/7");
+    batches.failing.lock().unwrap().insert(failing, 1);
+
+    let uploaded = fixture.files().upload(&files, &Target::Live).await.unwrap();
+    assert_eq!(uploaded.stored.len(), 450);
+    assert_eq!(
+      fixture.calls("upload-batch").await,
+      4,
+      "three groups, and one again for the file that failed"
+    );
+    assert_eq!(fixture.calls("presign-upload-batch").await, 0);
+
+    let other = Fixture {
+      dir: tempfile::TempDir::new().unwrap(),
+      ..fixture
+    };
+    let fetched = other.files().fetch(&files).await.unwrap();
+    assert_eq!(fetched.staged.len(), 450);
+    assert_eq!(other.calls("download-batch").await, 3);
+    super::super::profile_sync::install(other.dir.path(), fetched, Vec::new()).unwrap();
+    assert_eq!(other.read("IndexedDB/449").unwrap(), "content 449");
+  }
+
+  #[tokio::test]
+  async fn a_server_without_batches_is_asked_once_and_gets_files_one_by_one() {
+    let fixture = Fixture::new().await;
+    let files = [fixture.write("a", "a"), fixture.write("b", "b")];
+    for file in ["a", "b"] {
+      fixture.answer("PUT", file, ok("")).await;
+    }
+    for _ in 0..2 {
+      let uploaded = fixture.files().upload(&files, &Target::Live).await.unwrap();
+      assert_eq!(uploaded.stored.len(), 2);
+      forget_upload_record(fixture.dir.path());
+    }
+    assert_eq!(fixture.calls("upload-batch").await, 1);
+    assert_eq!(fixture.calls("presign-upload-batch").await, 2);
+  }
+
+  #[tokio::test]
+  async fn files_sent_beside_the_live_copy_are_named_by_content_and_sent_once() {
+    let (fixture, batches) = Fixture::with_batches().await;
+    Mock::given(method("PUT"))
+      .respond_with(ResponseTemplate::new(200))
+      .mount(&fixture.server)
+      .await;
+    let files = [fixture.write("a", "one"), fixture.write("b", "two")];
+    let mut sealed = fixture.files();
+    sealed.key = Some([7; 32]);
+    let object = |file: &ManifestFileEntry| {
+      format!("profiles/p1/{OBJECTS}{}", sealed.content_name(&file.hash))
+    };
+    assert!(
+      !object(&files[0]).contains(&files[0].hash),
+      "the hash of a private file stays here"
+    );
+    // The first is there from an upload that was cut off.
+    let present = HashSet::from([object(&files[0])]);
+    let uploaded = sealed
+      .upload(&files, &Target::Objects(&present))
+      .await
+      .unwrap();
+    assert_eq!(uploaded.stored.len(), 2);
+    let stored = batches.stored.lock().unwrap().clone();
+    // One file alone goes through a URL of its own.
+    assert!(stored.is_empty());
+    let sent = fixture
+      .server
+      .received_requests()
+      .await
+      .unwrap()
+      .iter()
+      .filter(|r| r.method.as_str() == "PUT")
+      .count();
+    assert_eq!(sent, 1, "only the missing one");
+    for file in &uploaded.stored {
+      let object = file.object.as_deref().unwrap();
+      assert!(object.starts_with(OBJECTS), "{object}");
+    }
   }
 
   /// The whole of issue 534, at the only place the user ever sees it.

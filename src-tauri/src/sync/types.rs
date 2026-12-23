@@ -17,6 +17,23 @@ pub struct StatResponse {
   /// `updated-at` for sync conflict resolution without downloading the body.
   #[serde(default)]
   pub metadata: Option<HashMap<String, String>>,
+  /// `None` from older servers.
+  #[serde(default)]
+  pub etag: Option<String>,
+}
+
+/// What a write expects to replace: `None` is not checked, `Some(None)` is no
+/// object at all, and `Some(version)` the object with that ETag.
+pub type Expected = Option<Option<String>>;
+
+impl StatResponse {
+  /// For a write made against what this says.
+  pub fn as_expected(&self) -> Expected {
+    match self.exists {
+      true => self.etag.clone().map(Some),
+      false => Some(None),
+    }
+  }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
