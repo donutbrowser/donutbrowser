@@ -380,10 +380,6 @@
     "license": "MIT"
   },
   {
-    "name": "@types/use-sync-external-store",
-    "license": "MIT"
-  },
-  {
     "name": "@ungap/structured-clone",
     "license": "ISC"
   },
@@ -2044,6 +2040,10 @@
     "license": "Zlib OR Apache-2.0 OR MIT"
   },
   {
+    "name": "objc2-core-location",
+    "license": "Zlib OR Apache-2.0 OR MIT"
+  },
+  {
     "name": "objc2-core-text",
     "license": "Zlib OR Apache-2.0 OR MIT"
   },
@@ -2081,6 +2081,10 @@
   },
   {
     "name": "objc2-service-management",
+    "license": "Zlib OR Apache-2.0 OR MIT"
+  },
+  {
+    "name": "objc2-user-notifications",
     "license": "Zlib OR Apache-2.0 OR MIT"
   },
   {

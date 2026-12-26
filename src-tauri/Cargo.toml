@@ -81,11 +81,11 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 tar = "0"
 bzip2 = "0"
 flate2 = "1"
-zstd = { version = "0.14.5", default-features = false }
-lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "optimization", "xz"] }
+zstd = { version = "0.14.6", default-features = false }
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "optimization", "xz"] }
 msi-extract = "0"
 
-uuid = { version = "1.29", features = ["v4", "serde"] }
+uuid = { version = "1.30", features = ["v4", "serde"] }
 url = "2.5"
 blake3 = "1"
 globset = "0.4"
@@ -127,7 +127,7 @@ regex-lite = "0.1"
 tempfile = "3"
 dunce = "1"
 maxminddb = "0.34"
-quick-xml = { version = "0.42", features = ["serialize"] }
+quick-xml = { version = "0.43", features = ["serialize"] }
 
 # VPN support
 boringtun = "0.7"
@@ -218,7 +218,7 @@ hyper-util = { version = "0.1", features = ["full"] }
 http-body-util = "0.1"
 futures-util = "0.3"
 serial_test = "4"
-lzma-rust2 = { version = "0.26", features = ["encoder"] }
+lzma-rust2 = { version = "0.27", features = ["encoder"] }
 
 # Integration test configuration
 [[test]]

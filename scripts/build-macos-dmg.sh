@@ -5,7 +5,7 @@
 #   scripts/build-macos-dmg.sh <Donut.app> <output.dmg>
 #
 # When APPLE_SIGNING_IDENTITY is set, the image is signed with it.
-# PYTHON selects the interpreter (3.10 or newer); the default is python3.
+# PYTHON selects the interpreter (3.11 or newer); the default is python3.
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
@@ -20,8 +20,8 @@ assets="$root/packaging/macos"
 python="${PYTHON:-python3}"
 
 [[ -d "$app" ]] || { echo "app bundle not found: $app" >&2; exit 1; }
-"$python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' ||
-  { echo "dmgbuild needs Python 3.10 or newer; set PYTHON" >&2; exit 1; }
+"$python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' ||
+  { echo "dmgbuild needs Python 3.11 or newer; set PYTHON" >&2; exit 1; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
