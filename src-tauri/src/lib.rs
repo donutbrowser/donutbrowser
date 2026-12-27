@@ -292,7 +292,10 @@ pub mod team_activity;
 mod team_lock;
 mod team_lock_stream;
 mod team_members;
+#[path = "../../donut-sync/src/team_rights.rs"]
+mod team_rights;
 pub mod team_roles;
+mod team_rules;
 mod totp;
 mod tray;
 mod vault;
@@ -3983,6 +3986,8 @@ pub fn run_with_builder(
       team_activity::export_team_activity_csv,
       team_members::list_team_members,
       team_members::set_team_member_access,
+      team_members::set_team_member_rules,
+      team_rules::get_team_rights,
     ]))
     .build(tauri::generate_context!())
     .expect("error while building tauri application")

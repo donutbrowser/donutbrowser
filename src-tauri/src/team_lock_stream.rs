@@ -43,6 +43,8 @@ enum Frame {
   Request {
     request: ProfileRequest,
   },
+  /// An owner or admin changed what this member may do.
+  Access,
   #[serde(other)]
   Unknown,
 }
@@ -130,6 +132,12 @@ async fn apply(frame: Frame) {
     Frame::Lock { lock } => PROFILE_LOCK.show(lock).await,
     Frame::Released { profile_id } => PROFILE_LOCK.show_released(&profile_id).await,
     Frame::Request { request } => crate::profile_requests::show(request).await,
+    Frame::Access => {
+      // The next refresh gets it otherwise.
+      if let Err(e) = crate::cloud_auth::CLOUD_AUTH.fetch_profile().await {
+        log::warn!("Changed team access not read err=\"{e}\"");
+      }
+    }
     Frame::Unknown => {}
   }
 }
@@ -185,6 +193,10 @@ mod tests {
     assert!(matches!(
       frame(serde_json::json!({ "type": "request", "at": "t", "request": request })),
       Some(Frame::Request { request }) if request.id == "r1"
+    ));
+    assert!(matches!(
+      frame(serde_json::json!({ "type": "access", "at": "t" })),
+      Some(Frame::Access)
     ));
   }
 

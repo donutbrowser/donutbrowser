@@ -1,18 +1,21 @@
 import { invoke } from "@tauri-apps/api/core";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
+import { TeamRulesEditor } from "@/components/team-rules-editor";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { translateBackendError } from "@/lib/backend-errors";
+import { profileList } from "@/lib/profile-list-store";
 import {
   canChangeAccess,
   listTeamMembers,
   setTeamMemberAccess,
+  setTeamMemberRules,
   type TeamMember,
-  UNGROUPED_ACCESS,
 } from "@/lib/team-activity";
+import { completeRules, NO_GROUP, type TeamRule } from "@/lib/team-rights";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 
 interface Group {
@@ -20,27 +23,38 @@ interface Group {
   name: string;
 }
 
-/** Which profile groups each member may reach. Owners and admins only. */
+/** What each member may reach and do. Owners and admins only. */
 export function TeamAccess({ actorRole }: { actorRole: string | undefined }) {
   const { t } = useTranslation();
   const [members, setMembers] = React.useState<TeamMember[]>([]);
   const [groups, setGroups] = React.useState<Group[]>([]);
+  const [profiles, setProfiles] = React.useState<Group[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<string | null>(null);
   const [everyGroup, setEveryGroup] = React.useState(true);
   const [chosen, setChosen] = React.useState<Set<string>>(() => new Set());
+  const [rules, setRules] = React.useState<TeamRule[]>([]);
   const [isSaving, setIsSaving] = React.useState(false);
 
   React.useEffect(() => {
     void Promise.all([
       listTeamMembers(),
       invoke<Group[]>("get_profile_groups").catch(() => []),
+      profileList.load().catch(() => []),
     ])
-      .then(([loaded, localGroups]) => {
+      .then(([loaded, localGroups, localProfiles]) => {
+        const byName = (a: Group, b: Group) => a.name.localeCompare(b.name);
         setMembers(loaded);
-        setGroups(
-          [...localGroups].sort((a, b) => a.name.localeCompare(b.name)),
+        setGroups([...localGroups].sort(byName));
+        // The rules are for the team's profiles: the synced ones.
+        setProfiles(
+          localProfiles
+            .filter(
+              (profile) => (profile.sync_mode ?? "Disabled") !== "Disabled",
+            )
+            .map(({ id, name }) => ({ id, name }))
+            .sort(byName),
         );
       })
       .catch((err) => setError(translateBackendError(t, err)))
@@ -65,6 +79,7 @@ export function TeamAccess({ actorRole }: { actorRole: string | undefined }) {
     setEditing(member.userId);
     setEveryGroup(member.groupAccess === null);
     setChosen(new Set(member.groupAccess ?? []));
+    setRules(member.rules ?? []);
   };
 
   const toggle = (id: string, on: boolean) =>
@@ -77,22 +92,21 @@ export function TeamAccess({ actorRole }: { actorRole: string | undefined }) {
 
   const saveAccess = async (member: TeamMember) => {
     setIsSaving(true);
-    try {
-      const updated = await setTeamMemberAccess(
-        member.userId,
-        everyGroup ? null : [...chosen],
-      );
+    const keep = (change: Partial<TeamMember>) =>
       setMembers((current) =>
         current.map((item) =>
-          item.userId === member.userId
-            ? {
-                ...item,
-                groupAccess:
-                  updated?.groupAccess ?? (everyGroup ? null : [...chosen]),
-              }
-            : item,
+          item.userId === member.userId ? { ...item, ...change } : item,
         ),
       );
+    try {
+      const groupAccess = everyGroup ? null : [...chosen];
+      const updated = await setTeamMemberAccess(member.userId, groupAccess);
+      keep({ groupAccess: updated?.groupAccess ?? groupAccess });
+      const wanted = completeRules(rules);
+      if (JSON.stringify(wanted) !== JSON.stringify(member.rules ?? [])) {
+        await setTeamMemberRules(member.userId, wanted);
+        keep({ rules: wanted });
+      }
       setEditing(null);
       showSuccessToast(t("teamAccess.saved"));
     } catch (err) {
@@ -104,7 +118,7 @@ export function TeamAccess({ actorRole }: { actorRole: string | undefined }) {
 
   const options: Group[] = [
     ...groups,
-    { id: UNGROUPED_ACCESS, name: t("teamAccess.ungrouped") },
+    { id: NO_GROUP, name: t("teamAccess.ungrouped") },
   ];
 
   return (
@@ -142,6 +156,15 @@ export function TeamAccess({ actorRole }: { actorRole: string | undefined }) {
                     {roleLabel(member.role)} ·{" "}
                     {accessLabel(
                       member.role === "owner" ? null : member.groupAccess,
+                    )}
+                    {member.rules && member.rules.length > 0 && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        {t("teamAccess.rules.count", {
+                          count: member.rules.length,
+                        })}
+                      </>
                     )}
                   </span>
                 </span>
@@ -205,6 +228,13 @@ export function TeamAccess({ actorRole }: { actorRole: string | undefined }) {
                       ))}
                     </div>
                   )}
+
+                  <TeamRulesEditor
+                    rules={rules}
+                    onChange={setRules}
+                    groups={options}
+                    profiles={profiles}
+                  />
 
                   <div className="flex justify-end gap-2">
                     <Button

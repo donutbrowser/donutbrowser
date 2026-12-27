@@ -149,6 +149,7 @@ export type BackendErrorCode =
   | "AGENT_SCHEDULE_INVALID"
   | "AGENT_SCHEDULE_NOT_FOUND"
   | "TEAM_ROLE_READ_ONLY"
+  | "TEAM_RIGHT_DENIED"
   | "TEAM_ACTIVITY_FORBIDDEN"
   | "TEAM_ACTIVITY_NOT_ENTITLED"
   | "TEAM_ACTIVITY_INVALID"
@@ -915,6 +916,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.agentScheduleNotFound");
     case "TEAM_ROLE_READ_ONLY":
       return t("backendErrors.teamRoleReadOnly");
+    case "TEAM_RIGHT_DENIED":
+      return t("backendErrors.teamRightDenied");
     case "TEAM_ACTIVITY_FORBIDDEN":
       return t("backendErrors.teamActivityForbidden");
     case "TEAM_ACTIVITY_NOT_ENTITLED":

@@ -3023,7 +3023,8 @@
     "profileRequestLimit": "请求过多。请等待几分钟后再请求。",
     "profileRequestEnded": "此请求已结束。",
     "profileRequestFailed": "无法发送请求。请检查网络连接后重试。",
-    "folderOpenFailed": "无法打开文件夹"
+    "folderOpenFailed": "无法打开文件夹",
+    "teamRightDenied": "团队规则不允许你这样做。请联系团队所有者或管理员。"
   },
   "rail": {
     "profiles": "配置文件",
@@ -5241,7 +5242,8 @@
       "other": "对 {{target}} 执行了 {{action}}",
       "memberAccessChange": "更改了 {{target}} 的权限",
       "profileRequest": "请求使用 {{target}}",
-      "profileHandOver": "移交了 {{target}}"
+      "profileHandOver": "移交了 {{target}}",
+      "memberRulesChange": "更改了 {{target}} 的规则"
     },
     "fields": {
       "name": "名称",
@@ -5296,15 +5298,39 @@
     }
   },
   "teamAccess": {
-    "title": "按分组的权限",
-    "description": "将成员限制在部分配置文件分组内。分组名称保留在这台电脑上；云端只保存分组 ID。",
+    "title": "权限和规则",
+    "description": "将成员限制在部分配置文件分组内，并设置其可以做什么。名称保留在这台电脑上；云端只保存 ID。",
     "allGroups": "所有分组",
     "onlyThese": "仅这些分组",
     "ungrouped": "没有分组的配置文件",
     "change": "更改",
     "saved": "权限已保存。",
     "someGroups_one": "{{count}} 个分组",
-    "someGroups_other": "{{count}} 个分组"
+    "someGroups_other": "{{count}} 个分组",
+    "rights": {
+      "see": "查看",
+      "start": "启动",
+      "edit": "编辑",
+      "create": "创建",
+      "delete": "删除",
+      "cookies": "Cookie",
+      "takeOut": "带出"
+    },
+    "rules": {
+      "title": "规则",
+      "description": "点击一项权限可拒绝，再次点击可允许。配置文件的规则优先于其分组的规则，分组的规则优先于整个团队的规则。规则不会给予超出角色的权限。",
+      "wholeTeam": "整个团队",
+      "add": "添加规则",
+      "searchPlace": "搜索分组和配置文件",
+      "noPlace": "没有找到",
+      "placeAria": "{{place}} 的规则。更改位置",
+      "removeAria": "移除 {{place}} 的规则",
+      "allowedAria": "{{right}}：允许",
+      "deniedAria": "{{right}}：拒绝",
+      "unsetAria": "{{right}}：未设置",
+      "count_one": "{{count}} 条规则",
+      "count_other": "{{count}} 条规则"
+    }
   },
   "restorePoints": {
     "title": "还原点",

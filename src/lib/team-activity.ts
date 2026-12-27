@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { TeamRule } from "@/lib/team-rights";
 
 /** One line of the team's log, as the cloud returns it. */
 export interface TeamActivityItem {
@@ -23,6 +24,7 @@ const ACTION_KEYS: Record<string, string> = {
   "member.remove": "memberRemove",
   "member.role_change": "memberRoleChange",
   "member.access_change": "memberAccessChange",
+  "member.rules_change": "memberRulesChange",
   "invitation.cancel": "invitationCancel",
   "profile.launch": "profileLaunch",
   "profile.stop": "profileStop",
@@ -187,10 +189,9 @@ export interface TeamMember {
   role: string;
   /** The groups this member may reach, or null for every group. */
   groupAccess: string[] | null;
+  /** What the owner allows and denies this member; none leaves the role. */
+  rules?: TeamRule[];
 }
-
-/** The access entry for profiles in no group. */
-export const UNGROUPED_ACCESS = "__ungrouped__";
 
 export function listTeamMembers(): Promise<TeamMember[]> {
   return invoke<TeamMember[] | null>("list_team_members").then(
@@ -204,6 +205,14 @@ export function setTeamMemberAccess(
   groups: string[] | null,
 ): Promise<TeamMember> {
   return invoke<TeamMember>("set_team_member_access", { userId, groups });
+}
+
+/** Sets a member's rules. An empty list leaves the member what the role gives. */
+export function setTeamMemberRules(
+  userId: string,
+  rules: TeamRule[],
+): Promise<TeamMember> {
+  return invoke<TeamMember>("set_team_member_rules", { userId, rules });
 }
 
 /** Whether `actor` may change the access of `member`. The cloud checks again. */

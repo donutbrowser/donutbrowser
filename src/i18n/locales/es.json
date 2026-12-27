@@ -3043,7 +3043,8 @@
     "profileRequestLimit": "Demasiadas solicitudes. Espera unos minutos y vuelve a pedirlo.",
     "profileRequestEnded": "Esta solicitud ya ha terminado.",
     "profileRequestFailed": "No se pudo enviar la solicitud. Comprueba tu conexión e inténtalo de nuevo.",
-    "folderOpenFailed": "No se pudo abrir la carpeta"
+    "folderOpenFailed": "No se pudo abrir la carpeta",
+    "teamRightDenied": "Las reglas del equipo no te permiten hacer eso. Pídelo a un propietario o administrador del equipo."
   },
   "rail": {
     "profiles": "Perfiles",
@@ -5295,7 +5296,8 @@
       "other": "hizo {{action}} en {{target}}",
       "memberAccessChange": "cambió el acceso de {{target}}",
       "profileRequest": "pidió {{target}}",
-      "profileHandOver": "cedió {{target}}"
+      "profileHandOver": "cedió {{target}}",
+      "memberRulesChange": "cambió las reglas de {{target}}"
     },
     "fields": {
       "name": "Nombre",
@@ -5351,8 +5353,8 @@
     }
   },
   "teamAccess": {
-    "title": "Acceso por grupo",
-    "description": "Limita a un miembro a algunos grupos de perfiles. Los nombres de los grupos se quedan en este equipo; la nube solo guarda los ID de grupo.",
+    "title": "Acceso y reglas",
+    "description": "Limita a un miembro a algunos grupos de perfiles y define qué puede hacer. Los nombres se quedan en este equipo; la nube solo guarda los ID.",
     "allGroups": "Todos los grupos",
     "onlyThese": "Solo estos grupos",
     "ungrouped": "Perfiles sin grupo",
@@ -5360,7 +5362,32 @@
     "saved": "Acceso guardado.",
     "someGroups_one": "{{count}} grupo",
     "someGroups_many": "{{count}} grupos",
-    "someGroups_other": "{{count}} grupos"
+    "someGroups_other": "{{count}} grupos",
+    "rights": {
+      "see": "Ver",
+      "start": "Iniciar",
+      "edit": "Editar",
+      "create": "Crear",
+      "delete": "Eliminar",
+      "cookies": "Cookies",
+      "takeOut": "Sacar"
+    },
+    "rules": {
+      "title": "Reglas",
+      "description": "Haz clic en un permiso para denegarlo y otra vez para permitirlo. Una regla para un perfil prevalece sobre la de su grupo, y esta sobre la de todo el equipo. Una regla nunca da más que el rol.",
+      "wholeTeam": "Todo el equipo",
+      "add": "Añadir regla",
+      "searchPlace": "Buscar grupos y perfiles",
+      "noPlace": "No se encontró nada",
+      "placeAria": "Regla para {{place}}. Cambiar el lugar",
+      "removeAria": "Quitar la regla para {{place}}",
+      "allowedAria": "{{right}}: permitido",
+      "deniedAria": "{{right}}: denegado",
+      "unsetAria": "{{right}}: sin definir",
+      "count_one": "{{count}} regla",
+      "count_many": "{{count}} reglas",
+      "count_other": "{{count}} reglas"
+    }
   },
   "restorePoints": {
     "title": "Puntos de restauración",

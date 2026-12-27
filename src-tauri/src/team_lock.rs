@@ -5,6 +5,7 @@ use tokio::sync::{Mutex, RwLock};
 use tokio::task::JoinHandle;
 
 use crate::cloud_auth::{AuthorizedError, CLOUD_API_URL, CLOUD_AUTH};
+use crate::team_rights::Right;
 
 pub const LOCK_CHANGED_EVENT: &str = "profile-lock-changed";
 pub const SHUTDOWN_RELEASE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -323,7 +324,10 @@ impl ProfileLockManager {
         "Profile lock not acquired profile={profile_id} status={} err=\"{body}\"",
         status.as_u16()
       );
-      return Err(crate::backend_error("PROFILE_LOCK_UNAVAILABLE"));
+      return Err(
+        crate::team_rules::denied_in(&body)
+          .unwrap_or_else(|| crate::backend_error("PROFILE_LOCK_UNAVAILABLE")),
+      );
     }
 
     let result: AcquireLockResponse = response.json().await.map_err(|e| {
@@ -649,6 +653,9 @@ pub async fn acquire_team_lock_if_needed(
 ) -> Result<bool, String> {
   if !profile.is_sync_enabled() {
     return Ok(false);
+  }
+  if !crate::team_rules::may(Right::Start, profile) {
+    return Err(crate::team_rules::denied(Right::Start));
   }
   let profile_id = profile.id.to_string();
   // Another device of this account shares its lock, and may still save.

@@ -4,6 +4,7 @@
 use super::config_entities::{self, ConfigKind};
 use super::engine::SyncEngine;
 use super::types::{SyncError, SyncResult};
+use crate::team_rights::Right;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -62,6 +63,16 @@ impl EntityKind {
     let kind = Self::ALL.into_iter().find(|kind| kind.folder() == folder)?;
     let id = rest.strip_suffix(".json")?;
     crate::app_dirs::is_plain_path_part(id).then_some((kind, id))
+  }
+
+  /// Whether the member's rules allow `right` on the entity. Everybody on the
+  /// team sees the shared items: a profile needs its proxy.
+  fn may(self, right: Right, id: &str) -> bool {
+    match (self, right) {
+      (Self::Group, _) => crate::team_rules::may_shared(right, Some(id)),
+      (_, Right::See) => true,
+      _ => crate::team_rules::may_shared(right, None),
+    }
   }
 
   /// What `sync_lock` knows the entity by.
@@ -209,9 +220,16 @@ impl SyncEngine {
     kind: EntityKind,
     id: &str,
   ) -> SyncResult<()> {
-    match self.reconcile_entity(app_handle, kind, id).await {
+    if self.team_seat && !kind.may(Right::See, id) {
+      return Ok(());
+    }
+    let key = format!("{}/{id}.json", kind.folder());
+    let engine = self
+      .held_to_rules(&key, |right| kind.may(right, id))
+      .await?;
+    match engine.reconcile_entity(app_handle, kind, id).await {
       Err(SyncError::ConflictError(_)) => {
-        self
+        engine
           .after_conflict()
           .reconcile_entity(app_handle, kind, id)
           .await
@@ -241,7 +259,8 @@ impl SyncEngine {
   /// Deletes an entity from storage and leaves its tombstone.
   pub async fn delete_entity(&self, kind: EntityKind, id: &str) -> SyncResult<()> {
     let folder = kind.folder();
-    if self.skips_remote_write(&format!("key={folder}/{id}.json")) {
+    let refused = self.team_seat && !kind.may(Right::Delete, id);
+    if refused || self.skips_remote_write(&format!("key={folder}/{id}.json")) {
       return Ok(());
     }
     self

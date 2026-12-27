@@ -6,6 +6,7 @@
 
 use super::encryption;
 use super::engine::{group_meta, SyncEngine, GROUP_ID_META_KEY, GROUP_META_UNSUPPORTED};
+use super::entity::EntityKind;
 use super::merge::{self, Fields, Shape};
 use super::types::*;
 use crate::events;
@@ -318,10 +319,14 @@ impl SyncEngine {
   ) -> SyncResult<()> {
     let profile = self.reconcile_profile_metadata(profile).await?;
     if let Some(proxy_id) = &profile.proxy_id {
-      let _ = self.sync_proxy(proxy_id, Some(app_handle)).await;
+      let _ = self
+        .sync_entity(app_handle, EntityKind::Proxy, proxy_id)
+        .await;
     }
     if let Some(group_id) = &profile.group_id {
-      let _ = self.sync_group(group_id, Some(app_handle)).await;
+      let _ = self
+        .sync_entity(app_handle, EntityKind::Group, group_id)
+        .await;
     }
     let _ = events::emit("profiles-changed", ());
     let _ = events::emit(

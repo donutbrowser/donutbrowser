@@ -3023,7 +3023,8 @@
     "profileRequestLimit": "Too many requests. Wait a few minutes, then ask again.",
     "profileRequestEnded": "This request has already ended.",
     "profileRequestFailed": "The request could not be sent. Check your connection and try again.",
-    "folderOpenFailed": "Could not open the folder"
+    "folderOpenFailed": "Could not open the folder",
+    "teamRightDenied": "The team's rules do not let you do that. Ask a team owner or admin."
   },
   "rail": {
     "profiles": "Profiles",
@@ -5241,7 +5242,8 @@
       "other": "did {{action}} on {{target}}",
       "memberAccessChange": "changed the access of {{target}}",
       "profileRequest": "asked for {{target}}",
-      "profileHandOver": "handed over {{target}}"
+      "profileHandOver": "handed over {{target}}",
+      "memberRulesChange": "changed the rules of {{target}}"
     },
     "fields": {
       "name": "Name",
@@ -5296,15 +5298,39 @@
     }
   },
   "teamAccess": {
-    "title": "Access by group",
-    "description": "Limit a member to some profile groups. Group names stay on this computer; the cloud keeps only group IDs.",
+    "title": "Access and rules",
+    "description": "Limit a member to some profile groups, and set what they may do. Names stay on this computer; the cloud keeps only IDs.",
     "allGroups": "All groups",
     "onlyThese": "Only these groups",
     "ungrouped": "Profiles in no group",
     "change": "Change",
     "saved": "Access saved.",
     "someGroups_one": "{{count}} group",
-    "someGroups_other": "{{count}} groups"
+    "someGroups_other": "{{count}} groups",
+    "rights": {
+      "see": "See",
+      "start": "Start",
+      "edit": "Edit",
+      "create": "Create",
+      "delete": "Delete",
+      "cookies": "Cookies",
+      "takeOut": "Take out"
+    },
+    "rules": {
+      "title": "Rules",
+      "description": "Click a right to refuse it, again to allow it. A rule for a profile wins over one for its group, and that over one for the whole team. A rule never gives more than the role.",
+      "wholeTeam": "Whole team",
+      "add": "Add rule",
+      "searchPlace": "Search groups and profiles",
+      "noPlace": "Nothing found",
+      "placeAria": "Rule for {{place}}. Change the place",
+      "removeAria": "Remove the rule for {{place}}",
+      "allowedAria": "{{right}}: allowed",
+      "deniedAria": "{{right}}: refused",
+      "unsetAria": "{{right}}: not set",
+      "count_one": "{{count}} rule",
+      "count_other": "{{count}} rules"
+    }
   },
   "restorePoints": {
     "title": "Restore points",

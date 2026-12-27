@@ -1746,9 +1746,9 @@ mod tests {
     assert!(upload_vpn[..upload_vpn.find("\n  }").unwrap()]
       .contains("crate::cookie_bot::report_profiles_using_vpn(&vpn.id);"));
     let profile_sync = include_str!("sync/profile_sync.rs")
-      .split("async fn sync_profile_inner(")
+      .split("async fn reconcile_profile(")
       .nth(1)
-      .expect("sync_profile_inner must exist");
+      .expect("reconcile_profile must exist");
     let profile_sync = &profile_sync[..profile_sync.find("\n  }").unwrap()];
     let uploaded = profile_sync
       .find("self.publish(&files, change")

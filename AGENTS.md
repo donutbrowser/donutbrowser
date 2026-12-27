@@ -116,12 +116,13 @@ donutbrowser/
 │   │   ├── team_lock_stream.rs     # Their live stream from the cloud; the lock heartbeat polls while it is down
 │   │   ├── profile_requests.rs     # Asking a team member for a profile they run, and handing it over
 │   │   ├── team_roles.rs           # Launcher seat: refuses team-data commands and MCP tools, read-only sync
+│   │   ├── team_rules.rs           # One member's rules (see, start, edit, create, delete, cookies, take out): which right each command, MCP tool and API route asks for; team_rights.rs in donut-sync decides, for the app too
 │   │   ├── team_activity.rs        # Team activity log: batched reports of member edits, owner/admin viewer
 │   │   └── cloud_auth.rs           # Cloud authentication
 │   ├── tests/                      # Integration tests
 │   └── Cargo.toml                  # Rust dependencies
 ├── donut-sync/                     # Sync server in Rust (self-hostable): auth, presigned S3 URLs, team rules
-│   ├── src/                        # http.rs routing, sync.rs object routes, index.rs + state.rs + subscribe.rs (what each account stores and what changed: `state`, SSE), batches.rs + frames.rs (many small files in one request),
+│   ├── src/                        # http.rs routing, sync.rs object routes, team_rights.rs (what a member's rules allow; the app compiles it too) + access.rs (what that means for each object), index.rs + state.rs + subscribe.rs (what each account stores and what changed: `state`, SSE), batches.rs + frames.rs (many small files in one request),
 │   │                               # publish.rs (switches a profile to new files in one write), locks.rs profile leases (/v1/locks/*), auth.rs, s3.rs + sigv4.rs,
 │   │                               # at_rest.rs + sealed_store.rs + transfer.rs (optional encryption at rest, SYNC_AT_REST_KEY), migrate.rs (migrate/verify-at-rest)
 │   └── tests/                      # End-to-end tests: the binary against the compose S3 server
@@ -281,6 +282,7 @@ Handlers route manager errors through `manager_error_response`, which maps messa
 
 - `401`: missing/invalid bearer token (auth middleware; empty body).
 - `402`: the five automation endpoints (`run`, `open-url`, `kill`, `batch/run`, `batch/stop`) without a paid plan, and expired-proxy (`PROXY_PAYMENT_REQUIRED`) checks.
+- `403`: the member's team rules refuse it (`TEAM_RIGHT_DENIED`), or the Wayfern terms are not accepted (empty body).
 - `404`: entity not found (`... not found` / `*_NOT_FOUND`).
 - `400`: validation, duplicates, empty names, invalid/unsupported/unavailable input.
 - `409`: conflicts, meaning browser version already being downloaded, profile locked by another team member (run), browser running during cookie import.
@@ -688,6 +690,17 @@ apps keep talking to it. Change it only on purpose, together with the clients.
   proxies, groups, VPNs, extensions, templates, statuses). A new command or tool of that kind goes
   in the list; the tests check every name is registered. On a launcher seat the sync engine takes
   the team's copy of every setting and skips its own uploads and deletes of them.
+- An owner or admin also sets rules for one member: a right (`see`, `start`, `edit`, `create`,
+  `delete`, `cookies`, `takeOut`) allowed or denied on the team, a group or a profile. The narrowest
+  rule wins, two that disagree in one place deny, and a rule never gives more than the role.
+  `donut-sync/src/team_rights.rs` is the only place that decides; the app compiles the same file. The
+  backend stores the rules (`PUT /api/teams/{id}/members/{userId}/rules`) and asks the sync server
+  (`/v1/internal/team-right`) before it gives a lock. The sync server refuses with
+  `TEAM_RIGHT_DENIED`: no files without `start`, no metadata without `see`. It cannot tell a cookie
+  export or a copy from a launch, so only the app refuses `cookies` and `takeOut`.
+- `team_rules.rs` in the app has one table for commands, one for MCP tools and one for API routes.
+  A new one that changes team data or runs a profile goes in its table; the tests check that each
+  entry of `team_roles.rs` asks for a right. Pages ask `useTeamRights()` before they offer an action.
 - `team_activity::record` notes a person's edit of a synced entity, next to the `updated_at` bump.
   Only a team seat with team collaboration reports; names leave the app only when E2E encryption
   is off. Launches, stops and membership are written by the cloud itself, not reported.

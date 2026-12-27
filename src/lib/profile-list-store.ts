@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { MissingRights } from "@/lib/team-rights";
 import type {
   BrowserProfile,
   GroupWithCount,
@@ -176,6 +177,12 @@ export const unreadableProfileList = createSharedResource(
 export const groupList = createSharedResource(
   () => invoke<GroupWithCount[]>("get_groups_with_profile_counts"),
   { events: ["groups-changed", "profiles-changed"] },
+);
+
+/** What the member's team rules leave out. They follow a profile's group. */
+export const teamRights = createSharedResource(
+  () => invoke<MissingRights | null>("get_team_rights"),
+  { events: ["team-rules-changed", "profiles-changed", "groups-changed"] },
 );
 
 export const storedProxyList = createSharedResource(

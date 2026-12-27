@@ -2,13 +2,14 @@
 //! admins set the access here, because group names live only in the app; the
 //! cloud stores group ids and the sync server holds each member to them.
 
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::cloud_errors::FailureCodes;
+use crate::team_rights::Right;
 
-/// The `group-id` the sync server uses for profiles in no group.
-pub const UNGROUPED: &str = "__ungrouped__";
 const MAX_GROUPS: usize = 500;
+const MAX_RULES: usize = 500;
 
 const MEMBER_CODES: FailureCodes = FailureCodes {
   bad_request: "TEAM_ACCESS_INVALID",
@@ -110,9 +111,89 @@ pub async fn set_team_member_access(
   Ok(member)
 }
 
+/// What a member may do in one place: the whole team, one group or one
+/// profile.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct MemberRule {
+  scope: RuleScope,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  id: Option<String>,
+  #[serde(default)]
+  allow: Vec<Right>,
+  #[serde(default)]
+  deny: Vec<Right>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum RuleScope {
+  Team,
+  Group,
+  Profile,
+}
+
+impl MemberRule {
+  fn is_valid(&self) -> bool {
+    match (self.scope, &self.id) {
+      (RuleScope::Team, None) => true,
+      (RuleScope::Team, Some(_)) | (_, None) => false,
+      (_, Some(id)) => is_group_id(id),
+    }
+  }
+}
+
+/// Set what `user_id` may do. No rules leave it to the role.
+#[tauri::command]
+pub async fn set_team_member_rules(
+  user_id: String,
+  rules: Vec<MemberRule>,
+) -> Result<Value, String> {
+  let team = team_id().await?;
+  if !is_group_id(user_id.trim()) {
+    return Err(crate::backend_error("TEAM_MEMBER_NOT_FOUND"));
+  }
+  if rules.len() > MAX_RULES || !rules.iter().all(MemberRule::is_valid) {
+    return Err(crate::backend_error("TEAM_ACCESS_INVALID"));
+  }
+  let url = members_url(
+    &team,
+    &format!("/{}/rules", urlencoding::encode(user_id.trim())),
+  );
+  let member = crate::cloud_api::call::<Value>(
+    reqwest::Method::PUT,
+    url,
+    Some(json!({ "rules": rules })),
+    MEMBER_CODES,
+  )
+  .await
+  .map_err(|e| failure("set_rules", e))?;
+  log::info!("Team member rules set rules={}", rules.len());
+  Ok(member)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::team_rights::NO_GROUP as UNGROUPED;
+
+  #[test]
+  fn a_rule_names_one_place() {
+    let valid =
+      |rule: Value| serde_json::from_value::<MemberRule>(rule).is_ok_and(|r| r.is_valid());
+    assert!(valid(json!({ "scope": "team", "deny": ["takeOut"] })));
+    assert!(valid(
+      json!({ "scope": "group", "id": UNGROUPED, "allow": ["see"] })
+    ));
+    for wrong in [
+      json!({ "scope": "team", "id": "g1" }),
+      json!({ "scope": "profile" }),
+      json!({ "scope": "group", "id": "a/b" }),
+      json!({ "scope": "galaxy" }),
+      json!({ "scope": "team", "deny": ["teleport"] }),
+    ] {
+      assert!(!valid(wrong.clone()), "{wrong}");
+    }
+  }
 
   #[test]
   fn access_is_every_group_or_a_clean_list_of_ids() {

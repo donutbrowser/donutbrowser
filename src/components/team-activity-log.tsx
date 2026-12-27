@@ -183,6 +183,12 @@ export function TeamActivityLog() {
         return t("teamAccess.someGroups", { count: groups });
       }
     }
+    if (
+      item.action === "member.rules_change" &&
+      typeof item.detail?.rules === "number"
+    ) {
+      return t("teamAccess.rules.count", { count: item.detail.rules });
+    }
     return null;
   };
 

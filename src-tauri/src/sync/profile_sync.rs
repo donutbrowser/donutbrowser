@@ -7,6 +7,7 @@ use super::engine::{
   register_sync_cancel, sync_lock, syncs_browser_files, ProfileSyncOutcome, SyncCancelGuard,
   SyncEngine, SyncPass, UploadOnlyGuard, LOCAL_CHANGES_WAIT,
 };
+use super::entity::EntityKind;
 use super::incoming::{Incoming, Plan};
 use super::manifest::{
   self, compute_diff_with_bias, generate_manifest, get_cache_path, DiffBias, HashCache,
@@ -17,6 +18,7 @@ use super::types::*;
 use crate::events;
 use crate::profile::types::BrowserProfile;
 use crate::profile::ProfileManager;
+use crate::team_rights::Right;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -259,6 +261,30 @@ impl SyncEngine {
     bias: DiffBias,
     pass: SyncPass,
   ) -> SyncResult<ProfileSyncOutcome> {
+    if self.team_seat && !crate::team_rules::may(Right::See, profile) {
+      return Ok(ProfileSyncOutcome::Skipped(
+        "the team's rules hide it from this member",
+      ));
+    }
+    let key = format!(
+      "{}profiles/{}/metadata.json",
+      Self::get_team_key_prefix(profile).await,
+      profile.id
+    );
+    self
+      .held_to_rules(&key, |right| crate::team_rules::may(right, profile))
+      .await?
+      .reconcile_profile(app_handle, profile, bias, pass)
+      .await
+  }
+
+  async fn reconcile_profile(
+    &self,
+    app_handle: &tauri::AppHandle,
+    profile: &BrowserProfile,
+    bias: DiffBias,
+    pass: SyncPass,
+  ) -> SyncResult<ProfileSyncOutcome> {
     let reencrypt = pass == SyncPass::Reencrypt;
     let started = Instant::now();
     let profile_id = profile.id.to_string();
@@ -329,6 +355,13 @@ impl SyncEngine {
 
     let reconciled_profile = self.reconcile_profile_metadata(profile).await?;
     let profile = &reconciled_profile;
+    if self.team_seat && !crate::team_rules::may(Right::Start, profile) {
+      // The server gives its files only to a member who may run it.
+      return Ok(settled(
+        profile,
+        ProfileSyncOutcome::Skipped("the team's rules do not let this member run it"),
+      ));
+    }
     let encryption_key = Self::profile_encryption_key(profile)?;
     let profile_dir = ProfileManager::instance()
       .get_profiles_dir()
@@ -573,13 +606,17 @@ impl SyncEngine {
   /// The proxy, group and VPN a profile uses, so another device can launch it.
   async fn sync_used_by(&self, app_handle: &tauri::AppHandle, profile: &BrowserProfile) {
     if let Some(proxy_id) = &profile.proxy_id {
-      let _ = self.sync_proxy(proxy_id, Some(app_handle)).await;
+      let _ = self
+        .sync_entity(app_handle, EntityKind::Proxy, proxy_id)
+        .await;
     }
     if let Some(group_id) = &profile.group_id {
-      let _ = self.sync_group(group_id, Some(app_handle)).await;
+      let _ = self
+        .sync_entity(app_handle, EntityKind::Group, group_id)
+        .await;
     }
     if let Some(vpn_id) = &profile.vpn_id {
-      let _ = self.sync_vpn(vpn_id, Some(app_handle)).await;
+      let _ = self.sync_entity(app_handle, EntityKind::Vpn, vpn_id).await;
     }
   }
 

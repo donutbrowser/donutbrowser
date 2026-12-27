@@ -8002,7 +8002,7 @@ impl McpServer {
       });
     }
 
-    if let Some(refused) = crate::team_roles::tool_refusal(tool_name) {
+    if let Some(refused) = crate::team_roles::tool_refusal(tool_name, &arguments) {
       return Err(McpError {
         code: -32000,
         message: refused,
@@ -8681,7 +8681,7 @@ impl McpServer {
         data: None,
       })?;
     Self::json_content(&crate::mcp_views::list_profiles(
-      &profiles,
+      &crate::team_rules::visible(profiles),
       &Self::profile_names(),
       &query,
     ))

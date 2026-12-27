@@ -1146,6 +1146,7 @@ impl ApiServer {
     let v1_routes = v1_routes
       // Innermost so only authenticated automation requests consume quota.
       .layer(middleware::from_fn(rate_limit_middleware))
+      .layer(middleware::from_fn(team_rules_middleware))
       .layer(middleware::from_fn_with_state(
         state.clone(),
         auth_middleware,
@@ -1320,7 +1321,7 @@ fn build_v1_router() -> Router<ApiServerState> {
     ))
     .split_for_parts();
 
-  routes.merge(extension_payload_routes.layer(DefaultBodyLimit::max(64 * 1024 * 1024)))
+  routes.merge(extension_payload_routes.layer(DefaultBodyLimit::max(MAX_ROUTE_BODY)))
 }
 
 // Terms and Conditions check middleware
@@ -1396,6 +1397,44 @@ async fn auth_middleware(
 
   // Token is valid, continue with the request
   Ok(next.run(request).await)
+}
+
+/// The largest body a route takes: an extension's file.
+const MAX_ROUTE_BODY: usize = 64 * 1024 * 1024;
+
+/// Refuses what the team's rules do not let this member do. The body is read
+/// here only for a member who has rules.
+async fn team_rules_middleware(
+  params: axum::extract::RawPathParams,
+  request: axum::extract::Request,
+  next: Next,
+) -> Response {
+  if !crate::team_rules::are_set() {
+    return next.run(request).await;
+  }
+  let (parts, body) = request.into_parts();
+  let Ok(body) = axum::body::to_bytes(body, MAX_ROUTE_BODY).await else {
+    return StatusCode::PAYLOAD_TOO_LARGE.into_response();
+  };
+  let ids: Vec<(String, String)> = params
+    .iter()
+    .map(|(name, value)| (name.to_string(), value.to_string()))
+    .collect();
+  let route = parts
+    .extensions
+    .get::<axum::extract::MatchedPath>()
+    .map_or("", |matched| matched.as_str());
+  let sent = serde_json::from_slice(&body).unwrap_or_default();
+  if let Some(refused) = crate::team_rules::route_refusal(parts.method.as_str(), route, &ids, &sent)
+  {
+    return (StatusCode::FORBIDDEN, refused).into_response();
+  }
+  next
+    .run(axum::extract::Request::from_parts(
+      parts,
+      axum::body::Body::from(body),
+    ))
+    .await
 }
 
 /// Logs a failed request with its route, status and duration; a successful
@@ -1720,7 +1759,10 @@ fn group_profile_counts() -> std::collections::HashMap<String, usize> {
 )]
 async fn get_profiles() -> Result<Json<ApiProfilesResponse>, StatusCode> {
   let profile_manager = ProfileManager::instance();
-  match profile_manager.list_profiles() {
+  match profile_manager
+    .list_profiles()
+    .map(crate::team_rules::visible)
+  {
     Ok(profiles) => {
       let api_profiles: Vec<ApiProfile> = profiles.iter().map(ApiProfile::from).collect();
 

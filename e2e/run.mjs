@@ -61,10 +61,10 @@ const donutLockfile = path.join(projectRoot, "src-tauri", "Cargo.lock");
 
 const suiteFiles = {
   smoke: ["diagnostics.test.mjs", "smoke.test.mjs", "coverage.test.mjs"],
-  ui: ["ui.test.mjs", "motion.test.mjs"],
+  ui: ["ui.test.mjs", "motion.test.mjs", "team-rules.test.mjs"],
   entities: ["entities.test.mjs"],
   network: ["network.test.mjs"],
-  integrations: ["integrations.test.mjs"],
+  integrations: ["integrations.test.mjs", "team-rules.test.mjs"],
   sync: ["sync.test.mjs"],
   browser: ["browser.test.mjs"],
   full: [
@@ -76,6 +76,7 @@ const suiteFiles = {
     "entities.test.mjs",
     "network.test.mjs",
     "integrations.test.mjs",
+    "team-rules.test.mjs",
     "sync.test.mjs",
     "browser.test.mjs",
   ],

@@ -178,6 +178,7 @@ import { useSyncPasswordSet } from "@/hooks/use-sync-password";
 import { useTablePreferences } from "@/hooks/use-table-preferences";
 import { useTableKeyboard } from "@/hooks/use-table-tools";
 import { useTeamLocks } from "@/hooks/use-team-locks";
+import { useTeamRights } from "@/hooks/use-team-rights";
 import { confirmLeave } from "@/hooks/use-unsaved-changes";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { type AgentHold, showProfileWindow } from "@/lib/agent-console";
@@ -220,6 +221,7 @@ import {
   togglePins,
 } from "@/lib/table-tools";
 import { moveRows, orderRows, stepRows } from "@/lib/table-views";
+import type { TeamRight, TeamRights } from "@/lib/team-rights";
 import { contentColumnWidth, fontTextWidth, textWidth } from "@/lib/text-width";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
@@ -273,6 +275,8 @@ interface TableMeta {
   motionAllowed: boolean;
   /** Profile id -> raw error of its last failed launch. */
   launchErrors: Record<string, string>;
+  /** What the member's team rules allow. */
+  rights: TeamRights;
   /** Measured route health of running profiles. */
   proxyHealth: Map<string, ProxyHealth>;
   /** Profiles pinned above the rest on this device. */
@@ -472,6 +476,7 @@ function getRowRuntime(profile: BrowserProfile, meta: TableMeta) {
   const canLaunch = isRunningRemotely
     ? true
     : meta.browserState.canLaunchProfile(profile) &&
+      (isRunning || meta.rights.may("start", profile)) &&
       !isPendingRemotePull &&
       !isLockedByAnother &&
       !isSyncing;
@@ -933,7 +938,7 @@ function StatusCell({
         <button
           type="button"
           data-slot="profile-status-cell"
-          disabled={isSaving}
+          disabled={isSaving || !meta.rights.may("edit", profile)}
           className={cn(
             "flex h-6 w-full min-w-0 items-center rounded-md px-2 text-left text-sm transition-colors duration-100 hover:bg-foreground/8 disabled:opacity-50",
             FOCUS_RING,
@@ -2156,6 +2161,7 @@ export function ProfilesDataTable({
     "pointer" | "keyboard"
   >("pointer");
   const view = useTablePreferences("profiles");
+  const rights = useTeamRights();
   const pinned = React.useMemo(() => new Set(view.pinned), [view.pinned]);
   const togglePinned = React.useCallback(
     (ids: string[]) => {
@@ -2946,6 +2952,7 @@ export function ProfilesDataTable({
       t,
       motionAllowed,
       launchErrors,
+      rights,
       proxyHealth,
       pinned,
       openDetails,
@@ -3082,6 +3089,7 @@ export function ProfilesDataTable({
       t,
       motionAllowed,
       launchErrors,
+      rights,
       proxyHealth,
       pinned,
       openDetails,
@@ -3388,6 +3396,7 @@ export function ProfilesDataTable({
           const isCrossOsBlocked = isCrossOsProfile(profile);
           const isEditing =
             meta.profileToRename?.id === profile.id &&
+            meta.rights.may("edit", profile) &&
             !runtime.isRuntimeLocked &&
             !isCrossOsBlocked;
 
@@ -3598,7 +3607,8 @@ export function ProfilesDataTable({
         cell: ({ row, table }) => {
           const meta = table.options.meta as TableMeta;
           const profile = row.original;
-          const isDisabled = isCrossOsProfile(profile);
+          const isDisabled =
+            isCrossOsProfile(profile) || !meta.rights.may("edit", profile);
 
           return (
             <TagsCell
@@ -3624,7 +3634,8 @@ export function ProfilesDataTable({
         cell: ({ row, table }) => {
           const meta = table.options.meta as TableMeta;
           const profile = row.original;
-          const isDisabled = isCrossOsProfile(profile);
+          const isDisabled =
+            isCrossOsProfile(profile) || !meta.rights.may("edit", profile);
 
           return (
             <NoteCell
@@ -3655,7 +3666,11 @@ export function ProfilesDataTable({
           const isLaunching = meta.launchingProfiles.has(profile.id);
           const isStopping = meta.stoppingProfiles.has(profile.id);
           const isDisabled =
-            isRunning || isLaunching || isStopping || isCrossOsBlocked;
+            isRunning ||
+            isLaunching ||
+            isStopping ||
+            isCrossOsBlocked ||
+            !meta.rights.may("edit", profile);
 
           const hasProxyOverride = Object.hasOwn(
             meta.proxyOverrides,
@@ -4228,6 +4243,7 @@ export function ProfilesDataTable({
       if (
         !profile ||
         isCrossOsProfile(profile) ||
+        !rights.may("edit", profile) ||
         getRowRuntime(profile, tableMeta).isRuntimeLocked
       )
         return true;
@@ -4253,7 +4269,11 @@ export function ProfilesDataTable({
         .filter((profile): profile is BrowserProfile => {
           if (!profile) return false;
           const runtime = getRowRuntime(profile, tableMeta);
-          return !runtime.isRuntimeLocked && !runtime.isRunningRemotely;
+          return (
+            !runtime.isRuntimeLocked &&
+            !runtime.isRunningRemotely &&
+            rights.may("delete", profile)
+          );
         });
       if (targets.length === 0) return;
       // The Trash takes a profile back with Undo; an ephemeral profile is
@@ -4277,6 +4297,7 @@ export function ProfilesDataTable({
       onDeleteSelectedProfiles,
       onSelectedProfilesChange,
       onBulkDelete,
+      rights,
     ],
   );
 
@@ -4399,10 +4420,11 @@ export function ProfilesDataTable({
     if (!menuProfile) return null;
     const runtime = getRowRuntime(menuProfile, tableMeta);
     const crossOs = isCrossOsProfile(menuProfile);
+    const mayEdit = rights.may("edit", menuProfile);
     return {
       isRunning: runtime.isRunning,
       canToggleRun: runtime.canToggle,
-      canRename: !runtime.isRuntimeLocked && !crossOs,
+      canRename: !runtime.isRuntimeLocked && !crossOs && mayEdit,
       canTrash: !runtime.isRuntimeLocked && !runtime.isRunningRemotely,
       onToggleRun: () => toggleRowRun(menuProfile, tableMeta),
       onShowWindow: hasLocalWindow(menuProfile, tableMeta)
@@ -4417,18 +4439,24 @@ export function ProfilesDataTable({
         menuKeepsFocus.current = true;
         startRename(menuProfile);
       },
-      onDuplicate: duplicateProfile
-        ? () => duplicateProfile(menuProfile)
-        : undefined,
-      onMoveToGroup: onAssignProfilesToGroup
+      onDuplicate:
+        duplicateProfile && rights.mayDuplicate(menuProfile)
+          ? () => duplicateProfile(menuProfile)
+          : undefined,
+      onMoveToGroup: mayEdit
         ? () => onAssignProfilesToGroup([menuProfile.id])
         : undefined,
       isPinned: pinned.has(menuProfile.id),
       onTogglePin: () => togglePinned([menuProfile.id]),
-      onRunRemote: onRunRemote ? () => onRunRemote(menuProfile) : undefined,
+      onRunRemote:
+        onRunRemote && rights.may("start", menuProfile)
+          ? () => onRunRemote(menuProfile)
+          : undefined,
       onAskAgent: onAskAgent ? () => onAskAgent(menuProfile) : undefined,
       onLockNow: onLockProfile ? () => onLockProfile(menuProfile) : undefined,
-      onTrash: () => trashProfiles(menuProfile, true),
+      onTrash: rights.may("delete", menuProfile)
+        ? () => trashProfiles(menuProfile, true)
+        : undefined,
     };
   })();
 
@@ -4453,10 +4481,12 @@ export function ProfilesDataTable({
       const runtime = getRowRuntime(profile, tableMeta);
       if (runtime.isLaunching || runtime.isStopping) continue;
       if (runtime.isRunning) stop += 1;
-      else run += 1;
+      else if (rights.may("start", profile)) run += 1;
     }
     return { run, stop };
-  }, [selectedDragProfiles, tableMeta]);
+  }, [selectedDragProfiles, tableMeta, rights]);
+  const selectionMay = (right: TeamRight) =>
+    selectedDragProfiles.every((profile) => rights.may(right, profile));
 
   // Row motion. Rows slide to their new place when the order changes (sort,
   // filter, group, a row added or removed), never on scroll; rows that come
@@ -4960,12 +4990,14 @@ export function ProfilesDataTable({
             onOpen={onOpenAgentSource}
           />
         )}
-        <DataTableActionBarAction
-          tooltip={t("bulkEdit.action")}
-          onClick={() => setBulkEditOpen(true)}
-        >
-          <LuSlidersHorizontal />
-        </DataTableActionBarAction>
+        {selectionMay("edit") && (
+          <DataTableActionBarAction
+            tooltip={t("bulkEdit.action")}
+            onClick={() => setBulkEditOpen(true)}
+          >
+            <LuSlidersHorizontal />
+          </DataTableActionBarAction>
+        )}
         <DataTableActionBarAction
           data-bulk-action="pin"
           tooltip={
@@ -4981,7 +5013,7 @@ export function ProfilesDataTable({
             <LuPin />
           )}
         </DataTableActionBarAction>
-        {onBulkGroupAssignment && (
+        {onBulkGroupAssignment && selectionMay("edit") && (
           <DataTableActionBarAction
             tooltip={t("profiles.actionBar.assignToGroup")}
             onClick={onBulkGroupAssignment}
@@ -4989,7 +5021,7 @@ export function ProfilesDataTable({
             <LuUsers />
           </DataTableActionBarAction>
         )}
-        {onBulkProxyAssignment && (
+        {onBulkProxyAssignment && selectionMay("edit") && (
           <DataTableActionBarAction
             tooltip={t("profiles.actionBar.assignProxy")}
             onClick={onBulkProxyAssignment}
@@ -5009,19 +5041,19 @@ export function ProfilesDataTable({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {onBulkProxyDistribution && (
+            {onBulkProxyDistribution && selectionMay("edit") && (
               <DropdownMenuItem onSelect={onBulkProxyDistribution}>
                 <LuShuffle />
                 {t("profiles.actionBar.distributeProxies")}
               </DropdownMenuItem>
             )}
-            {onBulkExtensionGroupAssignment && (
+            {onBulkExtensionGroupAssignment && selectionMay("edit") && (
               <DropdownMenuItem onSelect={onBulkExtensionGroupAssignment}>
                 <LuPuzzle />
                 {t("profiles.actionBar.assignExtensionGroup")}
               </DropdownMenuItem>
             )}
-            {onBulkCopyCookies && (
+            {onBulkCopyCookies && selectionMay("cookies") && (
               <DropdownMenuItem onSelect={onBulkCopyCookies}>
                 <LuCookie />
                 {t("profiles.actionBar.copyCookies")}
@@ -5043,7 +5075,7 @@ export function ProfilesDataTable({
               {t("cookieBot.actionBar.enrol")}
               {!cookieBotUnlocked && <ProBadge />}
             </DropdownMenuItem>
-            {onBulkDelete && (
+            {onBulkDelete && selectionMay("delete") && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={onBulkDelete}>

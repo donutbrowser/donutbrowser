@@ -3023,7 +3023,8 @@
     "profileRequestLimit": "요청이 너무 많습니다. 몇 분 후 다시 요청하세요.",
     "profileRequestEnded": "이 요청은 이미 종료되었습니다.",
     "profileRequestFailed": "요청을 보낼 수 없습니다. 연결을 확인하고 다시 시도하세요.",
-    "folderOpenFailed": "폴더를 열 수 없습니다"
+    "folderOpenFailed": "폴더를 열 수 없습니다",
+    "teamRightDenied": "팀 규칙 때문에 이 작업을 할 수 없습니다. 팀 소유자나 관리자에게 요청하세요."
   },
   "rail": {
     "profiles": "프로필",
@@ -5241,7 +5242,8 @@
       "other": "님이 {{target}}에 {{action}}을(를) 실행했습니다",
       "memberAccessChange": "님이 {{target}} 님의 접근 권한을 변경했습니다",
       "profileRequest": "님이 {{target}} 사용을 요청했습니다",
-      "profileHandOver": "님이 {{target}}을(를) 넘겨주었습니다"
+      "profileHandOver": "님이 {{target}}을(를) 넘겨주었습니다",
+      "memberRulesChange": "님이 {{target}} 님의 규칙을 변경했습니다"
     },
     "fields": {
       "name": "이름",
@@ -5296,15 +5298,39 @@
     }
   },
   "teamAccess": {
-    "title": "그룹별 접근 권한",
-    "description": "멤버를 일부 프로필 그룹으로 제한합니다. 그룹 이름은 이 컴퓨터에 남고, 클라우드에는 그룹 ID만 저장됩니다.",
+    "title": "접근 권한과 규칙",
+    "description": "멤버를 일부 프로필 그룹으로 제한하고 할 수 있는 일을 정합니다. 이름은 이 컴퓨터에 남고, 클라우드에는 ID만 저장됩니다.",
     "allGroups": "모든 그룹",
     "onlyThese": "이 그룹만",
     "ungrouped": "그룹이 없는 프로필",
     "change": "변경",
     "saved": "접근 권한을 저장했습니다.",
     "someGroups_one": "{{count}}개 그룹",
-    "someGroups_other": "{{count}}개 그룹"
+    "someGroups_other": "{{count}}개 그룹",
+    "rights": {
+      "see": "보기",
+      "start": "실행",
+      "edit": "편집",
+      "create": "만들기",
+      "delete": "삭제",
+      "cookies": "쿠키",
+      "takeOut": "반출"
+    },
+    "rules": {
+      "title": "규칙",
+      "description": "권한을 클릭하면 거부되고, 다시 클릭하면 허용됩니다. 프로필 규칙은 그룹 규칙보다, 그룹 규칙은 팀 전체 규칙보다 우선합니다. 규칙은 역할보다 많은 권한을 주지 않습니다.",
+      "wholeTeam": "팀 전체",
+      "add": "규칙 추가",
+      "searchPlace": "그룹 및 프로필 검색",
+      "noPlace": "결과가 없습니다",
+      "placeAria": "{{place}} 규칙. 대상 변경",
+      "removeAria": "{{place}} 규칙 제거",
+      "allowedAria": "{{right}}: 허용됨",
+      "deniedAria": "{{right}}: 거부됨",
+      "unsetAria": "{{right}}: 설정 안 됨",
+      "count_one": "규칙 {{count}}개",
+      "count_other": "규칙 {{count}}개"
+    }
   },
   "restorePoints": {
     "title": "복원 지점",

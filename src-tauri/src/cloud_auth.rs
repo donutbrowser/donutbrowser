@@ -315,6 +315,9 @@ pub struct CloudUser {
   pub team_name: Option<String>,
   #[serde(rename = "teamRole", default)]
   pub team_role: Option<String>,
+  /// What an owner or admin allows and denies this member (`team_rules.rs`).
+  #[serde(rename = "teamRules", default)]
+  pub team_rules: Option<serde_json::Value>,
   /// The plan this account is served under. A team member's `plan` stays
   /// `"free"` (the owner pays) while the backend resolves this to the owner's
   /// tier. `default` keeps the login response and older backends deserializing;
@@ -495,6 +498,7 @@ pub struct CloudAuthManager {
 /// Tell what depends on the team seat that the signed-in account changed.
 fn observe_account(user: Option<&CloudUser>) {
   crate::team_roles::observe(user);
+  crate::team_rules::observe(user);
   crate::team_activity::observe(user);
 }
 

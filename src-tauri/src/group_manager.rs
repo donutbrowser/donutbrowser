@@ -382,10 +382,21 @@ pub fn get_groups_with_counts(profiles: &[crate::profile::BrowserProfile]) -> Ve
 // Tauri commands
 #[tauri::command]
 pub async fn get_profile_groups() -> Result<Vec<ProfileGroup>, String> {
-  let group_manager = GROUP_MANAGER.lock().unwrap();
-  group_manager
+  let groups = GROUP_MANAGER
+    .lock()
+    .unwrap()
     .get_all_groups()
-    .map_err(|e| format!("Failed to get profile groups: {e}"))
+    .map_err(|e| format!("Failed to get profile groups: {e}"))?;
+  Ok(
+    groups
+      .into_iter()
+      .filter(|group| may_see(&group.id))
+      .collect(),
+  )
+}
+
+fn may_see(group_id: &str) -> bool {
+  crate::team_rules::may_shared(crate::team_rights::Right::See, Some(group_id))
 }
 
 #[tauri::command]
@@ -394,7 +405,9 @@ pub async fn get_groups_with_profile_counts() -> Result<Vec<GroupWithCount>, Str
   let profiles = profile_manager
     .list_profiles()
     .map_err(|e| format!("Failed to list profiles: {e}"))?;
-  Ok(get_groups_with_counts(&profiles))
+  let mut groups = get_groups_with_counts(&crate::team_rules::visible(profiles));
+  groups.retain(|group| group.count > 0 || may_see(&group.id));
+  Ok(groups)
 }
 
 #[tauri::command]

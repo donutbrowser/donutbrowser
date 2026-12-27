@@ -3199,6 +3199,7 @@ pub async fn list_browser_profiles() -> Result<Vec<BrowserProfile>, String> {
   off_main_thread(|| {
     ProfileManager::instance()
       .list_profiles()
+      .map(crate::team_rules::visible)
       .map_err(|e| format!("Failed to list profiles: {e}"))
   })
   .await

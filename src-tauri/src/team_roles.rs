@@ -184,26 +184,40 @@ pub fn refusal(command: &str) -> Option<String> {
   Some(crate::backend_error("TEAM_ROLE_READ_ONLY"))
 }
 
-/// `handler`, refusing the team-data commands while the role is read-only.
+/// `handler`, refusing the team-data commands while the role is read-only, and
+/// what the member's rules do not allow.
 pub fn guarded<R: tauri::Runtime>(
   handler: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
 ) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
-  move |invoke| match refusal(invoke.message.command()) {
-    Some(refused) => {
-      invoke.resolver.reject(refused);
-      true
+  move |invoke| {
+    let command = invoke.message.command();
+    let by_rules = || match invoke.message.payload() {
+      tauri::ipc::InvokeBody::Json(args) => crate::team_rules::command_refusal(command, args),
+      tauri::ipc::InvokeBody::Raw(_) => None,
+    };
+    match refusal(command).or_else(by_rules) {
+      Some(refused) => {
+        invoke.resolver.reject(refused);
+        true
+      }
+      None => handler(invoke),
     }
-    None => handler(invoke),
   }
 }
 
-/// The refusal for the MCP tool `tool`, when the signed-in role may not run it.
-pub fn tool_refusal(tool: &str) -> Option<String> {
+/// The refusal for the MCP tool `tool`, when the signed-in role or the member's
+/// rules do not allow it.
+pub fn tool_refusal(tool: &str, args: &serde_json::Value) -> Option<String> {
   if !TEAM_DATA_TOOLS.contains(&tool) || !is_read_only() {
-    return None;
+    return crate::team_rules::tool_refusal(tool, args);
   }
   log::info!("MCP tool refused, team role is read-only tool={tool}");
   Some(crate::backend_error("TEAM_ROLE_READ_ONLY"))
+}
+
+#[cfg(test)]
+pub(crate) fn team_data_tools() -> &'static [&'static str] {
+  TEAM_DATA_TOOLS
 }
 
 #[cfg(test)]

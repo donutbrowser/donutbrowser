@@ -3023,7 +3023,8 @@
     "profileRequestLimit": "Zu viele Anfragen. Warten Sie ein paar Minuten und fragen Sie dann erneut.",
     "profileRequestEnded": "Diese Anfrage ist bereits beendet.",
     "profileRequestFailed": "Die Anfrage konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "folderOpenFailed": "Der Ordner konnte nicht geöffnet werden"
+    "folderOpenFailed": "Der Ordner konnte nicht geöffnet werden",
+    "teamRightDenied": "Die Regeln des Teams erlauben Ihnen das nicht. Fragen Sie einen Teambesitzer oder Admin."
   },
   "rail": {
     "profiles": "Profile",
@@ -5241,7 +5242,8 @@
       "other": "hat {{action}} für {{target}} ausgeführt",
       "memberAccessChange": "hat den Zugriff von {{target}} geändert",
       "profileRequest": "hat {{target}} angefragt",
-      "profileHandOver": "hat {{target}} übergeben"
+      "profileHandOver": "hat {{target}} übergeben",
+      "memberRulesChange": "hat die Regeln von {{target}} geändert"
     },
     "fields": {
       "name": "Name",
@@ -5296,15 +5298,39 @@
     }
   },
   "teamAccess": {
-    "title": "Zugriff nach Gruppe",
-    "description": "Beschränke ein Mitglied auf einige Profilgruppen. Gruppennamen bleiben auf diesem Computer; die Cloud speichert nur Gruppen-IDs.",
+    "title": "Zugriff und Regeln",
+    "description": "Beschränken Sie ein Mitglied auf einige Profilgruppen und legen Sie fest, was es darf. Namen bleiben auf diesem Computer; die Cloud speichert nur IDs.",
     "allGroups": "Alle Gruppen",
     "onlyThese": "Nur diese Gruppen",
     "ungrouped": "Profile ohne Gruppe",
     "change": "Ändern",
     "saved": "Zugriff gespeichert.",
     "someGroups_one": "{{count}} Gruppe",
-    "someGroups_other": "{{count}} Gruppen"
+    "someGroups_other": "{{count}} Gruppen",
+    "rights": {
+      "see": "Sehen",
+      "start": "Starten",
+      "edit": "Bearbeiten",
+      "create": "Erstellen",
+      "delete": "Löschen",
+      "cookies": "Cookies",
+      "takeOut": "Mitnehmen"
+    },
+    "rules": {
+      "title": "Regeln",
+      "description": "Klicken Sie auf ein Recht, um es zu verweigern, und noch einmal, um es zu erlauben. Eine Regel für ein Profil geht vor einer für seine Gruppe, und diese vor einer für das ganze Team. Eine Regel gibt nie mehr als die Rolle.",
+      "wholeTeam": "Ganzes Team",
+      "add": "Regel hinzufügen",
+      "searchPlace": "Gruppen und Profile suchen",
+      "noPlace": "Nichts gefunden",
+      "placeAria": "Regel für {{place}}. Ort ändern",
+      "removeAria": "Regel für {{place}} entfernen",
+      "allowedAria": "{{right}}: erlaubt",
+      "deniedAria": "{{right}}: verweigert",
+      "unsetAria": "{{right}}: nicht festgelegt",
+      "count_one": "{{count}} Regel",
+      "count_other": "{{count}} Regeln"
+    }
   },
   "restorePoints": {
     "title": "Wiederherstellungspunkte",

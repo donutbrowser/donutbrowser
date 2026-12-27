@@ -46,6 +46,7 @@ import {
 import { KbdGroup } from "@/components/ui/kbd";
 import { MatchText } from "@/components/ui/match-text";
 import { useTablePreferences } from "@/hooks/use-table-preferences";
+import { useTeamRights } from "@/hooks/use-team-rights";
 import { MOTION_EASE_OUT } from "@/lib/motion";
 import {
   asksForBarrelRoll,
@@ -286,6 +287,7 @@ export function CommandPalette({
   const [recents, setRecents] = useState<string[]>([]);
   const page = pages.at(-1)?.id ?? null;
   const { pinned } = useTablePreferences("profiles");
+  const rights = useTeamRights();
 
   useEffect(() => {
     if (open) {
@@ -464,7 +466,9 @@ export function CommandPalette({
     : null;
 
   const runningProfiles = profiles.filter((p) => runningProfileIds.has(p.id));
-  const stoppedProfiles = profiles.filter((p) => !runningProfileIds.has(p.id));
+  const stoppedProfiles = profiles.filter(
+    (p) => !runningProfileIds.has(p.id) && rights.may("start", p),
+  );
 
   const resolveRecent = (id: string): PaletteCommand | null => {
     const [kind, ...rest] = id.split(":");
@@ -487,9 +491,10 @@ export function CommandPalette({
       case "info": {
         const profile = profiles.find((p) => p.id === key);
         if (!profile) return null;
-        return kind === "info"
-          ? infoCommand(profile, false)
-          : toggleCommand(profile, false);
+        if (kind === "info") return infoCommand(profile, false);
+        return runningProfileIds.has(key) || rights.may("start", profile)
+          ? toggleCommand(profile, false)
+          : null;
       }
       case "window": {
         const profile = runningProfiles.find((p) => p.id === key);

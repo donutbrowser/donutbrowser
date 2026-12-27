@@ -11,6 +11,7 @@ use crate::log_streak::KeyedStreak;
 use crate::profile::types::{BrowserProfile, SyncMode};
 use crate::profile::ProfileManager;
 use crate::settings_manager::SettingsManager;
+use crate::team_rights::Right;
 use chrono::DateTime;
 use futures_util::StreamExt;
 use std::collections::{HashMap, HashSet};
@@ -45,7 +46,7 @@ pub(super) fn group_meta(profile: &BrowserProfile) -> String {
     .group_id
     .clone()
     .filter(|id| !id.is_empty())
-    .unwrap_or_else(|| crate::team_members::UNGROUPED.to_string())
+    .unwrap_or_else(|| crate::team_rights::NO_GROUP.to_string())
 }
 
 static TOMBSTONE_CHECK: KeyedStreak = KeyedStreak::new(module_path!(), "Sync tombstone check");
@@ -487,6 +488,8 @@ pub struct SyncEngine {
   /// A team launcher's engine: the team's copy of every setting wins, and
   /// only what a session changed goes up (`team_roles.rs`).
   pub(super) read_only: bool,
+  /// It signs in with a Donut account, so the member's rules hold for it.
+  pub(super) team_seat: bool,
   /// Another device's write got in first: its copy also wins a tie.
   pub(super) yields_ties: bool,
 }
@@ -496,6 +499,7 @@ impl SyncEngine {
     Self {
       client: SyncClient::new(server_url, token),
       read_only: false,
+      team_seat: false,
       yields_ties: false,
     }
   }
@@ -516,10 +520,30 @@ impl SyncEngine {
     }
   }
 
+  /// This engine for the object at `key`, by the member's rules. `may` says
+  /// whether a right is theirs there. Without the right to change it, the
+  /// team's copy wins as on a launcher seat.
+  pub(super) async fn held_to_rules(
+    &self,
+    key: &str,
+    may: impl Fn(Right) -> bool,
+  ) -> SyncResult<Self> {
+    let mut held = self.clone();
+    if self.team_seat && crate::team_rules::are_set() {
+      let needed = if self.client.stat(key).await?.exists {
+        Right::Edit
+      } else {
+        Right::Create
+      };
+      held.read_only = crate::team_roles::is_read_only() || !may(needed);
+    }
+    Ok(held)
+  }
+
   /// Whether this engine must leave the remote copy of `what` alone.
   pub(super) fn skips_remote_write(&self, what: &str) -> bool {
     if self.read_only {
-      log::debug!("Sync write skipped, team role is read-only {what}");
+      log::debug!("Sync write skipped, the team role or rules do not allow it {what}");
     }
     self.read_only
   }
@@ -554,6 +578,7 @@ impl SyncEngine {
       let mut engine = Self {
         client: SyncClient::shared(url, credential),
         read_only: false,
+        team_seat: true,
         yields_ties: false,
       };
       engine.read_only = crate::team_roles::is_read_only();
@@ -579,6 +604,7 @@ impl SyncEngine {
     Ok(Self {
       client: SyncClient::shared(server_url, SyncCredential::Fixed(token)),
       read_only: false,
+      team_seat: false,
       yields_ties: false,
     })
   }
@@ -1753,9 +1779,16 @@ impl SyncEngine {
       .map_err(|e| SyncError::SerializationError(format!("Failed to parse metadata: {e}")))?;
     let from_cloud = profile.clone();
 
-    // A profile bound to another OS: save metadata only, skip manifest + file
-    // downloads. A Wayfern profile from any OS downloads in full below.
-    if !syncs_browser_files(&profile) {
+    // A profile bound to another OS, or one the member may not run: save
+    // metadata only, skip manifest + file downloads. A Wayfern profile from
+    // any OS downloads in full below.
+    let group = metadata_stat
+      .metadata
+      .as_ref()
+      .and_then(|meta| meta.get(GROUP_ID_META_KEY));
+    let may_start = !self.team_seat
+      || crate::team_rules::may_in_cloud(Right::Start, profile_id, group.map(String::as_str));
+    if !syncs_browser_files(&profile) || !may_start {
       fs::create_dir_all(&profile_dir).map_err(|e| {
         SyncError::IoError(format!(
           "Failed to create profile directory {}: {e}",
@@ -1790,7 +1823,7 @@ impl SyncEngine {
       );
 
       log::info!(
-        "Cross-OS profile metadata downloaded profile={profile_id} host_os={:?}",
+        "Profile metadata downloaded without its files profile={profile_id} may_start={may_start} host_os={:?}",
         profile.host_os
       );
       return Ok(true);

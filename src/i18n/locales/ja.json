@@ -3023,7 +3023,8 @@
     "profileRequestLimit": "依頼が多すぎます。数分待ってからもう一度依頼してください。",
     "profileRequestEnded": "この依頼はすでに終了しています。",
     "profileRequestFailed": "依頼を送信できませんでした。接続を確認して、もう一度お試しください。",
-    "folderOpenFailed": "フォルダーを開けませんでした"
+    "folderOpenFailed": "フォルダーを開けませんでした",
+    "teamRightDenied": "チームのルールにより、この操作はできません。チームのオーナーか管理者に依頼してください。"
   },
   "rail": {
     "profiles": "プロファイル",
@@ -5241,7 +5242,8 @@
       "other": "が {{target}} に {{action}} を実行しました",
       "memberAccessChange": "が {{target}} のアクセスを変更しました",
       "profileRequest": "が {{target}} の使用を依頼しました",
-      "profileHandOver": "が {{target}} を譲りました"
+      "profileHandOver": "が {{target}} を譲りました",
+      "memberRulesChange": "が {{target}} のルールを変更しました"
     },
     "fields": {
       "name": "名前",
@@ -5296,15 +5298,39 @@
     }
   },
   "teamAccess": {
-    "title": "グループ別のアクセス",
-    "description": "メンバーを一部のプロファイルグループに制限します。グループ名はこのコンピューターに残り、クラウドにはグループ ID だけが保存されます。",
+    "title": "アクセスとルール",
+    "description": "メンバーを一部のプロファイルグループに制限し、できることを設定します。名前はこのコンピューターに残り、クラウドには ID だけが保存されます。",
     "allGroups": "すべてのグループ",
     "onlyThese": "これらのグループのみ",
     "ungrouped": "グループのないプロファイル",
     "change": "変更",
     "saved": "アクセスを保存しました。",
     "someGroups_one": "{{count}} グループ",
-    "someGroups_other": "{{count}} グループ"
+    "someGroups_other": "{{count}} グループ",
+    "rights": {
+      "see": "表示",
+      "start": "起動",
+      "edit": "編集",
+      "create": "作成",
+      "delete": "削除",
+      "cookies": "Cookie",
+      "takeOut": "持ち出し"
+    },
+    "rules": {
+      "title": "ルール",
+      "description": "権限をクリックすると拒否、もう一度クリックすると許可になります。プロファイルのルールはグループのルールより優先され、グループのルールはチーム全体のルールより優先されます。ルールでロール以上の権限は付きません。",
+      "wholeTeam": "チーム全体",
+      "add": "ルールを追加",
+      "searchPlace": "グループとプロファイルを検索",
+      "noPlace": "見つかりませんでした",
+      "placeAria": "{{place}} のルール。対象を変更",
+      "removeAria": "{{place}} のルールを削除",
+      "allowedAria": "{{right}}: 許可",
+      "deniedAria": "{{right}}: 拒否",
+      "unsetAria": "{{right}}: 未設定",
+      "count_one": "{{count}} 件のルール",
+      "count_other": "{{count}} 件のルール"
+    }
   },
   "restorePoints": {
     "title": "復元ポイント",

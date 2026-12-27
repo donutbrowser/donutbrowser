@@ -3023,7 +3023,8 @@
     "profileRequestLimit": "Quá nhiều yêu cầu. Hãy đợi vài phút rồi xin lại.",
     "profileRequestEnded": "Yêu cầu này đã kết thúc.",
     "profileRequestFailed": "Không thể gửi yêu cầu. Hãy kiểm tra kết nối rồi thử lại.",
-    "folderOpenFailed": "Không mở được thư mục"
+    "folderOpenFailed": "Không mở được thư mục",
+    "teamRightDenied": "Quy tắc của nhóm không cho phép bạn làm việc đó. Hãy nhờ chủ sở hữu hoặc quản trị viên của nhóm."
   },
   "rail": {
     "profiles": "Profile",
@@ -5241,7 +5242,8 @@
       "other": "đã thực hiện {{action}} với {{target}}",
       "memberAccessChange": "đã đổi quyền truy cập của {{target}}",
       "profileRequest": "đã xin dùng {{target}}",
-      "profileHandOver": "đã nhường {{target}}"
+      "profileHandOver": "đã nhường {{target}}",
+      "memberRulesChange": "đã đổi quy tắc của {{target}}"
     },
     "fields": {
       "name": "Tên",
@@ -5296,15 +5298,39 @@
     }
   },
   "teamAccess": {
-    "title": "Quyền truy cập theo nhóm",
-    "description": "Giới hạn một thành viên trong một số nhóm hồ sơ. Tên nhóm ở lại trên máy tính này; đám mây chỉ giữ ID nhóm.",
+    "title": "Quyền truy cập và quy tắc",
+    "description": "Giới hạn một thành viên trong một số nhóm hồ sơ và đặt những việc họ được làm. Tên ở lại trên máy tính này; đám mây chỉ giữ ID.",
     "allGroups": "Tất cả nhóm",
     "onlyThese": "Chỉ các nhóm này",
     "ungrouped": "Hồ sơ không có nhóm",
     "change": "Thay đổi",
     "saved": "Đã lưu quyền truy cập.",
     "someGroups_one": "{{count}} nhóm",
-    "someGroups_other": "{{count}} nhóm"
+    "someGroups_other": "{{count}} nhóm",
+    "rights": {
+      "see": "Xem",
+      "start": "Khởi chạy",
+      "edit": "Sửa",
+      "create": "Tạo",
+      "delete": "Xóa",
+      "cookies": "Cookie",
+      "takeOut": "Mang ra"
+    },
+    "rules": {
+      "title": "Quy tắc",
+      "description": "Nhấp vào một quyền để từ chối, nhấp lần nữa để cho phép. Quy tắc cho một hồ sơ được ưu tiên hơn quy tắc cho nhóm của nó, và quy tắc đó hơn quy tắc cho toàn bộ nhóm làm việc. Quy tắc không bao giờ cho nhiều hơn vai trò.",
+      "wholeTeam": "Toàn bộ nhóm làm việc",
+      "add": "Thêm quy tắc",
+      "searchPlace": "Tìm nhóm và hồ sơ",
+      "noPlace": "Không tìm thấy",
+      "placeAria": "Quy tắc cho {{place}}. Đổi vị trí",
+      "removeAria": "Xóa quy tắc cho {{place}}",
+      "allowedAria": "{{right}}: được phép",
+      "deniedAria": "{{right}}: bị từ chối",
+      "unsetAria": "{{right}}: chưa đặt",
+      "count_one": "{{count}} quy tắc",
+      "count_other": "{{count}} quy tắc"
+    }
   },
   "restorePoints": {
     "title": "Điểm khôi phục",

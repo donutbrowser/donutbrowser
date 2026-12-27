@@ -447,6 +447,8 @@ export const commandCoverage = {
       "team_activity::export_team_activity_csv",
       "team_members::list_team_members",
       "team_members::set_team_member_access",
+      "team_members::set_team_member_rules",
+      "team_rules::get_team_rights",
     ],
   },
   feedback: {

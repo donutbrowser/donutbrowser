@@ -3023,7 +3023,8 @@
     "profileRequestLimit": "Çok fazla istek. Birkaç dakika bekleyip yeniden isteyin.",
     "profileRequestEnded": "Bu istek zaten sona erdi.",
     "profileRequestFailed": "İstek gönderilemedi. Bağlantınızı kontrol edip yeniden deneyin.",
-    "folderOpenFailed": "Klasör açılamadı"
+    "folderOpenFailed": "Klasör açılamadı",
+    "teamRightDenied": "Ekibin kuralları bunu yapmana izin vermiyor. Bir ekip sahibine veya yöneticisine sor."
   },
   "rail": {
     "profiles": "Profiller",
@@ -5241,7 +5242,8 @@
       "other": "{{target}} üzerinde {{action}} yaptı",
       "memberAccessChange": "{{target}} kişisinin erişimini değiştirdi",
       "profileRequest": "{{target}} için istek gönderdi",
-      "profileHandOver": "{{target}} profilini devretti"
+      "profileHandOver": "{{target}} profilini devretti",
+      "memberRulesChange": "{{target}} kişisinin kurallarını değiştirdi"
     },
     "fields": {
       "name": "Ad",
@@ -5296,15 +5298,39 @@
     }
   },
   "teamAccess": {
-    "title": "Gruba göre erişim",
-    "description": "Bir üyeyi bazı profil gruplarıyla sınırla. Grup adları bu bilgisayarda kalır; bulut yalnızca grup kimliklerini saklar.",
+    "title": "Erişim ve kurallar",
+    "description": "Bir üyeyi bazı profil gruplarıyla sınırla ve neler yapabileceğini belirle. Adlar bu bilgisayarda kalır; bulut yalnızca kimlikleri saklar.",
     "allGroups": "Tüm gruplar",
     "onlyThese": "Yalnızca bu gruplar",
     "ungrouped": "Grubu olmayan profiller",
     "change": "Değiştir",
     "saved": "Erişim kaydedildi.",
     "someGroups_one": "{{count}} grup",
-    "someGroups_other": "{{count}} grup"
+    "someGroups_other": "{{count}} grup",
+    "rights": {
+      "see": "Görme",
+      "start": "Başlatma",
+      "edit": "Düzenleme",
+      "create": "Oluşturma",
+      "delete": "Silme",
+      "cookies": "Çerezler",
+      "takeOut": "Dışarı alma"
+    },
+    "rules": {
+      "title": "Kurallar",
+      "description": "Reddetmek için bir hakka tıkla, izin vermek için yeniden tıkla. Profil kuralı grubunun kuralından, grup kuralı da tüm ekibin kuralından önce gelir. Bir kural asla rolden fazlasını vermez.",
+      "wholeTeam": "Tüm ekip",
+      "add": "Kural ekle",
+      "searchPlace": "Grup ve profil ara",
+      "noPlace": "Sonuç yok",
+      "placeAria": "{{place}} için kural. Yeri değiştir",
+      "removeAria": "{{place}} kuralını kaldır",
+      "allowedAria": "{{right}}: izin verildi",
+      "deniedAria": "{{right}}: reddedildi",
+      "unsetAria": "{{right}}: ayarlanmadı",
+      "count_one": "{{count}} kural",
+      "count_other": "{{count}} kural"
+    }
   },
   "restorePoints": {
     "title": "Geri yükleme noktaları",

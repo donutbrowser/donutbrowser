@@ -113,6 +113,7 @@ import { useProxyEvents } from "@/hooks/use-proxy-events";
 import { useSiteStorageNotices } from "@/hooks/use-site-storage-notices";
 import { useSyncHealth } from "@/hooks/use-sync-health";
 import { useSyncSessions } from "@/hooks/use-sync-session";
+import { useTeamRights } from "@/hooks/use-team-rights";
 import { useTips } from "@/hooks/use-tips";
 import { useUnreadableProfiles } from "@/hooks/use-unreadable-profiles";
 import { confirmLeave, hasUnsavedChanges } from "@/hooks/use-unsaved-changes";
@@ -546,6 +547,14 @@ export default function Home() {
   const teamReadOnly = isTeamLauncher(cloudUser);
   const teamReadOnlyRef = useRef(teamReadOnly);
   teamReadOnlyRef.current = teamReadOnly;
+  const teamRights = useTeamRights();
+  const mayCreate = useCallback(
+    (kind: CreateKind) =>
+      kind === "profile"
+        ? teamRights.mayCreateProfile
+        : teamRights.mayShared("create"),
+    [teamRights],
+  );
   // A launcher's new profile, group, proxy or VPN would be refused; say so
   // before the form is filled in, not after.
   const openCreate = useCallback(
@@ -554,9 +563,13 @@ export default function Home() {
         showErrorToast(t("backendErrors.teamRoleReadOnly"));
         return;
       }
+      if (!mayCreate(kind)) {
+        showErrorToast(t("backendErrors.teamRightDenied"));
+        return;
+      }
       setCreateKind(kind);
     },
-    [t],
+    [t, mayCreate],
   );
   const openCreateProfile = useCallback(
     () => openCreate("profile"),
@@ -1333,7 +1346,9 @@ export default function Home() {
 
   const offerProfileForUrl = useEffectEvent(() => {
     showErrorToast(t("errors.noProfilesForUrl"));
-    if (!teamReadOnlyRef.current) setCreateKind("profile");
+    if (!teamReadOnlyRef.current && mayCreate("profile")) {
+      setCreateKind("profile");
+    }
   });
 
   // Auto-update functionality - use the existing hook for compatibility
@@ -3201,7 +3216,7 @@ export default function Home() {
         <CloseConfirmDialog />
         <HomeHeader
           newAction={
-            pageCreateKind && !teamReadOnly ? (
+            pageCreateKind && !teamReadOnly && mayCreate(pageCreateKind) ? (
               <NewButton kind={pageCreateKind} onOpen={openCreate} />
             ) : null
           }

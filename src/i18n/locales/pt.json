@@ -3043,7 +3043,8 @@
     "profileRequestLimit": "Pedidos demais. Espere alguns minutos e peça de novo.",
     "profileRequestEnded": "Este pedido já terminou.",
     "profileRequestFailed": "Não foi possível enviar o pedido. Verifique sua conexão e tente de novo.",
-    "folderOpenFailed": "Não foi possível abrir a pasta"
+    "folderOpenFailed": "Não foi possível abrir a pasta",
+    "teamRightDenied": "As regras da equipe não permitem que você faça isso. Peça a um proprietário ou administrador da equipe."
   },
   "rail": {
     "profiles": "Perfis",
@@ -5295,7 +5296,8 @@
       "other": "fez {{action}} em {{target}}",
       "memberAccessChange": "alterou o acesso de {{target}}",
       "profileRequest": "pediu {{target}}",
-      "profileHandOver": "passou {{target}}"
+      "profileHandOver": "passou {{target}}",
+      "memberRulesChange": "alterou as regras de {{target}}"
     },
     "fields": {
       "name": "Nome",
@@ -5351,8 +5353,8 @@
     }
   },
   "teamAccess": {
-    "title": "Acesso por grupo",
-    "description": "Limite um membro a alguns grupos de perfis. Os nomes dos grupos ficam neste computador; a nuvem guarda só os IDs dos grupos.",
+    "title": "Acesso e regras",
+    "description": "Limite um membro a alguns grupos de perfis e defina o que ele pode fazer. Os nomes ficam neste computador; a nuvem guarda só os IDs.",
     "allGroups": "Todos os grupos",
     "onlyThese": "Só estes grupos",
     "ungrouped": "Perfis sem grupo",
@@ -5360,7 +5362,32 @@
     "saved": "Acesso salvo.",
     "someGroups_one": "{{count}} grupo",
     "someGroups_many": "{{count}} grupos",
-    "someGroups_other": "{{count}} grupos"
+    "someGroups_other": "{{count}} grupos",
+    "rights": {
+      "see": "Ver",
+      "start": "Iniciar",
+      "edit": "Editar",
+      "create": "Criar",
+      "delete": "Excluir",
+      "cookies": "Cookies",
+      "takeOut": "Retirar"
+    },
+    "rules": {
+      "title": "Regras",
+      "description": "Clique em um direito para recusá-lo e de novo para permiti-lo. Uma regra para um perfil vale mais que a do grupo dele, e esta mais que a de toda a equipe. Uma regra nunca dá mais do que a função.",
+      "wholeTeam": "Toda a equipe",
+      "add": "Adicionar regra",
+      "searchPlace": "Buscar grupos e perfis",
+      "noPlace": "Nada encontrado",
+      "placeAria": "Regra para {{place}}. Alterar o local",
+      "removeAria": "Remover a regra para {{place}}",
+      "allowedAria": "{{right}}: permitido",
+      "deniedAria": "{{right}}: recusado",
+      "unsetAria": "{{right}}: não definido",
+      "count_one": "{{count}} regra",
+      "count_many": "{{count}} regras",
+      "count_other": "{{count}} regras"
+    }
   },
   "restorePoints": {
     "title": "Pontos de restauração",

@@ -11,7 +11,7 @@ function token(sub) {
   return `${part({ alg: "none" })}.${part({ sub, exp })}.e2e`;
 }
 
-function cloudUser(name) {
+function cloudUser(name, role, rules) {
   return {
     id: `user-${name}`,
     email: `${name}@example.com`,
@@ -24,7 +24,8 @@ function cloudUser(name) {
     proxyBandwidthUsedMb: 0,
     teamId: "team-1",
     teamName: "E2E team",
-    teamRole: "member",
+    teamRole: role,
+    ...(rules && { teamRules: rules }),
     effectivePlan: "team",
     deviceOrdinal: 1,
     deviceCount: 1,
@@ -42,9 +43,13 @@ function cloudUser(name) {
 /**
  * Stands in for Donut cloud and its sync server: sign-in (the code is the
  * member's name), and the live profile locks and asks of one team. Uploads
- * wait until `finishUploads()`, then fail, which ends them too.
+ * wait until `finishUploads()`, then fail, which ends them too. Everyone is a
+ * member, but for the roles in `roles`, by name.
  */
-export async function teamCloud() {
+export async function teamCloud({ roles = {} } = {}) {
+  const roleOf = (name) => roles[name] ?? "member";
+  const rules = new Map();
+  const userOf = (name) => cloudUser(name, roleOf(name), rules.get(name));
   const locks = new Map();
   const requests = new Map();
   const streams = new Set();
@@ -217,6 +222,29 @@ export async function teamCloud() {
     reply(200, requestView(asked, user));
   };
 
+  const memberView = (name) => ({
+    userId: `user-${name}`,
+    email: `${name}@example.com`,
+    role: roleOf(name),
+    status: "active",
+    groupAccess: null,
+    ...(rules.has(name) && { rules: rules.get(name) }),
+  });
+  const memberRoute = (request, [userId, what], body, reply) => {
+    if (request.method === "GET") {
+      reply(200, Object.keys(roles).map(memberView));
+      return;
+    }
+    const name = userId.slice("user-".length);
+    if (what === "rules") {
+      if (body.rules?.length) rules.set(name, body.rules);
+      else rules.delete(name);
+      for (const stream of streams)
+        if (stream.user === userId) send(stream, { type: "access" });
+    }
+    reply(200, memberView(name));
+  };
+
   const server = http.createServer((request, response) => {
     let text = "";
     request.setEncoding("utf8");
@@ -256,10 +284,10 @@ export async function teamCloud() {
         reply(201, {
           accessToken: token(`user-${body.code}`),
           refreshToken: `refresh-${body.code}`,
-          user: cloudUser(body.code),
+          user: userOf(body.code),
         });
       } else if (url.pathname === "/api/auth/me") {
-        reply(200, cloudUser(name));
+        reply(200, userOf(name));
       } else if (url.pathname === "/api/auth/sync-token") {
         reply(201, { syncToken: token(user) });
       } else if (user && url.pathname.startsWith("/api/profile-locks")) {
@@ -271,6 +299,8 @@ export async function teamCloud() {
           body,
           reply,
         );
+      } else if (url.pathname.startsWith("/api/teams/team-1/members")) {
+        memberRoute(request, url.pathname.split("/").slice(5), body, reply);
       } else {
         reply(404, { message: "Not in this stand-in" });
       }

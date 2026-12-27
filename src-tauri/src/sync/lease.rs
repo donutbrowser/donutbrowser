@@ -283,6 +283,10 @@ async fn take(profile: &BrowserProfile, force: bool) -> Result<Option<Taken>, St
       Ok(None)
     }
     _ => {
+      if let Some(denied) = crate::team_rules::denied_in(&reply.to_string()) {
+        log::info!("Sync lease refused by the team's rules profile={profile_id}");
+        return Err(denied);
+      }
       UNREACHABLE.failed(format_args!("profile={profile_id} status={status}"));
       Ok(None)
     }

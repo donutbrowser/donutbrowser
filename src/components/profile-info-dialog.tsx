@@ -112,6 +112,7 @@ import { LaunchArgumentsEditor } from "@/components/wayfern-config-form";
 import { WindowDragArea } from "@/components/window-drag-area";
 import { useInputModality } from "@/hooks/use-input-modality";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
+import { useTeamRights } from "@/hooks/use-team-rights";
 import { confirmLeave, useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { translateBackendError } from "@/lib/backend-errors";
 import { getProfileIcon, getProfileNativeOs } from "@/lib/browser-utils";
@@ -819,6 +820,7 @@ function ProfileInfoContents({
   onSectionChange: (section: ProfileSection) => void;
 }) {
   const { t } = useTranslation();
+  const rights = useTeamRights();
   const [copied, setCopied] = React.useState(false);
   const [groupName, setGroupName] = React.useState<string | null>(null);
   const [extensionGroupName, setExtensionGroupName] = React.useState<
@@ -875,6 +877,8 @@ function ProfileInfoContents({
 
   if (!profile) return null;
 
+  const mayEdit = rights.may("edit", profile);
+  const mayUseCookies = rights.may("cookies", profile);
   const ProfileIcon = getProfileIcon(profile);
   const isWayfern = profile.browser === "wayfern";
   const isDeleteDisabled = isRunning;
@@ -936,6 +940,7 @@ function ProfileInfoContents({
         handleAction(() => onAssignProfilesToGroup?.([profile.id]));
       },
       disabled: isDisabled,
+      hidden: !mayEdit,
     },
     {
       id: "fingerprint",
@@ -956,7 +961,10 @@ function ProfileInfoContents({
         handleAction(() => onLaunchWithSync?.(profile));
       },
       disabled: isDisabled || isRunning || !crossOsUnlocked,
-      hidden: profile.browser !== "wayfern" || !onLaunchWithSync,
+      hidden:
+        profile.browser !== "wayfern" ||
+        !onLaunchWithSync ||
+        !rights.may("start", profile),
     },
     {
       id: "cookiesCopy",
@@ -967,7 +975,10 @@ function ProfileInfoContents({
       },
       disabled: isDisabled,
       hidden:
-        !isWayfern || profile.ephemeral === true || !onCopyCookiesToProfile,
+        !isWayfern ||
+        profile.ephemeral === true ||
+        !onCopyCookiesToProfile ||
+        !mayUseCookies,
     },
     {
       id: "cookiesManage",
@@ -978,7 +989,10 @@ function ProfileInfoContents({
       },
       disabled: isDisabled,
       hidden:
-        !isWayfern || profile.ephemeral === true || !onOpenCookieManagement,
+        !isWayfern ||
+        profile.ephemeral === true ||
+        !onOpenCookieManagement ||
+        !mayUseCookies,
     },
     {
       id: "saveTemplate",
@@ -987,7 +1001,7 @@ function ProfileInfoContents({
       onClick: () => {
         handleAction(() => onSaveAsTemplate?.(profile));
       },
-      hidden: !onSaveAsTemplate,
+      hidden: !onSaveAsTemplate || !rights.mayShared("create"),
     },
     {
       id: "extension",
@@ -997,7 +1011,7 @@ function ProfileInfoContents({
         handleAction(() => onAssignExtensionGroup?.([profile.id]));
       },
       disabled: isDisabled,
-      hidden: profile.ephemeral === true,
+      hidden: profile.ephemeral === true || !mayEdit,
     },
     {
       id: "delete",
@@ -1007,6 +1021,7 @@ function ProfileInfoContents({
         handleAction(() => onDeleteProfile?.(profile));
       },
       disabled: isDeleteDisabled,
+      hidden: !rights.may("delete", profile),
     },
   ];
 
@@ -1017,7 +1032,10 @@ function ProfileInfoContents({
       profile={profile}
       ProfileIcon={ProfileIcon}
       isRunning={isRunning}
-      isDisabled={isDisabled}
+      isDisabled={isDisabled || !mayEdit}
+      isBusy={isDisabled}
+      mayStart={rights.may("start", profile)}
+      mayTakeOut={rights.may("takeOut", profile)}
       networkLabel={networkLabel}
       groupName={groupName}
       extensionGroupName={extensionGroupName}
@@ -1040,7 +1058,7 @@ function ProfileInfoContents({
       copied={copied}
       handleCopyId={handleCopyId}
       onClose={() => void onRequestClose()}
-      onCloneProfile={onCloneProfile}
+      onCloneProfile={rights.mayDuplicate(profile) ? onCloneProfile : undefined}
       handoffState={handoffState ?? null}
       crossOsUnlocked={crossOsUnlocked}
       onToggleRun={onToggleRun}
@@ -1061,7 +1079,12 @@ interface ProfileInfoLayoutProps {
   profile: BrowserProfile;
   ProfileIcon: React.ComponentType<{ className?: string }>;
   isRunning: boolean;
+  /** Its settings cannot be changed now, or not by this member. */
   isDisabled: boolean;
+  /** It runs, starts or stops. */
+  isBusy: boolean;
+  mayStart: boolean;
+  mayTakeOut: boolean;
   networkLabel: string;
   groupName: string | null;
   extensionGroupName: string | null;
@@ -1100,6 +1123,9 @@ function ProfileInfoLayout({
   ProfileIcon,
   isRunning,
   isDisabled,
+  isBusy,
+  mayStart,
+  mayTakeOut,
   networkLabel,
   groupName,
   extensionGroupName,
@@ -1193,7 +1219,7 @@ function ProfileInfoLayout({
   const showSync = !!syncAction || isEphemeral;
   // Nothing to carry: an ephemeral profile keeps no data between launches
   // and a temporary one is deleted when its browser stops.
-  const showTransfer = !isEphemeral && profile.temporary !== true;
+  const showTransfer = !isEphemeral && profile.temporary !== true && mayTakeOut;
 
   const sidebarItems: {
     id: ProfileSection;
@@ -1286,7 +1312,7 @@ function ProfileInfoLayout({
         >
           {profile.name}
         </p>
-        {canRunRemote && <RunInCloudButton profile={profile} />}
+        {canRunRemote && mayStart && <RunInCloudButton profile={profile} />}
         {onToggleRun && (
           <RunToggleButton
             profile={profile}
@@ -1302,7 +1328,7 @@ function ProfileInfoLayout({
           onDuplicate={
             onCloneProfile ? () => onCloneProfile(profile) : undefined
           }
-          duplicateDisabled={isDisabled}
+          duplicateDisabled={isBusy}
           onSaveTemplate={saveTemplateAction?.onClick}
           saveTemplateLabel={saveTemplateAction?.label}
           onLock={canLock ? () => void lockNow() : undefined}
@@ -1682,7 +1708,7 @@ function ProfileInfoLayout({
                     <CookiesSectionInline
                       profile={profile}
                       isRunning={isRunning}
-                      isDisabled={isDisabled}
+                      isDisabled={isBusy}
                       onCopyCookies={cookiesCopyAction?.onClick}
                       onImportCookies={cookiesManageAction?.onClick}
                       t={t}
