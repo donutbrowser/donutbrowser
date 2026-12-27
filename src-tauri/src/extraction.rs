@@ -203,6 +203,18 @@ fn single_top_folder<'a>(names: impl Iterator<Item = &'a str>) -> Option<String>
   top.filter(|top| holds_entries && !top.ends_with(".app"))
 }
 
+/// Unpacking a browser is minutes of work without a pause. On a worker of the
+/// async runtime it would hold up every command and download that waits for
+/// that worker, all of them on a one-core machine, so the runtime moves them
+/// to another thread first.
+fn unpack_blocking<T>(work: impl FnOnce() -> T) -> T {
+  use tokio::runtime::{Handle, RuntimeFlavor};
+  match Handle::try_current().map(|handle| handle.runtime_flavor()) {
+    Ok(RuntimeFlavor::MultiThread) => tokio::task::block_in_place(work),
+    _ => work(),
+  }
+}
+
 pub struct Extractor;
 
 impl Extractor {
@@ -781,71 +793,75 @@ impl Extractor {
       .ok()
       .and_then(|names| single_top_folder(names.iter().map(|name| name.as_ref())));
 
-    for i in 0..archive.len() {
-      let mut entry = archive
-        .by_index(i)
-        .map_err(|e| format!("Failed to read ZIP entry at index {i}: {e}"))?;
+    unpack_blocking(|| -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+      for i in 0..archive.len() {
+        let mut entry = archive
+          .by_index(i)
+          .map_err(|e| format!("Failed to read ZIP entry at index {i}: {e}"))?;
 
-      // Use enclosed_name to prevent path traversal; do not modify names otherwise
-      let enclosed = entry.enclosed_name().ok_or_else(|| {
-        format!(
-          "ZIP contains an invalid entry path: {}",
-          String::from_utf8_lossy(entry.name_raw())
-        )
-      })?;
-      let relative = match &top_folder {
-        Some(top) => enclosed
-          .strip_prefix(top)
-          .map(Path::to_path_buf)
-          .unwrap_or(enclosed),
-        None => enclosed,
-      };
-      if relative.as_os_str().is_empty() {
-        continue;
-      }
-
-      let outpath = dest_dir.join(relative);
-
-      // Handle directories and files
-      if entry.is_dir() {
-        std::fs::create_dir_all(&outpath)
-          .map_err(|e| format!("Failed to create directory {}: {}", outpath.display(), e))?;
-      } else {
-        if let Some(parent) = outpath.parent() {
-          std::fs::create_dir_all(parent).map_err(|e| {
-            format!(
-              "Failed to create parent directory {}: {}",
-              parent.display(),
-              e
-            )
-          })?;
+        // Use enclosed_name to prevent path traversal; do not modify names otherwise
+        let enclosed = entry.enclosed_name().ok_or_else(|| {
+          format!(
+            "ZIP contains an invalid entry path: {}",
+            String::from_utf8_lossy(entry.name_raw())
+          )
+        })?;
+        let relative = match &top_folder {
+          Some(top) => enclosed
+            .strip_prefix(top)
+            .map(Path::to_path_buf)
+            .unwrap_or(enclosed),
+          None => enclosed,
+        };
+        if relative.as_os_str().is_empty() {
+          continue;
         }
 
-        let mut outfile = File::create(&outpath)
-          .map_err(|e| format!("Failed to create file {}: {}", outpath.display(), e))?;
-        let entry_size = entry.size();
-        let already_extracted = extracted_bytes;
-        let mut reader = ProgressReader::new(&mut entry, |read| {
-          if let (Some(reporter), Some(total)) = (progress, total_uncompressed) {
-            reporter.report_bytes(already_extracted + read, total);
-          }
-        });
-        io::copy(&mut reader, &mut outfile)
-          .map_err(|e| format!("Failed to extract file {}: {}", outpath.display(), e))?;
-        extracted_bytes = extracted_bytes.saturating_add(entry_size);
+        let outpath = dest_dir.join(relative);
 
-        // Set executable permissions on Unix-like systems based on stored mode
-        #[cfg(unix)]
-        {
-          use std::os::unix::fs::PermissionsExt;
-          if let Some(mode) = entry.unix_mode() {
-            let permissions = std::fs::Permissions::from_mode(extracted_file_mode(mode));
-            std::fs::set_permissions(&outpath, permissions)
-              .map_err(|e| format!("Failed to set permissions for {}: {}", outpath.display(), e))?;
+        // Handle directories and files
+        if entry.is_dir() {
+          std::fs::create_dir_all(&outpath)
+            .map_err(|e| format!("Failed to create directory {}: {}", outpath.display(), e))?;
+        } else {
+          if let Some(parent) = outpath.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| {
+              format!(
+                "Failed to create parent directory {}: {}",
+                parent.display(),
+                e
+              )
+            })?;
+          }
+
+          let mut outfile = File::create(&outpath)
+            .map_err(|e| format!("Failed to create file {}: {}", outpath.display(), e))?;
+          let entry_size = entry.size();
+          let already_extracted = extracted_bytes;
+          let mut reader = ProgressReader::new(&mut entry, |read| {
+            if let (Some(reporter), Some(total)) = (progress, total_uncompressed) {
+              reporter.report_bytes(already_extracted + read, total);
+            }
+          });
+          io::copy(&mut reader, &mut outfile)
+            .map_err(|e| format!("Failed to extract file {}: {}", outpath.display(), e))?;
+          extracted_bytes = extracted_bytes.saturating_add(entry_size);
+
+          // Set executable permissions on Unix-like systems based on stored mode
+          #[cfg(unix)]
+          {
+            use std::os::unix::fs::PermissionsExt;
+            if let Some(mode) = entry.unix_mode() {
+              let permissions = std::fs::Permissions::from_mode(extracted_file_mode(mode));
+              std::fs::set_permissions(&outpath, permissions).map_err(|e| {
+                format!("Failed to set permissions for {}: {}", outpath.display(), e)
+              })?;
+            }
           }
         }
       }
-    }
+      Ok(())
+    })?;
 
     log::debug!("ZIP extraction completed.");
 
@@ -873,7 +889,7 @@ impl Extractor {
     let gz_decoder = flate2::read::GzDecoder::new(BufReader::new(counted));
     let mut archive = tar::Archive::new(gz_decoder);
 
-    archive.unpack(dest_dir)?;
+    unpack_blocking(|| archive.unpack(dest_dir))?;
 
     // Set executable permissions for extracted files
     self.set_executable_permissions_recursive(dest_dir).await?;
@@ -897,7 +913,7 @@ impl Extractor {
     let bz2_decoder = bzip2::read::BzDecoder::new(BufReader::new(counted));
     let mut archive = tar::Archive::new(bz2_decoder);
 
-    archive.unpack(dest_dir)?;
+    unpack_blocking(|| archive.unpack(dest_dir))?;
 
     // Set executable permissions for extracted files
     self.set_executable_permissions_recursive(dest_dir).await?;
@@ -922,7 +938,7 @@ impl Extractor {
     let xz_decoder = lzma_rust2::XzReader::new(BufReader::new(counted), true);
     let mut archive = tar::Archive::new(xz_decoder);
 
-    archive.unpack(dest_dir)?;
+    unpack_blocking(|| archive.unpack(dest_dir))?;
 
     // Set executable permissions for extracted files
     self.set_executable_permissions_recursive(dest_dir).await?;
@@ -1668,6 +1684,18 @@ mod tests {
     let result = extractor.detect_file_format(&msi_path);
     assert!(result.is_ok());
     assert_eq!(result.unwrap(), "msi");
+  }
+
+  /// One worker, as on a one-core machine: a task that waits for it must run
+  /// while an archive unpacks.
+  #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+  async fn unpacking_leaves_the_runtime_free() {
+    let unpack = tokio::spawn(async {
+      let (started, ran) = std::sync::mpsc::channel();
+      tokio::spawn(async move { started.send(()).unwrap() });
+      unpack_blocking(|| ran.recv_timeout(std::time::Duration::from_secs(10)))
+    });
+    assert!(unpack.await.unwrap().is_ok());
   }
 
   #[tokio::test]
