@@ -52,7 +52,6 @@ export const commandCoverage = {
       "wayfern_manager::get_profile_creation_allowance",
       "list_browser_profiles",
       "profile::unreadable::list_unreadable_profiles",
-      "profile::unreadable::open_profiles_directory",
       "get_all_tags",
       "update_profile_proxy",
       "update_profile_vpn",
@@ -562,6 +561,7 @@ export const commandCoverage = {
       "These commands intentionally change OS registration, launch external file managers, restart the test process, install an external MCP agent, or create a kernel VPN interface. Their surrounding UI and validation paths are automated, but success-path mutation is forbidden on developer and CI hosts.",
     commands: [
       "open_log_directory",
+      "profile::unreadable::open_profiles_directory",
       "set_as_default_browser",
       "restart_application",
       "connect_vpn",
