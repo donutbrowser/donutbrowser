@@ -6,8 +6,11 @@ use super::capsule::{
   Assign, Capsule, CapsuleReader, CapsuleTooLong, Dialect, FromProxy, UpstreamContexts, DATAGRAM,
   MAX_UDP_PAYLOAD, UNCOMPRESSED_CONTEXT,
 };
+use super::target::{self, TargetService};
 use super::upstream::{BindClient, BindSession, BindUpstream, HttpVersion};
 use super::{Head, BIND_PATH};
+use crate::bypass_rules::BypassMatcher;
+use crate::profile_dns::ProfileResolver;
 use crate::proxy_server::{read_http_head, BlocklistMatcher};
 use crate::socks5_local::{is_local_network, UdpRelayContext};
 use std::future::Future;
@@ -33,11 +36,11 @@ const BROWSER_ACK: u64 = match BROWSER.ack() {
   None => unreachable!(),
 };
 
-const BAD_REQUEST: &str =
+pub(super) const BAD_REQUEST: &str =
   "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-const NOT_IMPLEMENTED: &str =
+pub(super) const NOT_IMPLEMENTED: &str =
   "HTTP/1.1 501 Not Implemented\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-const BAD_GATEWAY: &str =
+pub(super) const BAD_GATEWAY: &str =
   "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 
 static BIND_FAILURES: crate::log_streak::Streak =
@@ -95,8 +98,9 @@ enum ProbeState {
 }
 
 /// One per worker: what the upstream probe found, and with it the client
-/// for the upstream's bound sessions.
+/// for the upstream's bound sessions; and the sessions with one destination.
 pub struct BindService {
+  target: Arc<TargetService>,
   probe: watch::Receiver<ProbeState>,
 }
 
@@ -105,15 +109,27 @@ impl BindService {
   /// upstream (none, SOCKS, Shadowsocks, a VLESS or VPN worker behind SOCKS5)
   /// answers "not implemented" at once.
   pub fn start(upstream_url: Option<&str>) -> Arc<Self> {
+    let target = TargetService::new(upstream_url);
     match upstream_url.and_then(BindUpstream::from_url) {
-      Some(upstream) => Self::probing(BindClient::new(upstream), crate::proxy_udp::stun_targets()),
-      None => Arc::new(Self {
-        probe: watch::channel(ProbeState::Done(None)).1,
-      }),
+      Some(upstream) => Self::probing(
+        target,
+        BindClient::new(upstream),
+        crate::proxy_udp::stun_targets(),
+      ),
+      None => Self::with_target(target),
     }
   }
 
+  /// No bound sessions.
+  pub(super) fn with_target(target: Arc<TargetService>) -> Arc<Self> {
+    Arc::new(Self {
+      target,
+      probe: watch::channel(ProbeState::Done(None)).1,
+    })
+  }
+
   fn probing(
+    target: Arc<TargetService>,
     client: BindClient,
     stun_targets: impl Future<Output = [SocketAddr; 2]> + Send + 'static,
   ) -> Arc<Self> {
@@ -139,7 +155,7 @@ impl BindService {
       }
       let _ = done.send(ProbeState::Done(capability));
     });
-    Arc::new(Self { probe })
+    Arc::new(Self { target, probe })
   }
 
   /// The probe's answer, or `None` when it is negative or still running
@@ -163,6 +179,7 @@ impl BindService {
 enum Request {
   Options,
   Bind,
+  Target { host: String, port: u16 },
 }
 
 impl Request {
@@ -170,12 +187,19 @@ impl Request {
     let mut parts = head.start.split(' ');
     let (method, target, version) = (parts.next()?, parts.next()?, parts.next()?);
     let bind = head.header("connect-udp-bind").is_some_and(|v| is_true(&v));
-    if target != BIND_PATH || version != "HTTP/1.1" || !bind {
-      return None;
-    }
     let upgrade = head
       .header("upgrade")
       .is_some_and(|v| v.eq_ignore_ascii_case("connect-udp"));
+    if version != "HTTP/1.1" {
+      return None;
+    }
+    if !bind && upgrade && method == "GET" {
+      let (host, port) = target::parse_path(target)?;
+      return Some(Request::Target { host, port });
+    }
+    if target != BIND_PATH || !bind {
+      return None;
+    }
     match method {
       "OPTIONS" => Some(Request::Options),
       "GET" if upgrade => Some(Request::Bind),
@@ -184,12 +208,15 @@ impl Request {
   }
 }
 
-/// One HTTP request on the SOCKS5 port: the capability probe, or a bound
-/// session. Anything else is a 400; plain HTTP is never proxied here.
+/// One HTTP request on the SOCKS5 port: the capability probe, a bound
+/// session, or a session with one destination. Anything else is a 400; plain
+/// HTTP is never proxied here.
 pub async fn serve_http(
   mut browser: TcpStream,
   service: Arc<BindService>,
   blocklist: BlocklistMatcher,
+  bypass: BypassMatcher,
+  resolver: Option<ProfileResolver>,
 ) {
   let read = tokio::time::timeout(
     REQUEST_HEAD_TIMEOUT,
@@ -218,11 +245,21 @@ pub async fn serve_http(
       None => respond(&mut browser, NOT_IMPLEMENTED).await,
     },
     Some(Request::Bind) => serve_session(browser, early, &service, blocklist).await,
+    Some(Request::Target { host, port }) => {
+      let request = target::TargetRequest {
+        host,
+        port,
+        blocklist,
+        bypass,
+        resolver,
+      };
+      service.target.serve(browser, early, request).await;
+    }
     None => respond(&mut browser, BAD_REQUEST).await,
   }
 }
 
-async fn respond(browser: &mut TcpStream, response: &str) {
+pub(super) async fn respond(browser: &mut TcpStream, response: &str) {
   let _ = browser.write_all(response.as_bytes()).await;
   let _ = browser.shutdown().await;
 }
@@ -516,7 +553,11 @@ mod tests {
   }
 
   async fn relay_to(proxy: &BindProxy, http: HttpVersion, blocklist: BlocklistMatcher) -> u16 {
-    let service = BindService::probing(client(proxy, http), std::future::ready(STUN_TARGETS));
+    let service = BindService::probing(
+      TargetService::new(None),
+      client(proxy, http),
+      std::future::ready(STUN_TARGETS),
+    );
     worker_port(service, blocklist).await
   }
 
@@ -594,7 +635,11 @@ mod tests {
   async fn a_probe_still_running_after_its_time_answers_not_implemented() {
     let silent = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let upstream = BindUpstream::cleartext(silent.local_addr().unwrap().port(), HttpVersion::Http1);
-    let service = BindService::probing(BindClient::new(upstream), std::future::ready(STUN_TARGETS));
+    let service = BindService::probing(
+      TargetService::new(None),
+      BindClient::new(upstream),
+      std::future::ready(STUN_TARGETS),
+    );
     let port = worker_port(service, BlocklistMatcher::new()).await;
     let started = Instant::now();
     let response = test_proxy::ask(port, &test_proxy::options_request(port)).await;

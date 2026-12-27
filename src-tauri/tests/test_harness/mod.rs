@@ -154,6 +154,20 @@ pub async fn start_wireguard_server() -> Result<WireGuardTestConfig, String> {
   Ok(config)
 }
 
+/// Waits until the container's own DNS server answers.
+pub async fn wait_for_wireguard_dns(server: &str) -> Result<(), String> {
+  for _ in 0..40 {
+    let asked = Command::new("docker")
+      .args(["exec", WG_CONTAINER, "nslookup", "example.com", server])
+      .output();
+    if asked.is_ok_and(|output| output.status.success()) {
+      return Ok(());
+    }
+    sleep(Duration::from_millis(500)).await;
+  }
+  Err(format!("DNS server {server} did not answer"))
+}
+
 /// Stop all VPN test servers
 pub async fn stop_vpn_servers() {
   let _ = Command::new("docker")

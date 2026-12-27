@@ -625,7 +625,8 @@ impl BrowserRunner {
           Self::records_site_history(profile),
           // A local SOCKS5 front end carries the browser's TCP and its WebRTC
           // UDP (UDP ASSOCIATE, or bound CONNECT-UDP to an HTTP proxy on the
-          // same port). QUIC is not used through the proxy.
+          // same port). A browser that asks gets QUIC there too, on a route
+          // that carries UDP (`connect_udp::target`).
           "socks5",
         )
         .await

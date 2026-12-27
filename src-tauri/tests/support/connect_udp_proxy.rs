@@ -6,7 +6,9 @@
 //! addresses. A datagram to one of those (address, port) pairs goes to that
 //! session (hairpin). A STUN Binding Request to any address on port 3478 or
 //! 19302 is answered with the sender's public address and port. Everything
-//! else is dropped. Its capsule code is its own, so a bug in the relay's
+//! else is dropped. With `targets` on, it also grants sessions with one
+//! destination: STUN is answered, every other datagram comes back as an echo.
+//! Its capsule code is its own, so a bug in the relay's
 //! codec cannot hide behind the same bug here.
 
 #![allow(dead_code)]
@@ -61,6 +63,8 @@ pub struct Options {
   /// Grant bound sessions; off answers 400, as a proxy without the bind
   /// extension does.
   pub binds: bool,
+  /// Grant sessions with one destination.
+  pub targets: bool,
   /// Deliver replies on compressed contexts the proxy assigns: after the
   /// client's ACK in draft-16, at once in draft-04.
   pub compress: bool,
@@ -77,6 +81,7 @@ impl Default for Options {
         "2001:db8::7".parse().unwrap(),
       ],
       binds: true,
+      targets: false,
       compress: false,
       authorization: None,
     }
@@ -96,6 +101,8 @@ pub struct Stats {
   pub acks: usize,
   pub compressed_replies: usize,
   pub open_sessions: usize,
+  /// The `host/port` of each session with one destination, as asked.
+  pub named: Vec<String>,
 }
 
 struct Session {
@@ -258,6 +265,32 @@ async fn serve_h1(mut stream: TcpStream, shared: Arc<Mutex<Shared>>, binds: Arc<
       .is_some_and(|v| v.eq_ignore_ascii_case("connect-udp"))
     && bind_header_true(headers.get("connect-udp-bind").map(String::as_str));
   let auth = headers.get("proxy-authorization").map(String::as_str);
+  let named = start
+    .strip_prefix("GET ")
+    .and_then(|rest| rest.strip_suffix(" HTTP/1.1"))
+    .and_then(|path| named_target(&shared, path, headers.contains_key("connect-udp-bind")));
+  if let Some(named) = named {
+    shared.lock().unwrap().stats.named.push(named);
+    let switching = "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: connect-udp\r\nCapsule-Protocol: ?1\r\n\r\n";
+    if stream.write_all(switching.as_bytes()).await.is_err() {
+      return;
+    }
+    let mut capsules = Capsules::default();
+    capsules.push(&rest);
+    loop {
+      while let Some((kind, body)) = capsules.next() {
+        if let Some(answer) = target_answer(&shared, kind, &body) {
+          if stream.write_all(&answer).await.is_err() {
+            return;
+          }
+        }
+      }
+      match stream.read(&mut chunk).await {
+        Ok(0) | Err(_) => return,
+        Ok(n) => capsules.push(&chunk[..n]),
+      }
+    }
+  }
   if let Some(status) = refusal(&shared, &binds, valid, auth) {
     let _ = stream
       .write_all(
@@ -326,6 +359,34 @@ async fn serve_h2(stream: TcpStream, shared: Arc<Mutex<Shared>>, binds: Arc<Atom
           .is_some_and(|protocol| protocol.as_str() == "connect-udp")
         && request.uri().path() == BIND_PATH
         && bind_header_true(header("connect-udp-bind").as_deref());
+      let named = named_target(
+        &shared,
+        request.uri().path(),
+        header("connect-udp-bind").is_some(),
+      );
+      if let Some(named) = named {
+        shared.lock().unwrap().stats.named.push(named);
+        let response = hyper::http::Response::builder()
+          .status(200)
+          .header("capsule-protocol", "?1")
+          .body(())
+          .unwrap();
+        let Ok(mut stream) = respond.send_response(response, false) else {
+          return;
+        };
+        let mut body = request.into_body();
+        let mut capsules = Capsules::default();
+        while let Some(Ok(data)) = body.data().await {
+          let _ = body.flow_control().release_capacity(data.len());
+          capsules.push(&data);
+          while let Some((kind, body)) = capsules.next() {
+            if let Some(answer) = target_answer(&shared, kind, &body) {
+              let _ = stream.send_data(Bytes::from(answer), false);
+            }
+          }
+        }
+        return;
+      }
       if let Some(status) = refusal(
         &shared,
         &binds,
@@ -370,6 +431,45 @@ async fn serve_h2(stream: TcpStream, shared: Arc<Mutex<Shared>>, binds: Arc<Atom
       writing.abort();
     });
   }
+}
+
+/// The `host/port` a request path names, when the proxy grants such sessions.
+fn named_target(shared: &Mutex<Shared>, path: &str, bind: bool) -> Option<String> {
+  if bind || !shared.lock().unwrap().options.targets {
+    return None;
+  }
+  let named = path
+    .strip_prefix("/.well-known/masque/udp/")?
+    .strip_suffix('/')?;
+  Some(named.to_string())
+}
+
+/// What the one destination answers to a datagram.
+fn target_answer(shared: &Mutex<Shared>, kind: u64, body: &[u8]) -> Option<Vec<u8>> {
+  let (&0, payload) = body.split_first()? else {
+    return None;
+  };
+  if kind != DATAGRAM {
+    return None;
+  }
+  let exit = SocketAddr::new(shared.lock().unwrap().options.public_ips[0], 41000);
+  Some(target_datagram(&answer_to(payload, exit)))
+}
+
+/// STUN is answered with `exit`; everything else comes back.
+pub fn answer_to(payload: &[u8], exit: SocketAddr) -> Vec<u8> {
+  if is_stun_request(payload) {
+    stun_success(payload, exit)
+  } else {
+    payload.to_vec()
+  }
+}
+
+/// A DATAGRAM capsule of a session with one destination.
+pub fn target_datagram(payload: &[u8]) -> Vec<u8> {
+  let mut body = vec![0];
+  body.extend_from_slice(payload);
+  capsule(DATAGRAM, &body)
 }
 
 fn open_session(
@@ -865,5 +965,68 @@ impl BrowserSession {
       }
     }
     None
+  }
+}
+
+/// A browser session with one destination through the relay at `port`.
+pub struct TargetSession {
+  stream: TcpStream,
+  capsules: Capsules,
+}
+
+impl TargetSession {
+  /// `Err` holds the relay's answer when it is not a 101.
+  pub async fn open(port: u16, host: &str, target_port: u16) -> Result<Self, String> {
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    let request = format!(
+      "GET /.well-known/masque/udp/{host}/{target_port}/ HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: Upgrade\r\nUpgrade: connect-udp\r\nCapsule-Protocol: ?1\r\n\r\n"
+    );
+    stream.write_all(request.as_bytes()).await.unwrap();
+    let mut head = Vec::new();
+    let mut byte = [0u8; 1];
+    while !head.ends_with(b"\r\n\r\n") {
+      match stream.read(&mut byte).await {
+        Ok(1) => head.push(byte[0]),
+        _ => break,
+      }
+    }
+    let head = String::from_utf8_lossy(&head).to_string();
+    if !head.starts_with("HTTP/1.1 101 ") {
+      return Err(head);
+    }
+    Ok(Self {
+      stream,
+      capsules: Capsules::default(),
+    })
+  }
+
+  pub async fn send(&mut self, payload: &[u8]) {
+    let _ = self.stream.write_all(&target_datagram(payload)).await;
+  }
+
+  /// The next payload; `None` when nothing came in 2 s or the relay closed.
+  pub async fn recv(&mut self) -> Option<Vec<u8>> {
+    let mut chunk = [0u8; 4096];
+    loop {
+      if let Some((kind, body)) = self.capsules.next() {
+        assert_eq!((kind, body[0]), (DATAGRAM, 0));
+        return Some(body[1..].to_vec());
+      }
+      let read = self.stream.read(&mut chunk);
+      match tokio::time::timeout(std::time::Duration::from_secs(2), read).await {
+        Ok(Ok(n)) if n > 0 => self.capsules.push(&chunk[..n]),
+        _ => return None,
+      }
+    }
+  }
+
+  /// Whether the relay ends the session within 2 s.
+  pub async fn closes(mut self) -> bool {
+    let mut chunk = [0u8; 4096];
+    tokio::time::timeout(std::time::Duration::from_secs(2), async {
+      while matches!(self.stream.read(&mut chunk).await, Ok(n) if n > 0) {}
+    })
+    .await
+    .is_ok()
   }
 }

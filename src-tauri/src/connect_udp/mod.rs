@@ -11,9 +11,13 @@
 //! (`upstream`) and translates the capsules between the two (`capsule`). The
 //! upstream probe in `proxy_udp` finds out at worker start whether the proxy
 //! binds, and in which dialect; the relay answers the browser from that.
+//!
+//! The same port serves plain CONNECT-UDP, one session per destination, which
+//! is what HTTP/3 needs (`target`).
 
 mod capsule;
 mod relay;
+mod target;
 mod upstream;
 
 pub use capsule::Dialect;
@@ -28,7 +32,21 @@ pub(crate) use upstream::{BindClient, BindError, BindSession, BindUpstream};
 #[path = "../../tests/support/connect_udp_proxy.rs"]
 pub(crate) mod test_proxy;
 
+#[cfg(test)]
+pub(crate) use test_proxy as connect_udp_proxy;
+
+#[cfg(test)]
+#[path = "../../tests/support/socks5_udp_proxy.rs"]
+pub(crate) mod test_socks5;
+
 const BIND_PATH: &str = "/.well-known/masque/udp/%2A/%2A/";
+
+const TARGET_PREFIX: &str = "/.well-known/masque/udp/";
+
+/// The request path for a session with one destination (RFC 9298 §2).
+fn target_path(host: &str, port: u16) -> String {
+  format!("{TARGET_PREFIX}{}/{port}/", urlencoding::encode(host))
+}
 
 /// A parsed HTTP/1.1 head: the start line and the header fields.
 struct Head {

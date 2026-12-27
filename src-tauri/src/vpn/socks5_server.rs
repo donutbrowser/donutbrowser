@@ -66,11 +66,17 @@ impl IdleBackoff {
   }
 }
 
-/// Parse an RFC 1928 §7 UDP request header. Returns the destination endpoint
-/// and the payload offset, or None if malformed, fragmented, or domain-typed.
-/// Only literal IPs are routed through the tunnel: resolving a domain on the
-/// host would leak DNS, and QUIC/WebRTC datagrams always carry literal IPs.
-fn parse_udp_datagram(buf: &[u8]) -> Option<(IpEndpoint, usize)> {
+/// Where a UDP datagram of a SOCKS5 client goes.
+#[derive(Debug, PartialEq, Eq)]
+enum UdpTarget {
+  Address(IpEndpoint),
+  /// Resolved through the tunnel, never on the host.
+  Name(String, u16),
+}
+
+/// Parse an RFC 1928 §7 UDP request header. Returns the destination and the
+/// payload offset, or None if malformed or fragmented.
+fn parse_udp_datagram(buf: &[u8]) -> Option<(UdpTarget, usize)> {
   if buf.len() < 4 || buf[2] != 0 {
     // too short, or FRAG != 0 (fragmentation unsupported)
     return None;
@@ -82,7 +88,10 @@ fn parse_udp_datagram(buf: &[u8]) -> Option<(IpEndpoint, usize)> {
       }
       let ip = Ipv4Address::new(buf[4], buf[5], buf[6], buf[7]);
       let port = u16::from_be_bytes([buf[8], buf[9]]);
-      Some((IpEndpoint::new(IpAddress::Ipv4(ip), port), 10))
+      Some((
+        UdpTarget::Address(IpEndpoint::new(IpAddress::Ipv4(ip), port)),
+        10,
+      ))
     }
     0x04 => {
       if buf.len() < 22 {
@@ -92,10 +101,135 @@ fn parse_udp_datagram(buf: &[u8]) -> Option<(IpEndpoint, usize)> {
       o.copy_from_slice(&buf[4..20]);
       let ip = smoltcp::wire::Ipv6Address::from(o);
       let port = u16::from_be_bytes([buf[20], buf[21]]);
-      Some((IpEndpoint::new(IpAddress::Ipv6(ip), port), 22))
+      Some((
+        UdpTarget::Address(IpEndpoint::new(IpAddress::Ipv6(ip), port)),
+        22,
+      ))
+    }
+    0x03 => {
+      let end = 5 + *buf.get(4)? as usize;
+      let name = std::str::from_utf8(buf.get(5..end)?).ok()?;
+      let port = u16::from_be_bytes(buf.get(end..end + 2)?.try_into().ok()?);
+      Some((UdpTarget::Name(name.to_string(), port), end + 2))
     }
     _ => None,
   }
+}
+
+/// The address families the tunnel carries.
+#[derive(Clone, Copy)]
+struct Families {
+  ipv4: bool,
+  ipv6: bool,
+}
+
+/// A name being resolved by the tunnel's DNS server. IPv4 is asked first when
+/// the tunnel carries it (the well-tested path), and the other family once
+/// when the name has no record of the first.
+struct Lookup {
+  query: dns::QueryHandle,
+  domain: String,
+  want_ipv6: bool,
+  fell_back: bool,
+}
+
+enum LookupState {
+  Pending,
+  Resolved(IpAddress),
+  Failed,
+}
+
+impl Lookup {
+  fn start(
+    dns_socket: &mut dns::Socket,
+    context: &mut smoltcp::iface::Context,
+    domain: String,
+    families: Families,
+  ) -> Result<Self, dns::StartQueryError> {
+    let want_ipv6 = !families.ipv4;
+    Ok(Self {
+      query: Self::ask(dns_socket, context, &domain, want_ipv6)?,
+      domain,
+      want_ipv6,
+      fell_back: false,
+    })
+  }
+
+  fn ask(
+    dns_socket: &mut dns::Socket,
+    context: &mut smoltcp::iface::Context,
+    domain: &str,
+    want_ipv6: bool,
+  ) -> Result<dns::QueryHandle, dns::StartQueryError> {
+    let qtype = if want_ipv6 {
+      smoltcp::wire::DnsQueryType::Aaaa
+    } else {
+      smoltcp::wire::DnsQueryType::A
+    };
+    dns_socket.start_query(context, domain, qtype)
+  }
+
+  /// After `Resolved` or `Failed` the query is gone and must not be polled or
+  /// cancelled.
+  fn poll(
+    &mut self,
+    dns_socket: &mut dns::Socket,
+    context: &mut smoltcp::iface::Context,
+    families: Families,
+  ) -> LookupState {
+    let found = match dns_socket.get_query_result(self.query) {
+      Err(dns::GetQueryResultError::Pending) => return LookupState::Pending,
+      Err(_) => None,
+      Ok(addresses) => addresses.iter().copied().find(|address| {
+        matches!(
+          (address, self.want_ipv6),
+          (IpAddress::Ipv4(_), false) | (IpAddress::Ipv6(_), true)
+        )
+      }),
+    };
+    if let Some(address) = found {
+      return LookupState::Resolved(address);
+    }
+    let other_ipv6 = !self.want_ipv6;
+    let other_supported = if other_ipv6 {
+      families.ipv6
+    } else {
+      families.ipv4
+    };
+    if self.fell_back || !other_supported {
+      return LookupState::Failed;
+    }
+    match Self::ask(dns_socket, context, &self.domain, other_ipv6) {
+      Ok(query) => {
+        self.query = query;
+        self.want_ipv6 = other_ipv6;
+        self.fell_back = true;
+        LookupState::Pending
+      }
+      Err(_) => LookupState::Failed,
+    }
+  }
+}
+
+/// Names one UDP association may use.
+const MAX_UDP_NAMES: usize = 8;
+/// Datagrams held for a name while it resolves; the client sends lost ones
+/// again.
+const MAX_WAITING_DATAGRAMS: usize = 8;
+
+/// A name a UDP association sends to. Its address stays the same for as long
+/// as the association lives.
+struct UdpName {
+  domain: String,
+  state: UdpNameState,
+}
+
+enum UdpNameState {
+  Resolving {
+    lookup: Lookup,
+    waiting: Vec<(u16, Vec<u8>)>,
+  },
+  Resolved(IpAddress),
 }
 
 /// Wrap a tunnel-received datagram in an RFC 1928 §7 UDP reply header naming
@@ -513,18 +647,19 @@ impl WireGuardSocks5Server {
     struct UdpAssoc {
       relay: UdpSocket,
       client_addr: Option<SocketAddr>,
+      names: Vec<UdpName>,
     }
 
     // An in-flight through-tunnel DNS resolution for a domain-name CONNECT.
     struct PendingDns {
-      query: dns::QueryHandle,
+      lookup: Lookup,
       port: u16,
-      domain: String,
-      // true if this is an AAAA query (resolving to IPv6); false for A.
-      want_ipv6: bool,
-      // whether we've already retried with the other address family.
-      fell_back: bool,
     }
+
+    let families = Families {
+      ipv4: has_ipv4,
+      ipv6: has_ipv6,
+    };
 
     struct Connection {
       smol_handle: SocketHandle,
@@ -588,44 +723,19 @@ impl WireGuardSocks5Server {
       // Process each connection
       let mut completed = Vec::new();
       for (idx, conn) in connections.iter_mut().enumerate() {
-        if let Some(pending) = conn.pending_dns.take() {
+        if let Some(mut pending) = conn.pending_dns.take() {
           // A through-tunnel DNS resolution is in flight for this connection.
-          let result = {
-            let dns_sock = sockets.get_mut::<dns::Socket>(dns_handle);
-            dns_sock.get_query_result(pending.query)
-          };
-
-          // Classify: a usable address of the queried family, a clean "no such
-          // record", still-pending, or a hard failure.
-          enum DnsOutcome {
-            Resolved(IpAddress),
-            NoRecord,
-            Pending,
-            Failed,
-          }
-          let outcome = match result {
-            Ok(addrs) => {
-              let want_ipv6 = pending.want_ipv6;
-              match addrs.iter().copied().find(|a| {
-                matches!(
-                  (a, want_ipv6),
-                  (IpAddress::Ipv4(_), false) | (IpAddress::Ipv6(_), true)
-                )
-              }) {
-                Some(ip) => DnsOutcome::Resolved(ip),
-                None => DnsOutcome::NoRecord,
-              }
-            }
-            Err(dns::GetQueryResultError::Pending) => DnsOutcome::Pending,
-            Err(_) => DnsOutcome::Failed,
-          };
-
-          match outcome {
-            DnsOutcome::Pending => {
+          let state = pending.lookup.poll(
+            sockets.get_mut::<dns::Socket>(dns_handle),
+            iface.context(),
+            families,
+          );
+          match state {
+            LookupState::Pending => {
               // Still resolving; put it back and check again next poll.
               conn.pending_dns = Some(pending);
             }
-            DnsOutcome::Resolved(ip) => {
+            LookupState::Resolved(ip) => {
               active = true;
               conn.dest_addr = Some(SocketAddr::new(smol_to_std_ip(ip), pending.port));
               let socket = sockets.get_mut::<TcpSocket>(conn.smol_handle);
@@ -642,40 +752,13 @@ impl WireGuardSocks5Server {
               }
               conn.connecting = true;
             }
-            DnsOutcome::NoRecord | DnsOutcome::Failed => {
+            LookupState::Failed => {
               active = true;
-              // No record for this family (or the query failed). Retry once with
-              // the other family if the tunnel carries it — a dual-stack name
-              // that only had the other record, or an IPv4-preferred query for
-              // an IPv6-only name.
-              let other_ipv6 = !pending.want_ipv6;
-              let other_supported = if other_ipv6 { has_ipv6 } else { has_ipv4 };
-              let mut requeued = false;
-              if !pending.fell_back && other_supported {
-                let qtype = if other_ipv6 {
-                  smoltcp::wire::DnsQueryType::Aaaa
-                } else {
-                  smoltcp::wire::DnsQueryType::A
-                };
-                let dns_sock = sockets.get_mut::<dns::Socket>(dns_handle);
-                if let Ok(query) = dns_sock.start_query(iface.context(), &pending.domain, qtype) {
-                  conn.pending_dns = Some(PendingDns {
-                    query,
-                    port: pending.port,
-                    domain: pending.domain,
-                    want_ipv6: other_ipv6,
-                    fell_back: true,
-                  });
-                  requeued = true;
-                }
-              }
-              if !requeued {
-                let _ = conn
-                  .tcp_stream
-                  .try_write(&[0x05, 0x04, 0x00, 0x01, 0, 0, 0, 0, 0, 0]);
-                completed.push(idx);
-                continue;
-              }
+              let _ = conn
+                .tcp_stream
+                .try_write(&[0x05, 0x04, 0x00, 0x01, 0, 0, 0, 0, 0, 0]);
+              completed.push(idx);
+              continue;
             }
           }
         } else if conn.connecting {
@@ -793,29 +876,12 @@ impl WireGuardSocks5Server {
                 } else {
                   // TCP CONNECT: resolve the domain THROUGH THE TUNNEL via the
                   // config DNS server, never the host resolver (which would leak
-                  // the query onto the local network). Prefer IPv4 when the
-                  // tunnel carries it (the well-tested path) and fall back to
-                  // AAAA only for names with no A record; an IPv6-only tunnel
-                  // resolves AAAA directly. Start an async query and defer the
-                  // connection until it resolves.
+                  // the query onto the local network). Start an async query and
+                  // defer the connection until it resolves.
                   conn.read_buf.drain(..needed);
-                  let want_ipv6 = !has_ipv4;
-                  let qtype = if want_ipv6 {
-                    smoltcp::wire::DnsQueryType::Aaaa
-                  } else {
-                    smoltcp::wire::DnsQueryType::A
-                  };
                   let dns_sock = sockets.get_mut::<dns::Socket>(dns_handle);
-                  match dns_sock.start_query(iface.context(), &domain, qtype) {
-                    Ok(query) => {
-                      conn.pending_dns = Some(PendingDns {
-                        query,
-                        port,
-                        domain,
-                        want_ipv6,
-                        fell_back: false,
-                      });
-                    }
+                  match Lookup::start(dns_sock, iface.context(), domain, families) {
+                    Ok(lookup) => conn.pending_dns = Some(PendingDns { lookup, port }),
                     Err(e) => {
                       crate::proxy_server::warn_throttled(&format!(
                         "Tunnel DNS query start failed err=\"{e:?}\""
@@ -922,6 +988,7 @@ impl WireGuardSocks5Server {
               conn.udp = Some(UdpAssoc {
                 relay,
                 client_addr: None,
+                names: Vec::new(),
               });
               conn.socks_done = true;
               continue;
@@ -978,6 +1045,30 @@ impl WireGuardSocks5Server {
             continue;
           };
 
+          // Names that resolved since the last pass: send what waited.
+          udp.names.retain_mut(|name| {
+            let UdpNameState::Resolving { lookup, waiting } = &mut name.state else {
+              return true;
+            };
+            let dns_socket = sockets.get_mut::<dns::Socket>(dns_handle);
+            match lookup.poll(dns_socket, iface.context(), families) {
+              LookupState::Pending => true,
+              LookupState::Failed => {
+                active = true;
+                false
+              }
+              LookupState::Resolved(ip) => {
+                active = true;
+                let socket = sockets.get_mut::<udp::Socket>(handle);
+                for (port, payload) in waiting.drain(..) {
+                  let _ = socket.send_slice(&payload, IpEndpoint::new(ip, port));
+                }
+                name.state = UdpNameState::Resolved(ip);
+                true
+              }
+            }
+          });
+
           // Browser → tunnel: strip the §7 header and forward the payload.
           let mut dbuf = [0u8; SMOLTCP_UDP_BUF];
           loop {
@@ -985,7 +1076,42 @@ impl WireGuardSocks5Server {
               Ok((n, src)) => {
                 active = true;
                 udp.client_addr = Some(src);
-                if let Some((dst, off)) = parse_udp_datagram(&dbuf[..n]) {
+                if let Some((target, off)) = parse_udp_datagram(&dbuf[..n]) {
+                  let dst = match target {
+                    UdpTarget::Address(address) => address,
+                    UdpTarget::Name(domain, port) => {
+                      let known = udp.names.iter_mut().find(|name| name.domain == domain);
+                      match known.map(|name| &mut name.state) {
+                        Some(UdpNameState::Resolved(ip)) => IpEndpoint::new(*ip, port),
+                        Some(UdpNameState::Resolving { waiting, .. }) => {
+                          if waiting.len() < MAX_WAITING_DATAGRAMS {
+                            waiting.push((port, dbuf[off..n].to_vec()));
+                          }
+                          continue;
+                        }
+                        None => {
+                          if udp.names.len() < MAX_UDP_NAMES {
+                            let dns_socket = sockets.get_mut::<dns::Socket>(dns_handle);
+                            let lookup =
+                              Lookup::start(dns_socket, iface.context(), domain.clone(), families);
+                            match lookup {
+                              Ok(lookup) => udp.names.push(UdpName {
+                                domain,
+                                state: UdpNameState::Resolving {
+                                  lookup,
+                                  waiting: vec![(port, dbuf[off..n].to_vec())],
+                                },
+                              }),
+                              Err(e) => crate::proxy_server::warn_throttled(&format!(
+                                "Tunnel DNS query start failed err=\"{e:?}\""
+                              )),
+                            }
+                          }
+                          continue;
+                        }
+                      }
+                    }
+                  };
                   let socket = sockets.get_mut::<udp::Socket>(handle);
                   if socket.can_send() {
                     let _ = socket.send_slice(&dbuf[off..n], dst);
@@ -1090,10 +1216,19 @@ impl WireGuardSocks5Server {
       completed.dedup();
       for idx in completed.into_iter().rev() {
         let conn = connections.remove(idx);
-        if let Some(pending) = conn.pending_dns {
+        let resolving = conn
+          .udp
+          .into_iter()
+          .flat_map(|udp| udp.names)
+          .filter_map(|name| match name.state {
+            UdpNameState::Resolving { lookup, .. } => Some(lookup),
+            UdpNameState::Resolved(_) => None,
+          })
+          .chain(conn.pending_dns.map(|pending| pending.lookup));
+        for lookup in resolving {
           sockets
             .get_mut::<dns::Socket>(dns_handle)
-            .cancel_query(pending.query);
+            .cancel_query(lookup.query);
         }
         sockets.remove(conn.smol_handle);
       }
@@ -1148,6 +1283,31 @@ mod tests {
     let (cidr, ip) = parse_one_cidr("10.0.0.2/24").unwrap();
     assert_eq!(cidr.prefix_len(), 24);
     assert_eq!(ip, IpAddress::Ipv4(Ipv4Address::new(10, 0, 0, 2)));
+  }
+
+  #[test]
+  fn a_datagram_names_an_address_or_a_host() {
+    let v4 = [0, 0, 0, 1, 192, 0, 2, 1, 1, 187, b'x'];
+    assert_eq!(
+      parse_udp_datagram(&v4),
+      Some((
+        UdpTarget::Address(IpEndpoint::new(
+          IpAddress::Ipv4(Ipv4Address::new(192, 0, 2, 1)),
+          443
+        )),
+        10
+      ))
+    );
+    let named = [0, 0, 0, 3, 3, b'a', b'.', b'b', 1, 187, b'x'];
+    assert_eq!(
+      parse_udp_datagram(&named),
+      Some((UdpTarget::Name("a.b".to_string(), 443), 10))
+    );
+    for cut in 0..10 {
+      assert_eq!(parse_udp_datagram(&named[..cut]), None, "{cut}");
+    }
+    let fragment = [0, 0, 1, 3, 3, b'a', b'.', b'b', 1, 187];
+    assert_eq!(parse_udp_datagram(&fragment), None);
   }
 
   #[test]

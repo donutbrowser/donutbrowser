@@ -2,10 +2,9 @@
 //!
 //! The HTTP front-end (`proxy_server::handle_proxy_connection`) can only tunnel
 //! TCP. Through SOCKS5 the browser sends its TCP with CONNECT and its WebRTC
-//! UDP with UDP ASSOCIATE (RFC 1928); QUIC is not used through the proxy. TCP
-//! CONNECT reuses the exact same upstream-dial and tunnel code as the HTTP
-//! path, so every upstream type (direct, HTTP/HTTPS CONNECT, SOCKS4/5,
-//! Shadowsocks) behaves identically.
+//! UDP with UDP ASSOCIATE (RFC 1928). TCP CONNECT reuses the exact same
+//! upstream-dial and tunnel code as the HTTP path, so every upstream type
+//! (direct, HTTP/HTTPS CONNECT, SOCKS4/5, Shadowsocks) behaves identically.
 //!
 //! UDP ASSOCIATE is leak-safe by construction: UDP is only relayed where it
 //! cannot expose the host IP — directly when there is no upstream proxy, or
@@ -14,9 +13,9 @@
 //! the association) the request is refused, so the browser falls back to
 //! proxied TCP rather than sending UDP from the real IP.
 //!
-//! The same port serves bound CONNECT-UDP: a first byte other than SOCKS
-//! version 5 is an HTTP request for `connect_udp`, which carries UDP through
-//! an HTTP proxy that binds.
+//! The same port serves CONNECT-UDP: a first byte other than SOCKS version 5
+//! is an HTTP request for `connect_udp`. Bound sessions carry WebRTC through
+//! an HTTP proxy that binds, and sessions with one destination carry QUIC.
 //!
 //! Every path enforces the same DNS blocklist and feeds the same traffic
 //! tracker as the HTTP front-end: CONNECT via `handle_connect`, and every UDP
@@ -234,7 +233,7 @@ fn unspecified() -> SocketAddr {
 }
 
 /// Handle one connection from the browser: SOCKS5, or an HTTP request for
-/// bound CONNECT-UDP. Mirrors the spawn contract of
+/// CONNECT-UDP. Mirrors the spawn contract of
 /// `proxy_server::handle_proxy_connection`.
 pub async fn handle_socks5_connection(
   mut stream: TcpStream,
@@ -250,7 +249,8 @@ pub async fn handle_socks5_connection(
   match stream.peek(&mut first).await {
     Ok(0) | Err(_) => return,
     Ok(_) if first[0] != 0x05 => {
-      crate::connect_udp::serve_http(stream, bind, blocklist_matcher).await;
+      crate::connect_udp::serve_http(stream, bind, blocklist_matcher, bypass_matcher, resolver)
+        .await;
       return;
     }
     Ok(_) => {}
@@ -854,7 +854,10 @@ async fn run_udp_relay_socks5(
 /// Resolve a UDP destination to a concrete socket address, with the profile
 /// DNS server when there is one and the system resolver otherwise. The direct
 /// egress socket is IPv4, so an IPv4 answer goes first.
-async fn resolve_addr(addr: &AddrKind, resolver: Option<&ProfileResolver>) -> Option<SocketAddr> {
+pub(crate) async fn resolve_addr(
+  addr: &AddrKind,
+  resolver: Option<&ProfileResolver>,
+) -> Option<SocketAddr> {
   match (addr, resolver) {
     (AddrKind::Ip(s), _) => Some(*s),
     (AddrKind::Domain(domain, port), Some(resolver)) => resolver
@@ -919,7 +922,7 @@ pub(crate) fn is_local_network(ip: IpAddr) -> bool {
 }
 
 /// Not local, and not a reserved range no public host uses either.
-fn is_public_ip(ip: IpAddr) -> bool {
+pub(crate) fn is_public_ip(ip: IpAddr) -> bool {
   let ip = unmapped(ip);
   !is_local_network(ip)
     && !match ip {

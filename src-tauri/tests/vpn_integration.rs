@@ -4,6 +4,8 @@
 //! Connection tests require Docker and are skipped if Docker is not available.
 
 mod common;
+#[path = "support/connect_udp_proxy.rs"]
+mod connect_udp_proxy;
 mod test_harness;
 
 use common::TestUtils;
@@ -843,6 +845,62 @@ async fn test_wireguard_traffic_flows_through_donut_proxy(
   cleanup_runtime().await;
 
   result
+}
+
+/// A QUIC session on a VPN profile: the tunnel's DNS server resolves the
+/// name, and the datagrams come back through the tunnel.
+#[tokio::test]
+#[serial]
+#[ignore = "asks a STUN server on the internet"]
+async fn test_a_udp_session_by_name_goes_through_the_tunnel(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+  let _env = TestEnvGuard::new()?;
+  cleanup_runtime().await;
+  let binary_path = ensure_donut_proxy_binary().await?;
+  let wg_config = test_harness::start_wireguard_server().await?;
+  let dns_server = wg_config.dns.clone().ok_or("no DNS server")?;
+  test_harness::wait_for_wireguard_dns(&dns_server).await?;
+  let vpn_config = new_test_vpn_config(
+    "WireGuard UDP by name",
+    VpnType::WireGuard,
+    build_wireguard_config(&wg_config),
+  );
+  donutbrowser_lib::vpn::VPN_STORAGE
+    .lock()
+    .unwrap()
+    .save_config(&vpn_config)?;
+  let vpn_worker = donutbrowser_lib::vpn_worker_runner::start_vpn_worker(&vpn_config.id)
+    .await
+    .map_err(|error| error.to_string())?;
+  let upstream = vpn_worker.local_url.clone().ok_or("no local URL")?;
+  let output = TestUtils::execute_command(
+    &binary_path,
+    &[
+      "proxy",
+      "start",
+      "--local-protocol",
+      "socks5",
+      "--upstream",
+      &upstream,
+    ],
+  )
+  .await?;
+  let proxy: Value = serde_json::from_slice(&output.stdout)?;
+  let port = proxy["localPort"].as_u64().ok_or("no port")? as u16;
+
+  let opened = connect_udp_proxy::TargetSession::open(port, "stun.cloudflare.com", 3478).await;
+  let answered = match opened {
+    Ok(mut session) => {
+      let id = [7u8; 12];
+      session.send(&connect_udp_proxy::stun_request(id)).await;
+      let answer = session.recv().await.ok_or("no STUN answer")?;
+      Ok(connect_udp_proxy::stun_mapped(&answer).map(|(got, _)| got == id))
+    }
+    Err(refused) => Err(refused),
+  };
+  cleanup_runtime().await;
+  assert_eq!(answered, Ok(Some(true)));
+  Ok(())
 }
 
 /// A UDP relay that drops what a DPI box matching WireGuard drops: a

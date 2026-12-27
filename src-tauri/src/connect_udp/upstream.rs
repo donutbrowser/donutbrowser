@@ -134,7 +134,24 @@ fn unreachable(err: impl fmt::Display) -> BindError {
   BindError::Unreachable(err.to_string())
 }
 
-/// Opens bound sessions to one upstream. HTTP/2 sessions share one
+/// What a session is for, and so what the request for it asks.
+enum Ask {
+  /// Any destination: the bind extension.
+  Bind,
+  /// One destination, named in the path.
+  Target(String),
+}
+
+impl Ask {
+  fn path(&self) -> &str {
+    match self {
+      Ask::Bind => BIND_PATH,
+      Ask::Target(path) => path,
+    }
+  }
+}
+
+/// Opens CONNECT-UDP sessions to one upstream. HTTP/2 sessions share one
 /// connection, kept until it fails.
 pub struct BindClient {
   upstream: BindUpstream,
@@ -177,18 +194,30 @@ impl BindClient {
     }
   }
 
+  /// A bound session.
   pub async fn open(&self) -> Result<BindSession, BindError> {
+    self.open_for(&Ask::Bind).await
+  }
+
+  /// A session with one destination. The proxy resolves `host`.
+  pub async fn open_target(&self, host: &str, port: u16) -> Result<BindSession, BindError> {
+    self
+      .open_for(&Ask::Target(super::target_path(host, port)))
+      .await
+  }
+
+  async fn open_for(&self, ask: &Ask) -> Result<BindSession, BindError> {
     if self.upstream.hop == Hop::Plain {
       let tcp = self.dial().await?;
-      return self.open_h1(Box::new(tcp)).await;
+      return self.open_h1(ask, Box::new(tcp)).await;
     }
     // A connection the proxy has given up on (GOAWAY) can still look ready;
     // its first failure sends the session to a new one, once.
     let mut failed = None;
     loop {
       match self.connection(failed).await? {
-        Route::H1(stream) => return self.open_h1(stream).await,
-        Route::H2 { generation, sender } => match self.open_h2(sender).await {
+        Route::H1(stream) => return self.open_h1(ask, stream).await,
+        Route::H2 { generation, sender } => match self.open_h2(ask, sender).await {
           Err(BindError::Unreachable(e)) if failed.is_none() => {
             log::debug!("CONNECT-UDP h2 stream failed; dialing again err=\"{e}\"");
             failed = Some(generation);
@@ -244,11 +273,19 @@ impl BindClient {
     Ok(tcp)
   }
 
-  async fn open_h1(&self, mut stream: BoxedAsyncStream) -> Result<BindSession, BindError> {
+  async fn open_h1(
+    &self,
+    ask: &Ask,
+    mut stream: BoxedAsyncStream,
+  ) -> Result<BindSession, BindError> {
     let mut request = format!(
-      "GET {BIND_PATH} HTTP/1.1\r\nHost: {}\r\nConnection: Upgrade\r\nUpgrade: connect-udp\r\nCapsule-Protocol: ?1\r\nConnect-UDP-Bind: ?1\r\n",
+      "GET {} HTTP/1.1\r\nHost: {}\r\nConnection: Upgrade\r\nUpgrade: connect-udp\r\nCapsule-Protocol: ?1\r\n",
+      ask.path(),
       self.upstream.authority()
     );
+    if matches!(ask, Ask::Bind) {
+      request.push_str("Connect-UDP-Bind: ?1\r\n");
+    }
     if let Some(authorization) = &self.upstream.authorization {
       request.push_str(&format!("Proxy-Authorization: {authorization}\r\n"));
     }
@@ -273,6 +310,7 @@ impl BindClient {
       .status()
       .ok_or_else(|| unreachable("not an HTTP response"))?;
     let public_addresses = accepted(
+      ask,
       status == 101,
       status,
       &head.start,
@@ -292,6 +330,7 @@ impl BindClient {
 
   async fn open_h2(
     &self,
+    ask: &Ask,
     mut sender: h2::client::SendRequest<Bytes>,
   ) -> Result<BindSession, BindError> {
     if !sender.is_extended_connect_protocol_enabled() {
@@ -301,9 +340,15 @@ impl BindClient {
     }
     let mut request = Request::builder()
       .method(Method::CONNECT)
-      .uri(format!("https://{}{BIND_PATH}", self.upstream.authority()))
-      .header("capsule-protocol", "?1")
-      .header("connect-udp-bind", "?1");
+      .uri(format!(
+        "https://{}{}",
+        self.upstream.authority(),
+        ask.path()
+      ))
+      .header("capsule-protocol", "?1");
+    if matches!(ask, Ask::Bind) {
+      request = request.header("connect-udp-bind", "?1");
+    }
     if let Some(authorization) = &self.upstream.authorization {
       request = request.header("proxy-authorization", authorization);
     }
@@ -331,6 +376,7 @@ impl BindClient {
       (!values.is_empty()).then(|| values.join(", "))
     };
     let public_addresses = accepted(
+      ask,
       (200..300).contains(&status),
       status,
       &format!(":status {status}"),
@@ -348,8 +394,10 @@ impl BindClient {
   }
 }
 
-/// The public addresses of a granted session, or why it was not granted.
+/// The public addresses of a granted session (a bound one has them), or why
+/// it was not granted.
 fn accepted(
+  ask: &Ask,
   success: bool,
   status: u16,
   answer: &str,
@@ -358,6 +406,9 @@ fn accepted(
 ) -> Result<Vec<SocketAddr>, BindError> {
   if status == 407 {
     return Err(BindError::AuthRequired);
+  }
+  if success && matches!(ask, Ask::Target(_)) {
+    return Ok(Vec::new());
   }
   if !success || !bind.is_some_and(is_true) {
     return Err(BindError::Refused(answer.to_string()));
@@ -390,7 +441,7 @@ where
   Ok(sender)
 }
 
-/// One bound session: the capsule stream to and from the proxy.
+/// One session: the capsule stream to and from the proxy.
 pub struct BindSession {
   pub public_addresses: Vec<SocketAddr>,
   pub http: HttpVersion,
