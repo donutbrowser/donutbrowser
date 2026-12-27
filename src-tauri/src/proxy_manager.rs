@@ -383,10 +383,10 @@ pub fn is_launch_placeholder_pid(pid: u32) -> bool {
   pid >= LAUNCH_PLACEHOLDER_PID_MIN
 }
 
-/// Start times of the processes in `pids` that are alive, from one targeted
-/// read of the process table. A process that exited but is still listed
-/// (a zombie) is not alive.
-fn live_process_start_times(pids: &[u32]) -> HashMap<u32, u64> {
+/// Stamps of the processes in `pids` that are alive, from one targeted read
+/// of the process table. A process that exited but is still listed (a zombie)
+/// is not alive.
+fn live_process_stamps(pids: &[u32]) -> HashMap<u32, crate::proxy_storage::ProcessStamp> {
   use sysinfo::{ProcessRefreshKind, ProcessesToUpdate};
   if pids.is_empty() {
     return HashMap::new();
@@ -404,9 +404,8 @@ fn live_process_start_times(pids: &[u32]) -> HashMap<u32, u64> {
   pids
     .iter()
     .filter_map(|pid| {
-      let process = system.process(*pid)?;
-      crate::proxy_storage::snapshot_process_is_alive(process)
-        .then(|| (pid.as_u32(), process.start_time()))
+      let stamp = crate::proxy_storage::snapshot_stamp(system.process(*pid)?)?;
+      Some((pid.as_u32(), stamp))
     })
     .collect()
 }
@@ -446,7 +445,7 @@ pub(crate) fn persist_browser_identity(proxy_id: &str, browser_pid: u32) -> bool
   let Some(mut cfg) = crate::proxy_storage::get_proxy_config(proxy_id) else {
     return false;
   };
-  let Some(start_time) = crate::proxy_storage::resolve_process_start_time(browser_pid) else {
+  let Some(start_time) = crate::proxy_storage::resolve_process_stamp(browser_pid) else {
     log::warn!(
       "Browser start time unknown, worker owner not recorded proxy_worker={proxy_id} browser_pid={browser_pid}"
     );
@@ -2691,7 +2690,7 @@ impl ProxyManager {
     // fresh GUI has no active_proxies entry for them.
     let configs = crate::proxy_storage::list_proxy_configs();
     let worker_pids: Vec<u32> = configs.iter().filter_map(|config| config.pid).collect();
-    let live_workers = live_process_start_times(&worker_pids);
+    let live_workers = live_process_stamps(&worker_pids);
 
     let mut recovering_ids = std::collections::HashSet::new();
     {
@@ -2796,7 +2795,7 @@ impl ProxyManager {
           .map(|(browser_pid, _, _)| *browser_pid)
           .filter(|&pid| pid != 0 && !is_launch_placeholder_pid(pid))
           .collect();
-        let live_browsers = live_process_start_times(&browser_pids);
+        let live_browsers = live_process_stamps(&browser_pids);
         let start_time_by_worker: HashMap<&str, u64> = configs
           .iter()
           .filter_map(|config| Some((config.id.as_str(), config.browser_pid_start_time?)))
@@ -2819,9 +2818,9 @@ impl ProxyManager {
           // Hold the entry to the recorded identity when the worker has one:
           // same PID with a different start time is a reused PID.
           let expected_start_time = start_time_by_worker.get(proxy_id.as_str()).copied();
-          let still_the_same_browser = live_browsers
-            .get(&browser_pid)
-            .is_some_and(|&started| expected_start_time.is_none_or(|expected| started == expected));
+          let still_the_same_browser = live_browsers.get(&browser_pid).is_some_and(|stamp| {
+            expected_start_time.is_none_or(|expected| stamp.matches(expected))
+          });
           if still_the_same_browser {
             alive_pids.push(browser_pid);
           } else {
@@ -2959,9 +2958,9 @@ impl ProxyManager {
     };
     let expected_start_time = crate::proxy_storage::get_proxy_config(&proxy_id)
       .and_then(|config| config.browser_pid_start_time);
-    let still_running = live_process_start_times(&[browser_pid])
+    let still_running = live_process_stamps(&[browser_pid])
       .get(&browser_pid)
-      .is_some_and(|&started| expected_start_time.is_none_or(|expected| started == expected));
+      .is_some_and(|stamp| expected_start_time.is_none_or(|expected| stamp.matches(expected)));
     if still_running {
       return;
     }
@@ -4265,8 +4264,8 @@ mod tests {
     assert_eq!(saved.browser_pid, Some(pid));
     assert_eq!(
       saved.browser_pid_start_time,
-      crate::proxy_storage::process_start_time(pid),
-      "the start time must pin the PID to this exact process"
+      crate::proxy_storage::process_stamp(pid).map(crate::proxy_storage::ProcessStamp::value),
+      "the stamp must pin the PID to this exact process"
     );
     assert!(crate::proxy_storage::browser_owner_is_alive(&saved));
   }

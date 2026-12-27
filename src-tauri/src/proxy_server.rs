@@ -1959,7 +1959,12 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
             consecutive_misses += 1;
             if consecutive_misses >= 2 {
               let owner = cfg.as_ref().and_then(|c| c.browser_pid).unwrap_or(0);
-              exit_line("owner_gone", format!(" owner_pid={owner}"));
+              // Running here means the PID is now another process.
+              let running = crate::proxy_storage::is_process_running(owner);
+              exit_line(
+                "owner_gone",
+                format!(" owner_pid={owner} owner_pid_running={running}"),
+              );
               crate::proxy_storage::delete_proxy_config(&watch_id);
               std::process::exit(0);
             }

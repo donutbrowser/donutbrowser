@@ -363,7 +363,7 @@ pub async fn start_vpn_worker_tracked(
 
     let mut config_with_pid = config.clone();
     config_with_pid.pid = Some(pid);
-    config_with_pid.pid_start_time = crate::proxy_storage::resolve_process_start_time(pid);
+    config_with_pid.pid_start_time = crate::proxy_storage::resolve_process_stamp(pid);
     config_with_pid.local_port = Some(local_port);
     save_vpn_worker_config(&config_with_pid)?;
 
@@ -405,7 +405,7 @@ pub async fn start_vpn_worker_tracked(
 
     let mut config_with_pid = config.clone();
     config_with_pid.pid = Some(pid);
-    config_with_pid.pid_start_time = crate::proxy_storage::resolve_process_start_time(pid);
+    config_with_pid.pid_start_time = crate::proxy_storage::resolve_process_stamp(pid);
     config_with_pid.local_port = Some(local_port);
     save_vpn_worker_config(&config_with_pid)?;
 
@@ -540,7 +540,7 @@ mod tests {
   fn a_recycled_pid_does_not_read_as_a_live_worker() {
     let pid = std::process::id();
     let start_time =
-      crate::proxy_storage::process_start_time(pid).expect("current process should be visible");
+      crate::proxy_storage::resolve_process_stamp(pid).expect("current process should be visible");
 
     assert!(vpn_worker_alive(&worker(Some(pid), Some(start_time))));
 

@@ -1,5 +1,8 @@
 use super::*;
-use crate::proxy_storage::process_start_time;
+
+fn process_start_time(pid: u32) -> Option<u64> {
+  crate::proxy_storage::process_stamp(pid).map(crate::proxy_storage::ProcessStamp::value)
+}
 
 #[cfg(unix)]
 fn short_lived_child() -> Child {
@@ -21,7 +24,7 @@ fn short_lived_child() -> Child {
 fn supervisor_child_is_reaped_after_exit() {
   let child = short_lived_child();
   let pid = child.id();
-  let start_time = resolve_process_start_time(pid).unwrap();
+  let start_time = resolve_process_stamp(pid).unwrap();
   spawn_supervisor_reaper(child).join().unwrap();
   assert!(!process_identity_matches(pid, Some(start_time)));
 }
@@ -144,13 +147,13 @@ fn reusable_worker_requires_and_persists_the_exact_live_owner() {
 
   let owner_pid = std::process::id();
   let owner_start_time = process_start_time(owner_pid).unwrap();
-  assert!(!worker_is_leased_to(&config, owner_pid, owner_start_time));
+  assert!(!worker_is_leased_to(&config, owner_pid));
   assert!(persist_browser_identity(
     &mut config,
     owner_pid,
     owner_start_time
   ));
-  assert!(worker_is_leased_to(&config, owner_pid, owner_start_time));
+  assert!(worker_is_leased_to(&config, owner_pid));
   let saved = get_xray_worker_config(&id).unwrap();
   assert_eq!(saved.browser_pid, Some(owner_pid));
   assert_eq!(saved.browser_pid_start_time, Some(owner_start_time));

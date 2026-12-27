@@ -207,7 +207,7 @@ async fn test_dead_worker_recovers_its_route_and_retries_an_occupied_port(
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
   use donutbrowser_lib::proxy_runner::recover_proxy_process;
   use donutbrowser_lib::proxy_storage::{
-    generate_proxy_id, get_proxy_config, process_start_time, save_proxy_config, ProxyConfig,
+    generate_proxy_id, get_proxy_config, resolve_process_stamp, save_proxy_config, ProxyConfig,
   };
 
   let isolated_root = tempfile::tempdir()?;
@@ -230,7 +230,7 @@ async fn test_dead_worker_recovers_its_route_and_retries_an_occupied_port(
   .with_local_protocol(Some("http".to_string()))
   .with_record_domains(false);
   config.browser_pid = Some(std::process::id());
-  config.browser_pid_start_time = process_start_time(std::process::id());
+  config.browser_pid_start_time = resolve_process_stamp(std::process::id());
   config.ignore_proxy_certificate = Some(true);
   save_proxy_config(&config).map_err(|error| error.to_string())?;
   tracker.track_proxy(id.clone());
@@ -2179,8 +2179,7 @@ fn claim_worker_for(proxy_id: &str, browser_pid: u32) -> bool {
   let Some(mut config) = donutbrowser_lib::proxy_storage::get_proxy_config(proxy_id) else {
     return false;
   };
-  let Some(start_time) = donutbrowser_lib::proxy_storage::resolve_process_start_time(browser_pid)
-  else {
+  let Some(start_time) = donutbrowser_lib::proxy_storage::resolve_process_stamp(browser_pid) else {
     return false;
   };
   config.browser_pid = Some(browser_pid);

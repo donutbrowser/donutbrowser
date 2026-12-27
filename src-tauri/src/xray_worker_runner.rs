@@ -1,7 +1,7 @@
 use crate::proxy_runner::find_sidecar_executable;
 #[cfg(unix)]
 use crate::proxy_storage::is_process_running;
-use crate::proxy_storage::{process_identity_matches, resolve_process_start_time};
+use crate::proxy_storage::{process_identity_matches, resolve_process_stamp};
 use crate::xray::{build_client_config_json, parse_share_link, XrayClientRuntime};
 use crate::xray_worker_storage::{
   create_xray_worker_log, delete_xray_worker_config, generate_xray_worker_id,
@@ -196,7 +196,7 @@ pub async fn start_xray_worker_for_owner(
   crate::proxy_runner::ensure_sidecar_version().await?;
   ensure_xray_binary()?;
   let owner_start_time =
-    resolve_process_start_time(owner_pid).ok_or_else(|| structured_error("XRAY_START_FAILED"))?;
+    resolve_process_stamp(owner_pid).ok_or_else(|| structured_error("XRAY_START_FAILED"))?;
 
   for config in list_xray_worker_configs() {
     let dead = config
@@ -221,7 +221,7 @@ pub async fn start_xray_worker_for_owner(
           .pid
           .is_some_and(|pid| process_identity_matches(pid, existing.pid_start_time))
         && existing.ready
-        && worker_is_leased_to(&existing, owner_pid, owner_start_time);
+        && worker_is_leased_to(&existing, owner_pid);
       if candidate
         && persist_browser_identity(&mut existing, owner_pid, owner_start_time)
         && authenticated_socks_ready(&existing).await
@@ -333,7 +333,7 @@ async fn spawn_xray_worker(
     .spawn()
     .map_err(|error| structured_error_with_detail("XRAY_START_FAILED", error))?;
   let supervisor_pid = child.id();
-  let Some(supervisor_start_time) = resolve_process_start_time(supervisor_pid) else {
+  let Some(supervisor_start_time) = resolve_process_stamp(supervisor_pid) else {
     terminate_supervisor_unchecked(supervisor_pid);
     let _ = child.wait();
     return Err(structured_error("XRAY_START_FAILED"));
@@ -360,7 +360,7 @@ pub fn set_browser_pid(worker_id: &str, browser_pid: u32) -> bool {
   if browser_pid == 0 {
     return false;
   }
-  let Some(browser_pid_start_time) = resolve_process_start_time(browser_pid) else {
+  let Some(browser_pid_start_time) = resolve_process_stamp(browser_pid) else {
     log::warn!(
       "Browser start time unknown, Xray worker owner not recorded xray_worker={worker_id} browser_pid={browser_pid}"
     );
@@ -389,8 +389,8 @@ fn persist_browser_identity(
   true
 }
 
-fn worker_is_leased_to(config: &XrayWorkerConfig, pid: u32, start_time: u64) -> bool {
-  config.browser_pid == Some(pid) && config.browser_pid_start_time == Some(start_time)
+fn worker_is_leased_to(config: &XrayWorkerConfig, pid: u32) -> bool {
+  config.browser_pid == Some(pid) && process_identity_matches(pid, config.browser_pid_start_time)
 }
 
 struct PendingSupervisor {
@@ -568,8 +568,7 @@ pub async fn run_xray_worker(config_path: &Path) -> Result<(), Box<dyn std::erro
   config.xray_pid_start_time = None;
   config.pid = Some(supervisor_pid);
   config.pid_start_time = Some(
-    resolve_process_start_time(supervisor_pid)
-      .ok_or_else(|| structured_error("XRAY_START_FAILED"))?,
+    resolve_process_stamp(supervisor_pid).ok_or_else(|| structured_error("XRAY_START_FAILED"))?,
   );
   save_xray_worker_config_to_path(&config, config_path)
     .map_err(|error| structured_error_with_detail("XRAY_START_FAILED", error))?;
@@ -609,9 +608,8 @@ pub async fn run_xray_worker(config_path: &Path) -> Result<(), Box<dyn std::erro
   let mut child = ManagedChild::new(child);
   let xray_pid = child.id();
   config.xray_pid = Some(xray_pid);
-  config.xray_pid_start_time = Some(
-    resolve_process_start_time(xray_pid).ok_or_else(|| structured_error("XRAY_START_FAILED"))?,
-  );
+  config.xray_pid_start_time =
+    Some(resolve_process_stamp(xray_pid).ok_or_else(|| structured_error("XRAY_START_FAILED"))?);
   save_xray_worker_config_to_path(&config, config_path)
     .map_err(|error| structured_error_with_detail("XRAY_START_FAILED", error))?;
 

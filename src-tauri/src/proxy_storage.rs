@@ -36,11 +36,12 @@ pub struct ProxyConfig {
   /// it is `None`, up to `UNCLAIMED_WORKER_GRACE_SECS`).
   #[serde(default)]
   pub browser_pid: Option<u32>,
-  /// Start time of `browser_pid`, pinning it to one exact process. Without it a
-  /// recycled PID reads as "my browser is still alive" and the worker outlives
-  /// its browser forever — the orphan users report. `None` on configs written
-  /// before this field existed; those fall back to a bare existence check so an
-  /// upgrade never reaps a worker whose browser is still running.
+  /// `ProcessStamp` value of `browser_pid`, pinning it to one exact process.
+  /// Without it a recycled PID reads as "my browser is still alive" and the
+  /// worker outlives its browser forever — the orphan users report. `None` on
+  /// configs written before this field existed; those fall back to a bare
+  /// existence check so an upgrade never reaps a worker whose browser is still
+  /// running.
   #[serde(default)]
   pub browser_pid_start_time: Option<u64>,
   /// Whether the worker records which sites the browser reaches. Off keeps
@@ -340,7 +341,65 @@ pub fn process_table(refreshes: sysinfo::RefreshKind) -> sysinfo::System {
     .expect("sysinfo supports every platform Donut is built for")
 }
 
-pub fn process_start_time(pid: u32) -> Option<u64> {
+/// One process's start, which no later process with the same PID shares.
+///
+/// Records keep `value()`. On Linux that is the start in clock ticks after
+/// boot (`/proc/<pid>/stat`). sysinfo's start time adds the kernel's boot time
+/// to it, and the boot time moves each time the wall clock is set (after a
+/// sleep, an NTP step, a VM clock sync): a browser that still ran then read as
+/// a different process, and its proxy worker exited under it. Elsewhere the
+/// system stores the start time, and sysinfo's value does not move.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProcessStamp {
+  value: u64,
+  /// sysinfo's start time: what earlier versions recorded on Linux, so the
+  /// browsers and workers they started stay matched after an update.
+  earlier: u64,
+}
+
+impl ProcessStamp {
+  pub fn value(self) -> u64 {
+    self.value
+  }
+
+  pub fn matches(self, recorded: u64) -> bool {
+    recorded == self.value || recorded == self.earlier
+  }
+}
+
+/// The stamp of a process from a process-table snapshot. `None` when it has
+/// exited, also when the snapshot still lists it.
+pub fn snapshot_stamp(process: &sysinfo::Process) -> Option<ProcessStamp> {
+  if process_has_exited(process) {
+    return None;
+  }
+  let earlier = process.start_time();
+  #[cfg(target_os = "linux")]
+  let value = linux_start_ticks(process.pid().as_u32())?;
+  #[cfg(not(target_os = "linux"))]
+  let value = earlier;
+  Some(ProcessStamp { value, earlier })
+}
+
+#[cfg(target_os = "linux")]
+fn linux_start_ticks(pid: u32) -> Option<u64> {
+  start_ticks_from_stat(&std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?)
+}
+
+/// Field 22 of `/proc/<pid>/stat`. Field 2, the name, is in parentheses and
+/// can hold spaces and ")", so the count starts after the last ")".
+#[cfg(any(target_os = "linux", test))]
+fn start_ticks_from_stat(stat: &str) -> Option<u64> {
+  stat
+    .rsplit_once(')')?
+    .1
+    .split_whitespace()
+    .nth(19)?
+    .parse()
+    .ok()
+}
+
+fn with_listed_process<T>(pid: u32, read: impl FnOnce(&sysinfo::Process) -> T) -> Option<T> {
   use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, RefreshKind};
   let pid = sysinfo::Pid::from_u32(pid);
   let mut system = process_table(RefreshKind::nothing());
@@ -349,35 +408,44 @@ pub fn process_start_time(pid: u32) -> Option<u64> {
     true,
     ProcessRefreshKind::nothing(),
   );
-  system
-    .process(pid)
-    .filter(|process| !process_has_exited(process))
-    .map(sysinfo::Process::start_time)
+  system.process(pid).map(read)
+}
+
+pub fn process_stamp(pid: u32) -> Option<ProcessStamp> {
+  with_listed_process(pid, snapshot_stamp).flatten()
+}
+
+/// Seconds since the process started, from the time since boot, so a change
+/// of the wall clock does not change it.
+pub fn process_age_secs(pid: u32) -> Option<u64> {
+  with_listed_process(pid, |process| {
+    snapshot_process_is_alive(process).then(|| process.run_time())
+  })
+  .flatten()
 }
 
 /// Whether a process from an existing `System` snapshot is genuinely alive.
 /// Callers that already hold a full scan use this instead of re-querying, but
-/// must still exclude the dead-yet-listed the same way `process_start_time`
-/// does.
+/// must still exclude the dead-yet-listed the same way `process_stamp` does.
 pub fn snapshot_process_is_alive(process: &sysinfo::Process) -> bool {
   !process_has_exited(process)
 }
 
 pub fn is_process_running(pid: u32) -> bool {
-  process_start_time(pid).is_some()
+  with_listed_process(pid, snapshot_process_is_alive).unwrap_or(false)
 }
 
-pub fn process_identity_matches(pid: u32, expected_start_time: Option<u64>) -> bool {
-  expected_start_time.is_some_and(|expected| process_start_time(pid) == Some(expected))
+pub fn process_identity_matches(pid: u32, recorded: Option<u64>) -> bool {
+  recorded.is_some_and(|recorded| process_stamp(pid).is_some_and(|stamp| stamp.matches(recorded)))
 }
 
-/// Read a just-spawned process's start time, retrying briefly. A process is not
-/// always visible in the process table the instant `spawn` returns, and giving
-/// up would leave the caller unable to pin the PID to an identity.
-pub fn resolve_process_start_time(pid: u32) -> Option<u64> {
+/// Read a just-spawned process's stamp value, retrying briefly. A process is
+/// not always visible in the process table the instant `spawn` returns, and
+/// giving up would leave the caller unable to pin the PID to an identity.
+pub fn resolve_process_stamp(pid: u32) -> Option<u64> {
   for _ in 0..25 {
-    if let Some(start_time) = process_start_time(pid) {
-      return Some(start_time);
+    if let Some(stamp) = process_stamp(pid) {
+      return Some(stamp.value());
     }
     std::thread::sleep(std::time::Duration::from_millis(10));
   }
@@ -485,13 +553,55 @@ mod tests {
   #[test]
   fn process_identity_requires_the_observed_start_time() {
     let pid = std::process::id();
-    let start_time = process_start_time(pid).expect("current process should be visible");
+    let start_time = resolve_process_stamp(pid).expect("current process should be visible");
     assert!(process_identity_matches(pid, Some(start_time)));
     assert!(!process_identity_matches(
       pid,
       Some(start_time.saturating_add(1))
     ));
     assert!(!process_identity_matches(pid, None));
+  }
+
+  #[test]
+  fn a_stamp_matches_its_value_and_what_earlier_versions_recorded() {
+    let stamp = ProcessStamp {
+      value: 360_000,
+      earlier: 1_766_000_000,
+    };
+    assert!(stamp.matches(360_000));
+    assert!(stamp.matches(1_766_000_000));
+    assert!(!stamp.matches(360_001));
+    assert!(!stamp.matches(1_766_000_001));
+  }
+
+  #[test]
+  fn the_stamp_of_a_live_process_is_its_earlier_start_time_too() {
+    let pid = std::process::id();
+    let stamp = process_stamp(pid).expect("current process should be visible");
+    let earlier = with_listed_process(pid, sysinfo::Process::start_time).unwrap();
+    assert!(stamp.matches(earlier));
+    assert!(process_identity_matches(pid, Some(earlier)));
+  }
+
+  #[test]
+  fn the_start_is_read_after_a_name_with_spaces_and_parentheses() {
+    let stat = "4242 (Web Content (a) b) S 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 9 0 \
+                98765 1000 50 18446744073709551615";
+    assert_eq!(start_ticks_from_stat(stat), Some(98765));
+    assert_eq!(start_ticks_from_stat("4242 (cut"), None);
+  }
+
+  /// The start in ticks after boot does not depend on the wall clock, unlike
+  /// boot time + ticks, which moved when the clock was set and made the
+  /// worker leave a browser that still ran.
+  #[cfg(target_os = "linux")]
+  #[test]
+  fn on_linux_the_stamp_is_the_start_in_ticks_after_boot() {
+    let pid = std::process::id();
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+    let field_22: u64 = stat.split_whitespace().nth(21).unwrap().parse().unwrap();
+    assert_eq!(linux_start_ticks(pid), Some(field_22));
+    assert_eq!(process_stamp(pid).map(ProcessStamp::value), Some(field_22));
   }
 
   #[test]
@@ -536,7 +646,7 @@ mod tests {
   #[test]
   fn owner_liveness_is_pinned_to_the_exact_process_that_was_recorded() {
     let pid = std::process::id();
-    let start_time = process_start_time(pid).expect("current process should be visible");
+    let start_time = resolve_process_stamp(pid).expect("current process should be visible");
 
     assert!(browser_owner_is_alive(&owned_config(
       Some(pid),
@@ -652,7 +762,7 @@ mod tests {
       .spawn()
       .expect("failed to spawn child");
     let pid = child.id();
-    let start_time = process_start_time(pid);
+    let start_time = resolve_process_stamp(pid);
 
     // Deliberately leak the handle: waiting would reap the zombie and destroy
     // the very condition under test.

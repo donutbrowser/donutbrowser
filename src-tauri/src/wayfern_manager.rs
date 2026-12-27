@@ -4189,12 +4189,7 @@ impl WayfernManager {
     if let Some((pid, found_profile_path, cdp_port)) = scanned {
       // A browser seconds old is almost always one this app is still
       // launching: its instance is registered only once the launch finishes.
-      let age_s = crate::proxy_storage::process_start_time(pid).map(|start| {
-        std::time::SystemTime::now()
-          .duration_since(std::time::UNIX_EPOCH)
-          .map(|now| now.as_secs().saturating_sub(start))
-          .unwrap_or_default()
-      });
+      let age_s = crate::proxy_storage::process_age_secs(pid);
 
       let mut inner = self.inner.lock().await;
       // A launch may have registered its browser while the scan ran.

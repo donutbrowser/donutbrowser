@@ -740,14 +740,7 @@ pub(crate) async fn stale_plan_token_refusal(profile_id: Option<&str>) -> Option
         .ok()
     })
     .and_then(|profile| profile.process_id)
-    .and_then(crate::proxy_storage::process_start_time)
-    .and_then(|start| {
-      let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?
-        .as_secs();
-      Some(now.saturating_sub(start))
-    });
+    .and_then(crate::proxy_storage::process_age_secs);
   Some(stale_plan_token_message(running_for))
 }
 
