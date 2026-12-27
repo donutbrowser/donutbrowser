@@ -3048,6 +3048,14 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
         /"code":"TEAM_ACCESS_FORBIDDEN"/,
       );
       assert.match(
+        await app.invokeError("set_team_member_rules", {
+          userId: "u-1",
+          rules: [{ scope: "team", allow: [], deny: ["delete"] }],
+        }),
+        /"code":"TEAM_ACCESS_FORBIDDEN"/,
+      );
+      assert.equal(await app.invoke("get_team_rights"), null);
+      assert.match(
         await app.invokeError("create_agent_schedule", {
           schedule: {
             name: "Nightly",
