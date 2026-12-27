@@ -1,13 +1,20 @@
 import { motion } from "motion/react";
 import type * as React from "react";
 import { useTranslation } from "react-i18next";
-import { LuFolderOpen, LuUserSearch } from "react-icons/lu";
+import { LuFolderOpen, LuTriangleAlert, LuUserSearch } from "react-icons/lu";
 import { Logo } from "@/components/icons/logo";
 import { RippleButton } from "@/components/ui/ripple";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { MOTION_EASE_OUT } from "@/lib/motion";
 
-export type ProfilesEmptyKind = "onboarding" | "group" | "filtered";
+export type ProfilesEmptyKind =
+  "onboarding" | "unavailable" | "group" | "filtered";
+
+const EMPTY_ICONS = {
+  unavailable: LuTriangleAlert,
+  group: LuFolderOpen,
+  filtered: LuUserSearch,
+};
 
 interface EmptyAction {
   label: string;
@@ -72,9 +79,9 @@ export function EmptyIcon({
 }
 
 /**
- * What the profile table shows with no rows: the first-run invitation, an
- * empty group with the two ways to fill it, or a search that matched
- * nothing.
+ * What the profile table shows with no rows: the first-run invitation,
+ * profiles that are there but did not load, an empty group with the two ways
+ * to fill it, or a search that matched nothing.
  */
 export function ProfilesEmptyState({
   kind,
@@ -83,6 +90,8 @@ export function ProfilesEmptyState({
   onClearFilters,
   onCreateProfileInGroup,
   onMoveProfilesHere,
+  onRetryLoad,
+  onShowFolder,
 }: {
   kind: ProfilesEmptyKind;
   onCreateProfile?: () => void;
@@ -90,6 +99,8 @@ export function ProfilesEmptyState({
   onClearFilters?: () => void;
   onCreateProfileInGroup?: () => void;
   onMoveProfilesHere?: () => void;
+  onRetryLoad?: () => void;
+  onShowFolder?: () => void;
 }) {
   const { t } = useTranslation();
   const animate = useMotionAllowed();
@@ -124,37 +135,61 @@ export function ProfilesEmptyState({
               : []),
           ],
         }
-      : kind === "group"
+      : kind === "unavailable"
         ? {
-            title: t("profileTable.emptyGroupTitle"),
-            hint: t("profileTable.emptyGroupHint"),
+            title: t("profiles.unreadable.title"),
+            hint: t("profiles.unreadable.hint"),
             actions: [
-              ...(createHere
+              ...(onRetryLoad
                 ? [
                     {
-                      label: t("profileTable.emptyGroupCreate"),
-                      onClick: createHere,
+                      label: t("common.buttons.retry"),
+                      onClick: onRetryLoad,
                       primary: true,
                     },
                   ]
                 : []),
-              ...(onMoveProfilesHere
+              ...(onShowFolder
                 ? [
                     {
-                      label: t("profileTable.emptyGroupMove"),
-                      onClick: onMoveProfilesHere,
+                      label: t("profiles.unreadable.showFolder"),
+                      onClick: onShowFolder,
                     },
                   ]
                 : []),
             ],
           }
-        : {
-            title: t("profiles.table.emptyFilteredTitle"),
-            hint: t("profiles.table.emptyFilteredHint"),
-            actions: onClearFilters
-              ? [{ label: t("tables.clearFilters"), onClick: onClearFilters }]
-              : [],
-          };
+        : kind === "group"
+          ? {
+              title: t("profileTable.emptyGroupTitle"),
+              hint: t("profileTable.emptyGroupHint"),
+              actions: [
+                ...(createHere
+                  ? [
+                      {
+                        label: t("profileTable.emptyGroupCreate"),
+                        onClick: createHere,
+                        primary: true,
+                      },
+                    ]
+                  : []),
+                ...(onMoveProfilesHere
+                  ? [
+                      {
+                        label: t("profileTable.emptyGroupMove"),
+                        onClick: onMoveProfilesHere,
+                      },
+                    ]
+                  : []),
+              ],
+            }
+          : {
+              title: t("profiles.table.emptyFilteredTitle"),
+              hint: t("profiles.table.emptyFilteredHint"),
+              actions: onClearFilters
+                ? [{ label: t("tables.clearFilters"), onClick: onClearFilters }]
+                : [],
+            };
 
   return (
     <motion.div
@@ -168,10 +203,7 @@ export function ProfilesEmptyState({
       {kind === "onboarding" ? (
         <DrawnLogo animate={animate} />
       ) : (
-        <EmptyIcon
-          icon={kind === "group" ? LuFolderOpen : LuUserSearch}
-          animate={animate}
-        />
+        <EmptyIcon icon={EMPTY_ICONS[kind]} animate={animate} />
       )}
       <div>
         <p className="text-sm font-medium text-foreground">{content.title}</p>

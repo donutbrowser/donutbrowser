@@ -553,7 +553,14 @@
     },
     "duplicating": "Copiando {{name}}",
     "duplicated": "Cópia criada: {{name}}",
-    "lockedToast": "\"{{name}}\" está bloqueado"
+    "lockedToast": "\"{{name}}\" está bloqueado",
+    "unreadable": {
+      "title": "Não foi possível ler seus perfis",
+      "hint": "O Donut não os excluiu. Tente novamente ou verifique a pasta de perfis.",
+      "notice": "O Donut não conseguiu ler estes perfis e não os excluiu: {{names}}.",
+      "denied": "Os arquivos deles pertencem a outro usuário deste computador.",
+      "showFolder": "Mostrar pasta"
+    }
   },
   "createProfile": {
     "configureTitle": "Criar Novo Perfil de {{browser}}",
@@ -3035,7 +3042,8 @@
     "profileRequestRemote": "Este perfil está em uma sessão remota, então ninguém pode passá-lo.",
     "profileRequestLimit": "Pedidos demais. Espere alguns minutos e peça de novo.",
     "profileRequestEnded": "Este pedido já terminou.",
-    "profileRequestFailed": "Não foi possível enviar o pedido. Verifique sua conexão e tente de novo."
+    "profileRequestFailed": "Não foi possível enviar o pedido. Verifique sua conexão e tente de novo.",
+    "folderOpenFailed": "Não foi possível abrir a pasta"
   },
   "rail": {
     "profiles": "Perfis",

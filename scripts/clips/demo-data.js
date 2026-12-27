@@ -451,6 +451,7 @@
         : null,
     get_team_locks: () => demo.locks || [],
     get_profile_requests: () => [],
+    list_unreadable_profiles: () => [],
     list_browser_profiles: () => withRunning(),
     get_groups_with_profile_counts: () =>
       demo.groups.map((group) => ({

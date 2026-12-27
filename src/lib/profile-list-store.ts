@@ -160,6 +160,18 @@ export const profileList = createSharedResource(
   { events: ["profiles-changed"] },
 );
 
+/** A profile that is on disk and could not be read, so no list has it. */
+export interface UnreadableProfile {
+  folder: string;
+  name: string | null;
+  reason: "damaged" | "denied" | "failed";
+}
+
+export const unreadableProfileList = createSharedResource(
+  () => invoke<UnreadableProfile[]>("list_unreadable_profiles"),
+  { events: ["profiles-changed"] },
+);
+
 /** Groups with their profile counts, which change with the profiles. */
 export const groupList = createSharedResource(
   () => invoke<GroupWithCount[]>("get_groups_with_profile_counts"),

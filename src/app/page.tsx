@@ -59,6 +59,7 @@ import { ProfilePasswordDialog } from "@/components/profile-password-dialog";
 import { ProfilePreviewsPage } from "@/components/profile-previews-page";
 import { ProfileSelectorDialog } from "@/components/profile-selector-dialog";
 import { ProfileSyncDialog } from "@/components/profile-sync-dialog";
+import { UnreadableProfilesNotice } from "@/components/profile-table/unreadable-notice";
 import {
   useAgentActivity,
   useAgentSummary,
@@ -113,6 +114,7 @@ import { useSiteStorageNotices } from "@/hooks/use-site-storage-notices";
 import { useSyncHealth } from "@/hooks/use-sync-health";
 import { useSyncSessions } from "@/hooks/use-sync-session";
 import { useTips } from "@/hooks/use-tips";
+import { useUnreadableProfiles } from "@/hooks/use-unreadable-profiles";
 import { confirmLeave, hasUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUpdateNotifications } from "@/hooks/use-update-notifications";
 import { useVersionUpdater } from "@/hooks/use-version-updater";
@@ -258,8 +260,22 @@ export default function Home() {
     runningProfiles,
     isLoading: profilesLoading,
     error: profilesError,
+    loadFailed: profilesLoadFailed,
     loadProfiles,
   } = useProfileEvents();
+  const { unreadable, checkAgain } = useUnreadableProfiles();
+  // No profile to show although some are on disk, or may be.
+  const profilesUnavailable =
+    profiles.length === 0 && (profilesLoadFailed || unreadable.length > 0);
+  const retryProfiles = useCallback(() => {
+    void loadProfiles();
+    void checkAgain();
+  }, [loadProfiles, checkAgain]);
+  const showProfilesFolder = useCallback(() => {
+    invoke("open_profiles_directory").catch((error: unknown) => {
+      showErrorToast(translateBackendError(t, error));
+    });
+  }, [t]);
   const profileNames = useMemo(
     () => profiles.map((profile) => profile.name),
     [profiles],
@@ -553,11 +569,16 @@ export default function Home() {
   const handleWelcomeComplete = useCallback(() => {
     setWelcomeOpen(false);
     persistOnboardingComplete();
-    if (profiles.length === 0) {
+    if (profiles.length === 0 && !profilesUnavailable) {
       openCreateProfile();
       setLaunchTour("waiting");
     }
-  }, [persistOnboardingComplete, profiles.length, openCreateProfile]);
+  }, [
+    persistOnboardingComplete,
+    profiles.length,
+    profilesUnavailable,
+    openCreateProfile,
+  ]);
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   // A settings section to land on, set by a tip's action for one opening.
   const [settingsInitialSection, setSettingsInitialSection] = useState<
@@ -3247,7 +3268,17 @@ export default function Home() {
                       </p>
                     )}
                   </AutoHeight>
+                  {profiles.length > 0 && unreadable.length > 0 && (
+                    <UnreadableProfilesNotice
+                      profiles={unreadable}
+                      onShowFolder={showProfilesFolder}
+                      onRetry={retryProfiles}
+                    />
+                  )}
                   <ProfilesDataTable
+                    profilesUnavailable={profilesUnavailable}
+                    onRetryLoad={retryProfiles}
+                    onShowProfilesFolder={showProfilesFolder}
                     profileStatuses={profileStatuses}
                     isLoading={isLoading && profiles.length === 0}
                     showOnboardingEmptyState={profiles.length === 0}

@@ -239,6 +239,7 @@ mod recorder;
 mod remote_exit;
 mod remote_handoff;
 mod remote_session;
+mod reveal_dir;
 mod settings_manager;
 mod site_storage;
 pub mod socks5_local;
@@ -3589,6 +3590,8 @@ pub fn run_with_builder(
       check_browser_exists,
       create_browser_profile_new,
       list_browser_profiles,
+      profile::unreadable::list_unreadable_profiles,
+      profile::unreadable::open_profiles_directory,
       launch_browser_profile,
       browser_runner::cancel_profile_launch,
       fetch_browser_versions_with_count,

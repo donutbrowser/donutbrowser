@@ -552,7 +552,14 @@
     },
     "duplicating": "{{name}} をコピー中",
     "duplicated": "コピーを作成しました: {{name}}",
-    "lockedToast": "「{{name}}」をロックしました"
+    "lockedToast": "「{{name}}」をロックしました",
+    "unreadable": {
+      "title": "プロファイルを読み込めませんでした",
+      "hint": "Donut は削除していません。再試行するか、プロファイルのフォルダーを確認してください。",
+      "notice": "次のプロファイルを読み込めませんでした。Donut は削除していません: {{names}}",
+      "denied": "ファイルはこのコンピューターの別のユーザーのものです。",
+      "showFolder": "フォルダーを表示"
+    }
   },
   "createProfile": {
     "configureTitle": "新しい{{browser}}プロファイルを作成",
@@ -3015,7 +3022,8 @@
     "profileRequestRemote": "このプロファイルはリモートセッションで実行中のため、譲ることができません。",
     "profileRequestLimit": "依頼が多すぎます。数分待ってからもう一度依頼してください。",
     "profileRequestEnded": "この依頼はすでに終了しています。",
-    "profileRequestFailed": "依頼を送信できませんでした。接続を確認して、もう一度お試しください。"
+    "profileRequestFailed": "依頼を送信できませんでした。接続を確認して、もう一度お試しください。",
+    "folderOpenFailed": "フォルダーを開けませんでした"
   },
   "rail": {
     "profiles": "プロファイル",

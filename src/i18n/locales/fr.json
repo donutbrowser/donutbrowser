@@ -553,7 +553,14 @@
     },
     "duplicating": "Copie de {{name}}",
     "duplicated": "Copie créée : {{name}}",
-    "lockedToast": "« {{name}} » est verrouillé"
+    "lockedToast": "« {{name}} » est verrouillé",
+    "unreadable": {
+      "title": "Impossible de lire vos profils",
+      "hint": "Donut ne les a pas supprimés. Réessayez ou vérifiez le dossier des profils.",
+      "notice": "Donut n'a pas pu lire ces profils et ne les a pas supprimés : {{names}}.",
+      "denied": "Leurs fichiers appartiennent à un autre utilisateur de cet ordinateur.",
+      "showFolder": "Afficher le dossier"
+    }
   },
   "createProfile": {
     "configureTitle": "Créer un nouveau profil {{browser}}",
@@ -3035,7 +3042,8 @@
     "profileRequestRemote": "Ce profil tourne dans une session distante, personne ne peut donc le céder.",
     "profileRequestLimit": "Trop de demandes. Patientez quelques minutes, puis redemandez.",
     "profileRequestEnded": "Cette demande est déjà terminée.",
-    "profileRequestFailed": "La demande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez."
+    "profileRequestFailed": "La demande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez.",
+    "folderOpenFailed": "Impossible d'ouvrir le dossier"
   },
   "rail": {
     "profiles": "Profils",

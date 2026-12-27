@@ -552,7 +552,14 @@
     },
     "duplicating": "正在复制 {{name}}",
     "duplicated": "已创建副本: {{name}}",
-    "lockedToast": "“{{name}}”已锁定"
+    "lockedToast": "“{{name}}”已锁定",
+    "unreadable": {
+      "title": "无法读取您的配置文件",
+      "hint": "Donut 没有删除它们。请重试，或检查配置文件所在的文件夹。",
+      "notice": "Donut 无法读取以下配置文件，但没有删除它们：{{names}}。",
+      "denied": "这些文件属于此计算机上的其他用户。",
+      "showFolder": "显示文件夹"
+    }
   },
   "createProfile": {
     "configureTitle": "创建新的 {{browser}} 配置文件",
@@ -3015,7 +3022,8 @@
     "profileRequestRemote": "此配置文件在远程会话中运行，无法移交。",
     "profileRequestLimit": "请求过多。请等待几分钟后再请求。",
     "profileRequestEnded": "此请求已结束。",
-    "profileRequestFailed": "无法发送请求。请检查网络连接后重试。"
+    "profileRequestFailed": "无法发送请求。请检查网络连接后重试。",
+    "folderOpenFailed": "无法打开文件夹"
   },
   "rail": {
     "profiles": "配置文件",

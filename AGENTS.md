@@ -56,7 +56,7 @@ donutbrowser/
 │   │   ├── lib.rs                    # Tauri command registration (100+ commands)
 │   │   ├── browser_runner.rs         # Profile launch/kill orchestration
 │   │   ├── browser.rs               # Browser trait & launch logic
-│   │   ├── profile/                  # Profile CRUD (manager.rs, types.rs), bulk-edit patch (patch.rs), note icon and color (note.rs), trash
+│   │   ├── profile/                  # Profile CRUD (manager.rs, types.rs), bulk-edit patch (patch.rs), note icon and color (note.rs), trash, profiles on disk that cannot be read (unreadable.rs)
 │   │   ├── proxy_manager.rs         # Proxy lifecycle, connection testing, per-proxy check history
 │   │   ├── proxy_udp.rs             # UDP probe (yes/ipv6/no/unknown): STUN through SOCKS5 UDP ASSOCIATE or a bound CONNECT-UDP session
 │   │   ├── connect_udp/             # UDP through HTTP proxies (bound CONNECT-UDP, RFC 9298): capsules, h1/h2 upstream sessions, the browser's requests on the worker's SOCKS5 port

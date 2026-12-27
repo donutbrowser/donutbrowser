@@ -552,7 +552,14 @@
     },
     "duplicating": "{{name}} 복사 중",
     "duplicated": "복사본 생성됨: {{name}}",
-    "lockedToast": "\"{{name}}\"이(가) 잠겼습니다"
+    "lockedToast": "\"{{name}}\"이(가) 잠겼습니다",
+    "unreadable": {
+      "title": "프로필을 읽을 수 없습니다",
+      "hint": "Donut이 삭제한 것은 아닙니다. 다시 시도하거나 프로필 폴더를 확인하세요.",
+      "notice": "Donut이 다음 프로필을 읽지 못했으며 삭제하지는 않았습니다: {{names}}.",
+      "denied": "파일이 이 컴퓨터의 다른 사용자 소유입니다.",
+      "showFolder": "폴더 보기"
+    }
   },
   "createProfile": {
     "configureTitle": "새 {{browser}} 프로필 생성",
@@ -3015,7 +3022,8 @@
     "profileRequestRemote": "이 프로필은 원격 세션에서 실행 중이라 넘겨줄 수 없습니다.",
     "profileRequestLimit": "요청이 너무 많습니다. 몇 분 후 다시 요청하세요.",
     "profileRequestEnded": "이 요청은 이미 종료되었습니다.",
-    "profileRequestFailed": "요청을 보낼 수 없습니다. 연결을 확인하고 다시 시도하세요."
+    "profileRequestFailed": "요청을 보낼 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+    "folderOpenFailed": "폴더를 열 수 없습니다"
   },
   "rail": {
     "profiles": "프로필",

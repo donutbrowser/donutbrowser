@@ -11,7 +11,7 @@ import {
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { withApp } from "../lib/app.mjs";
+import { appFromEnvironment, withApp } from "../lib/app.mjs";
 import {
   CRX_EXTENSION_NAME,
   CRX_EXTENSION_VERSION,
@@ -3046,4 +3046,135 @@ test("with no browser to ask, the profile creation allowance is unknown", async 
     // The allowance is the browser's answer; this suite has no Wayfern binary.
     assert.equal(await app.invoke("get_profile_creation_allowance"), null);
   });
+});
+
+test("profiles of older versions stay after an update, and one that cannot be read is named, never shown as gone", async () => {
+  const app = appFromEnvironment("entities-older-profiles");
+  const profilesDir = path.join(app.dataRoot, "data", "profiles");
+  const file = (id) => path.join(profilesDir, id, "metadata.json");
+  const browserFile = (id) =>
+    path.join(profilesDir, id, "profile", "Default", "Bookmarks");
+  const seed = async (id, metadata) => {
+    await mkdir(path.dirname(browserFile(id)), { recursive: true });
+    await writeFile(browserFile(id), `bookmarks of ${id}`);
+    await writeFile(
+      file(id),
+      typeof metadata === "string"
+        ? metadata
+        : JSON.stringify({ id, ...metadata }),
+    );
+  };
+  const ids = [1, 2, 3, 4].map(
+    (n) => `${`${n}`.repeat(8)}-1111-4111-8111-111111111111`,
+  );
+  const [wayfern, minimal, camoufox, damaged] = ids;
+  await seed(wayfern, {
+    name: "Old Wayfern",
+    browser: "wayfern",
+    version: "148.0.7778.179",
+    proxy_id: null,
+    process_id: 4194000,
+    last_launch: 1781000000,
+    release_type: "stable",
+    camoufox_config: null,
+    wayfern_config: {
+      os: "linux",
+      executable_path: null,
+      fingerprint: '{"platform":"Linux x86_64"}',
+    },
+    tags: ["kept"],
+    note: "kept",
+    sync_enabled: false,
+    host_os: "linux",
+  });
+  await seed(minimal, {
+    name: "First Fields Only",
+    browser: "wayfern",
+    version: "145.0.7632.1",
+  });
+  await seed(camoufox, {
+    name: "Old Camoufox",
+    browser: "camoufox",
+    version: "v135.0.1-beta.24",
+    camoufox_config: { os: "linux", geoip: true },
+    host_os: "linux",
+  });
+  const damagedText = '{"name":"Damaged Work","browser":';
+  await seed(damaged, damagedText);
+
+  const notice = () =>
+    app.execute(
+      `return document.querySelector('[data-testid="unreadable-profiles-notice"]')?.innerText ?? null;`,
+    );
+  const emptyKind = () =>
+    app.execute(
+      `return document.querySelector('[data-slot="profiles-empty-state"]')?.dataset.emptyKind ?? null;`,
+    );
+  const retry = (root) =>
+    app.execute(
+      `[...document.querySelectorAll(arguments[0] + " button")]
+        .find((button) => button.textContent.trim() === arguments[1]).click();`,
+      [root, "Retry"],
+    );
+  try {
+    await app.start();
+    const listed = await app.invoke("list_browser_profiles");
+    assert.deepEqual(listed.map((profile) => profile.name).sort(), [
+      "First Fields Only",
+      "Old Camoufox",
+      "Old Wayfern",
+    ]);
+    const old = listed.find((profile) => profile.id === wayfern);
+    assert.deepEqual(old.tags, ["kept"]);
+    assert.equal(old.note, "kept");
+
+    // Its name cannot be told any more, so its folder names it.
+    await app.waitFor(async () => (await notice())?.includes("44444444"), {
+      description: "the notice about the damaged profile",
+    });
+    assert.deepEqual(await app.invoke("list_unreadable_profiles"), [
+      { folder: damaged, name: null, reason: "damaged" },
+    ]);
+    await app.capture("unreadable-profile-notice");
+
+    // Every profile damaged: the page must not invite to a first profile.
+    const good = new Map();
+    for (const id of [wayfern, minimal, camoufox]) {
+      good.set(id, await readFile(file(id), "utf8"));
+      await writeFile(file(id), "{}");
+    }
+    await retry('[data-testid="unreadable-profiles-notice"]');
+    await app.waitFor(async () => (await emptyKind()) === "unavailable", {
+      description: "the state for profiles that could not be read",
+    });
+    await app.capture("profiles-unavailable");
+
+    for (const [id, content] of good) await writeFile(file(id), content);
+    await writeFile(
+      file(damaged),
+      JSON.stringify({
+        id: damaged,
+        name: "Damaged Work",
+        browser: "wayfern",
+        version: "145.0.7632.1",
+      }),
+    );
+    await retry('[data-slot="profiles-empty-state"]');
+    await app.waitFor(
+      async () => (await emptyKind()) === null && (await notice()) === null,
+      { description: "every profile listed again" },
+    );
+    assert.equal((await app.invoke("list_browser_profiles")).length, 4);
+    for (const id of ids) {
+      assert.equal(
+        await readFile(browserFile(id), "utf8"),
+        `bookmarks of ${id}`,
+      );
+    }
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    await app.close();
+  }
 });

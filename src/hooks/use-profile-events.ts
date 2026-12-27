@@ -11,6 +11,8 @@ interface UseProfileEventsReturn {
   runningProfiles: Set<string>;
   isLoading: boolean;
   error: string | null;
+  /** The last load of the profiles failed: an empty list says nothing. */
+  loadFailed: boolean;
   loadProfiles: () => Promise<void>;
   loadGroups: () => Promise<void>;
   clearError: () => void;
@@ -42,16 +44,26 @@ export function useProfileEvents(): UseProfileEventsReturn {
   );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const showProfiles = useCallback((list: BrowserProfile[]) => {
+    setProfiles(list);
+    setLoadFailed(false);
+    setError(null);
+  }, []);
+  const failProfiles = useCallback((err: unknown) => {
+    console.error("Failed to load profiles:", err);
+    setLoadFailed(true);
+    setError(profilesError(err));
+  }, []);
 
   const loadProfiles = useCallback(async () => {
     try {
-      setProfiles(await profileList.refresh());
-      setError(null);
+      showProfiles(await profileList.refresh());
     } catch (err: unknown) {
-      console.error("Failed to load profiles:", err);
-      setError(profilesError(err));
+      failProfiles(err);
     }
-  }, []);
+  }, [showProfiles, failProfiles]);
 
   const loadGroups = useCallback(async () => {
     try {
@@ -72,14 +84,8 @@ export function useProfileEvents(): UseProfileEventsReturn {
     let runningUnlisten: (() => void) | undefined;
 
     const stopProfiles = profileList.subscribe({
-      value: (list) => {
-        setProfiles(list);
-        setError(null);
-      },
-      error: (err) => {
-        console.error("Failed to load profiles:", err);
-        setError(profilesError(err));
-      },
+      value: showProfiles,
+      error: failProfiles,
     });
     const stopGroups = groupList.subscribe({
       value: setGroups,
@@ -98,13 +104,11 @@ export function useProfileEvents(): UseProfileEventsReturn {
           }),
         ]);
         if (disposed) return;
-        setProfiles(list);
+        showProfiles(list);
         setGroups(groupsWithCounts);
-        setError(null);
       } catch (err) {
         if (disposed) return;
-        console.error("Failed to load profiles:", err);
-        setError(profilesError(err));
+        failProfiles(err);
       }
 
       try {
@@ -144,7 +148,7 @@ export function useProfileEvents(): UseProfileEventsReturn {
       stopGroups();
       runningUnlisten?.();
     };
-  }, []);
+  }, [showProfiles, failProfiles]);
 
   // Hydrate the running set from the loaded list: every profile with a
   // stored process_id is a candidate. The Rust status checker emits
@@ -167,6 +171,7 @@ export function useProfileEvents(): UseProfileEventsReturn {
     runningProfiles,
     isLoading,
     error,
+    loadFailed,
     loadProfiles,
     loadGroups,
     clearError,

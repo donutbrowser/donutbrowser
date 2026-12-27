@@ -552,7 +552,14 @@
     },
     "duplicating": "Đang sao chép {{name}}",
     "duplicated": "Đã tạo bản sao: {{name}}",
-    "lockedToast": "\"{{name}}\" đã khóa"
+    "lockedToast": "\"{{name}}\" đã khóa",
+    "unreadable": {
+      "title": "Không đọc được hồ sơ của bạn",
+      "hint": "Donut không xóa chúng. Hãy thử lại hoặc kiểm tra thư mục hồ sơ.",
+      "notice": "Donut không đọc được các hồ sơ này và không xóa chúng: {{names}}.",
+      "denied": "Tệp của chúng thuộc về người dùng khác trên máy tính này.",
+      "showFolder": "Hiện thư mục"
+    }
   },
   "createProfile": {
     "configureTitle": "Tạo hồ sơ {{browser}} mới",
@@ -3015,7 +3022,8 @@
     "profileRequestRemote": "Hồ sơ này chạy trong phiên từ xa nên không ai có thể nhường.",
     "profileRequestLimit": "Quá nhiều yêu cầu. Hãy đợi vài phút rồi xin lại.",
     "profileRequestEnded": "Yêu cầu này đã kết thúc.",
-    "profileRequestFailed": "Không thể gửi yêu cầu. Hãy kiểm tra kết nối rồi thử lại."
+    "profileRequestFailed": "Không thể gửi yêu cầu. Hãy kiểm tra kết nối rồi thử lại.",
+    "folderOpenFailed": "Không mở được thư mục"
   },
   "rail": {
     "profiles": "Profile",

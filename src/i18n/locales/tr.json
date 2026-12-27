@@ -552,7 +552,14 @@
     },
     "duplicating": "{{name}} kopyalanıyor",
     "duplicated": "Kopya oluşturuldu: {{name}}",
-    "lockedToast": "\"{{name}}\" kilitlendi"
+    "lockedToast": "\"{{name}}\" kilitlendi",
+    "unreadable": {
+      "title": "Profilleriniz okunamadı",
+      "hint": "Donut onları silmedi. Yeniden deneyin veya profil klasörünü kontrol edin.",
+      "notice": "Donut şu profilleri okuyamadı ve silmedi: {{names}}.",
+      "denied": "Dosyaları bu bilgisayarın başka bir kullanıcısına ait.",
+      "showFolder": "Klasörü göster"
+    }
   },
   "createProfile": {
     "configureTitle": "Yeni {{browser}} Profili Oluştur",
@@ -3015,7 +3022,8 @@
     "profileRequestRemote": "Bu profil uzak bir oturumda çalışıyor, bu yüzden devredilemez.",
     "profileRequestLimit": "Çok fazla istek. Birkaç dakika bekleyip yeniden isteyin.",
     "profileRequestEnded": "Bu istek zaten sona erdi.",
-    "profileRequestFailed": "İstek gönderilemedi. Bağlantınızı kontrol edip yeniden deneyin."
+    "profileRequestFailed": "İstek gönderilemedi. Bağlantınızı kontrol edip yeniden deneyin.",
+    "folderOpenFailed": "Klasör açılamadı"
   },
   "rail": {
     "profiles": "Profiller",

@@ -552,7 +552,14 @@
     },
     "duplicating": "{{name}} wird kopiert",
     "duplicated": "Kopie erstellt: {{name}}",
-    "lockedToast": "„{{name}}“ ist gesperrt"
+    "lockedToast": "„{{name}}“ ist gesperrt",
+    "unreadable": {
+      "title": "Ihre Profile konnten nicht gelesen werden",
+      "hint": "Donut hat sie nicht gelöscht. Versuchen Sie es erneut oder prüfen Sie den Profilordner.",
+      "notice": "Donut konnte diese Profile nicht lesen und hat sie nicht gelöscht: {{names}}.",
+      "denied": "Die Dateien gehören einem anderen Benutzer dieses Computers.",
+      "showFolder": "Ordner anzeigen"
+    }
   },
   "createProfile": {
     "configureTitle": "Neues {{browser}}-Profil erstellen",
@@ -3015,7 +3022,8 @@
     "profileRequestRemote": "Dieses Profil läuft in einer Remote-Sitzung, daher kann es niemand übergeben.",
     "profileRequestLimit": "Zu viele Anfragen. Warten Sie ein paar Minuten und fragen Sie dann erneut.",
     "profileRequestEnded": "Diese Anfrage ist bereits beendet.",
-    "profileRequestFailed": "Die Anfrage konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    "profileRequestFailed": "Die Anfrage konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "folderOpenFailed": "Der Ordner konnte nicht geöffnet werden"
   },
   "rail": {
     "profiles": "Profile",

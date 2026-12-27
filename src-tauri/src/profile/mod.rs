@@ -9,6 +9,7 @@ pub mod patch;
 pub mod portable;
 pub mod trash;
 pub mod types;
+pub mod unreadable;
 
 pub use manager::ProfileManager;
 pub use types::BrowserProfile;

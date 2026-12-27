@@ -51,6 +51,8 @@ export const commandCoverage = {
       "create_browser_profile_new",
       "wayfern_manager::get_profile_creation_allowance",
       "list_browser_profiles",
+      "profile::unreadable::list_unreadable_profiles",
+      "profile::unreadable::open_profiles_directory",
       "get_all_tags",
       "update_profile_proxy",
       "update_profile_vpn",

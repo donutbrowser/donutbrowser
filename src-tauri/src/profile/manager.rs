@@ -750,8 +750,8 @@ impl ProfileManager {
 
     let mut profiles = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    for entry in fs::read_dir(&profiles_dir)? {
-      let entry = entry?;
+    // One entry the disk refuses must not hide every other profile.
+    for entry in fs::read_dir(&profiles_dir)?.flatten() {
       // UUID directories containing metadata.json. A stat of the file inside
       // also settles whether the entry is a directory.
       let metadata_file = entry.path().join("metadata.json");
@@ -769,6 +769,19 @@ impl ProfileManager {
       });
 
     Ok(profiles)
+  }
+
+  /// The profiles `list_profiles` leaves out although they are on disk.
+  pub fn unreadable_profiles(&self) -> Vec<crate::profile::unreadable::UnreadableProfile> {
+    let Ok(entries) = fs::read_dir(self.get_profiles_dir()) else {
+      return Vec::new();
+    };
+    entries
+      .flatten()
+      .map(|entry| entry.path())
+      .filter(|dir| load_metadata(&dir.join("metadata.json")).is_none())
+      .filter_map(|dir| crate::profile::unreadable::diagnose(&dir))
+      .collect()
   }
 
   /// One profile by id, read from its own metadata.json.

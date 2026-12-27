@@ -2050,6 +2050,10 @@ interface ProfilesDataTableProps {
   isLoading?: boolean;
   /** True when the app has zero profiles overall (not just a filtered view). */
   showOnboardingEmptyState?: boolean;
+  /** Profiles exist but none could be read: never invite to a first one. */
+  profilesUnavailable?: boolean;
+  onRetryLoad?: () => void;
+  onShowProfilesFolder?: () => void;
   onCreateProfile?: () => void;
   onImportProfiles?: () => void;
   /** Profile id -> raw error of its last failed launch. */
@@ -2124,6 +2128,9 @@ export function ProfilesDataTable({
   onInfoDialogProfileChange,
   isLoading = false,
   showOnboardingEmptyState = false,
+  profilesUnavailable = false,
+  onRetryLoad,
+  onShowProfilesFolder,
   onCreateProfile,
   onImportProfiles,
   launchErrors = EMPTY_LAUNCH_ERRORS,
@@ -4604,9 +4611,11 @@ export function ProfilesDataTable({
       {noProfiles && (
         <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-10">
           <ProfilesEmptyState
-            kind="onboarding"
+            kind={profilesUnavailable ? "unavailable" : "onboarding"}
             onCreateProfile={onCreateProfile}
             onImportProfiles={onImportProfiles}
+            onRetryLoad={onRetryLoad}
+            onShowFolder={onShowProfilesFolder}
           />
         </div>
       )}

@@ -1217,42 +1217,7 @@ pub async fn open_log_directory(app_handle: tauri::AppHandle) -> Result<(), Stri
   if !dir.exists() {
     std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create log dir: {e}"))?;
   }
-  let path = dir.to_string_lossy().to_string();
-
-  #[cfg(target_os = "macos")]
-  {
-    let child = std::process::Command::new("open")
-      .arg(&path)
-      .spawn()
-      .map_err(|e| format!("Failed to open log dir: {e}"))?;
-    log::info!(
-      "Process spawned pid={} purpose=\"reveal log dir\" tool=open",
-      child.id()
-    );
-  }
-  #[cfg(target_os = "windows")]
-  {
-    let child = std::process::Command::new("explorer")
-      .arg(&path)
-      .spawn()
-      .map_err(|e| format!("Failed to open log dir: {e}"))?;
-    log::info!(
-      "Process spawned pid={} purpose=\"reveal log dir\" tool=explorer",
-      child.id()
-    );
-  }
-  #[cfg(target_os = "linux")]
-  {
-    let child = std::process::Command::new("xdg-open")
-      .arg(&path)
-      .spawn()
-      .map_err(|e| format!("Failed to open log dir: {e}"))?;
-    log::info!(
-      "Process spawned pid={} purpose=\"reveal log dir\" tool=xdg-open",
-      child.id()
-    );
-  }
-  Ok(())
+  crate::reveal_dir::reveal_dir(&dir, "log")
 }
 
 #[tauri::command]
