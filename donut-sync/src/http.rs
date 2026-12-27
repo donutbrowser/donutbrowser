@@ -19,6 +19,7 @@ use crate::jsval::Body;
 use crate::log;
 use crate::subscribe::Subscriber;
 use crate::sync::SyncService;
+use crate::team_rights::Right;
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
 pub type ResBody = UnsyncBoxBody<Bytes, BoxError>;
@@ -270,6 +271,10 @@ async fn route(state: &Arc<AppState>, parts: &Parts, body: Body) -> Response<Res
         Err(error) => error_response(error),
       }
     }
+    (&Method::POST, "/v1/internal/team-right") => match team_right(state, parts, &body).await {
+      Ok(value) => json_response(200, &value),
+      Err(error) => error_response(error),
+    },
     (&Method::POST, lease_route) if lease_route.starts_with("/v1/locks/") => {
       let name = &lease_route["/v1/locks/".len()..];
       if !LEASE_ROUTES.contains(&name) {
@@ -510,29 +515,65 @@ fn subscribe(state: &Arc<AppState>, ctx: UserContext, parts: &Parts) -> Response
     .expect("static response parts are valid")
 }
 
-/// The backend's trim of an account's profiles to its plan, after a
-/// downgrade. Guarded by `INTERNAL_KEY`.
-async fn cleanup_excess_profiles(
-  state: &AppState,
-  parts: &Parts,
-  body: &Body,
-) -> Result<Value, ApiError> {
+/// The routes of the backend are guarded by `INTERNAL_KEY`.
+fn assert_internal(state: &AppState, parts: &Parts) -> Result<(), ApiError> {
   let key = header_value(parts, "x-internal-key").unwrap_or_default();
   let authorized = state
     .internal_key
     .as_deref()
     .is_some_and(|expected| !key.is_empty() && safe_equal(&key, expected));
-  if !authorized {
-    return Err(ApiError::unauthorized("Invalid internal key"));
+  if authorized {
+    Ok(())
+  } else {
+    Err(ApiError::unauthorized("Invalid internal key"))
   }
-  // The id becomes part of a destructive delete prefix, so it must be a
-  // plain id: no empty value, no slashes or dots.
-  let user_id = body
-    .optional_field("userId")
+}
+
+/// A plain id of the backend's: no empty value, no slashes or dots.
+fn plain_id<'a>(body: &'a Body, name: &str) -> Result<&'a str, ApiError> {
+  body
+    .optional_field(name)
     .as_str()
     .filter(|id| crate::auth::group_id_valid(id))
-    .ok_or_else(|| ApiError::bad_request("Invalid userId"))?
-    .to_string();
+    .ok_or_else(|| ApiError::bad_request(&format!("Invalid {name}")))
+}
+
+/// Whether a member may use a right on a profile. The backend has the
+/// member's rules, and only this server knows which group a profile is in.
+async fn team_right(state: &AppState, parts: &Parts, body: &Body) -> Result<Value, ApiError> {
+  assert_internal(state, parts)?;
+  let right = body
+    .optional_field("right")
+    .as_str()
+    .and_then(Right::named)
+    .ok_or_else(|| ApiError::bad_request("Invalid right"))?;
+  let (user_id, profile_id) = (plain_id(body, "userId")?, plain_id(body, "profileId")?);
+  let member = state.guard.member(user_id).await.map_err(|e| {
+    log::warn("AuthGuard", &format!("Team scope unknown: {e}"));
+    ApiError::with_message(503, "The Donut account service could not be reached")
+  })?;
+  let allowed = state
+    .sync
+    .may(
+      &member.context,
+      member.team_id.as_deref(),
+      profile_id,
+      right,
+    )
+    .await?;
+  Ok(json!({ "allowed": allowed }))
+}
+
+/// The backend's trim of an account's profiles to its plan, after a
+/// downgrade.
+async fn cleanup_excess_profiles(
+  state: &AppState,
+  parts: &Parts,
+  body: &Body,
+) -> Result<Value, ApiError> {
+  assert_internal(state, parts)?;
+  // The id becomes part of a destructive delete prefix.
+  let user_id = plain_id(body, "userId")?;
   let max_profiles = body
     .optional_field("maxProfiles")
     .as_number()
@@ -540,7 +581,7 @@ async fn cleanup_excess_profiles(
     .ok_or_else(|| ApiError::bad_request("Invalid maxProfiles"))?;
   state
     .sync
-    .cleanup_excess_profiles(&user_id, max_profiles as usize)
+    .cleanup_excess_profiles(user_id, max_profiles as usize)
     .await
 }
 

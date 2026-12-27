@@ -43,6 +43,7 @@ pub fn owner() -> UserContext {
     sub: Some("owner".to_string()),
     team_role: None,
     group_ids: None,
+    rules: None,
   }
 }
 

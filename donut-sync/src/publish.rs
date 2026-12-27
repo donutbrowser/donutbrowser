@@ -8,6 +8,7 @@ use futures_util::StreamExt;
 use serde_json::{Value, json};
 use tokio::sync::Semaphore;
 
+use super::access::Change;
 use super::{PROFILE_ROOT, SyncService, store_error};
 use crate::auth::{Mode, UserContext};
 use crate::error::ApiError;
@@ -119,7 +120,7 @@ impl SyncService {
       self.validate_write_access(ctx, Some(key))?;
     }
     self
-      .assert_group_write(ctx, Some(&publish.manifest), None)
+      .assert_change(ctx, Some(&publish.manifest), Change::Put(None))
       .await?;
     self
       .check_profile_limit(ctx, &[Some(publish.manifest.clone())])

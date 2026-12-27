@@ -6,7 +6,6 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use futures_util::future::try_join_all;
-use futures_util::{StreamExt, TryStreamExt};
 use regex_lite::Regex;
 use serde_json::{Map, Value, json};
 
@@ -14,7 +13,7 @@ use crate::auth::{Mode, TeamRole, UserContext, group_id_valid};
 use crate::backend::Backend;
 use crate::coalesce::Coalescer;
 use crate::error::ApiError;
-use crate::group_cache::{Group, GroupCache};
+use crate::group_cache::GroupCache;
 use crate::index::Index;
 use crate::jsval::{Body, Field};
 use crate::log;
@@ -24,6 +23,10 @@ use crate::store::{HeadOutput, ListInput, Store, StoreError};
 use crate::time;
 use crate::transfer::TransferSigner;
 
+use access::Change;
+
+#[path = "access.rs"]
+pub mod access;
 #[path = "batches.rs"]
 pub mod batches;
 #[path = "locks.rs"]
@@ -47,8 +50,6 @@ const MAX_BATCH_ITEMS: usize = 1000;
 pub const SNAPSHOTS_PER_KIND: usize = 3;
 /// Objects copied at a time.
 const COPY_CONCURRENCY: usize = 8;
-/// Profile groups read at a time for one request.
-const GROUP_READS: usize = 32;
 /// Accounts whose stored profiles are remembered.
 const STORED_PROFILES_MAX: usize = 10_000;
 /// How long the requests of one sync are waited for before their account's
@@ -56,9 +57,6 @@ const STORED_PROFILES_MAX: usize = 10_000;
 const USAGE_PAUSE: Duration = Duration::from_secs(5);
 /// How long an account's stored profiles are trusted to still be there.
 const STORED_PROFILES_TTL: Duration = Duration::from_secs(60);
-
-/// The `group-id` a profile without a group carries.
-pub const UNGROUPED: &str = "__ungrouped__";
 
 /// A profile's objects, relative to the namespace: its root and its id. A
 /// restore point (`snapshots/<root>`) belongs to the profile it copies.
@@ -399,145 +397,6 @@ impl SyncService {
     key.get(ctx.prefix.len()..).unwrap_or("")
   }
 
-  async fn profile_group(&self, ctx: &UserContext, root: &str) -> Result<Group, ApiError> {
-    let key = format!("{}{root}metadata.json", ctx.prefix);
-    if let Some(group) = self.groups.get(&key) {
-      return Ok(group);
-    }
-    let group = match self.store.head_object(&key).await {
-      Ok(head) => Group::from_id(head.metadata_value("group-id")),
-      Err(StoreError::NotFound) => Group::Missing,
-      Err(e) => return Err(store_error(e)),
-    };
-    self.groups.insert(key, group.clone());
-    Ok(group)
-  }
-
-  /// Which of the objects at `keys` a member limited to `groups` may see. A
-  /// profile's objects follow its group; a group's config object follows the
-  /// group itself; everything else is shared team config.
-  async fn reachable(
-    &self,
-    ctx: &UserContext,
-    groups: &[String],
-    keys: &[&str],
-  ) -> Result<Vec<bool>, ApiError> {
-    let relative = |key| self.relative(ctx, key);
-    let roots: HashSet<String> = keys
-      .iter()
-      .filter_map(|key| Some(PROFILE_KEY.captures(relative(key))?[1].to_string()))
-      .collect();
-    let profiles: HashMap<String, Group> = futures_util::stream::iter(roots)
-      .map(|root| async move {
-        let group = self.profile_group(ctx, &root).await?;
-        Ok::<_, ApiError>((root, group))
-      })
-      .buffer_unordered(GROUP_READS)
-      .try_collect()
-      .await?;
-    Ok(
-      keys
-        .iter()
-        .map(|key| {
-          let key = relative(key);
-          if let Some(found) = GROUP_KEY.captures(key) {
-            return groups.iter().any(|g| g == &found[1]);
-          }
-          let Some(profile) = PROFILE_KEY.captures(key) else {
-            return true;
-          };
-          matches!(profiles.get(&profile[1]), Some(Group::Named(group)) if groups.contains(group))
-        })
-        .collect(),
-    )
-  }
-
-  async fn assert_reachable<'a>(
-    &self,
-    ctx: &UserContext,
-    keys: impl IntoIterator<Item = Option<&'a str>>,
-  ) -> Result<(), ApiError> {
-    let Some(groups) = &ctx.group_ids else {
-      return Ok(());
-    };
-    let keys: Vec<&str> = keys.into_iter().map(Option::unwrap_or_default).collect();
-    if self
-      .reachable(ctx, groups, &keys)
-      .await?
-      .iter()
-      .all(|&seen| seen)
-    {
-      return Ok(());
-    }
-    Err(group_denied())
-  }
-
-  /// A limited member may change a profile only inside its groups: the group
-  /// it is in now, and the group a new metadata object names. A new profile
-  /// starts with its metadata, so its first write names its group.
-  async fn assert_group_write(
-    &self,
-    ctx: &UserContext,
-    key: Option<&str>,
-    metadata: Option<&[(String, String)]>,
-  ) -> Result<(), ApiError> {
-    let Some(groups) = &ctx.group_ids else {
-      return Ok(());
-    };
-    let relative = self.relative(ctx, key.unwrap_or(""));
-    let mut allowed = true;
-    if let Some(found) = GROUP_KEY.captures(relative) {
-      allowed = groups.iter().any(|g| g == &found[1]);
-    } else if let Some(profile) = PROFILE_KEY.captures(relative) {
-      let root = profile[1].to_string();
-      let current = self.profile_group(ctx, &root).await?;
-      let is_metadata = relative == format!("{root}metadata.json");
-      let named = metadata.and_then(|m| {
-        m.iter()
-          .find(|(k, _)| k == "group-id")
-          .map(|(_, v)| v.as_str())
-      });
-      match &current {
-        Group::Unnamed => allowed = false,
-        Group::Named(group) if !groups.contains(group) => allowed = false,
-        Group::Missing if !is_metadata => allowed = false,
-        _ => {}
-      }
-      if is_metadata && !named.is_some_and(|n| groups.iter().any(|g| g == n)) {
-        allowed = false;
-      }
-      if allowed && is_metadata && named.is_some() {
-        // The next read must see the group this write gives the profile.
-        self
-          .groups
-          .forget(&format!("{}{root}metadata.json", ctx.prefix));
-      }
-    }
-    if allowed { Ok(()) } else { Err(group_denied()) }
-  }
-
-  /// `items` without the ones a limited member may not see, order kept.
-  pub(crate) async fn reachable_only<T>(
-    &self,
-    ctx: &UserContext,
-    items: Vec<T>,
-    key_of: impl Fn(&T) -> String,
-  ) -> Result<Vec<T>, ApiError> {
-    let Some(groups) = &ctx.group_ids else {
-      return Ok(items);
-    };
-    let keys: Vec<String> = items.iter().map(&key_of).collect();
-    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
-    let verdicts = self.reachable(ctx, groups, &keys).await?;
-    Ok(
-      items
-        .into_iter()
-        .zip(verdicts)
-        .filter_map(|(item, reachable)| reachable.then_some(item))
-        .collect(),
-    )
-  }
-
   // --- object routes ---------------------------------------------------------
 
   pub async fn stat(&self, body: &Body, ctx: &UserContext) -> Result<Value, ApiError> {
@@ -562,7 +421,7 @@ impl SyncService {
     self.validate_write_access(ctx, key.as_deref())?;
     let metadata = sanitize_metadata(body.field("metadata")?);
     self
-      .assert_group_write(ctx, key.as_deref(), metadata.as_deref())
+      .assert_change(ctx, key.as_deref(), Change::Put(metadata.as_deref()))
       .await?;
     self
       .check_profile_limit(ctx, std::slice::from_ref(&key))
@@ -616,7 +475,9 @@ impl SyncService {
     let raw_key = body.field("key")?;
     let key = self.scope_key(ctx, raw_key);
     self.validate_write_access(ctx, key.as_deref())?;
-    self.assert_group_write(ctx, key.as_deref(), None).await?;
+    self
+      .assert_change(ctx, key.as_deref(), Change::Delete)
+      .await?;
     let raw_tombstone = body.field("tombstoneKey")?;
     let tombstone_key = if raw_tombstone.truthy() {
       self.scope_key(ctx, raw_tombstone)
@@ -625,6 +486,9 @@ impl SyncService {
     };
     if raw_tombstone.truthy() {
       self.validate_write_access(ctx, tombstone_key.as_deref())?;
+      self
+        .assert_tombstone(ctx, key.as_deref(), tombstone_key.as_deref())
+        .await?;
     }
 
     let mut written = self.index.writes();
@@ -774,7 +638,7 @@ impl SyncService {
     try_join_all(
       keys
         .iter()
-        .map(|key| self.assert_group_write(ctx, key.as_deref(), None)),
+        .map(|key| self.assert_change(ctx, key.as_deref(), Change::Put(None))),
     )
     .await?;
     let mut out_items = Vec::with_capacity(keys.len());
@@ -867,7 +731,7 @@ impl SyncService {
       return Err(group_denied());
     }
     self
-      .assert_group_write(ctx, prefix.as_deref(), None)
+      .assert_change(ctx, prefix.as_deref(), Change::Delete)
       .await?;
     if ctx.mode != Mode::SelfHosted && relative.is_empty() {
       return Err(ApiError::forbidden("Refusing to delete an empty prefix"));
@@ -880,6 +744,9 @@ impl SyncService {
     };
     if raw_tombstone.truthy() {
       self.validate_write_access(ctx, tombstone_key.as_deref())?;
+      self
+        .assert_tombstone(ctx, prefix.as_deref(), tombstone_key.as_deref())
+        .await?;
     }
 
     let mut deleted_count = 0usize;
@@ -1069,7 +936,7 @@ impl SyncService {
     let live = self.scope_str(ctx, &root);
     let base = self.scope_str(ctx, &format!("snapshots/{root}"));
     self.validate_write_access(ctx, Some(&base))?;
-    self.assert_group_write(ctx, Some(&live), None).await?;
+    self.assert_change(ctx, Some(&live), Change::Edit).await?;
     let objects: Vec<(String, u64)> = self
       .list_all(&live)
       .await?
@@ -1163,7 +1030,7 @@ impl SyncService {
     let base = self.scope_str(ctx, &format!("snapshots/{root}"));
     self.validate_write_access(ctx, Some(&base))?;
     let live = self.scope_str(ctx, &root);
-    self.assert_group_write(ctx, Some(&live), None).await?;
+    self.assert_change(ctx, Some(&live), Change::Edit).await?;
     self.remove_snapshot(ctx, &root, &id).await?;
     Ok(json!({ "deleted": true }))
   }
@@ -1181,7 +1048,7 @@ impl SyncService {
     let live = self.scope_str(ctx, &root);
     let source = self.scope_str(ctx, &format!("snapshots/{root}{id}/"));
     self.validate_write_access(ctx, Some(&source))?;
-    self.assert_group_write(ctx, Some(&live), None).await?;
+    self.assert_change(ctx, Some(&live), Change::Edit).await?;
     let kept: Vec<String> = self
       .list_all(&format!("{source}files/"))
       .await?

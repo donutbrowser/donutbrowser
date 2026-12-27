@@ -43,6 +43,7 @@ fn user(sub: &str) -> UserContext {
     sub: Some(sub.to_string()),
     team_role: None,
     group_ids: None,
+    rules: None,
   }
 }
 

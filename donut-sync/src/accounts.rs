@@ -124,7 +124,9 @@ impl DonutAccounts {
       .http
       .post(format!("{}/api/auth/server-sync/introspect", self.api_url))
       .timeout(REQUEST_TIMEOUT)
-      .json(&serde_json::json!({ "token": token, "server": self.public_url }))
+      // `rules`: this server holds a member to them. The API gives a member
+      // who has rules only to a server that says so.
+      .json(&serde_json::json!({ "token": token, "server": self.public_url, "rules": true }))
       .send()
       .await
       .map_err(|e| Unreachable(e.to_string()))?;

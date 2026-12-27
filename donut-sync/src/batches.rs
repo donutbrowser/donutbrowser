@@ -16,6 +16,7 @@ use hyper::{Response, header};
 use serde_json::{Map, Value, json};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
+use super::access::Change;
 use super::{SyncService, sanitize_metadata};
 use crate::auth::{Mode, UserContext};
 use crate::error::ApiError;
@@ -202,7 +203,7 @@ impl SyncService {
       self.validate_write_access(ctx, Some(&scoped))?;
       let metadata = sanitize_metadata(field_of(&header, "metadata"));
       self
-        .assert_group_write(ctx, Some(&scoped), metadata.as_deref())
+        .assert_change(ctx, Some(&scoped), Change::Put(metadata.as_deref()))
         .await?;
       uploads.push(Upload {
         key: key.to_string(),

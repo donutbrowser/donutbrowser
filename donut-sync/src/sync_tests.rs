@@ -49,6 +49,7 @@ fn team_context(role: TeamRole) -> UserContext {
     sub: None,
     team_role: Some(role),
     group_ids: None,
+    rules: None,
   }
 }
 
@@ -238,6 +239,7 @@ fn limited() -> UserContext {
     sub: None,
     team_role: Some(TeamRole::Member),
     group_ids: Some(vec!["g1".to_string()]),
+    rules: None,
   }
 }
 
@@ -558,6 +560,7 @@ fn cloud_with_limit() -> UserContext {
     sub: Some("u1".to_string()),
     team_role: None,
     group_ids: None,
+    rules: None,
   }
 }
 

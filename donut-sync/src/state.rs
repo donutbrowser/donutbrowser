@@ -13,17 +13,19 @@ use crate::index::{Change, Changes, Space};
 use crate::jsval::Body;
 use crate::time;
 
-/// The caller's part of a cursor. A member limited to some groups sees a part
-/// of the namespace, so a cursor from before those groups changed is unknown.
+/// The caller's part of a cursor. A limited member sees a part of the
+/// namespace, so a cursor from before the limits changed is unknown.
 fn view(ctx: &UserContext) -> String {
-  let Some(groups) = &ctx.group_ids else {
-    return String::new();
-  };
-  let mut groups = groups.clone();
-  groups.sort();
+  let mark = |of: String| format!("-{}", hex::encode(&Sha256::digest(of.as_bytes())[..4]));
+  let groups = ctx.group_ids.clone().map(|mut groups| {
+    groups.sort();
+    mark(groups.join(","))
+  });
+  let rules = ctx.rules.as_ref().map(|rules| mark(format!("{rules:?}")));
   format!(
-    "-{}",
-    hex::encode(&Sha256::digest(groups.join(",").as_bytes())[..4])
+    "{}{}",
+    groups.unwrap_or_default(),
+    rules.unwrap_or_default()
   )
 }
 

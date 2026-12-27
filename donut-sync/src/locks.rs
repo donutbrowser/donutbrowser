@@ -23,6 +23,7 @@ use crate::error::ApiError;
 use crate::jsval::Body;
 use crate::log;
 use crate::store::StoreError;
+use crate::team_rights::Right;
 use crate::time;
 
 const CONTEXT: &str = "Leases";
@@ -214,6 +215,7 @@ impl SyncService {
       crate::jsval::Field::Value(Value::Bool(true))
     );
     let key = self.lease_key(ctx, root).await?;
+    self.assert_profile_right(ctx, root, Right::Start).await?;
     let lock = self.lease_locks.lock_for(&key);
     let _held = lock.lock().await;
 

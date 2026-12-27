@@ -62,6 +62,14 @@ async fn start(run: &str) -> (Server, Mock) {
         json!({ "ownerId": owner, "teamId": "t1", "teamProfileLimit": 0, "role": "member", "groupIds": ["g1"] })
           .to_string(),
       ),
+      Some(user) if user.starts_with("ruled") => (
+        200,
+        json!({
+          "ownerId": owner, "teamId": "t1", "teamProfileLimit": 0, "role": "member", "groupIds": null,
+          "rules": [{ "scope": "group", "id": "g1", "allow": [], "deny": ["start", "edit"] }],
+        })
+        .to_string(),
+      ),
       Some(user) if user.starts_with("broken") => (500, "boom".to_string()),
       Some(user) if user.starts_with("early") => {
         use std::sync::atomic::Ordering;
@@ -354,6 +362,73 @@ async fn team_roles_and_groups_guard_the_owner_namespace() {
 }
 
 #[tokio::test]
+async fn a_member_is_held_to_the_rules_and_the_backend_can_ask() {
+  let run = uuid::Uuid::new_v4().simple().to_string()[..8].to_string();
+  let (server, _backend) = start(&run).await;
+  let client = http();
+  let owner = sync_token(&format!("owner-{run}"), 0);
+  for (id, group) in [("p1", "g1"), ("p2", "g2")] {
+    for (path, metadata) in [
+      ("metadata.json", json!({ "group-id": group })),
+      ("files/Default/Cookies", json!(null)),
+    ] {
+      let key = format!("profiles/{id}/{path}");
+      put(&client, &server, &owner, &key, metadata).await;
+    }
+  }
+  let user = format!("ruled-{run}");
+  let ruled = sync_token(&user, 0);
+  let download = async |key: &str| {
+    let url = format!("{}/v1/objects/presign-download", server.url);
+    post(&client, &url, Some(&ruled), json!({ "key": key })).await
+  };
+  let (status, body) = download("profiles/p1/files/Default/Cookies").await;
+  assert_eq!(
+    (status, &body["code"], &body["right"]),
+    (403, &json!("TEAM_RIGHT_DENIED"), &json!("start"))
+  );
+  assert_eq!(download("profiles/p1/metadata.json").await.0, 200);
+  assert_eq!(download("profiles/p2/files/Default/Cookies").await.0, 200);
+  let edit = async |id: &str, group: &str| {
+    let key = format!("profiles/{id}/metadata.json");
+    put(&client, &server, &ruled, &key, json!({ "group-id": group }))
+      .await
+      .0
+  };
+  assert_eq!(edit("p1", "g1").await, 403);
+  assert_eq!(edit("p2", "g2").await, 200);
+
+  let ask = async |key: Option<&str>, body: Value| {
+    let mut request = client
+      .post(format!("{}/v1/internal/team-right", server.url))
+      .json(&body);
+    if let Some(key) = key {
+      request = request.header("x-internal-key", key);
+    }
+    let response = request.send().await.unwrap();
+    let status = response.status().as_u16();
+    (status, response.json::<Value>().await.unwrap())
+  };
+  let start_of =
+    |user: &str, id: &str| json!({ "userId": user, "profileId": id, "right": "start" });
+  assert_eq!(ask(None, start_of(&user, "p1")).await.0, 401);
+  for (user, id, allowed) in [
+    (user.as_str(), "p1", false),
+    (user.as_str(), "p2", true),
+    (format!("owner-{run}").as_str(), "p1", true),
+  ] {
+    let answer = ask(Some(INTERNAL_KEY), start_of(user, id)).await;
+    assert_eq!(answer, (200, json!({ "allowed": allowed })), "{user} {id}");
+  }
+  for wrong in [
+    json!({ "userId": "a/b", "profileId": "p1", "right": "start" }),
+    json!({ "userId": "u", "profileId": "p1", "right": "fly" }),
+  ] {
+    assert_eq!(ask(Some(INTERNAL_KEY), wrong).await.0, 400);
+  }
+}
+
+#[tokio::test]
 async fn the_backend_trims_an_account_to_its_plan() {
   let run = uuid::Uuid::new_v4().simple().to_string()[..8].to_string();
   let (server, backend) = start(&run).await;
@@ -577,6 +652,7 @@ async fn an_open_stream_ends_with_the_access_it_was_opened_with() {
     sub: Some(sub.to_string()),
     team_role: Some(TeamRole::Member),
     group_ids: Some(vec!["g1".to_string()]),
+    rules: None,
   };
   let guard = Guard::new(
     None,
@@ -597,6 +673,7 @@ async fn an_open_stream_ends_with_the_access_it_was_opened_with() {
   let alone = UserContext {
     team_role: None,
     group_ids: None,
+    rules: None,
     prefix: "users/gone/".to_string(),
     ..member("gone")
   };

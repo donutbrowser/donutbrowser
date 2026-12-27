@@ -9,6 +9,7 @@ use crate::backend::Backend;
 use crate::jsval::truthy;
 use crate::jwt::{PublicKey, verify_rs256};
 use crate::log;
+use crate::team_rights::Rules;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -44,6 +45,8 @@ pub struct UserContext {
   /// The profile groups this member may reach, when the owner limited them.
   /// `None` is every group. `__ungrouped__` stands for profiles in no group.
   pub group_ids: Option<Vec<String>>,
+  /// What the owner allows and denies this member. `None`: no rules.
+  pub rules: Option<Rules>,
 }
 
 impl UserContext {
@@ -55,6 +58,7 @@ impl UserContext {
       sub: None,
       team_role: None,
       group_ids: None,
+      rules: None,
     }
   }
 }
@@ -103,6 +107,7 @@ pub fn scoped_context(
     sub: Some(sub.to_string()),
     team_role: None,
     group_ids: None,
+    rules: None,
   };
   let Some(TeamScope(scope)) = scope else {
     return context;
@@ -128,6 +133,7 @@ pub fn scoped_context(
         .collect(),
     );
   }
+  context.rules = Rules::parse(scope.get("rules"));
   if let Some(limit) = scope.get("teamProfileLimit").and_then(Value::as_f64)
     && limit > 0.0
   {
@@ -155,6 +161,11 @@ pub fn safe_equal(a: &str, b: &str) -> bool {
     return false;
   }
   a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+pub struct TeamMember {
+  pub context: UserContext,
+  pub team_id: Option<String>,
 }
 
 pub struct Guard {
@@ -250,6 +261,23 @@ impl Guard {
     Err(AuthError::Unauthorized("Invalid sync token or JWT"))
   }
 
+  /// A cloud account as it stands now, by its id, for the backend's questions.
+  pub async fn member(&self, user_id: &str) -> Result<TeamMember, String> {
+    let scope = match &self.backend {
+      Some(backend) => backend.team_scope(user_id).await?,
+      None => return Err("BACKEND_INTERNAL_URL is not set".to_string()),
+    };
+    let team_id = scope
+      .as_ref()
+      .and_then(|TeamScope(scope)| scope.get("teamId")?.as_str())
+      .filter(|id| single_segment(id))
+      .map(str::to_string);
+    Ok(TeamMember {
+      context: scoped_context(Mode::Cloud, user_id, 0.0, scope.as_ref()),
+      team_id,
+    })
+  }
+
   /// Whether the caller behind an open stream still has the access in `ctx`.
   pub async fn standing(&self, ctx: &UserContext, authorization: Option<&str>) -> Standing {
     let sub = ctx.sub.as_deref().unwrap_or("");
@@ -281,6 +309,7 @@ impl Guard {
     // Outside a team the namespace is the person's own, as it was.
     let same = now.team_role == ctx.team_role
       && now.group_ids == ctx.group_ids
+      && now.rules == ctx.rules
       && (now.team_role.is_none() || now.prefix == ctx.prefix);
     if same {
       Standing::Same

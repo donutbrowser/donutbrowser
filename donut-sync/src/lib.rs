@@ -31,6 +31,7 @@ pub mod slots;
 pub mod store;
 pub mod subscribe;
 pub mod sync;
+pub mod team_rights;
 #[cfg(test)]
 mod test_service;
 pub mod time;
