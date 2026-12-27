@@ -359,10 +359,7 @@ export function RailNav({
 
       <div className="my-1 h-px w-5 shrink-0 bg-border [@media(max-height:460px)]:my-0.5" />
 
-      <div
-        data-rail-scroll
-        className="flex min-h-0 w-full scrollbar-none flex-col items-center gap-1 overflow-y-auto [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [@media(max-height:460px)]:gap-0.5"
-      >
+      <div className="flex min-h-0 w-full scrollbar-none flex-col items-center gap-1 overflow-y-auto [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [@media(max-height:460px)]:gap-0.5">
         {TOP_ITEMS.map(({ page, labelKey, anchor }) => {
           const Icon = PAGE_ICONS[page];
           const active =
@@ -381,7 +378,6 @@ export function RailNav({
                 <button
                   type="button"
                   {...tipAnchor(anchor, "right")}
-                  data-rail-bumper
                   onClick={() => {
                     onNavigate(page);
                   }}
@@ -419,7 +415,6 @@ export function RailNav({
               <button
                 type="button"
                 {...tipAnchor("rail-more", "right")}
-                data-rail-bumper
                 aria-label={t("rail.more.label")}
                 className={cn(
                   RAIL_BUTTON,
@@ -468,7 +463,6 @@ export function RailNav({
             type="button"
             {...tipAnchor("rail-settings", "right")}
             {...fidget.handlers}
-            data-rail-bumper
             onClick={() => {
               onNavigate("settings");
             }}

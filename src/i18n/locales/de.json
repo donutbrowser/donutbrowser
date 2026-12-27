@@ -3898,13 +3898,30 @@
       "title": "Cheatcode akzeptiert",
       "description": "30 zusätzliche Donuts hinzugefügt. Sie dienen nur der Dekoration."
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "Neuer Rekord: {{count}}",
-      "jackpot": "Jackpot!"
-    },
     "barrelRoll": {
       "label": "Mach eine Fassrolle"
+    },
+    "game": {
+      "title": "Unentdeckt",
+      "tagline": "Iss die Streusel. Bleib unsichtbar.",
+      "start": "Zum Spielen klicken",
+      "controls": "Mit der Maus oder den Pfeiltasten bewegen. Esc beendet.",
+      "best": "Bestwert: {{score}}",
+      "go": "Los!",
+      "multiplier": "×{{value}}",
+      "undercover": "Getarnt",
+      "dodged": "Ausgewichen",
+      "caught": "Entdeckt",
+      "byTracker": "Ein Tracking-Cookie hat dich erwischt.",
+      "byScan": "Ein Fingerprint-Scan hat dich gesehen.",
+      "newBest": "Neuer Bestwert!",
+      "time": "Zeit",
+      "sprinkles": "Streusel",
+      "eaten": "Cookies gegessen",
+      "again": "Nochmal spielen",
+      "leave": "Verlassen",
+      "paused": "Pausiert",
+      "resume": "Zum Fortsetzen klicken"
     }
   },
   "trash": {

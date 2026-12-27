@@ -3939,13 +3939,30 @@
       "title": "Código secreto aceito",
       "description": "30 donuts extras adicionados. São decorativos."
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "Novo recorde: {{count}}",
-      "jackpot": "Jackpot!"
-    },
     "barrelRoll": {
       "label": "Faça um tonneau"
+    },
+    "game": {
+      "title": "Indetectável",
+      "tagline": "Coma os confeitos. Fique fora de vista.",
+      "start": "Clique para jogar",
+      "controls": "Mova com o mouse ou as setas. Esc para sair.",
+      "best": "Recorde: {{score}}",
+      "go": "Já!",
+      "multiplier": "×{{value}}",
+      "undercover": "Disfarçado",
+      "dodged": "Desviou",
+      "caught": "Detectado",
+      "byTracker": "Um cookie de rastreamento pegou você.",
+      "byScan": "Uma varredura de impressão digital viu você.",
+      "newBest": "Novo recorde!",
+      "time": "Tempo",
+      "sprinkles": "Confeitos",
+      "eaten": "Cookies comidos",
+      "again": "Jogar de novo",
+      "leave": "Sair",
+      "paused": "Pausado",
+      "resume": "Clique para continuar"
     }
   },
   "trash": {

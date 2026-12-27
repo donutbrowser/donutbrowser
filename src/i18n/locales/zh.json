@@ -3898,13 +3898,30 @@
       "title": "作弊码已生效",
       "description": "已额外添加 30 个甜甜圈。仅供观赏。"
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "新纪录：{{count}}",
-      "jackpot": "大奖！"
-    },
     "barrelRoll": {
       "label": "来个桶滚"
+    },
+    "game": {
+      "title": "别被发现",
+      "tagline": "吃掉糖粒，别被看见。",
+      "start": "点击开始",
+      "controls": "用鼠标或方向键移动，按 Esc 退出。",
+      "best": "最高分：{{score}}",
+      "go": "开始！",
+      "multiplier": "×{{value}}",
+      "undercover": "伪装中",
+      "dodged": "躲过",
+      "caught": "被发现了",
+      "byTracker": "你被追踪 Cookie 抓住了。",
+      "byScan": "你被指纹扫描发现了。",
+      "newBest": "新纪录！",
+      "time": "时间",
+      "sprinkles": "糖粒",
+      "eaten": "吃掉的 Cookie",
+      "again": "再玩一次",
+      "leave": "退出",
+      "paused": "已暂停",
+      "resume": "点击继续"
     }
   },
   "trash": {

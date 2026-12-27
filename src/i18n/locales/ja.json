@@ -3898,13 +3898,30 @@
       "title": "隠しコマンドを受け付けました",
       "description": "ドーナツを30個追加しました。飾りです。"
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "新記録: {{count}}",
-      "jackpot": "大当たり!"
-    },
     "barrelRoll": {
       "label": "バレルロールする"
+    },
+    "game": {
+      "title": "見つかるな",
+      "tagline": "スプリンクルを食べて、見つからないように。",
+      "start": "クリックしてプレイ",
+      "controls": "マウスか矢印キーで移動。Esc で終了。",
+      "best": "ベスト: {{score}}",
+      "go": "スタート!",
+      "multiplier": "×{{value}}",
+      "undercover": "変装中",
+      "dodged": "回避",
+      "caught": "検出",
+      "byTracker": "トラッキング Cookie に捕まりました。",
+      "byScan": "フィンガープリントスキャンに見つかりました。",
+      "newBest": "ベスト更新!",
+      "time": "タイム",
+      "sprinkles": "スプリンクル",
+      "eaten": "食べた Cookie",
+      "again": "もう一度",
+      "leave": "終了",
+      "paused": "一時停止",
+      "resume": "クリックして再開"
     }
   },
   "trash": {

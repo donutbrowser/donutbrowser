@@ -3939,13 +3939,30 @@
       "title": "Code secret accepté",
       "description": "30 donuts supplémentaires ajoutés. Ils sont décoratifs."
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "Nouveau record : {{count}}",
-      "jackpot": "Jackpot !"
-    },
     "barrelRoll": {
       "label": "Fais un tonneau"
+    },
+    "game": {
+      "title": "Indétectable",
+      "tagline": "Mangez les vermicelles. Restez invisible.",
+      "start": "Cliquez pour jouer",
+      "controls": "Déplacez-vous avec la souris ou les flèches. Échap pour quitter.",
+      "best": "Record : {{score}}",
+      "go": "Partez !",
+      "multiplier": "×{{value}}",
+      "undercover": "Incognito",
+      "dodged": "Esquivé",
+      "caught": "Détecté",
+      "byTracker": "Un cookie de suivi vous a attrapé.",
+      "byScan": "Un scan d'empreinte vous a vu.",
+      "newBest": "Nouveau record !",
+      "time": "Temps",
+      "sprinkles": "Vermicelles",
+      "eaten": "Cookies mangés",
+      "again": "Rejouer",
+      "leave": "Quitter",
+      "paused": "En pause",
+      "resume": "Cliquez pour reprendre"
     }
   },
   "trash": {

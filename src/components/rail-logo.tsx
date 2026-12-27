@@ -1,17 +1,18 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DonutGame, type GameLaunch } from "@/components/donut-game/donut-game";
 import {
-  type DonutLaunch,
-  DonutToy,
-  SprinkleHalo,
-} from "@/components/donut-toy";
+  DISGUISE_EDGE,
+  DISGUISE_PARTS,
+  type DisguisePart,
+} from "@/components/icons/disguise";
 import { type AttentionState, targetPage } from "@/lib/app-attention";
 import { tether } from "@/lib/donut-physics";
 import { MOTION_EASE_OUT } from "@/lib/motion";
 import { playUiSound } from "@/lib/ui-sounds";
 import { cn } from "@/lib/utils";
-import { Logo } from "./icons/logo";
+import { LOGO_RING, Logo } from "./icons/logo";
 import { StatusDot, WaitingBadge } from "./rail-badges";
 import type { AppPage } from "./rail-nav";
 import { FOCUS_RING } from "./ui/focus-ring";
@@ -39,24 +40,19 @@ function tetherTransform({ x, y, stretch, angle }: TetherShape): string {
   return `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${angle}rad) scale(${(1 + stretch).toFixed(4)}, ${(1 - stretch * 0.45).toFixed(4)}) rotate(${-angle}rad)`;
 }
 
+const DISGUISE_FILL: Record<NonNullable<DisguisePart["fill"]>, string> = {
+  paper: "var(--background)",
+  nose: "var(--chart-1)",
+  ink: "currentColor",
+};
+
 /**
  * Groucho glasses: the donut goes undercover, as an antidetect browser's
  * logo should. Drawn in the theme's colors, with a background-colored edge
  * so it reads over the donut.
  */
-function DonutDisguise({ still = false }: { still?: boolean }) {
+function DonutDisguise() {
   const reduceMotion = useReducedMotion();
-  const calm = still || reduceMotion;
-  const shapes = (
-    <>
-      <path d="M5.3 6.4Q8.2 4.6 10.8 6.1M13.2 6.1Q15.8 4.6 18.7 6.4" />
-      <path d="M5.5 9.4 3.2 8.6M18.5 9.4l2.3-.8M11.3 9.6q.7-.7 1.4 0" />
-      <circle cx="8.4" cy="10" r="2.9" />
-      <circle cx="15.6" cy="10" r="2.9" />
-      <ellipse cx="12" cy="13.3" rx="1.8" ry="2.2" />
-      <path d="M7.6 16.6c1.6-1.5 3.4-1.2 4.4-.5 1-.7 2.8-1 4.4.5-1.6.7-3.2.5-4.4 0-1.2.5-2.8.7-4.4 0Z" />
-    </>
-  );
   return (
     <motion.svg
       aria-hidden="true"
@@ -64,16 +60,12 @@ function DonutDisguise({ still = false }: { still?: boolean }) {
       data-slot="donut-disguise"
       className="pointer-events-none absolute -inset-0.5 overflow-visible"
       initial={
-        still
-          ? false
-          : calm
-            ? { opacity: 0 }
-            : { opacity: 0, y: -4, scale: 0.6 }
+        reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.6 }
       }
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={calm ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.9 }}
+      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 3, scale: 0.9 }}
       transition={
-        calm
+        reduceMotion
           ? { duration: 0.2 }
           : { type: "spring", stiffness: 520, damping: 22 }
       }
@@ -81,55 +73,78 @@ function DonutDisguise({ still = false }: { still?: boolean }) {
       <g
         fill="var(--background)"
         stroke="var(--background)"
-        strokeWidth={2.6}
+        strokeWidth={DISGUISE_EDGE}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {shapes}
+        {DISGUISE_PARTS.map((part) => (
+          <path key={part.d} d={part.d} />
+        ))}
       </g>
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path
-          d="M5.3 6.4Q8.2 4.6 10.8 6.1M13.2 6.1Q15.8 4.6 18.7 6.4"
-          strokeWidth={1.5}
-        />
-        <path
-          d="M5.5 9.4 3.2 8.6M18.5 9.4l2.3-.8M11.3 9.6q.7-.7 1.4 0"
-          strokeWidth={1}
-        />
-        <circle
-          cx="8.4"
-          cy="10"
-          r="2.9"
-          fill="var(--background)"
-          strokeWidth={1.1}
-        />
-        <circle
-          cx="15.6"
-          cy="10"
-          r="2.9"
-          fill="var(--background)"
-          strokeWidth={1.1}
-        />
-        <ellipse
-          cx="12"
-          cy="13.3"
-          rx="1.8"
-          ry="2.2"
-          fill="var(--chart-1)"
-          strokeWidth={0.6}
-        />
-        <path
-          d="M7.6 16.6c1.6-1.5 3.4-1.2 4.4-.5 1-.7 2.8-1 4.4.5-1.6.7-3.2.5-4.4 0-1.2.5-2.8.7-4.4 0Z"
-          fill="currentColor"
-          strokeWidth={0.4}
-        />
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {DISGUISE_PARTS.map((part) => (
+          <path
+            key={part.d}
+            d={part.d}
+            fill={part.fill ? DISGUISE_FILL[part.fill] : "none"}
+            strokeWidth={part.width}
+          />
+        ))}
       </g>
     </motion.svg>
+  );
+}
+
+const HALO_SPRINKLES = 10;
+const HALO_COLORS = [
+  "bg-chart-1",
+  "bg-chart-2",
+  "bg-chart-3",
+  "bg-chart-4",
+  "bg-chart-5",
+];
+
+/**
+ * The calm form of the fifth click, for reduced motion: sprinkles appear
+ * around the logo and fade away. Nothing moves.
+ */
+function SprinkleHalo({ onDone }: { onDone: () => void }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 grid place-items-center"
+    >
+      {Array.from({ length: HALO_SPRINKLES }, (_, index) => {
+        const angle = (index / HALO_SPRINKLES) * Math.PI * 2;
+        const x = Math.cos(angle) * 15;
+        const y = Math.sin(angle) * 15;
+        return (
+          <motion.span
+            key={angle}
+            style={{
+              width: 7,
+              height: 2.5,
+              transform: `translate(${x}px, ${y}px) rotate(${(angle * 180) / Math.PI + 90 + (index % 3) * 25}deg)`,
+            }}
+            className={cn(
+              "absolute rounded-full",
+              HALO_COLORS[index % HALO_COLORS.length],
+            )}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 1, 1, 0] }}
+            transition={{
+              duration: 2.4,
+              times: [0, 0.2, 0.75, 1],
+              delay: index * 0.04,
+              ease: "easeOut",
+            }}
+            onAnimationComplete={
+              index === HALO_SPRINKLES - 1 ? onDone : undefined
+            }
+          />
+        );
+      })}
+    </span>
   );
 }
 
@@ -137,9 +152,9 @@ function DonutDisguise({ still = false }: { still?: boolean }) {
  * The Donut logo at the top of the rail. A click from another page goes
  * home to Profiles. On Profiles, quick clicks swell it until the fifth pops
  * it out of the rail; a pull past its elastic tether tears it out by hand.
- * Out of the rail it is a toy (`DonutToy`); a click on its empty spot calls
- * it back. Under reduced motion the fifth click only rings it with
- * sprinkles. Option- or Alt-click puts it in disguise for a few seconds.
+ * Out of the rail it opens `DonutGame` over the window, and flies back in
+ * when the game closes. Under reduced motion the fifth click only rings it
+ * with sprinkles. Option- or Alt-click puts it in disguise for a few seconds.
  *
  * What needs the person (`useAppAttention`) sits on its corner: a count of
  * waiting agents, or a dot for a problem not seen yet. A click then goes
@@ -182,9 +197,8 @@ export function RailLogo({
   const [wobbleKey, setWobbleKey] = useState(0);
   /** Wiggles earned by the cheat code, which arrives by keyboard by nature. */
   const [cheerKey, setCheerKey] = useState(0);
-  const [launch, setLaunch] = useState<DonutLaunch | null>(null);
+  const [launch, setLaunch] = useState<GameLaunch | null>(null);
   const [landed, setLanded] = useState(false);
-  const [recall, setRecall] = useState(0);
   const [halo, setHalo] = useState(0);
   const [disguised, setDisguised] = useState(false);
   const [tipOpen, setTipOpen] = useState(false);
@@ -236,8 +250,8 @@ export function RailLogo({
     wobbleFrame.current = requestAnimationFrame(step);
   }, [paintTether]);
 
-  /** Where the logo sits and how big it is drawn, for the toy to take over. */
-  const measureLogo = useCallback(() => {
+  /** Where the logo sits and how big it is drawn, for the game to take over. */
+  const measureLogo = useCallback((): GameLaunch | null => {
     const button = buttonRef.current;
     const logo = logoRef.current;
     if (!button || !logo) return null;
@@ -245,7 +259,7 @@ export function RailLogo({
     return {
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2,
-      radius: logo.offsetWidth / 2,
+      radius: (logo.offsetWidth / 2) * LOGO_RING,
       scale: 1 + growStep * 0.25,
     };
   }, [growStep]);
@@ -253,12 +267,7 @@ export function RailLogo({
   const popOut = useCallback(() => {
     const logo = measureLogo();
     if (!logo) return;
-    setLaunch({
-      ...logo,
-      vx: 520 + Math.random() * 220,
-      vy: -1350,
-      spin: 24,
-    });
+    setLaunch(logo);
     resetStreak();
     playUiSound("launch");
   }, [measureLogo, resetStreak]);
@@ -271,10 +280,6 @@ export function RailLogo({
       }
       if (event.altKey) {
         setDisguised((current) => !current);
-        return;
-      }
-      if (out) {
-        setRecall((n) => n + 1);
         return;
       }
       if (attention.target && targetPage(attention.target) !== currentPage) {
@@ -318,7 +323,6 @@ export function RailLogo({
       launch,
       onNavigate,
       onOpenAttention,
-      out,
       popOut,
       reduceMotion,
       resetStreak,
@@ -361,17 +365,9 @@ export function RailLogo({
     const logo = measureLogo();
     paintTether(REST);
     if (!logo) return;
-    setLaunch({
-      ...logo,
-      x: logo.x + next.x,
-      y: logo.y + next.y,
-      vx: 0,
-      vy: 0,
-      spin: 0,
-      pointer: { id: event.pointerId, x: event.clientX, y: event.clientY },
-    });
+    setLaunch({ ...logo, x: logo.x + next.x, y: logo.y + next.y });
     resetStreak();
-    playUiSound("open");
+    playUiSound("launch");
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -536,11 +532,9 @@ export function RailLogo({
         <TooltipContent side="right">{needsText}</TooltipContent>
       </Tooltip>
       {launch ? (
-        <DonutToy
+        <DonutGame
           launch={launch}
           home={buttonRef}
-          disguise={disguised ? <DonutDisguise still /> : null}
-          recall={recall}
           onLand={handleLand}
           onDone={handleDone}
         />

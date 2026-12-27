@@ -3898,13 +3898,30 @@
       "title": "치트 코드가 적용되었습니다",
       "description": "도넛 30개가 추가되었습니다. 장식용입니다."
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "새 기록: {{count}}",
-      "jackpot": "잭팟!"
-    },
     "barrelRoll": {
       "label": "배럴 롤 하기"
+    },
+    "game": {
+      "title": "들키지 마",
+      "tagline": "스프링클을 먹고, 들키지 마세요.",
+      "start": "클릭해서 시작",
+      "controls": "마우스나 화살표 키로 이동. Esc로 나가기.",
+      "best": "최고: {{score}}",
+      "go": "시작!",
+      "multiplier": "×{{value}}",
+      "undercover": "변장 중",
+      "dodged": "회피",
+      "caught": "탐지됨",
+      "byTracker": "추적 쿠키에 잡혔습니다.",
+      "byScan": "핑거프린트 스캔에 걸렸습니다.",
+      "newBest": "최고 기록!",
+      "time": "시간",
+      "sprinkles": "스프링클",
+      "eaten": "먹은 쿠키",
+      "again": "다시 하기",
+      "leave": "나가기",
+      "paused": "일시 정지",
+      "resume": "클릭해서 계속"
     }
   },
   "trash": {

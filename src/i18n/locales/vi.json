@@ -3898,13 +3898,30 @@
       "title": "Đã chấp nhận mã bí mật",
       "description": "Đã thêm 30 chiếc bánh donut. Chúng chỉ để trang trí."
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "Kỷ lục mới: {{count}}",
-      "jackpot": "Trúng độc đắc!"
-    },
     "barrelRoll": {
       "label": "Lộn một vòng"
+    },
+    "game": {
+      "title": "Không bị phát hiện",
+      "tagline": "Ăn cốm rắc. Đừng để bị thấy.",
+      "start": "Nhấp để chơi",
+      "controls": "Di chuyển bằng chuột hoặc phím mũi tên. Esc để thoát.",
+      "best": "Kỷ lục: {{score}}",
+      "go": "Bắt đầu!",
+      "multiplier": "×{{value}}",
+      "undercover": "Đang ngụy trang",
+      "dodged": "Né được",
+      "caught": "Bị phát hiện",
+      "byTracker": "Một cookie theo dõi đã bắt được bạn.",
+      "byScan": "Một lần quét vân tay đã thấy bạn.",
+      "newBest": "Kỷ lục mới!",
+      "time": "Thời gian",
+      "sprinkles": "Cốm rắc",
+      "eaten": "Cookie đã ăn",
+      "again": "Chơi lại",
+      "leave": "Thoát",
+      "paused": "Tạm dừng",
+      "resume": "Nhấp để tiếp tục"
     }
   },
   "trash": {

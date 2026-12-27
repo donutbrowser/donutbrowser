@@ -3898,13 +3898,30 @@
       "title": "Hile kodu kabul edildi",
       "description": "30 ekstra donut eklendi. Sadece süs."
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "Yeni rekor: {{count}}",
-      "jackpot": "Büyük ikramiye!"
-    },
     "barrelRoll": {
       "label": "Fıçı tonoz yap"
+    },
+    "game": {
+      "title": "Fark Edilmeden",
+      "tagline": "Şekerleri ye. Görünmeden kal.",
+      "start": "Oynamak için tıkla",
+      "controls": "Fare veya ok tuşlarıyla hareket et. Esc ile çık.",
+      "best": "En iyi: {{score}}",
+      "go": "Başla!",
+      "multiplier": "×{{value}}",
+      "undercover": "Kılık değiştirmiş",
+      "dodged": "Atlatıldı",
+      "caught": "Tespit edildi",
+      "byTracker": "Bir izleme çerezi seni yakaladı.",
+      "byScan": "Bir parmak izi taraması seni gördü.",
+      "newBest": "Yeni rekor!",
+      "time": "Süre",
+      "sprinkles": "Şekerler",
+      "eaten": "Yenen çerezler",
+      "again": "Tekrar oyna",
+      "leave": "Çık",
+      "paused": "Duraklatıldı",
+      "resume": "Devam etmek için tıkla"
     }
   },
   "trash": {

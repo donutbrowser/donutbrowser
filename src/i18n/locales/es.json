@@ -3939,13 +3939,30 @@
       "title": "Código secreto aceptado",
       "description": "30 donuts extra añadidos. Son decorativos."
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "Nuevo récord: {{count}}",
-      "jackpot": "¡Premio gordo!"
-    },
     "barrelRoll": {
       "label": "Haz un tonel"
+    },
+    "game": {
+      "title": "Sin detectar",
+      "tagline": "Cómete las virutas. Que no te vean.",
+      "start": "Haz clic para jugar",
+      "controls": "Muévete con el ratón o las flechas. Esc para salir.",
+      "best": "Récord: {{score}}",
+      "go": "¡Ya!",
+      "multiplier": "×{{value}}",
+      "undercover": "De incógnito",
+      "dodged": "Esquivado",
+      "caught": "Detectado",
+      "byTracker": "Te atrapó una cookie de rastreo.",
+      "byScan": "Te vio un escaneo de huella digital.",
+      "newBest": "¡Nuevo récord!",
+      "time": "Tiempo",
+      "sprinkles": "Virutas",
+      "eaten": "Cookies comidas",
+      "again": "Jugar otra vez",
+      "leave": "Salir",
+      "paused": "En pausa",
+      "resume": "Haz clic para seguir"
     }
   },
   "trash": {

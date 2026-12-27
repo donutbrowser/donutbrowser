@@ -2183,8 +2183,8 @@ test("About shows diagnostics and hides a donut lab that takes bites inside the 
   });
 });
 
-test("the rail logo pops out as a toy and always comes home", async () => {
-  await withApp("motion-rail-logo-toy", async (app) => {
+test("the rail logo opens the game and always comes home", async () => {
+  await withApp("motion-rail-logo-game", async (app) => {
     await resize(app, 900, 620);
     await waitForSelector(app, slot("rail-logo"));
     // Pointer clicks (detail 1): Enter on the logo never feeds the streak.
@@ -2209,21 +2209,21 @@ test("the rail logo pops out as a toy and always comes home", async () => {
     await clickLogo(4);
     assert.equal(
       await app.execute(
-        `return Boolean(document.querySelector('[data-slot="donut-toy"]'));`,
+        `return Boolean(document.querySelector('[data-slot="donut-game"]'));`,
       ),
       false,
       "four clicks only swell the logo",
     );
     await clickLogo(1);
     if (reduced) {
-      await waitForSelector(app, slot("donut-toy"), false);
+      await waitForSelector(app, slot("donut-game"), false);
     } else {
-      await waitForSelector(app, slot("donut-toy-donut"));
+      await waitForSelector(app, slot("donut-game"));
       assert.equal(await logoShown(), false, "the logo left the rail");
-      await app.capture("rail-logo-toy");
-      // Escape calls it home; the layer goes once the last sprinkle fades.
+      await app.capture("rail-logo-game");
+      // Escape flies the donut home and closes the game.
       await app.pressShortcut({ key: "Escape" });
-      await waitForSelector(app, slot("donut-toy"), false);
+      await waitForSelector(app, slot("donut-game"), false);
     }
     assert.equal(await logoShown(), true, "the logo is back in the rail");
 
@@ -2235,7 +2235,7 @@ test("the rail logo pops out as a toy and always comes home", async () => {
     assert.deepEqual(
       await app.invoke("list_browser_profiles"),
       [],
-      "the toy never touches profiles",
+      "the game never touches profiles",
     );
   });
 });

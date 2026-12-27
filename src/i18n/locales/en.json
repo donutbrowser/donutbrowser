@@ -3898,13 +3898,30 @@
       "title": "Cheat code accepted",
       "description": "30 extra donuts added. They are decorative."
     },
-    "donut": {
-      "combo": "×{{count}}",
-      "best": "New best: {{count}}",
-      "jackpot": "Jackpot!"
-    },
     "barrelRoll": {
       "label": "Do a barrel roll"
+    },
+    "game": {
+      "title": "Undetected",
+      "tagline": "Eat the sprinkles. Stay out of sight.",
+      "start": "Click to play",
+      "controls": "Move with the mouse or the arrow keys. Esc leaves.",
+      "best": "Best: {{score}}",
+      "go": "Go!",
+      "multiplier": "×{{value}}",
+      "undercover": "Undercover",
+      "dodged": "Dodged",
+      "caught": "Detected",
+      "byTracker": "A tracking cookie caught you.",
+      "byScan": "A fingerprint scan saw you.",
+      "newBest": "New best!",
+      "time": "Time",
+      "sprinkles": "Sprinkles",
+      "eaten": "Cookies eaten",
+      "again": "Play again",
+      "leave": "Leave",
+      "paused": "Paused",
+      "resume": "Click to continue"
     }
   },
   "trash": {
