@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import Color from "color";
@@ -3989,6 +3998,53 @@ test("interface sounds, their pack, volume and kinds stay as saved", async () =>
     assert.equal(restarted.ui_sounds, false, "the choice survives a restart");
     assert.equal(restarted.ui_sound_pack, "retro");
   });
+});
+
+test("an audio server that never answers does not freeze the window", {
+  skip: process.platform !== "linux" && "WebKitGTK opens the output itself",
+}, async () => {
+  const folder = await mkdtemp(path.join(os.tmpdir(), "donut-audio-"));
+  const socket = path.join(folder, "pulse");
+  const connections = new Set();
+  const server = net.createServer((connection) => {
+    connections.add(connection);
+    connection.on("error", () => {});
+  });
+  await new Promise((resolve) => server.listen(socket, resolve));
+  try {
+    await withApp(
+      "ui-audio-server-silent",
+      async (app) => {
+        // The private display has no window manager to give the focus.
+        await app.execute("document.hasFocus = () => true;");
+        assert.equal(await app.invoke("audio_output_answers"), false);
+        assert.ok(connections.size > 0, "the check reached the server");
+        await app.clickSelector('[aria-label="Settings"]');
+        await app.waitForText(en.settings.sounds.enabledDescription);
+        await app.pressShortcut({ key: "Escape" });
+        await app.waitFor(
+          () =>
+            app.execute(
+              "return !document.body.innerText.includes(arguments[0]);",
+              [en.settings.sounds.enabledDescription],
+            ),
+          { description: "the page still reacts after its sounds" },
+        );
+      },
+      {
+        settings: { ui_sounds: true },
+        extraEnv: {
+          PULSE_SERVER: `unix:${socket}`,
+          // PipeWire's own socket is in the real one.
+          XDG_RUNTIME_DIR: folder,
+        },
+      },
+    );
+  } finally {
+    for (const connection of connections) connection.destroy();
+    server.close();
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 
 test("system and bulk launch settings stay as saved", async () => {

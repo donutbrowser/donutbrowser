@@ -10,6 +10,8 @@
  * level a little, so a run of presses never sounds like one sample repeated.
  */
 
+import { invoke } from "@tauri-apps/api/core";
+
 export type UiSound =
   | "tap"
   | "toggleOn"
@@ -626,6 +628,7 @@ function suspendWhenQuiet(context: AudioContext, endsInSeconds: number) {
 /** Use the sound fields of the app settings from now on. */
 export function applySoundSettings(settings: SoundSettings) {
   active = resolveSoundSettings(settings);
+  if (active.enabled) void outputGate.ask();
 }
 
 /** A short, dark room: decaying noise, different in each ear so it is wide. */
@@ -643,8 +646,50 @@ function roomImpulse(context: AudioContext) {
   return buffer;
 }
 
+/** How long a refused output stays refused, in ms. */
+export const OUTPUT_RETRY_MS = 60_000;
+
+/**
+ * Opening the output can block the page until the audio server answers, so
+ * the backend tries it first. A refusal holds for `OUTPUT_RETRY_MS`; a yes
+ * holds for good.
+ */
+export function createOutputGate(
+  check: () => Promise<boolean>,
+  now: () => number = () => performance.now(),
+) {
+  let open = false;
+  let pending: Promise<boolean> | null = null;
+  let refusedAt = Number.NEGATIVE_INFINITY;
+  return {
+    isOpen: () => open,
+    ask(): Promise<boolean> {
+      if (open) return Promise.resolve(true);
+      if (pending) return pending;
+      if (now() - refusedAt < OUTPUT_RETRY_MS) return Promise.resolve(false);
+      pending = check()
+        .catch(() => false)
+        .then((answers) => {
+          open = answers;
+          if (!answers) refusedAt = now();
+          pending = null;
+          return answers;
+        });
+      return pending;
+    },
+  };
+}
+
+const outputGate = createOutputGate(() =>
+  invoke<boolean>("audio_output_answers"),
+);
+
 function audio(): Engine | null {
   if (engine) return engine;
+  if (!outputGate.isOpen()) {
+    void outputGate.ask();
+    return null;
+  }
   const Context = window.AudioContext;
   if (!Context) return null;
   const context = new Context({ latencyHint: "interactive" });
@@ -819,11 +864,14 @@ export function previewUiSound(sound: UiSound, draft: SoundSettings) {
   const now = performance.now();
   if (now - lastPreviewAt < PREVIEW_GAP_MS) return;
   lastPreviewAt = now;
-  try {
-    render(compileSound(sound, settings.pack), gain);
-  } catch (error) {
-    console.debug("UI sound preview not played:", error);
-  }
+  void outputGate.ask().then((answers) => {
+    if (!answers) return;
+    try {
+      render(compileSound(sound, settings.pack), gain);
+    } catch (error) {
+      console.debug("UI sound preview not played:", error);
+    }
+  });
 }
 
 function controlInfo(element: Element): ControlInfo {

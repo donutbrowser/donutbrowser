@@ -170,6 +170,7 @@ mod api_server;
 mod app_auto_updater;
 pub mod app_dirs;
 mod app_icon;
+mod audio_probe;
 mod auto_updater;
 mod automation_rate_limiter;
 mod bookmark_import;
@@ -2510,6 +2511,10 @@ pub fn run_with_builder(
     println!("{}", mcp_server::public_tool_list());
     return;
   }
+  #[cfg(target_os = "linux")]
+  if args.get(1).is_some_and(|arg| arg == audio_probe::ARG) {
+    std::process::exit(audio_probe::run_probe());
+  }
   install_runtime();
   let startup_url = urls_from_args(args.iter()).into_iter().next();
 
@@ -3658,6 +3663,7 @@ pub fn run_with_builder(
       save_table_preferences,
       get_system_language,
       get_system_info,
+      audio_probe::audio_output_answers,
       dismiss_window_resize_warning,
       get_window_resize_warning_dismissed,
       get_onboarding_completed,

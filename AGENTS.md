@@ -95,6 +95,7 @@ donutbrowser/
 │   │   ├── settings_manager.rs     # App settings persistence (atomic writes), tips + paid-welcome state
 │   │   ├── main_window.rs          # Main window launch: themed first paint, hidden until the page is ready (macOS, Windows)
 │   │   ├── app_icon.rs             # The app's own icon as a status surface: Dock badge, Windows overlay, Linux launcher entry, progress bar, attention
+│   │   ├── audio_probe.rs         # Linux: a child process opens the audio output first, so a silent audio server cannot freeze the page
 │   │   ├── system_proxy.rs         # The OS proxy Donut's own requests use; named in the error when it is unreachable
 │   │   ├── vault.rs                # Per-install key that seals local secrets; opens legacy build-password seals once
 │   │   ├── cookie_manager.rs       # Cookie import/export

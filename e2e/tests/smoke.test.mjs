@@ -162,6 +162,12 @@ test("fresh app renders, completes onboarding, persists settings, and never touc
       assert.ok((await app.invoke("get_system_language")).length >= 2);
       const system = await app.invoke("get_system_info");
       assert.ok(system && typeof system === "object");
+      const audioAnswers = await app.invoke("audio_output_answers");
+      if (process.platform === "linux") {
+        assert.equal(typeof audioAnswers, "boolean");
+      } else {
+        assert.equal(audioAnswers, true);
+      }
       assert.equal(typeof (await app.invoke("read_log_files")), "string");
       const logTail = await app.invoke("read_app_log", { limit: 5 });
       assert.ok(Array.isArray(logTail) && logTail.length <= 5);
