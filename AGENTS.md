@@ -59,7 +59,7 @@ donutbrowser/
 │   │   ├── profile/                  # Profile CRUD (manager.rs, types.rs), bulk-edit patch (patch.rs), note icon and color (note.rs), trash, profiles on disk that cannot be read (unreadable.rs)
 │   │   ├── proxy_manager.rs         # Proxy lifecycle, connection testing, per-proxy check history
 │   │   ├── proxy_udp.rs             # UDP probe (yes/ipv6/no/unknown): STUN through SOCKS5 UDP ASSOCIATE or a bound CONNECT-UDP session
-│   │   ├── connect_udp/             # UDP through HTTP proxies (bound CONNECT-UDP, RFC 9298): capsules, h1/h2 upstream sessions, the browser's requests on the worker's SOCKS5 port
+│   │   ├── connect_udp/             # UDP through HTTP proxies (bound CONNECT-UDP, RFC 9298): capsules, h1/h2 upstream sessions, the browser's requests on the worker's SOCKS5 port; target.rs: one session per destination for QUIC, granted after a STUN test of the profile's route, hosts named to the proxy
 │   │   ├── proxy_server.rs          # Local proxy binary (donut-proxy)
 │   │   ├── bypass_rules.rs          # Per-profile proxy bypass rules: parse, validate, match (domain, IP, range, regex)
 │   │   ├── profile_dns.rs           # Per-profile DNS server: DoH/DoT/TCP resolver the worker runs through the profile's own route
