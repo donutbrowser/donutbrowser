@@ -279,7 +279,7 @@ function watchForErrors(page) {
       const toast = document.querySelector(
         "[data-slot=toast][data-toast-type=error]",
       );
-      if (toast) window.__clipError ??= toast.innerText.trim();
+      if (toast) window.__clipError ??= toast.textContent.trim();
     };
     new MutationObserver(look).observe(document.body, {
       childList: true,

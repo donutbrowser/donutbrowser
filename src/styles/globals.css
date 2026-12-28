@@ -231,6 +231,9 @@
       var(--background)
     );
   }
+  .data-table > tbody > tr[data-table-row] > td {
+    transition: background-color 120ms var(--ease-out);
+  }
   .data-table > thead > tr > th:first-child,
   .data-table > tbody > tr[data-table-row] > td:first-child {
     border-start-start-radius: var(--radius);
@@ -240,9 +243,6 @@
   .data-table > tbody > tr[data-table-row] > td:last-child {
     border-start-end-radius: var(--radius);
     border-end-end-radius: var(--radius);
-  }
-  .data-table > tbody > tr[data-table-row] > td {
-    transition: background-color 120ms var(--ease-out);
   }
   /* The gap a dragged row would fill. */
   .data-table > tbody > tr[data-table-row][data-drop-edge="before"] > td {
