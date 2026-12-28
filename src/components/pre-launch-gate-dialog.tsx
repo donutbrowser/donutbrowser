@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuTriangleAlert } from "react-icons/lu";
@@ -12,12 +13,14 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { translateBackendError } from "@/lib/backend-errors";
+import { formatTimeAgo } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
 import type {
   ConsistencyResult,
   DetectedVpnExtension,
   ExtensionScanState,
   RouteUnreachable,
+  SharedExit,
 } from "@/types";
 import { RippleButton } from "./ui/ripple";
 
@@ -39,6 +42,9 @@ export interface GateFindings {
   routeUnreachable?: RouteUnreachable | null;
   /// The profile has no proxy or VPN and the person asked to be asked first.
   routeMissing?: boolean;
+  /// Other profiles with the exit IP of this one. A warning, and only when the
+  /// person turned it on.
+  sharedExits?: SharedExit[];
 }
 
 export interface GateDecision {
@@ -47,6 +53,8 @@ export interface GateDecision {
   action: "cancel" | "launch" | "match";
   ackFingerprint: boolean;
   ackExtensionKeys: string[];
+  /// Profiles that may share an exit IP with this one from now on.
+  ackSharedExitProfiles: string[];
   applyToRemaining: boolean;
 }
 
@@ -71,6 +79,7 @@ interface GateAnswerState {
   requestId: number;
   ackFingerprint: boolean;
   ackExtensions: boolean;
+  ackSharedExits: boolean;
   applyToRemaining: boolean;
   decided: boolean;
 }
@@ -86,6 +95,7 @@ function answersFor(requestId: number): GateAnswerState {
     requestId,
     ackFingerprint: false,
     ackExtensions: false,
+    ackSharedExits: false,
     applyToRemaining: false,
     decided: false,
   };
@@ -150,6 +160,31 @@ function GateCheckbox({
       </Label>
     </div>
   );
+}
+
+/** What is known about one profile with the same exit, in one sentence. */
+export function sharedExitText(
+  t: TFunction,
+  shared: SharedExit,
+  language: string,
+): string {
+  const name = shared.profile_name;
+  if (shared.evidence === "same_route") {
+    return t("prelaunchGate.sharedExitSameRoute", { name });
+  }
+  if (shared.evidence === "now" || shared.measured_at === null) {
+    return t("prelaunchGate.sharedExitNow", { name });
+  }
+  // At least a minute, so the sentence never says "used … now".
+  const now = Math.floor(Date.now() / 1000);
+  const time = formatTimeAgo(
+    Math.min(shared.measured_at, now - 60),
+    now,
+    language,
+  );
+  return shared.evidence === "open"
+    ? t("prelaunchGate.sharedExitOpen", { name, time })
+    : t("prelaunchGate.sharedExitEarlier", { name, time });
 }
 
 /** One group of findings: a tinted block, never a frame. */
@@ -260,7 +295,7 @@ export function PreLaunchGateDialog({
   remainingCount,
   onResult,
 }: PreLaunchGateDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // All mutable state is stamped with the request it belongs to, and anything
   // stamped with an older request is ignored rather than reset. The dialog
   // never unmounts and a queued gate promotes the next profile without ever
@@ -282,11 +317,18 @@ export function PreLaunchGateDialog({
       requestId,
     }));
   };
-  const { ackFingerprint, ackExtensions, applyToRemaining, decided } = answers;
+  const {
+    ackFingerprint,
+    ackExtensions,
+    ackSharedExits,
+    applyToRemaining,
+    decided,
+  } = answers;
 
   const fingerprint = findings?.fingerprint ?? null;
   const extensions = findings?.vpnExtensions ?? [];
   const route = findings?.routeUnreachable ?? null;
+  const sharedExits = findings?.sharedExits ?? [];
   // Two different claims, kept visually apart. The first names extensions as
   // VPN/proxy tools; the second says only that an extension holds Chromium's
   // proxy permission, which a download manager needs to route its own
@@ -329,6 +371,9 @@ export function PreLaunchGateDialog({
       action,
       ackFingerprint: ackFingerprint && isBlocked,
       ackExtensionKeys: ackExtensions ? extensions.map((e) => e.key) : [],
+      ackSharedExitProfiles: ackSharedExits
+        ? sharedExits.map((shared) => shared.profile_id)
+        : [],
       applyToRemaining,
     });
   };
@@ -413,6 +458,26 @@ export function PreLaunchGateDialog({
             </Finding>
           )}
 
+          {sharedExits.length > 0 && (
+            <Finding
+              data-slot="gate-shared-exit"
+              heading={t("prelaunchGate.sharedExitHeading")}
+              tone="warning"
+            >
+              <ul className="max-h-32 space-y-1 overflow-y-auto">
+                {sharedExits.map((shared) => (
+                  <li
+                    key={shared.profile_id}
+                    className="break-words text-foreground"
+                  >
+                    {sharedExitText(t, shared, i18n.language)}
+                  </li>
+                ))}
+              </ul>
+              <p>{t("prelaunchGate.sharedExitExplainer")}</p>
+            </Finding>
+          )}
+
           {vpnExtensions.length > 0 && (
             <Finding
               heading={t("prelaunchGate.vpnExtensionHeading")}
@@ -476,6 +541,14 @@ export function PreLaunchGateDialog({
                 checked={ackExtensions}
                 onChange={(checked) => patch({ ackExtensions: checked })}
                 label={t("prelaunchGate.dontWarnExtensions")}
+              />
+            )}
+            {sharedExits.length > 0 && (
+              <GateCheckbox
+                id="gate-ack-shared-exit"
+                checked={ackSharedExits}
+                onChange={(checked) => patch({ ackSharedExits: checked })}
+                label={t("prelaunchGate.dontWarnSharedExit")}
               />
             )}
             {remainingCount > 0 && (

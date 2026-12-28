@@ -242,6 +242,7 @@ mod remote_handoff;
 mod remote_session;
 mod reveal_dir;
 mod settings_manager;
+mod shared_exit;
 mod site_storage;
 pub mod socks5_local;
 pub mod sync;

@@ -373,6 +373,7 @@ export type BackendErrorCode =
   | "FEEDBACK_SEND_FAILED"
   | "FEEDBACK_LOGS_UNREADABLE"
   | "FINGERPRINT_EXIT_MISMATCH"
+  | "EXIT_IP_SHARED"
   // `detail` carries the browser's error for support.
   | "WAYFERN_FINGERPRINT_APPLY_FAILED"
   | "WAYFERN_FINGERPRINT_GENERATION_FAILED"
@@ -1346,6 +1347,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
     // room for one sentence.
     case "FINGERPRINT_EXIT_MISMATCH":
       return t("backendErrors.fingerprintExitMismatch");
+    case "EXIT_IP_SHARED":
+      return t("backendErrors.exitIpShared");
     case "WAYFERN_FINGERPRINT_APPLY_FAILED":
       return t("backendErrors.wayfernFingerprintApplyFailed", {
         detail: parsed.params?.detail ?? "",

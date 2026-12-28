@@ -199,7 +199,9 @@
       "recordSites": "Record visited sites",
       "recordSitesDescription": "Traffic stats list the sites each profile reached. When off, only data totals are kept. Password-protected and ephemeral profiles never record sites.",
       "askRoute": "Ask before a launch without a proxy or VPN",
-      "askRouteDescription": "You choose each time: launch or cancel."
+      "askRouteDescription": "You choose each time: launch or cancel.",
+      "sharedExitWarning": "Warn about a shared IP address",
+      "sharedExitWarningDescription": "Asks before a launch when another profile has the same exit IP address. Donut keeps the last exit IP address of each profile on this device for 7 days."
     },
     "trashRetention": "Keep deleted profiles for",
     "trashRetentionDescription": "You can restore a deleted profile from the trash during this time. After that, it is deleted forever.",
@@ -2740,7 +2742,8 @@
     "profileRequestEnded": "This request has already ended.",
     "profileRequestFailed": "The request could not be sent. Check your connection and try again.",
     "folderOpenFailed": "Could not open the folder",
-    "teamRightDenied": "The team's rules do not let you do that. Ask a team owner or admin."
+    "teamRightDenied": "The team's rules do not let you do that. Ask a team owner or admin.",
+    "exitIpShared": "Another profile has the same IP address. Launch this profile from the Profiles page to decide."
   },
   "rail": {
     "profiles": "Profiles",
@@ -3517,7 +3520,15 @@
     "mismatchRisk": "Sites can see the difference and may block you or show a captcha.",
     "matchHint": "Match and launch changes the profile's timezone, language and location to the connection's.",
     "matchAndLaunch": "Match and launch",
-    "scanIncompleteEmpty": "The profile has no data yet. Donut checked only the extensions you added in Donut."
+    "scanIncompleteEmpty": "The profile has no data yet. Donut checked only the extensions you added in Donut.",
+    "sharedExitHeading": "Shared IP address",
+    "sharedExitSameRoute": "{{name}} is open with the same proxy or VPN.",
+    "sharedExitNow": "{{name}} is open and uses this IP address.",
+    "sharedExitOpen": "{{name}} is open and used this IP address {{time}}.",
+    "sharedExitEarlier": "{{name}} used this IP address {{time}}.",
+    "sharedExitExplainer": "Sites can link profiles that have the same IP address.",
+    "dontWarnSharedExit": "Don't warn again about these profiles together",
+    "sharedExitLaunched": "{{name}} launched with a shared IP address"
   },
   "profileMotion": {
     "inspectorSections": "Profile sections",

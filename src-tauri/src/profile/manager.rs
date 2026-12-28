@@ -1092,6 +1092,8 @@ impl ProfileManager {
     // Launch-gate acknowledgements are keyed by profile id and are not synced,
     // so nothing else would ever clean them up.
     crate::launch_gate_prefs::forget_profile(profile_id);
+    // The last exit address, kept for the shared exit warning.
+    crate::shared_exit::forget(profile_id);
     // Per-domain traffic history is zero-overwritten on removal.
     crate::traffic_stats::delete_traffic_stats(profile_id);
     // Device-only 2FA keys for the profile's accounts.

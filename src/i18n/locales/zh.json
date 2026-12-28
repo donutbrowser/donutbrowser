@@ -199,7 +199,9 @@
       "recordSites": "记录访问过的网站",
       "recordSitesDescription": "流量统计会列出每个配置文件访问过的网站。关闭后仅保留数据总量。受密码保护的配置文件和临时配置文件从不记录网站。",
       "askRoute": "在没有代理或 VPN 时启动前询问",
-      "askRouteDescription": "每次由您选择：启动或取消。"
+      "askRouteDescription": "每次由您选择：启动或取消。",
+      "sharedExitWarning": "共用 IP 地址警告",
+      "sharedExitWarningDescription": "当另一个配置文件的出口 IP 地址相同时，启动前会询问。Donut 会将每个配置文件的最后一个出口 IP 地址在此设备上保存 7 天。"
     },
     "trashRetention": "已删除配置文件的保留时间",
     "trashRetentionDescription": "在此期间，您可以从回收站恢复已删除的配置文件。之后将永久删除。",
@@ -2740,7 +2742,8 @@
     "profileRequestEnded": "此请求已结束。",
     "profileRequestFailed": "无法发送请求。请检查网络连接后重试。",
     "folderOpenFailed": "无法打开文件夹",
-    "teamRightDenied": "团队规则不允许您这样做。请联系团队所有者或管理员。"
+    "teamRightDenied": "团队规则不允许您这样做。请联系团队所有者或管理员。",
+    "exitIpShared": "另一个配置文件的 IP 地址相同。请从“配置文件”页面启动此配置文件并做出选择。"
   },
   "rail": {
     "profiles": "配置文件",
@@ -3517,7 +3520,15 @@
     "mismatchRisk": "网站能看到这一差异，可能会屏蔽您或显示验证码。",
     "matchHint": "“匹配并启动”会将配置文件的时区、语言和位置改为与连接一致。",
     "matchAndLaunch": "匹配并启动",
-    "scanIncompleteEmpty": "配置文件还没有数据。Donut 只检查了您在 Donut 中添加的扩展。"
+    "scanIncompleteEmpty": "配置文件还没有数据。Donut 只检查了您在 Donut 中添加的扩展。",
+    "sharedExitHeading": "共用的 IP 地址",
+    "sharedExitSameRoute": "{{name}} 已打开，使用同一个代理或 VPN。",
+    "sharedExitNow": "{{name}} 已打开，正在使用此 IP 地址。",
+    "sharedExitOpen": "{{name}} 已打开，{{time}}使用过此 IP 地址。",
+    "sharedExitEarlier": "{{name}} {{time}}使用过此 IP 地址。",
+    "sharedExitExplainer": "网站可以将 IP 地址相同的配置文件关联起来。",
+    "dontWarnSharedExit": "不再就这些配置文件的组合发出警告",
+    "sharedExitLaunched": "{{name}} 启动时使用了共用的 IP 地址"
   },
   "profileMotion": {
     "inspectorSections": "配置文件分区",

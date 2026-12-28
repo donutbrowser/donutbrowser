@@ -48,6 +48,7 @@ import {
   type GateDecision,
   type GateFindings,
   PreLaunchGateDialog,
+  sharedExitText,
 } from "@/components/pre-launch-gate-dialog";
 import {
   createJobId,
@@ -165,6 +166,7 @@ import type {
   ExtensionGroup,
   GroupWithCount,
   PreLaunchChecks,
+  SharedExit,
   SyncSettings,
   WayfernConfig,
 } from "@/types";
@@ -214,10 +216,22 @@ function consistencyFromErrorParams(
   };
 }
 
+/** The profiles a gate error says share the exit; the list is JSON in a param. */
+function sharedExitsFromErrorParams(
+  params?: Record<string, string>,
+): SharedExit[] {
+  try {
+    const parsed: unknown = JSON.parse(params?.sharedExits || "[]");
+    return Array.isArray(parsed) ? (parsed as SharedExit[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * The answer "do the same for the rest" gives another profile. It covers only
- * what to do: the acknowledgements were about the first profile's mismatch and
- * extensions, and must not be kept for profiles the person never saw. A
+ * what to do: the acknowledgements were about the first profile's findings, and
+ * must not be kept for profiles the person never saw. A
  * profile without a measured exit has nothing to match, so it just launches.
  */
 function blanketDecisionFor(
@@ -231,6 +245,7 @@ function blanketDecisionFor(
       decision.action === "match" && !canMatch ? "launch" : decision.action,
     ackFingerprint: false,
     ackExtensionKeys: [],
+    ackSharedExitProfiles: [],
   };
 }
 
@@ -267,7 +282,7 @@ const PAGE_CREATE_KIND: Partial<Record<AppPage, CreateKind>> = {
 };
 
 export default function Home() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { zoom: interfaceZoom, setZoom: setInterfaceZoom } = useInterfaceZoom();
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null>(null);
   const reducedMotion = useReducedMotion();
@@ -1594,6 +1609,30 @@ export default function Home() {
     };
   }, [t]);
 
+  // The same launches, past an exit IP that another profile has too.
+  useEffect(() => {
+    const unlisten = listen<{
+      profile_id: string;
+      profile_name: string;
+      shared_exits: SharedExit[];
+    }>("shared-exit-warning", (event) => {
+      const { profile_id, profile_name, shared_exits } = event.payload;
+      if (shared_exits.length === 0) return;
+      showErrorToast(
+        t("prelaunchGate.sharedExitLaunched", { name: profile_name }),
+        {
+          description: sharedExitText(t, shared_exits[0], i18n.language),
+          id: `shared-exit-${profile_id}`,
+        },
+      );
+    });
+    return () => {
+      void unlisten.then((fn) => {
+        fn();
+      });
+    };
+  }, [t, i18n.language]);
+
   useEffect(() => {
     const unlisten = listen<{ profile_name: string; error: string }>(
       "profile-launch-args-skipped",
@@ -1733,7 +1772,11 @@ export default function Home() {
       if (decision.action !== "launch") {
         return;
       }
-      if (!decision.ackFingerprint && decision.ackExtensionKeys.length === 0) {
+      if (
+        !decision.ackFingerprint &&
+        decision.ackExtensionKeys.length === 0 &&
+        decision.ackSharedExitProfiles.length === 0
+      ) {
         return;
       }
       try {
@@ -1741,6 +1784,7 @@ export default function Home() {
           profileId,
           ackFingerprint: decision.ackFingerprint,
           ackExtensionKeys: decision.ackExtensionKeys,
+          ackSharedExitProfiles: decision.ackSharedExitProfiles,
         });
       } catch (err) {
         console.warn("Failed to persist launch gate acknowledgement:", err);
@@ -1787,6 +1831,9 @@ export default function Home() {
       console.log("Starting launch for profile:", profile.name);
       cancelledLaunchesRef.current.delete(profile.id);
       const ackedExtensions = new Set<string>();
+      // Profiles this launch was already told about, so an answer that starts
+      // the launch again (a match) is not followed by the same question.
+      const seenSharedExits = new Set<string>();
 
       // Password-protected: must be unlocked before launch
       if (profile.password_protected) {
@@ -1837,6 +1884,9 @@ export default function Home() {
         if (decision.action === "cancel") return null;
         await persistGateAcks(profile.id, decision);
         for (const key of decision.ackExtensionKeys) ackedExtensions.add(key);
+        for (const shared of findings.sharedExits ?? []) {
+          seenSharedExits.add(shared.profile_id);
+        }
         if (decision.action === "launch") return { token };
         await invoke("match_profile_fingerprint_to_exit", {
           profileId: profile.id,
@@ -1879,13 +1929,15 @@ export default function Home() {
           { profileId: profile.id },
         );
         localChecks = checks;
+        const sharedExits = checks.shared_exits ?? [];
         const blocked =
           checks.consistency.checked && !checks.consistency.consistent;
         if (
           blocked ||
           checks.vpn_extensions.length > 0 ||
           checks.route_unreachable ||
-          checks.route_missing
+          checks.route_missing ||
+          sharedExits.length > 0
         ) {
           asked = [
             {
@@ -1896,6 +1948,7 @@ export default function Home() {
               unverified: checks.exit_unverified,
               routeUnreachable: checks.route_unreachable ?? null,
               routeMissing: checks.route_missing ?? false,
+              sharedExits,
             },
             checks.consent_token,
           ];
@@ -1932,20 +1985,32 @@ export default function Home() {
             noteLaunchError(profile.id, null);
             return { status: "launched" };
           } catch (err: unknown) {
-            const mismatch = parseBackendError(err);
-            if (mismatch?.code !== "FINGERPRINT_EXIT_MISMATCH") throw err;
+            const block = parseBackendError(err);
+            const mismatched = block?.code === "FINGERPRINT_EXIT_MISMATCH";
+            if (!mismatched && block?.code !== "EXIT_IP_SHARED") throw err;
+            const token = block.params?.token ?? null;
+            const sharedExits = sharedExitsFromErrorParams(block.params).filter(
+              (shared) => !seenSharedExits.has(shared.profile_id),
+            );
+            if (!mismatched && sharedExits.length === 0 && token) {
+              consentToken = token;
+              continue;
+            }
             const settled = await settleFindings(
               {
                 vpnExtensions: (localChecks?.vpn_extensions ?? []).filter(
                   (ext) => !ackedExtensions.has(ext.key),
                 ),
                 scanState: localChecks?.scan_state ?? "scanned",
-                fingerprint: consistencyFromErrorParams(mismatch.params),
+                fingerprint: mismatched
+                  ? consistencyFromErrorParams(block.params)
+                  : null,
                 measurementUnreliable:
                   localChecks?.exit_measurement_unreliable ?? false,
                 unverified: localChecks?.exit_unverified ?? [],
+                sharedExits,
               },
-              mismatch.params?.token ?? null,
+              token,
             );
             if (!settled) return { status: "cancelled" };
             consentToken = settled.token;

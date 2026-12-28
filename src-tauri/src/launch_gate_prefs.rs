@@ -7,7 +7,7 @@
 //! bump `updated_at` and make a local dismissal look like a remote edit.
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -29,6 +29,9 @@ pub struct LaunchGatePrefs {
   /// Profile id -> acknowledged extension keys.
   #[serde(default)]
   pub vpn_extension_acks: HashMap<String, Vec<String>>,
+  /// Pairs of profiles that may share an exit IP, each in `exit_pair` order.
+  #[serde(default)]
+  pub shared_exit_pairs: BTreeSet<(String, String)>,
 }
 
 /// Serializes read-modify-write so two concurrent acknowledgements in a bulk
@@ -165,12 +168,54 @@ pub fn extensions_acked(profile_id: &str, keys: &[String]) -> bool {
   keys.iter().all(|k| acked.contains(k))
 }
 
+/// Either profile of a pair can be the one that launches.
+fn exit_pair(a: &str, b: &str) -> (String, String) {
+  if a <= b {
+    (a.to_string(), b.to_string())
+  } else {
+    (b.to_string(), a.to_string())
+  }
+}
+
+/// Stop warning that `profile_id` and each of `others` share an exit IP.
+///
+/// Bound to the pair and not to the address: behind a rotating proxy the
+/// address is new each time, while the choice was about the two profiles.
+pub fn ack_shared_exits(profile_id: &str, others: &[String]) {
+  if others.is_empty() {
+    return;
+  }
+  update(|prefs| {
+    prefs
+      .shared_exit_pairs
+      .extend(others.iter().map(|other| exit_pair(profile_id, other)));
+  });
+}
+
+/// The profiles that may share an exit IP with `profile_id`.
+pub fn accepted_exit_peers(profile_id: &str) -> HashSet<String> {
+  load()
+    .shared_exit_pairs
+    .into_iter()
+    .filter_map(|(a, b)| {
+      if a == profile_id {
+        Some(b)
+      } else {
+        (b == profile_id).then_some(a)
+      }
+    })
+    .collect()
+}
+
 /// Drop everything remembered for a profile, for use when it is deleted.
 pub fn forget_profile(profile_id: &str) {
   let profile_id = profile_id.to_string();
   update(|prefs| {
     prefs.fingerprint_acks.remove(&profile_id);
     prefs.vpn_extension_acks.remove(&profile_id);
+    prefs
+      .shared_exit_pairs
+      .retain(|(a, b)| *a != profile_id && *b != profile_id);
   });
 }
 
@@ -272,6 +317,19 @@ mod tests {
 
     assert!(!fingerprint_ack_matches(&profile, "http://gw:1"));
     assert!(!extensions_acked(&profile_id, &["crx:aaaa".to_string()]));
+  }
+
+  #[test]
+  fn an_accepted_pair_holds_in_both_directions_until_one_is_deleted() {
+    let _guard = crate::app_dirs::set_test_data_dir(tempfile::tempdir().expect("tempdir").keep());
+    let ids = ["b".to_string(), "a".to_string(), "c".to_string()];
+    ack_shared_exits(&ids[0], &ids[1..2]);
+    assert!(accepted_exit_peers("a").contains("b"));
+    assert!(accepted_exit_peers("b").contains("a"));
+    assert!(accepted_exit_peers("c").is_empty());
+
+    forget_profile("a");
+    assert!(accepted_exit_peers("b").is_empty());
   }
 
   #[test]

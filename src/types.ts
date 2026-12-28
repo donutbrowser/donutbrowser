@@ -1074,6 +1074,21 @@ export interface PreLaunchChecks {
   route_unreachable?: RouteUnreachable | null;
   /** No proxy or VPN, and the person asked to be asked before such a launch. */
   route_missing?: boolean;
+  /** Profiles with the exit already measured for this one. Empty while the warning is off. */
+  shared_exits?: SharedExit[];
+}
+
+/** Another profile that reaches the internet from the same exit IP. */
+export interface SharedExit {
+  profile_id: string;
+  profile_name: string;
+  /**
+   * `same_route`: open, through the same proxy or VPN. `now`: open, measured
+   * a moment ago. `open`: open, measured a while ago. `earlier`: not open.
+   */
+  evidence: "same_route" | "now" | "open" | "earlier";
+  /** Unix seconds of the measurement. */
+  measured_at: number | null;
 }
 
 export interface RouteUnreachable {

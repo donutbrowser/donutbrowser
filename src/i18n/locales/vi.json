@@ -199,7 +199,9 @@
       "recordSites": "Ghi lại trang đã truy cập",
       "recordSitesDescription": "Thống kê lưu lượng liệt kê các trang mà mỗi hồ sơ đã truy cập. Khi tắt, chỉ lưu tổng dung lượng dữ liệu. Hồ sơ có mật khẩu và hồ sơ tạm thời không bao giờ ghi lại trang.",
       "askRoute": "Hỏi trước khi khởi chạy không có proxy hoặc VPN",
-      "askRouteDescription": "Mỗi lần bạn chọn: khởi chạy hoặc hủy."
+      "askRouteDescription": "Mỗi lần bạn chọn: khởi chạy hoặc hủy.",
+      "sharedExitWarning": "Cảnh báo về địa chỉ IP dùng chung",
+      "sharedExitWarningDescription": "Hỏi trước khi khởi chạy nếu một hồ sơ khác có cùng địa chỉ IP đầu ra. Donut lưu địa chỉ IP đầu ra gần nhất của mỗi hồ sơ trên thiết bị này trong 7 ngày."
     },
     "trashRetention": "Giữ hồ sơ đã xóa trong",
     "trashRetentionDescription": "Bạn có thể khôi phục hồ sơ đã xóa từ thùng rác trong thời gian này. Sau đó hồ sơ bị xóa vĩnh viễn.",
@@ -2740,7 +2742,8 @@
     "profileRequestEnded": "Yêu cầu này đã kết thúc.",
     "profileRequestFailed": "Không thể gửi yêu cầu. Hãy kiểm tra kết nối rồi thử lại.",
     "folderOpenFailed": "Không mở được thư mục",
-    "teamRightDenied": "Quy tắc của nhóm không cho phép bạn làm việc đó. Hãy nhờ chủ sở hữu hoặc quản trị viên của nhóm."
+    "teamRightDenied": "Quy tắc của nhóm không cho phép bạn làm việc đó. Hãy nhờ chủ sở hữu hoặc quản trị viên của nhóm.",
+    "exitIpShared": "Một hồ sơ khác có cùng địa chỉ IP. Hãy khởi chạy hồ sơ này từ trang Hồ sơ để quyết định."
   },
   "rail": {
     "profiles": "Hồ sơ",
@@ -3517,7 +3520,15 @@
     "mismatchRisk": "Trang web thấy được sự khác biệt và có thể chặn bạn hoặc hiện captcha.",
     "matchHint": "Khớp và khởi chạy sẽ đổi múi giờ, ngôn ngữ và vị trí của hồ sơ theo kết nối.",
     "matchAndLaunch": "Khớp và khởi chạy",
-    "scanIncompleteEmpty": "Hồ sơ chưa có dữ liệu. Donut chỉ kiểm tra các tiện ích bạn đã thêm trong Donut."
+    "scanIncompleteEmpty": "Hồ sơ chưa có dữ liệu. Donut chỉ kiểm tra các tiện ích bạn đã thêm trong Donut.",
+    "sharedExitHeading": "Địa chỉ IP dùng chung",
+    "sharedExitSameRoute": "{{name}} đang mở với cùng proxy hoặc VPN.",
+    "sharedExitNow": "{{name}} đang mở và dùng địa chỉ IP này.",
+    "sharedExitOpen": "{{name}} đang mở và đã dùng địa chỉ IP này {{time}}.",
+    "sharedExitEarlier": "{{name}} đã dùng địa chỉ IP này {{time}}.",
+    "sharedExitExplainer": "Các trang web có thể liên kết những hồ sơ có cùng địa chỉ IP.",
+    "dontWarnSharedExit": "Không cảnh báo lại khi các hồ sơ này dùng chung",
+    "sharedExitLaunched": "{{name}} đã khởi chạy với địa chỉ IP dùng chung"
   },
   "profileMotion": {
     "inspectorSections": "Các mục hồ sơ",

@@ -3990,6 +3990,137 @@ test("a launch from the API gives WebRTC the proxy's exit on a cold app", async 
   }
 });
 
+// Two proxies of their own, one public address behind both: only the measured
+// exit can show that the profiles share it.
+test("two proxies with one exit IP warn once the setting is on, until the pair is accepted", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const app = appFromEnvironment("browser-shared-exit", {
+    seedVersionCache:
+      cachedFixtureVersion(process.env.DONUT_E2E_PROJECT_ROOT) ?? false,
+    wayfernTermsAccepted: false,
+  });
+  const servers = [await startConnectProxy(), await startConnectProxy()];
+  try {
+    const prepared = await prepareWayfern(
+      app,
+      process.env.DONUT_E2E_PROJECT_ROOT,
+    );
+    if (!app.session) await app.start();
+    await app.invoke("accept_wayfern_terms");
+    const ids = [];
+    for (const [index, server] of servers.entries()) {
+      const proxy = await app.invoke("create_stored_proxy", {
+        name: `Loopback ${index}`,
+        proxySettings: {
+          proxy_type: "http",
+          host: "127.0.0.1",
+          port: server.address().port,
+        },
+      });
+      const created = await createRealProfile(
+        app,
+        prepared.version,
+        `Shared Exit ${index}`,
+      );
+      await app.invoke("update_profile_proxy", {
+        profileId: created.id,
+        proxyId: proxy.id,
+      });
+      ids.push(created.id);
+    }
+    const [first, second] = ids;
+    const stored = async (id) =>
+      (await app.invoke("list_browser_profiles")).find((p) => p.id === id);
+    const launch = async (id, consentToken = null) => {
+      const launched = await app.invoke("launch_browser_profile", {
+        profile: await stored(id),
+        url: "about:blank",
+        consentToken,
+      });
+      assert.ok(launched.process_id);
+    };
+    const stop = async (id) => {
+      const profile = await stored(id);
+      if (!profile.process_id) return;
+      await app.invoke("kill_browser_profile", { profile });
+      await waitForProcessExit(app, profile.process_id);
+    };
+    const checks = (profileId) =>
+      app.invoke("get_profile_pre_launch_checks", { profileId });
+    const saveSettings = async (change) =>
+      app.invoke("save_app_settings", {
+        settings: { ...(await app.invoke("get_app_settings")), ...change },
+      });
+    const exitsFile = path.join(app.dataRoot, "data", "profile_exits.json");
+
+    // Off: both run with one exit and nothing is said or kept. The location
+    // block is off, so the only finding can be the shared exit.
+    await saveSettings({ fingerprint_gate_disabled: true });
+    await launch(first);
+    await launch(second);
+    assert.deepEqual((await checks(second)).shared_exits, []);
+    assert.equal(existsSync(exitsFile), false);
+    await stop(first);
+    await stop(second);
+
+    await saveSettings({ warn_shared_exit: true });
+    await launch(first);
+    const kept = JSON.parse(await readFile(exitsFile, "utf8"));
+    assert.deepEqual(Object.keys(kept), [first]);
+
+    const error = JSON.parse(
+      await app.invokeError("launch_browser_profile", {
+        profile: await stored(second),
+        url: "about:blank",
+        consentToken: null,
+      }),
+    );
+    assert.equal(error.code, "EXIT_IP_SHARED");
+    const [found] = JSON.parse(error.params.sharedExits);
+    assert.equal(found.profile_id, first);
+    assert.equal(found.profile_name, "Shared Exit 0");
+    assert.equal(found.evidence, "now");
+    assert.equal((await stored(second)).process_id ?? null, null);
+    // The exit is measured now, so the next click asks before any launch.
+    assert.equal((await checks(second)).shared_exits[0].profile_id, first);
+
+    // Launch anyway, and closed again the other profile is weaker evidence.
+    await launch(second, error.params.token);
+    await stop(second);
+    await stop(first);
+    assert.equal((await checks(second)).shared_exits[0].evidence, "earlier");
+
+    // The accepted pair is quiet in both directions.
+    await app.invoke("ack_launch_gate", {
+      profileId: second,
+      ackFingerprint: false,
+      ackExtensionKeys: [],
+      ackSharedExitProfiles: [first],
+    });
+    assert.deepEqual((await checks(second)).shared_exits, []);
+    assert.deepEqual((await checks(first)).shared_exits, []);
+    await launch(second);
+    await launch(first);
+
+    await saveSettings({ warn_shared_exit: false });
+    assert.equal(existsSync(exitsFile), false);
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    if (app.session) {
+      const profiles = await app
+        .invoke("list_browser_profiles")
+        .catch(() => []);
+      for (const profile of profiles.filter((p) => p.process_id)) {
+        await app.invoke("kill_browser_profile", { profile }).catch(() => {});
+      }
+    }
+    await app.close();
+    for (const server of servers) server.close();
+  }
+});
+
 test("a password-protected profile keeps what each session saved", async () => {
   assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
   const app = appFromEnvironment("browser-sealed", {

@@ -6818,6 +6818,199 @@ test("Launch takes the first press after the keyboard and works during a sync, a
   });
 });
 
+test("a shared exit IP warns only after the switch is on, in the launch dialog, and once for each pair", async () => {
+  await withApp("ui-shared-exit", async (app) => {
+    await app.invoke("dismiss_window_resize_warning");
+    const other = await createUiProfile(app, "Shop Account A");
+    const past = await createUiProfile(app, "Shop Account C");
+    const profile = await createUiProfile(app, "Shop Account B");
+    const gate = en.prelaunchGate;
+    const control = `[data-launch-control="${profile.id}"]`;
+    const now = Math.floor(Date.now() / 1000);
+    const shared = [
+      {
+        profile_id: other.id,
+        profile_name: "Shop Account A",
+        evidence: "now",
+        measured_at: now - 30,
+      },
+      {
+        profile_id: past.id,
+        profile_name: "Shop Account C",
+        evidence: "earlier",
+        measured_at: now - 3 * 3600 - 60,
+      },
+    ];
+    const block = (token) => ({
+      __error: JSON.stringify({
+        code: "EXIT_IP_SHARED",
+        params: { token, sharedExits: JSON.stringify(shared) },
+      }),
+    });
+    const calls = (command) =>
+      app.execute(
+        `return (window.__donutStubbedCalls ?? []).filter((call) => call.command === arguments[0]).map((call) => call.payload);`,
+        [command],
+      );
+    const dialogText = () =>
+      app.execute(
+        `return document.querySelector('[role="dialog"]')?.innerText ?? "";`,
+      );
+    const launches = (count) =>
+      app.waitFor(
+        async () => (await calls("launch_browser_profile")).length === count,
+        { description: `${count} launch calls` },
+      );
+    const dialogCloses = () =>
+      app.waitFor(async () => (await dialogText()) === "", {
+        description: "the dialog closes",
+      });
+    const press = async (button) => {
+      await app.clickTextIn('[role="dialog"]', button, { roles: ["button"] });
+    };
+
+    // Off by default, and the real check says nothing.
+    assert.equal(
+      (await app.invoke("get_app_settings")).warn_shared_exit,
+      false,
+    );
+    assert.deepEqual(
+      (
+        await app.invoke("get_profile_pre_launch_checks", {
+          profileId: profile.id,
+        })
+      ).shared_exits,
+      [],
+    );
+    await app.clickSelector(`[aria-label="${en.rail.settings}"]`);
+    const toggle = "#settings-shared-exit-warning";
+    await app.waitFor(
+      () =>
+        app.execute(`return Boolean(document.querySelector(arguments[0]));`, [
+          toggle,
+        ]),
+      { description: "the shared exit switch" },
+    );
+    await app.clickSelector(toggle);
+    await app.waitFor(
+      async () => (await app.invoke("get_app_settings")).warn_shared_exit,
+      { description: "the switch is saved" },
+    );
+    await app.capture("shared-exit-setting");
+    await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
+
+    try {
+      await stubCommand(app, "ack_launch_gate", null);
+      await stubCommand(app, "match_profile_fingerprint_to_exit", null);
+      await stubCommand(app, "launch_browser_profile", {
+        __replies: [block("one"), profile],
+      });
+      await app.clickSelector(control);
+      await app.waitForText(gate.sharedExitHeading);
+      const text = await dialogText();
+      assert.ok(
+        text.includes(gate.sharedExitNow.replace("{{name}}", "Shop Account A")),
+        text,
+      );
+      assert.ok(
+        text.includes(
+          gate.sharedExitEarlier
+            .replace("{{name}}", "Shop Account C")
+            .replace("{{time}}", "3 hours ago"),
+        ),
+        text,
+      );
+      assert.ok(!text.includes(gate.matchAndLaunch), "nothing to match here");
+      for (const id of ["ayu-dark", "ayu-light"]) {
+        await applyThemeForContrastAudit(
+          app,
+          THEMES.find((theme) => theme.id === id),
+        );
+        await app.capture(`shared-exit-${id}`);
+      }
+
+      // Cancel starts nothing and remembers nothing.
+      await press(en.common.buttons.cancel);
+      await dialogCloses();
+      assert.equal((await calls("launch_browser_profile")).length, 1);
+      assert.equal((await calls("ack_launch_gate")).length, 0);
+
+      // Launch anyway hands back the token, and the box keeps the pairs.
+      await stubCommand(app, "launch_browser_profile", {
+        __replies: [block("two"), profile],
+      });
+      await app.clickSelector(control);
+      await app.waitForText(gate.sharedExitHeading);
+      await app.clickSelector("#gate-ack-shared-exit");
+      await press(gate.launchAnyway);
+      await launches(3);
+      await dialogCloses();
+      assert.equal(
+        (await calls("launch_browser_profile")).at(-1).consentToken,
+        "two",
+      );
+      assert.deepEqual(await calls("ack_launch_gate"), [
+        {
+          profileId: profile.id,
+          ackFingerprint: false,
+          ackExtensionKeys: [],
+          ackSharedExitProfiles: [other.id, past.id],
+        },
+      ]);
+
+      // With a location mismatch it is one dialog. Matching starts the launch
+      // again, and the question the person answered does not come back.
+      await stubCommand(app, "launch_browser_profile", {
+        __replies: [
+          {
+            __error: JSON.stringify({
+              code: "FINGERPRINT_EXIT_MISMATCH",
+              params: {
+                token: "three",
+                exitIp: "203.0.113.7",
+                exitCountry: "JP",
+                exitTimezone: "Asia/Tokyo",
+                fingerprintTimezone: "America/New_York",
+                fingerprintLanguage: "en-US",
+                mismatches: "timezone",
+                unverified: "",
+                sharedExits: JSON.stringify(shared),
+              },
+            }),
+          },
+          block("four"),
+          profile,
+        ],
+      });
+      await app.clickSelector(control);
+      await app.waitForText(gate.titleBlocked);
+      assert.ok((await dialogText()).includes(gate.sharedExitHeading));
+      await press(gate.matchAndLaunch);
+      await launches(6);
+      await dialogCloses();
+      assert.equal(
+        (await calls("launch_browser_profile")).at(-1).consentToken,
+        "four",
+      );
+
+      // A launch without a dialog says it afterwards.
+      await app.invoke("plugin:event|emit", {
+        event: "shared-exit-warning",
+        payload: {
+          profile_id: profile.id,
+          profile_name: "Shop Account B",
+          shared_exits: shared,
+        },
+      });
+      await app.waitForText(
+        gate.sharedExitLaunched.replace("{{name}}", "Shop Account B"),
+      );
+    } finally {
+      await restoreStubs(app);
+    }
+  });
+});
+
 const SYNC = en.profiles.synchronizer;
 
 test("the synchroniser panel lists a live session and its controls act on the real state", async () => {

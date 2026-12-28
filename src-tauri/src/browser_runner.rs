@@ -141,8 +141,9 @@ fn log_err(err: &str, profile: &BrowserProfile) -> String {
 }
 
 /// Outcomes the person meets as a dialog or a notice, not a fault.
-const LAUNCH_BLOCK_CODES: [&str; 13] = [
+const LAUNCH_BLOCK_CODES: [&str; 14] = [
   "FINGERPRINT_EXIT_MISMATCH",
+  "EXIT_IP_SHARED",
   "LAUNCH_CONSENT_EXPIRED",
   "PROFILE_RUNNING",
   "PROFILE_RUNNING_REMOTELY",
@@ -578,6 +579,7 @@ impl BrowserRunner {
         .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
       crate::group_bookmarks::sync_for_launch(profile);
 
+      let exit_claim = crate::shared_exit::ExitClaim::new(profile);
       // Run concurrently with the blocklist compile so the added wall clock is
       // max(), not sum().
       let (blocklist, gate_result) = tokio::join!(
@@ -1012,6 +1014,7 @@ impl BrowserRunner {
 
       // Save the updated profile
       self.save_process_info(&updated_profile)?;
+      exit_claim.launched(&updated_profile, upstream_proxy.is_some());
       BROWSER_STARTED.notify_one();
       if let Some(folder) = crate::download_behavior::folder_of(&updated_profile) {
         let launched = updated_profile.clone();

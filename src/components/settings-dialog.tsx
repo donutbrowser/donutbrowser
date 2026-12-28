@@ -165,6 +165,8 @@ const SECTIONS: Array<{
       "settings.privacy.consistencyWarningDescription",
       "settings.privacy.vpnExtensionWarning",
       "settings.privacy.vpnExtensionWarningDescription",
+      "settings.privacy.sharedExitWarning",
+      "settings.privacy.sharedExitWarningDescription",
     ],
   },
   {
@@ -1069,6 +1071,15 @@ export function SettingsDialog({
                     onCheckedChange={(v) =>
                       update({ vpn_extension_warning_disabled: !v })
                     }
+                  />
+                  <SwitchRow
+                    id="settings-shared-exit-warning"
+                    label={t("settings.privacy.sharedExitWarning")}
+                    description={t(
+                      "settings.privacy.sharedExitWarningDescription",
+                    )}
+                    checked={settings.warn_shared_exit ?? false}
+                    onCheckedChange={(v) => update({ warn_shared_exit: v })}
                   />
                 </SettingsCard>
               </SettingsSection>

@@ -22,6 +22,7 @@ export interface AppSettings extends SoundFields {
   vpn_extension_warning_disabled?: boolean;
   require_route_for_launch?: boolean;
   ask_route_for_launch?: boolean;
+  warn_shared_exit?: boolean;
   trash_retention_days?: number;
   record_traffic_domains?: boolean;
   bulk_launch_delay_ms?: number;

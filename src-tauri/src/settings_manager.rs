@@ -382,6 +382,10 @@ pub struct AppSettings {
   /// wins when both are set.
   #[serde(default)]
   pub ask_route_for_launch: bool,
+  /// Warn before a launch whose exit IP another profile has too. Off keeps no
+  /// exit addresses.
+  #[serde(default)]
+  pub warn_shared_exit: bool,
   /// Days a deleted profile can still be restored. 0 destroys it at once.
   #[serde(default = "default_trash_retention_days")]
   pub trash_retention_days: u32,
@@ -652,6 +656,7 @@ impl Default for AppSettings {
       cloud_plan_memory: std::collections::HashMap::new(),
       require_route_for_launch: false,
       ask_route_for_launch: false,
+      warn_shared_exit: false,
       trash_retention_days: DEFAULT_TRASH_RETENTION_DAYS,
       record_traffic_domains: true,
       ui_sounds: true,
@@ -1100,6 +1105,10 @@ pub async fn save_app_settings(
     let handle = app_handle.clone();
     let launch_at_login = settings.launch_at_login;
     tauri::async_runtime::spawn_blocking(move || crate::autostart::apply(&handle, launch_at_login));
+  }
+
+  if !settings.warn_shared_exit {
+    crate::shared_exit::forget_all();
   }
 
   // A shorter retention applies to what is already in the trash. Sweep now
@@ -2102,6 +2111,7 @@ mod tests {
     let old: AppSettings = serde_json::from_str("{}").unwrap();
     assert_eq!(old.interface_zoom, DEFAULT_INTERFACE_ZOOM);
     assert!(!old.ask_route_for_launch);
+    assert!(!old.warn_shared_exit);
   }
 
   #[test]
@@ -2296,6 +2306,7 @@ mod tests {
       cloud_plan_memory: std::collections::HashMap::new(),
       require_route_for_launch: true,
       ask_route_for_launch: false,
+      warn_shared_exit: false,
       trash_retention_days: 7,
       record_traffic_domains: false,
       ui_sounds: false,

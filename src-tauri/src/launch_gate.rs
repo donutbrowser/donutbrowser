@@ -15,6 +15,9 @@
 //! * a measured **exit/fingerprint mismatch**, which is a hard block: the
 //!   browser does not start until the user explicitly proceeds.
 //!
+//! With "Warn about a shared exit IP" on, an exit that another profile has too
+//! (`shared_exit`) also stops the launch until the user answers.
+//!
 //! The enforcing half runs inside `browser_runner::launch_browser_internal`,
 //! after the upstream has been normalized (so VLESS and VPN profiles are
 //! reachable at all) and before the local proxy starts or the browser spawns.
@@ -30,6 +33,7 @@ use std::sync::Mutex;
 
 use crate::fingerprint_consistency::{self, ConsistencyResult};
 use crate::profile::types::BrowserProfile;
+use crate::shared_exit::{self, SharedExit};
 use crate::vpn_extension_detect::{self, DetectedVpnExtension};
 
 /// How long a "launch anyway" decision stays redeemable. Long enough to read
@@ -122,7 +126,20 @@ pub fn redeem_consent(
   Ok(())
 }
 
-fn mismatch_error(result: &ConsistencyResult, token: &str) -> String {
+/// Error params are strings, so the list travels as JSON inside one.
+fn shared_exits_param(shared: &[SharedExit]) -> String {
+  serde_json::to_string(shared).unwrap_or_default()
+}
+
+fn shared_exit_error(shared: &[SharedExit], token: &str) -> String {
+  serde_json::json!({
+    "code": "EXIT_IP_SHARED",
+    "params": { "token": token, "sharedExits": shared_exits_param(shared) }
+  })
+  .to_string()
+}
+
+fn mismatch_error(result: &ConsistencyResult, shared: &[SharedExit], token: &str) -> String {
   serde_json::json!({
     "code": "FINGERPRINT_EXIT_MISMATCH",
     "params": {
@@ -134,6 +151,7 @@ fn mismatch_error(result: &ConsistencyResult, token: &str) -> String {
       "fingerprintLanguage": result.fingerprint_language.clone().unwrap_or_default(),
       "mismatches": result.mismatches.join(","),
       "unverified": result.unverified.join(","),
+      "sharedExits": shared_exits_param(shared),
     }
   })
   .to_string()
@@ -263,7 +281,7 @@ async fn enforce_direct_exit(
   }
 
   let token = mint_consent(profile, DIRECT_EXIT_IDENTITY);
-  Err(mismatch_error(&result, &token))
+  Err(mismatch_error(&result, &[], &token))
 }
 
 /// The pre-spawn stage: gate the launch, then say what it will not apply.
@@ -337,7 +355,9 @@ async fn gate_exit(
   if upstream.is_none() && !declares_route {
     return Ok(());
   }
-  if gate_disabled() {
+  let disabled = gate_disabled();
+  let warn_shared = shared_exit::enabled();
+  if disabled && !warn_shared {
     return Ok(());
   }
 
@@ -360,22 +380,38 @@ async fn gate_exit(
   }
   let key = key.expect("checked above");
 
-  // Ack first: a persisted acknowledgement already permits this launch, so a
-  // stale token must not turn it into a hard failure.
-  if crate::launch_gate_prefs::fingerprint_ack_matches(profile, &key.identity) {
+  // A persisted acknowledgement already permits this mismatch, so a stale
+  // token must not turn it into a hard failure.
+  let compare =
+    !disabled && !crate::launch_gate_prefs::fingerprint_ack_matches(profile, &key.identity);
+  if !compare && !warn_shared {
     return Ok(());
   }
 
   if let FingerprintGate::Consented(token) = gate {
-    redeem_consent(token, profile, &key.identity)?;
-    return Ok(());
+    match redeem_consent(token, profile, &key.identity) {
+      Ok(()) => {
+        // The dialog showed every finding of this exit, the shared one too.
+        if warn_shared {
+          shared_exit::claim(profile);
+        }
+        return Ok(());
+      }
+      Err(e) if compare => return Err(e),
+      Err(_) => {}
+    }
   }
 
-  let result = if matches!(gate, FingerprintGate::Advisory) {
+  let advisory = matches!(gate, FingerprintGate::Advisory);
+  let result = if advisory {
     // Automation: answer from a warm cache or say nothing. Probing here would
     // add seconds to every profile in a batch run.
-    fingerprint_consistency::check_profile_consistency_cached(profile)
-  } else {
+    if compare {
+      fingerprint_consistency::check_profile_consistency_cached(profile)
+    } else {
+      ConsistencyResult::skip()
+    }
+  } else if compare {
     match fingerprint_consistency::probe_and_check_consistency(profile, upstream, &key).await {
       Ok(result) => result,
       Err(e) => {
@@ -384,38 +420,95 @@ async fn gate_exit(
           profile.id,
           crate::log_redaction::text(&e.to_string())
         );
-        return Ok(());
+        ConsistencyResult::skip()
       }
     }
+  } else {
+    // The mismatch check is off or answered, so nothing has measured the exit
+    // yet. The launch measures it for WebRTC right after this gate and finds
+    // this result. With WebRTC blocked it measures none, and neither does
+    // this.
+    if measures_exit_for_webrtc(profile) {
+      fingerprint_consistency::launch_exit_ip(profile, upstream).await;
+    }
+    ConsistencyResult::skip()
   };
 
-  if !result.is_mismatch() {
-    // A mismatch carries its own report, and the dialog it opens already lists
-    // whatever went uncompared alongside it.
-    report_consistency(profile, &result);
-    return Ok(());
-  }
-
-  // Automation is the only caller allowed past a measured mismatch, because it
-  // has no dialog to answer. A proxy-capable extension in the profile does NOT
-  // earn the same pass: it makes the measurement less trustworthy, and a route
-  // that might be worse than measured is a reason for more scrutiny, not less.
-  // Waiving the block on it also meant any download manager holding Chromium's
-  // `proxy` permission silently disarmed the gate for good.
-  if matches!(gate, FingerprintGate::Advisory) {
-    log::warn!(
-      "Launching with a known fingerprint exit mismatch profile={} mismatches={}",
-      profile.id,
-      result.mismatches.join(",")
-    );
-    if let Err(e) = crate::events::emit("fingerprint-consistency-warning", &result) {
-      log::warn!("Event emit failed event=fingerprint-consistency-warning err=\"{e}\"");
+  if advisory {
+    report_advisory(profile, &result);
+    if warn_shared {
+      report_shared_exits(profile, &shared_exit::find(profile));
+      shared_exit::claim(profile);
     }
     return Ok(());
   }
 
-  let token = mint_consent(profile, &key.identity);
-  Err(mismatch_error(&result, &token))
+  if result.is_mismatch() {
+    // Automation is the only caller allowed past a measured mismatch, because
+    // it has no dialog to answer. A proxy-capable extension in the profile
+    // does NOT earn the same pass: it makes the measurement less trustworthy,
+    // and a route that might be worse than measured is a reason for more
+    // scrutiny, not less. Waiving the block on it also meant any download
+    // manager holding Chromium's `proxy` permission silently disarmed the gate
+    // for good.
+    let token = mint_consent(profile, &key.identity);
+    return Err(mismatch_error(&result, &shared_exit::find(profile), &token));
+  }
+
+  if warn_shared {
+    let shared = shared_exit::find_or_claim(profile);
+    if !shared.is_empty() {
+      let token = mint_consent(profile, &key.identity);
+      return Err(shared_exit_error(&shared, &token));
+    }
+  }
+  // A mismatch carries its own report, and the dialog it opens already lists
+  // whatever went uncompared alongside it.
+  report_consistency(profile, &result);
+  Ok(())
+}
+
+fn measures_exit_for_webrtc(profile: &BrowserProfile) -> bool {
+  use crate::wayfern_manager::WebRtcMode;
+  profile
+    .wayfern_config
+    .as_ref()
+    .is_none_or(|config| WebRtcMode::from_config(config) != WebRtcMode::Block)
+}
+
+/// Tell the app what a launch without a dialog went past.
+fn report_advisory(profile: &BrowserProfile, result: &ConsistencyResult) {
+  if !result.is_mismatch() {
+    report_consistency(profile, result);
+    return;
+  }
+  log::warn!(
+    "Launching with a known fingerprint exit mismatch profile={} mismatches={}",
+    profile.id,
+    result.mismatches.join(",")
+  );
+  if let Err(e) = crate::events::emit("fingerprint-consistency-warning", result) {
+    log::warn!("Event emit failed event=fingerprint-consistency-warning err=\"{e}\"");
+  }
+}
+
+fn report_shared_exits(profile: &BrowserProfile, shared: &[SharedExit]) {
+  if shared.is_empty() {
+    return;
+  }
+  log::warn!(
+    "Launching with an exit other profiles have too profile={} others={}",
+    profile.id,
+    shared.len()
+  );
+  let payload = serde_json::json!({
+    "profile_id": profile.id.to_string(),
+    "profile_name": profile.name,
+    "shared_exits": shared,
+  });
+  if let Err(e) = crate::events::emit("shared-exit-warning", payload) {
+    log::warn!("Event emit failed event=shared-exit-warning err=\"{e}\"");
+  }
 }
 
 /// Everything the UI needs to decide whether to stop a launch. Starts no
@@ -435,14 +528,17 @@ pub struct PreLaunchChecks {
   /// measurement describes a route the browser may not take. Informational
   /// only — it never relaxes the block.
   pub exit_measurement_unreliable: bool,
-  /// Present only when a cached mismatch is already blocking, so "launch
-  /// anyway" can proceed without a second round trip.
+  /// Present only when a cached mismatch or a shared exit is already known, so
+  /// "launch anyway" can proceed without a second round trip.
   pub consent_token: Option<String>,
   /// The profile's proxy or VPN did not answer a check just now. A warning
   /// the user can launch past, never a block.
   pub route_unreachable: Option<crate::proxy_manager::RouteUnreachable>,
   /// No proxy or VPN, and the person asked to be asked before such a launch.
   pub route_missing: bool,
+  /// Profiles that have the exit already measured for this one. Empty unless
+  /// the person turned the warning on.
+  pub shared_exits: Vec<SharedExit>,
 }
 
 fn load_profile(profile_id: &str) -> Result<BrowserProfile, String> {
@@ -497,7 +593,8 @@ pub async fn get_profile_pre_launch_checks(profile_id: String) -> Result<PreLaun
     .is_some_and(|k| crate::launch_gate_prefs::fingerprint_ack_matches(&profile, &k.identity));
 
   let blocking = consistency.is_mismatch() && !already_acked;
-  let consent_token = match (&key, blocking) {
+  let shared_exits = shared_exit::find(&profile);
+  let consent_token = match (&key, blocking || !shared_exits.is_empty()) {
     (Some(k), true) => Some(mint_consent(&profile, &k.identity)),
     _ => None,
   };
@@ -532,6 +629,7 @@ pub async fn get_profile_pre_launch_checks(profile_id: String) -> Result<PreLaun
     consent_token,
     route_unreachable,
     route_missing: route_missing(&profile),
+    shared_exits,
   })
 }
 
@@ -541,6 +639,7 @@ pub async fn ack_launch_gate(
   profile_id: String,
   ack_fingerprint: bool,
   ack_extension_keys: Vec<String>,
+  ack_shared_exit_profiles: Option<Vec<String>>,
 ) -> Result<(), String> {
   let profile = load_profile(&profile_id)?;
 
@@ -554,6 +653,10 @@ pub async fn ack_launch_gate(
     crate::launch_gate_prefs::ack_fingerprint(&profile, &identity);
   }
   crate::launch_gate_prefs::ack_extensions(&profile_id, &ack_extension_keys);
+  crate::launch_gate_prefs::ack_shared_exits(
+    &profile_id,
+    &ack_shared_exit_profiles.unwrap_or_default(),
+  );
   Ok(())
 }
 
@@ -667,7 +770,7 @@ mod tests {
       mismatches: vec!["timezone".into(), "language".into()],
       unverified: Vec::new(),
     };
-    let encoded = mismatch_error(&result, "tok");
+    let encoded = mismatch_error(&result, &[], "tok");
     let parsed: serde_json::Value = serde_json::from_str(&encoded).unwrap();
     assert_eq!(parsed["code"], "FINGERPRINT_EXIT_MISMATCH");
     assert_eq!(parsed["params"]["token"], "tok");
@@ -695,9 +798,32 @@ mod tests {
       mismatches: vec!["timezone".into()],
       unverified: vec!["language".into()],
     };
-    let parsed: serde_json::Value = serde_json::from_str(&mismatch_error(&result, "tok")).unwrap();
+    let parsed: serde_json::Value =
+      serde_json::from_str(&mismatch_error(&result, &[], "tok")).unwrap();
     assert_eq!(parsed["params"]["mismatches"], "timezone");
     assert_eq!(parsed["params"]["unverified"], "language");
+  }
+
+  #[test]
+  fn a_shared_exit_travels_as_text_in_both_errors() {
+    let shared = [SharedExit {
+      profile_id: "id".into(),
+      profile_name: "Shop \"B\"".into(),
+      evidence: shared_exit::ExitEvidence::Earlier,
+      measured_at: Some(5),
+    }];
+    for encoded in [
+      shared_exit_error(&shared, "tok"),
+      mismatch_error(&ConsistencyResult::skip(), &shared, "tok"),
+    ] {
+      let error: serde_json::Value = serde_json::from_str(&encoded).unwrap();
+      assert_eq!(error["params"]["token"], "tok");
+      let list: serde_json::Value =
+        serde_json::from_str(error["params"]["sharedExits"].as_str().unwrap()).unwrap();
+      assert_eq!(list[0]["profile_name"], "Shop \"B\"");
+      assert_eq!(list[0]["evidence"], "earlier");
+      assert_eq!(list[0]["measured_at"], 5);
+    }
   }
 
   #[test]

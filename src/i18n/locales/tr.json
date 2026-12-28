@@ -199,7 +199,9 @@
       "recordSites": "Ziyaret edilen siteleri kaydet",
       "recordSitesDescription": "Trafik istatistikleri her profilin ulaştığı siteleri listeler. Kapalıyken yalnızca veri toplamları tutulur. Parola korumalı ve geçici profiller hiçbir zaman site kaydetmez.",
       "askRoute": "Proxy veya VPN olmadan başlatmadan önce sor",
-      "askRouteDescription": "Her seferinde siz seçersiniz: başlat veya iptal et."
+      "askRouteDescription": "Her seferinde siz seçersiniz: başlat veya iptal et.",
+      "sharedExitWarning": "Ortak IP adresi için uyar",
+      "sharedExitWarningDescription": "Başka bir profilin çıkış IP adresi aynıysa başlatmadan önce sorar. Donut her profilin son çıkış IP adresini bu cihazda 7 gün saklar."
     },
     "trashRetention": "Silinen profilleri şu süre boyunca sakla",
     "trashRetentionDescription": "Bu süre içinde silinen bir profili çöp kutusundan geri yükleyebilirsiniz. Sonra kalıcı olarak silinir.",
@@ -2740,7 +2742,8 @@
     "profileRequestEnded": "Bu istek zaten sona erdi.",
     "profileRequestFailed": "İstek gönderilemedi. Bağlantınızı kontrol edip yeniden deneyin.",
     "folderOpenFailed": "Klasör açılamadı",
-    "teamRightDenied": "Ekibin kuralları buna izin vermiyor. Bir ekip sahibine veya yöneticisine sorun."
+    "teamRightDenied": "Ekibin kuralları buna izin vermiyor. Bir ekip sahibine veya yöneticisine sorun.",
+    "exitIpShared": "Başka bir profil aynı IP adresine sahip. Karar vermek için bu profili Profiller sayfasından başlatın."
   },
   "rail": {
     "profiles": "Profiller",
@@ -3517,7 +3520,15 @@
     "mismatchRisk": "Siteler bu farkı görebilir, sizi engelleyebilir veya captcha gösterebilir.",
     "matchHint": "Eşleştir ve başlat, profilin saat dilimini, dilini ve konumunu bağlantınınkiyle değiştirir.",
     "matchAndLaunch": "Eşleştir ve başlat",
-    "scanIncompleteEmpty": "Profilde henüz veri yok. Donut yalnızca Donut'ta eklediğiniz uzantıları denetledi."
+    "scanIncompleteEmpty": "Profilde henüz veri yok. Donut yalnızca Donut'ta eklediğiniz uzantıları denetledi.",
+    "sharedExitHeading": "Ortak IP adresi",
+    "sharedExitSameRoute": "{{name}} aynı proxy veya VPN ile açık.",
+    "sharedExitNow": "{{name}} açık ve bu IP adresini kullanıyor.",
+    "sharedExitOpen": "{{name}} açık ve bu IP adresini {{time}} kullandı.",
+    "sharedExitEarlier": "{{name}} bu IP adresini {{time}} kullandı.",
+    "sharedExitExplainer": "Siteler aynı IP adresine sahip profilleri ilişkilendirebilir.",
+    "dontWarnSharedExit": "Bu profiller birlikteyken bir daha uyarma",
+    "sharedExitLaunched": "{{name}} ortak bir IP adresiyle başlatıldı"
   },
   "profileMotion": {
     "inspectorSections": "Profil bölümleri",

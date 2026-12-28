@@ -199,7 +199,9 @@
       "recordSites": "訪問したサイトを記録",
       "recordSitesDescription": "トラフィック統計には各プロファイルがアクセスしたサイトが記録されます。オフにするとデータ量の合計だけが残ります。パスワード保護されたプロファイルと一時プロファイルはサイトを記録しません。",
       "askRoute": "プロキシや VPN なしで起動する前に確認する",
-      "askRouteDescription": "毎回、起動するかキャンセルするかを選びます。"
+      "askRouteDescription": "毎回、起動するかキャンセルするかを選びます。",
+      "sharedExitWarning": "共有された IP アドレスを警告する",
+      "sharedExitWarningDescription": "別のプロファイルの出口 IP アドレスが同じ場合、起動する前に確認します。Donut は各プロファイルの最後の出口 IP アドレスをこのデバイスに 7 日間保存します。"
     },
     "trashRetention": "削除したプロファイルの保持期間",
     "trashRetentionDescription": "この期間中は、削除したプロファイルをゴミ箱から復元できます。期間を過ぎると完全に削除されます。",
@@ -2740,7 +2742,8 @@
     "profileRequestEnded": "この依頼はすでに終了しています。",
     "profileRequestFailed": "依頼を送信できませんでした。接続を確認して、もう一度お試しください。",
     "folderOpenFailed": "フォルダを開けませんでした",
-    "teamRightDenied": "チームのルールにより、この操作はできません。チームのオーナーか管理者に依頼してください。"
+    "teamRightDenied": "チームのルールにより、この操作はできません。チームのオーナーか管理者に依頼してください。",
+    "exitIpShared": "別のプロファイルの IP アドレスが同じです。プロファイルページからこのプロファイルを起動して選択してください。"
   },
   "rail": {
     "profiles": "プロファイル",
@@ -3517,7 +3520,15 @@
     "mismatchRisk": "サイトはこの違いを検出でき、ブロックや CAPTCHA の表示につながることがあります。",
     "matchHint": "「合わせて起動」は、プロファイルのタイムゾーン、言語、位置情報を接続先に合わせて変更します。",
     "matchAndLaunch": "合わせて起動",
-    "scanIncompleteEmpty": "プロファイルにはまだデータがありません。Donut で追加した拡張機能だけを確認しました。"
+    "scanIncompleteEmpty": "プロファイルにはまだデータがありません。Donut で追加した拡張機能だけを確認しました。",
+    "sharedExitHeading": "共有された IP アドレス",
+    "sharedExitSameRoute": "{{name}} は同じプロキシまたは VPN で開いています。",
+    "sharedExitNow": "{{name}} は開いていて、この IP アドレスを使用しています。",
+    "sharedExitOpen": "{{name}} は開いていて、{{time}}にこの IP アドレスを使用しました。",
+    "sharedExitEarlier": "{{name}} は{{time}}にこの IP アドレスを使用しました。",
+    "sharedExitExplainer": "サイトは、同じ IP アドレスのプロファイルを関連付けることができます。",
+    "dontWarnSharedExit": "これらのプロファイルの組み合わせについて今後警告しない",
+    "sharedExitLaunched": "{{name}} は共有された IP アドレスで起動しました"
   },
   "profileMotion": {
     "inspectorSections": "プロファイルのセクション",

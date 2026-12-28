@@ -199,7 +199,9 @@
       "recordSites": "Registrar sites visitados",
       "recordSitesDescription": "As estatísticas de tráfego listam os sites que cada perfil acessou. Desativado, só os totais de dados são mantidos. Perfis protegidos por senha e efêmeros nunca registram sites.",
       "askRoute": "Perguntar antes de iniciar sem proxy ou VPN",
-      "askRouteDescription": "Você escolhe a cada vez: iniciar ou cancelar."
+      "askRouteDescription": "Você escolhe a cada vez: iniciar ou cancelar.",
+      "sharedExitWarning": "Avisar sobre endereço IP compartilhado",
+      "sharedExitWarningDescription": "Pergunta antes de iniciar quando outro perfil tem o mesmo endereço IP de saída. O Donut guarda o último endereço IP de saída de cada perfil neste dispositivo por 7 dias."
     },
     "trashRetention": "Manter perfis excluídos por",
     "trashRetentionDescription": "Durante esse período, você pode restaurar um perfil excluído da lixeira. Depois, ele é excluído para sempre.",
@@ -2760,7 +2762,8 @@
     "profileRequestEnded": "Este pedido já terminou.",
     "profileRequestFailed": "Não foi possível enviar o pedido. Verifique sua conexão e tente de novo.",
     "folderOpenFailed": "Não foi possível abrir a pasta",
-    "teamRightDenied": "As regras da equipe não permitem que você faça isso. Peça a um proprietário ou administrador da equipe."
+    "teamRightDenied": "As regras da equipe não permitem que você faça isso. Peça a um proprietário ou administrador da equipe.",
+    "exitIpShared": "Outro perfil tem o mesmo endereço IP. Inicie este perfil na página Perfis para decidir."
   },
   "rail": {
     "profiles": "Perfis",
@@ -3558,7 +3561,15 @@
     "mismatchRisk": "Os sites veem a diferença e podem bloquear você ou mostrar um captcha.",
     "matchHint": "Ajustar e iniciar troca o fuso horário, o idioma e a localização do perfil pelos da conexão.",
     "matchAndLaunch": "Ajustar e iniciar",
-    "scanIncompleteEmpty": "O perfil ainda não tem dados. O Donut verificou só as extensões que você adicionou no Donut."
+    "scanIncompleteEmpty": "O perfil ainda não tem dados. O Donut verificou só as extensões que você adicionou no Donut.",
+    "sharedExitHeading": "Endereço IP compartilhado",
+    "sharedExitSameRoute": "{{name}} está aberto com o mesmo proxy ou VPN.",
+    "sharedExitNow": "{{name}} está aberto e usa este endereço IP.",
+    "sharedExitOpen": "{{name}} está aberto e usou este endereço IP {{time}}.",
+    "sharedExitEarlier": "{{name}} usou este endereço IP {{time}}.",
+    "sharedExitExplainer": "Os sites podem associar perfis que têm o mesmo endereço IP.",
+    "dontWarnSharedExit": "Não avisar novamente sobre estes perfis juntos",
+    "sharedExitLaunched": "{{name}} foi iniciado com um endereço IP compartilhado"
   },
   "profileMotion": {
     "inspectorSections": "Seções do perfil",

@@ -321,6 +321,37 @@ fn cached_exit(key: &ExitCacheKey) -> Option<CachedExit> {
     .cloned()
 }
 
+/// An exit address and when it was measured (Unix seconds).
+#[derive(Debug, Clone)]
+pub struct MeasuredExit {
+  pub ip: String,
+  pub measured_at: u64,
+}
+
+impl CachedExit {
+  fn measured(self) -> Option<MeasuredExit> {
+    Some(MeasuredExit {
+      ip: self.ip?,
+      measured_at: self.fetched_at,
+    })
+  }
+}
+
+/// The exit a launch through this route uses, when it is measured. Never
+/// measures.
+pub fn measured_exit(key: &ExitCacheKey) -> Option<MeasuredExit> {
+  cached_exit(key)?.measured()
+}
+
+/// The last exit measured through this route, however long ago.
+pub fn last_measured_exit(key: &ExitCacheKey) -> Option<MeasuredExit> {
+  exit_cache()
+    .get(&key.scope)
+    .filter(|exit| exit.identity == key.identity)
+    .cloned()?
+    .measured()
+}
+
 /// The comparison a measured exit supports. An exit the database could not
 /// place has nothing to disagree with, so it is skipped, not compared.
 fn consistency_of(profile: &BrowserProfile, exit: CachedExit) -> ConsistencyResult {

@@ -346,6 +346,9 @@ fn set_password_blocking(id: uuid::Uuid, password: &str) -> Result<(), String> {
     .save_profile(&profile)
     .map_err(err_internal)?;
 
+  // A protected profile keeps no readable exit address on disk.
+  crate::shared_exit::forget(&id.to_string());
+
   cache_key(id, key);
   crate::sync::queue_profile_sync_if_eligible(&profile);
   emit_profiles_changed();
