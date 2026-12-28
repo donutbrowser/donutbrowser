@@ -148,7 +148,7 @@ test("Shadowsocks is not filed under a heading that promises encryption", () => 
   );
   assert.ok(
     !/"ss"/.test(always),
-    `the unconditional "First hop encrypted" group must not claim Shadowsocks: ${always}`,
+    `the unconditional "Encrypted connection" group must not claim Shadowsocks: ${always}`,
   );
   assert.match(dependent, /"ss"/);
   assert.ok(

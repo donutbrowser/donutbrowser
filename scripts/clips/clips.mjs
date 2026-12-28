@@ -933,7 +933,7 @@ export const CLIPS = {
         at: [0.3, 0.5],
       });
       await take.wait(500);
-      await take.click(page.getByRole("option", { name: "Regular Sync" }), {
+      await take.click(page.getByRole("option", { name: "Regular sync" }), {
         dur: 500,
       });
       await take.wait(1900);
@@ -950,7 +950,7 @@ export const CLIPS = {
       const { page } = take;
       await page.keyboard.press("Meta+b");
       await page.waitForTimeout(900);
-      const enrol = page.getByRole("button", { name: "Enrol a profile" });
+      const enrol = page.getByRole("button", { name: "Enroll a profile" });
       const box = await measure(
         page,
         () => enrol.click(),
@@ -970,7 +970,7 @@ export const CLIPS = {
     async run(take) {
       const { page } = take;
       await take.wait(300);
-      await take.click(page.getByRole("button", { name: "Enrol a profile" }), {
+      await take.click(page.getByRole("button", { name: "Enroll a profile" }), {
         dur: 600,
       });
       await take.wait(500);

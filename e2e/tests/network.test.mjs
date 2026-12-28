@@ -110,7 +110,7 @@ async function createGroupThroughUi(app) {
 async function createProxyThroughUi(app, settings) {
   await app.clickSelector('[aria-label="Network"]');
   await app.clickSelector('[data-slot="new-button"][data-kind="proxy"]');
-  await app.waitForText("Add Proxy");
+  await app.waitForText("Add proxy");
   await app.fillSelector("#proxy-name", "Visible Residential HTTP");
   await app.fillSelector("#proxy-host", settings.host);
   await app.fillSelector("#proxy-port", String(settings.port));
@@ -118,7 +118,7 @@ async function createProxyThroughUi(app, settings) {
     await app.fillSelector("#proxy-username", settings.username);
   if (settings.password)
     await app.fillSelector("#proxy-password", settings.password);
-  await app.clickTextIn('[role="dialog"]', "Add Proxy", {
+  await app.clickTextIn('[role="dialog"]', "Add proxy", {
     roles: ["button"],
   });
   await app.waitForText("Visible Residential HTTP");

@@ -163,7 +163,7 @@ mod windows {
   const APP_NAME: &str = "DonutBrowser";
   /// The name Windows shows in "Default apps" and in "Open with".
   const DISPLAY_NAME: &str = "Donut Browser";
-  const DESCRIPTION: &str = "Donut Browser - Simple Yet Powerful Anti-Detect Browser";
+  const DESCRIPTION: &str = "Donut Browser - Open source anti-detect browser";
   const PROG_ID: &str = "DonutBrowser.HTML";
 
   /// A web browser registers under `StartMenuInternet`, and

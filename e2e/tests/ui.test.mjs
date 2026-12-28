@@ -977,7 +977,7 @@ test("a found update waits while automatic updates are off; on, it downloads by 
       });
       await app.waitFor(
         async () => (await calls("restart_application")).length === 1,
-        { description: "Restart Now restarts the app" },
+        { description: "Restart now restarts the app" },
       );
     } finally {
       await restoreStubs(app);
@@ -3326,7 +3326,7 @@ test("Xray proxy form keeps the share link as one clear, validated input", async
 
     await app.clickSelector('[aria-label="Network"]');
     await app.clickSelector('[data-slot="new-button"][data-kind="proxy"]');
-    await app.waitForText("Add Proxy");
+    await app.waitForText("Add proxy");
     await app.fillSelector("#proxy-name", "E2E VLESS");
     // chooseSelectOption matches the label exactly.
     await chooseSelectOption(app, "#proxy-type", "VLESS");
@@ -3361,7 +3361,7 @@ test("Xray proxy form keeps the share link as one clear, validated input", async
     assert.equal(
       await app.execute(
         `return [...document.querySelectorAll("[role='dialog'] button")]
-          .find((button) => button.textContent?.trim() === "Add Proxy")
+          .find((button) => button.textContent?.trim() === "Add proxy")
           ?.disabled === true;`,
       ),
       true,
@@ -3408,12 +3408,12 @@ test("Xray proxy form keeps the share link as one clear, validated input", async
         app.execute(
           `return document.querySelector("#proxy-vless-uri")?.getAttribute("aria-invalid") === "false" &&
             [...document.querySelectorAll("[role='dialog'] button")]
-              .find((button) => button.textContent?.trim() === "Add Proxy")
+              .find((button) => button.textContent?.trim() === "Add proxy")
               ?.disabled === false;`,
         ),
       { description: "valid VLESS endpoint feedback" },
     );
-    await app.clickTextIn('[role="dialog"]', "Add Proxy", {
+    await app.clickTextIn('[role="dialog"]', "Add proxy", {
       roles: ["button"],
     });
     await app.waitForText("E2E VLESS");
@@ -3461,7 +3461,7 @@ test("pasting a proxy string into the form fills every field", async () => {
 
     await app.clickSelector('[aria-label="Network"]');
     await app.clickSelector('[data-slot="new-button"][data-kind="proxy"]');
-    await app.waitForText("Add Proxy");
+    await app.waitForText("Add proxy");
 
     await paste("#proxy-host", "socks5://carol:s3cret@1.2.3.4:1080");
     await app.waitFor(async () => (await fieldValues())[1] === "1.2.3.4", {
