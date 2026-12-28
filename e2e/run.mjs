@@ -17,6 +17,7 @@ import {
   readFile,
   rename,
   rm,
+  statfs,
   writeFile,
 } from "node:fs/promises";
 import http from "node:http";
@@ -1063,10 +1064,22 @@ function keepDisplayAwake() {
   }).unref();
 }
 
+/**
+ * The temp folder for the sessions of a run. Each browser session holds its own
+ * copy of Wayfern, so a run needs many gigabytes, and on Linux the usual temp
+ * folder can be in memory.
+ */
+async function diskTemp() {
+  const usual = os.tmpdir();
+  if (process.platform !== "linux") return usual;
+  const TMPFS = 0x01021994;
+  return (await statfs(usual)).type === TMPFS ? "/var/tmp" : usual;
+}
+
 async function main() {
   keepDisplayAwake();
   const options = parseArgs(process.argv.slice(2));
-  const runRoot = await mkdtemp(path.join(os.tmpdir(), "donut-e2e-"));
+  const runRoot = await mkdtemp(path.join(await diskTemp(), "donut-e2e-"));
   await mkdir(path.join(runRoot, "logs"), { recursive: true });
   const records = [];
   let fixture;
