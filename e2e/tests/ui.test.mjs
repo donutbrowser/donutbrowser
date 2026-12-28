@@ -7781,11 +7781,14 @@ test("a toast never covers a coach mark, and a failed GeoIP download ends its to
         `the card's place under its column is under the toast: ${JSON.stringify({ card: free.cardBox, toast: lowered })}`,
       );
 
-      const clear = await app.waitFor(
+      // Off its column and clear of the toast: the two are read at different
+      // moments, so one of them alone can hold while the toast still moves.
+      await app.waitFor(
         async () => {
           const geometry = await coachMarkGeometry(app);
           const toasts = await settledToasts(app);
           return geometry?.anchor === "column-dns" &&
+            geometry.side !== "bottom" &&
             toasts.length > 0 &&
             !toasts.some((each) => boxesOverlap(geometry.cardBox, each))
             ? geometry
@@ -7793,7 +7796,6 @@ test("a toast never covers a coach mark, and a failed GeoIP download ends its to
         },
         { description: "the card clear of the toast" },
       );
-      assert.notEqual(clear.side, "bottom");
       assert.equal(
         await takesClick(app, '[data-slot="tip-coach-dismiss"]'),
         true,
