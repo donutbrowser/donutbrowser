@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tokio::process::Command as TokioCommand;
@@ -22,6 +23,9 @@ pub struct WayfernTermsManager {
   answers: Mutex<HashMap<PathBuf, bool>>,
   /// Executables asked again in the background after a query timed out.
   settling: Mutex<std::collections::HashSet<PathBuf>>,
+  /// How often the terms were accepted since the app started. Changed only
+  /// while `answers` is locked.
+  acceptances: AtomicU64,
 }
 
 /// The last terms answer any build gave on this device, kept across updates
@@ -201,6 +205,7 @@ impl WayfernTermsManager {
     Self {
       answers: Mutex::new(HashMap::new()),
       settling: Mutex::new(std::collections::HashSet::new()),
+      acceptances: AtomicU64::new(0),
     }
   }
 
@@ -274,22 +279,36 @@ impl WayfernTermsManager {
     token: Option<&str>,
     timeout: Duration,
   ) -> Option<WayfernStatus> {
-    let status = status_query(executable, token, timeout)?;
+    let acceptances = self.acceptances.load(Ordering::SeqCst);
+    let mut status = status_query(executable, token, timeout)?;
     if status.install_complete == Some(false) {
       if let Some(version) = self.downloaded_terms_version() {
         crate::downloader::discard_install("wayfern", &version);
       }
     } else {
-      self.note_answer(executable, status.terms_accepted);
+      status.terms_accepted = self.note_answer(executable, status.terms_accepted, acceptances);
     }
     Some(status)
   }
 
   /// Keep an answer the browser gave, for this executable and as the last
-  /// answer on this device.
-  fn note_answer(&self, executable: &Path, accepted: bool) {
-    self.answers().insert(executable.to_path_buf(), accepted);
+  /// answer on this device. Returns the answer that counts: a slow query that
+  /// started before the person accepted (`acceptances` as it was then) still
+  /// says "required", and must not undo the acceptance.
+  fn note_answer(&self, executable: &Path, accepted: bool, acceptances: u64) -> bool {
+    let mut answers = self.answers();
+    let accepted = accepted || self.acceptances.load(Ordering::SeqCst) != acceptances;
+    answers.insert(executable.to_path_buf(), accepted);
     remember_answer(accepted);
+    accepted
+  }
+
+  /// Keep that the person accepted the terms.
+  fn note_acceptance(&self, executable: &Path) {
+    let mut answers = self.answers();
+    self.acceptances.fetch_add(1, Ordering::SeqCst);
+    answers.insert(executable.to_path_buf(), true);
+    remember_answer(true);
   }
 
   /// Forget every answer, so the next check asks the browser again.
@@ -379,7 +398,7 @@ impl WayfernTermsManager {
       ));
     }
 
-    self.note_answer(executable_path, true);
+    self.note_acceptance(executable_path);
     log::info!("Wayfern terms accepted");
     // The frontend only re-reads the marker when it drove the acceptance
     // itself. Anything else that accepts (the REST API, a WebDriver session)
@@ -451,7 +470,7 @@ mod tests {
     assert_eq!(last_answer(), None);
 
     let manager = WayfernTermsManager::new();
-    manager.note_answer(Path::new("/tmp/wayfern-158"), true);
+    manager.note_answer(Path::new("/tmp/wayfern-158"), true, 0);
     assert_eq!(last_answer(), Some(true));
     // A new build has no answer of its own yet, and a restart forgets the
     // answers in memory: the one on disk stays.
@@ -459,7 +478,27 @@ mod tests {
     assert!(manager.answers().is_empty());
     assert_eq!(last_answer(), Some(true));
 
-    manager.note_answer(Path::new("/tmp/wayfern-159"), false);
+    manager.note_answer(Path::new("/tmp/wayfern-159"), false, 0);
+    assert_eq!(last_answer(), Some(false));
+  }
+
+  #[test]
+  fn a_query_from_before_the_acceptance_does_not_undo_it() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let _guard = crate::app_dirs::set_test_data_dir(dir.path().to_path_buf());
+    let manager = WayfernTermsManager::new();
+    let executable = Path::new("/tmp/wayfern");
+
+    // A slow query starts, the person accepts, and the query answers late.
+    let asked = manager.acceptances.load(Ordering::SeqCst);
+    manager.note_acceptance(executable);
+    assert!(manager.note_answer(executable, false, asked));
+    assert_eq!(manager.answers().get(executable), Some(&true));
+    assert_eq!(last_answer(), Some(true));
+
+    // A query from after it is believed: new terms can ask again.
+    let asked = manager.acceptances.load(Ordering::SeqCst);
+    assert!(!manager.note_answer(executable, false, asked));
     assert_eq!(last_answer(), Some(false));
   }
 
