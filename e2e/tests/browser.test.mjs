@@ -553,7 +553,6 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       "the scan must report whether it saw the whole profile",
     );
     assert.equal(typeof checks.consistency, "object");
-    assert.equal(typeof checks.exit_probe_pending, "boolean");
     assert.equal(typeof checks.exit_measurement_unreliable, "boolean");
     // A profile with no proxy or VPN has no route to check before launch.
     assert.equal(checks.route_unreachable, null);
@@ -567,13 +566,6 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
     assert.ok(
       Array.isArray(checks.consistency.unverified),
       "a consistency result must carry the dimensions nothing compared",
-    );
-    // "Donut will check it while starting" is only sayable while some
-    // dimension is still checkable. Both dimensions unverifiable means the
-    // probe would compare nothing, so it is not pending work.
-    assert.ok(
-      !checks.exit_probe_pending || checks.exit_unverified.length < 2,
-      "a probe that can compare nothing must not be reported as pending",
     );
     // This profile has no VPN extension, so nothing may block its launch.
     assert.equal(

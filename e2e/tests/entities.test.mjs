@@ -2246,9 +2246,11 @@ test("deleted profiles land in the trash and come back intact on restore", async
       /TRASH_ENTRY_NOT_FOUND/,
     );
 
-    // A group deleted while the profile sat in the trash is not resurrected.
+    // A group deleted for good while the profile sat in the trash is not
+    // resurrected.
     await app.invoke("delete_profile", { profileId: created.id });
     await app.invoke("trash_entity", { kind: "group", id: group.id });
+    await app.invoke("purge_trashed_entity", { kind: "group", id: group.id });
     const restoredWithoutGroup = await app.invoke("restore_trashed_profile", {
       profileId: created.id,
     });
