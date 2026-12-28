@@ -1270,8 +1270,9 @@ pub(crate) enum AgentError {
   },
   /// The field does not hold the typed text: it never took the focus
   /// (`reason` "not_focused"), the page moved the focus elsewhere while it
-  /// was typed ("focus_moved"), or the page kept or reset another value
-  /// ("value").
+  /// was typed ("focus_moved"), the page kept or reset another value
+  /// ("value"), the page left before the first key ("page_changed"), or it is
+  /// not on the site the caller expects ("wrong_page").
   TypeNotApplied {
     reason: &'static str,
     /// What the field holds; withheld for a password or card field.
@@ -1543,6 +1544,46 @@ pub(crate) struct AgentClick {
   pub engine: Engine,
   /// Whether a page load followed the click.
   pub navigated: bool,
+  /// The tabs the click opened. Absent when it opened none.
+  #[serde(skip_serializing_if = "Vec::is_empty")]
+  pub opened_tabs: Vec<OpenedTab>,
+}
+
+/// A tab that a click opened.
+#[derive(Debug, Clone, PartialEq, Serialize, ToSchema)]
+pub(crate) struct OpenedTab {
+  /// As `list_tabs` names it. The tools stay on the tab that was clicked:
+  /// pass this id, or `switch_tab` to it, to act there.
+  pub tab_id: String,
+  /// Empty while the tab has not loaded anything yet.
+  pub url: String,
+}
+
+/// The tabs a browser has before a click, to tell which ones the click opened.
+/// `None` when they could not be read: then nothing is reported.
+struct TabsBefore(Option<HashSet<String>>);
+
+impl TabsBefore {
+  async fn of(target: &CdpTarget) -> Self {
+    let tabs = crate::browser_tabs::beside(target).await.ok();
+    Self(tabs.map(|tabs| tabs.into_iter().map(|tab| tab.id).collect()))
+  }
+
+  async fn opened(self, target: &CdpTarget) -> Vec<OpenedTab> {
+    let Some(before) = self.0 else {
+      return Vec::new();
+    };
+    crate::browser_tabs::beside(target)
+      .await
+      .unwrap_or_default()
+      .into_iter()
+      .filter(|tab| !before.contains(&tab.id))
+      .map(|tab| OpenedTab {
+        tab_id: tab.id,
+        url: tab.url,
+      })
+      .collect()
+  }
 }
 
 /// The body of `click_at`.
@@ -1573,6 +1614,9 @@ pub(crate) struct AgentClickAt {
   pub point: ViewportPoint,
   /// Whether a page load followed the click.
   pub navigated: bool,
+  /// The tabs the click opened. Absent when it opened none.
+  #[serde(skip_serializing_if = "Vec::is_empty")]
+  pub opened_tabs: Vec<OpenedTab>,
 }
 
 /// The body of `POST /agent/hold`. The MCP tool `press_and_hold` takes the
@@ -3220,6 +3264,80 @@ async fn dispatch_click(
   Ok(())
 }
 
+/// A site a page must be on: scheme, host and port.
+#[derive(Debug, Clone, PartialEq)]
+struct PageOrigin(String);
+
+impl PageOrigin {
+  /// From an address or an origin.
+  fn parse(text: &str) -> Result<Self, AgentError> {
+    url::Url::parse(text.trim())
+      .ok()
+      .filter(|url| matches!(url.scheme(), "http" | "https") && url.has_host())
+      .map(|url| Self(url.origin().ascii_serialization()))
+      .ok_or_else(|| {
+        AgentError::InvalidArgument(
+          "expected_origin is an http or https address, such as https://accounts.example.com"
+            .to_string(),
+        )
+      })
+  }
+
+  /// Refuse when the page is on another site now. The browser says where the
+  /// page is, so no page script can answer for it.
+  async fn check(&self, session: &mut WayfernSession) -> Result<(), AgentError> {
+    let tree = session
+      .call("Page.getFrameTree", serde_json::json!({}))
+      .await?;
+    let address = tree
+      .pointer("/frameTree/frame/url")
+      .and_then(|url| url.as_str())
+      .and_then(|url| url::Url::parse(url).ok());
+    let now = address.map(|url| url.origin().ascii_serialization());
+    if now.as_deref() == Some(self.0.as_str()) {
+      return Ok(());
+    }
+    Err(AgentError::TypeNotApplied {
+      reason: "wrong_page",
+      value: None,
+      message: format!(
+        "The page is on {}, not on {}, so nothing was typed. Look at the page before you go on.",
+        now
+          .filter(|origin| origin != "null")
+          .as_deref()
+          .unwrap_or("another page"),
+        self.0
+      ),
+    })
+  }
+}
+
+/// What to type, and how.
+struct Typing<'a> {
+  text: &'a str,
+  clear: bool,
+  method: TypingMethod,
+  /// The site the page must be on when the first key goes out.
+  origin: Option<&'a PageOrigin>,
+}
+
+/// Put the focus in the field, ready for the keys. The page is checked last,
+/// so that nothing comes between the check and the first key.
+async fn ready_to_type(
+  session: &mut WayfernSession,
+  field: &str,
+  clear: bool,
+  origin: Option<&PageOrigin>,
+) -> Result<FieldValue, AgentError> {
+  let before = focus_and_prepare(session, field, clear)
+    .await
+    .map_err(AgentError::before_typing)?;
+  if let Some(origin) = origin {
+    origin.check(session).await?;
+  }
+  Ok(before)
+}
+
 /// Type `text` into the field behind `element`, then read the field back.
 ///
 /// With Vellum the field is struck where a hand would land and typed into by
@@ -3232,10 +3350,14 @@ async fn type_into(
   target: &CdpTarget,
   element: &str,
   backend_node_id: Option<i64>,
-  text: &str,
-  clear: bool,
-  method: TypingMethod,
+  typing: &Typing<'_>,
 ) -> Result<FieldTyping, AgentError> {
+  let Typing {
+    text,
+    clear,
+    method,
+    origin,
+  } = *typing;
   let field = typing_field(session, element)
     .await
     .map_err(AgentError::before_typing)?;
@@ -3251,18 +3373,16 @@ async fn type_into(
       width: viewport.0,
       height: viewport.1,
     });
-    let origin = wayfern_cdp::glide_origin(&rest, viewport);
+    let rest = wayfern_cdp::glide_origin(&rest, viewport);
     // Owned by the gesture, for the reason `vellum_click_in` gives.
-    let (field, text) = (field.clone(), text.to_owned());
-    vellum::with_pointer(session, origin.0, origin.1, |s, p| {
+    let (field, text, origin) = (field.clone(), text.to_owned(), origin.cloned());
+    vellum::with_pointer(session, rest.0, rest.1, |s, p| {
       Box::pin(async move {
         if let Some(point) = point {
           vellum::glide(s, p, point.x, point.y, Some(point.width.min(point.height))).await?;
           vellum::strike(s, p, None, None).await?;
         }
-        let before = focus_and_prepare(s, &field, clear)
-          .await
-          .map_err(AgentError::before_typing)?;
+        let before = ready_to_type(s, &field, clear, origin.as_ref()).await?;
         let inscription = match vellum::inscribe(s, p, &text, typos, timeout).await {
           Ok(inscription) => Some(inscription),
           // The browser says no key reached the page: typed below as key
@@ -3281,9 +3401,7 @@ async fn type_into(
     if let (false, Some(point)) = (focus.focused, point) {
       dispatch_click(session, point).await?;
     }
-    let before = focus_and_prepare(session, &field, clear)
-      .await
-      .map_err(AgentError::before_typing)?;
+    let before = ready_to_type(session, &field, clear, origin).await?;
     session
       .call("Input.insertText", serde_json::json!({ "text": text }))
       .await?;
@@ -3315,7 +3433,7 @@ async fn type_into(
       // events, and the answer says so.
       if let Ok(plan) = plan_typing(text, None, timeout.as_secs_f64()) {
         log::debug!("Typing fell back to key events in a background tab");
-        focus_and_prepare(session, &field, clear).await?;
+        ready_to_type(session, &field, clear, origin).await?;
         dispatch_keystrokes(target, &plan).await?;
         tokio::time::sleep(TYPING_SETTLE).await;
         after = typing_step(session, &field, "read", serde_json::Value::Null).await?;
@@ -3339,24 +3457,13 @@ async fn type_into(
 async fn type_element(
   target: &CdpTarget,
   element: &ElementRef,
-  text: &str,
-  clear: bool,
-  method: TypingMethod,
+  typing: &Typing<'_>,
 ) -> Result<(FieldTyping, Option<LocatedNode>), AgentError> {
   let mut session = WayfernSession::open(target).await?;
   let outcome = async {
     let (object, located) = form_element(&mut session, element).await?;
     let backend_node_id = located.as_ref().map(|l| l.backend_node_id);
-    let typed = type_into(
-      &mut session,
-      target,
-      &object,
-      backend_node_id,
-      text,
-      clear,
-      method,
-    )
-    .await?;
+    let typed = type_into(&mut session, target, &object, backend_node_id, typing).await?;
     Ok::<_, AgentError>((typed, located))
   }
   .await;
@@ -3640,6 +3747,7 @@ pub(crate) async fn agent_click_locator(
   let locator = canonical_locator(&request.locator);
   let button = request.button.as_deref();
 
+  let tabs = TabsBefore::of(&ctx.target).await;
   let mut session = WayfernSession::open(&ctx.target).await?;
   let outcome = async {
     session.call("Page.enable", serde_json::json!({})).await?;
@@ -3657,6 +3765,7 @@ pub(crate) async fn agent_click_locator(
     matched: located.matched,
     engine: Engine::Wayfern,
     navigated,
+    opened_tabs: tabs.opened(&ctx.target).await,
   })
 }
 
@@ -3673,6 +3782,7 @@ pub(crate) async fn agent_click_at(
   };
   let button = request.button.as_deref();
 
+  let tabs = TabsBefore::of(&ctx.target).await;
   let mut session = WayfernSession::open(&ctx.target).await?;
   let outcome = async {
     session.call("Page.enable", serde_json::json!({})).await?;
@@ -3689,6 +3799,7 @@ pub(crate) async fn agent_click_at(
     clicked: true,
     point,
     navigated: outcome?,
+    opened_tabs: tabs.opened(&ctx.target).await,
   })
 }
 
@@ -4112,9 +4223,12 @@ pub(crate) async fn agent_type_locator(
   let (typed, located) = type_element(
     &ctx.target,
     &ElementRef::Locator(locator),
-    &request.text,
-    clear_first,
-    TypingMethod::chosen(Some(vellum_timeout), typos),
+    &Typing {
+      text: &request.text,
+      clear: clear_first,
+      method: TypingMethod::chosen(Some(vellum_timeout), typos),
+      origin: None,
+    },
   )
   .await?;
   let matched = located
@@ -4149,15 +4263,19 @@ async fn agent_type_secret(
   element: &ElementRef,
   text: &str,
   clear_first: bool,
+  origin: Option<&PageOrigin>,
 ) -> Result<serde_json::Value, AgentError> {
   let vellum_timeout = vellum_typing_budget(text, MAX_BRIDGE_TYPING_SECONDS)
     .map_err(|error| AgentError::InvalidArgument(error.message))?;
   let (typed, located) = type_element(
     &ctx.target,
     element,
-    text,
-    clear_first,
-    TypingMethod::chosen(Some(vellum_timeout), false),
+    &Typing {
+      text,
+      clear: clear_first,
+      method: TypingMethod::chosen(Some(vellum_timeout), false),
+      origin,
+    },
   )
   .await?;
   Ok(serde_json::json!({
@@ -4897,12 +5015,18 @@ async fn locate_by_script(target: &CdpTarget, script: String) -> Result<Viewport
   rect_from_script_result(&result)
 }
 
-fn click_report(prefix: &str, navigated: bool) -> String {
+fn click_report(prefix: &str, navigated: bool, opened: &[OpenedTab]) -> String {
+  let mut report = prefix.to_string();
   if navigated {
-    format!("{prefix} (a page load followed)")
-  } else {
-    prefix.to_string()
+    report.push_str(" (a page load followed)");
   }
+  for tab in opened {
+    report.push_str(&format!(
+      "\nThe click opened a new tab: tab_id {} {}\nPass this tab_id to act there; the tools stay on the tab that was clicked.",
+      tab.tab_id, tab.url
+    ));
+  }
+  report
 }
 
 /// The tools `run_actions` may run, and how many steps one call may hold.
@@ -13258,14 +13382,16 @@ impl McpServer {
     // No script clicks anything. The page only says where the element is; the
     // click comes from a real pointer that glides there.
     let point = locate_by_script(&ctx.target, element_rect_script(&selector_escaped)).await?;
+    let tabs = TabsBefore::of(&ctx.target).await;
     let (_, navigated) = vellum_click(&ctx.target, point, None, None)
       .await
       .map_err(AgentError::into_mcp)?;
+    let opened = tabs.opened(&ctx.target).await;
     Ok(
       self
         .with_page_line(
           &ctx.target,
-          click_report(&format!("Clicked element: {selector}"), navigated),
+          click_report(&format!("Clicked element: {selector}"), navigated, &opened),
         )
         .await,
     )
@@ -13327,9 +13453,12 @@ impl McpServer {
     let (typed, _) = type_element(
       &target,
       &ElementRef::Selector(selector.to_string()),
-      text,
-      clear_first,
-      TypingMethod::chosen(inscribe_timeout, typos),
+      &Typing {
+        text,
+        clear: clear_first,
+        method: TypingMethod::chosen(inscribe_timeout, typos),
+        origin: None,
+      },
     )
     .await
     .map_err(AgentError::into_mcp)?;
@@ -13642,14 +13771,20 @@ impl McpServer {
     // As for click_element: the cached reference only says where the element
     // is, and a real pointer does the clicking.
     let point = locate_by_script(&ctx.target, indexed_rect_script(&cache, index)).await?;
+    let tabs = TabsBefore::of(&ctx.target).await;
     let (_, navigated) = vellum_click(&ctx.target, point, None, None)
       .await
       .map_err(AgentError::into_mcp)?;
+    let opened = tabs.opened(&ctx.target).await;
     Ok(
       self
         .with_page_line(
           &ctx.target,
-          click_report(&format!("Clicked element at index {index}"), navigated),
+          click_report(
+            &format!("Clicked element at index {index}"),
+            navigated,
+            &opened,
+          ),
         )
         .await,
     )
@@ -13706,9 +13841,12 @@ impl McpServer {
     let (typed, _) = type_element(
       &target,
       &ElementRef::Index { cache, index },
-      text,
-      clear_first,
-      TypingMethod::chosen(inscribe_timeout, typos),
+      &Typing {
+        text,
+        clear: clear_first,
+        method: TypingMethod::chosen(inscribe_timeout, typos),
+        origin: None,
+      },
     )
     .await
     .map_err(AgentError::into_mcp)?;
@@ -15496,6 +15634,39 @@ mod tests {
     // An older browser without the CSS metrics still gets a sane capture.
     let bare = LayoutMetrics::from_reply(&serde_json::json!({}));
     assert_eq!((bare.width, bare.zoom), (1280.0, 1.0));
+  }
+
+  #[test]
+  fn an_expected_site_is_an_http_address_and_only_its_origin_counts() {
+    let origin = |text: &str| PageOrigin::parse(text).map(|origin| origin.0).ok();
+    assert_eq!(
+      origin(" https://Accounts.Example.com/login?next=1 ").as_deref(),
+      Some("https://accounts.example.com")
+    );
+    assert_eq!(
+      origin("http://localhost:8080").as_deref(),
+      Some("http://localhost:8080")
+    );
+    for text in [
+      "accounts.example.com",
+      "",
+      "about:blank",
+      "file:///etc/passwd",
+    ] {
+      assert_eq!(origin(text), None, "{text}");
+    }
+  }
+
+  #[test]
+  fn a_click_report_names_each_tab_it_opened() {
+    assert_eq!(click_report("Clicked", false, &[]), "Clicked");
+    let tab = OpenedTab {
+      tab_id: "AB12".into(),
+      url: "https://example.com/".into(),
+    };
+    let report = click_report("Clicked", true, &[tab]);
+    assert!(report.starts_with("Clicked (a page load followed)\n"));
+    assert!(report.contains("tab_id AB12 https://example.com/"));
   }
 
   #[test]

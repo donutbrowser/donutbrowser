@@ -1031,6 +1031,7 @@ struct ImportProxiesResponse {
     crate::mcp_server::AgentResolveRequest,
     crate::mcp_server::AgentClickRequest,
     crate::mcp_server::AgentClick,
+    crate::mcp_server::OpenedTab,
     crate::mcp_server::AgentHoldRequest,
     crate::mcp_server::AgentHold,
     crate::mcp_server::AgentTypeRequest,
@@ -5782,7 +5783,7 @@ async fn agent_resolve_locator_api(
   ),
   request_body = crate::mcp_server::AgentClickRequest,
   responses(
-    (status = 200, description = "The element was clicked; `navigated` says whether a page load followed", body = crate::mcp_server::AgentClick),
+    (status = 200, description = "The element was clicked; `navigated` says whether a page load followed, and `opened_tabs` names the tabs it opened", body = crate::mcp_server::AgentClick),
     (status = 400, description = "Malformed request, no element matched, or several did (see resolve-locator)"),
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),

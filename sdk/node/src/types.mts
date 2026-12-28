@@ -782,6 +782,13 @@ export interface PickedElement {
   engine: Engine;
 }
 
+/** A tab that a click opened. */
+export interface OpenedTab {
+  tab_id: string;
+  /** Empty until the tab loads something. */
+  url: string;
+}
+
 /** What a click did. Note the snake_case body and the `match` key. */
 export interface AgentClick {
   clicked: boolean;
@@ -789,6 +796,8 @@ export interface AgentClick {
   engine: Engine;
   /** Whether a page load followed the click. */
   navigated: boolean;
+  /** Absent when the click opened no tab. */
+  opened_tabs?: OpenedTab[];
 }
 
 /** What a typing call did. */

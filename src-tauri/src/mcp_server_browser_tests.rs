@@ -169,6 +169,17 @@ const SLIDERS: &str = r#"<!doctype html>
   zone.addEventListener('drop', (e) => { e.preventDefault(); zone.textContent = 'Got ' + e.dataTransfer.getData('text/plain'); });
 </script></body></html>"#;
 
+/// Links and a script that open tabs, and a field that leads away from the
+/// page when it takes the focus.
+const LINKS: &str = r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Links</title></head>
+<body>
+  <a id="blank" href="/post?id=blank" target="_blank" rel="noopener">New tab</a>
+  <button id="script" onclick="window.open('/post?id=script')">Script</button>
+  <button id="plain">Plain</button>
+  <input id="secret" type="password">
+</body></html>"#;
+
 /// A long page with a mark in two corners of the window, and one on the page.
 const TALL: &str = r#"<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Tall</title>
@@ -212,6 +223,8 @@ async fn serve_fixture() -> u16 {
           ("200 OK", SLIDERS)
         } else if path.starts_with("/tall") {
           ("200 OK", TALL)
+        } else if path.starts_with("/links") {
+          ("200 OK", LINKS)
         } else {
           ("404 Not Found", "<!doctype html><title>404</title>")
         };
@@ -785,4 +798,86 @@ async fn a_screenshot_shows_the_window_at_any_zoom_and_scroll() {
     browser.stop().await;
   }))
   .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Wayfern build in DONUT_TEST_WAYFERN_DIR and WAYFERN_TEST_TOKEN"]
+async fn a_click_names_the_tab_it_opened_and_stays_on_its_own() {
+  let dir = wayfern_dir();
+  let version = wayfern_version(&dir);
+  let base = format!("http://127.0.0.1:{}", serve_fixture().await);
+  let browser = LiveBrowser::start(&dir).await;
+  let (server, id) = pinned(&version, &browser);
+  browser.open(&format!("{base}/links")).await;
+
+  let text = |answer: Value| answer["content"][0]["text"].as_str().unwrap().to_string();
+  let plain = server
+    .handle_click_element(&json!({ "profile_id": id, "selector": "#plain" }))
+    .await
+    .unwrap();
+  assert!(!text(plain).contains("new tab"));
+  let linked = server
+    .handle_click_element(&json!({ "profile_id": id, "selector": "#blank" }))
+    .await
+    .unwrap();
+  let linked = text(linked);
+  assert!(
+    linked.contains("opened a new tab: tab_id ") && linked.contains("/post?id=blank"),
+    "{linked}"
+  );
+  let scripted = server
+    .handle_click_locator(&json!({
+      "profile_id": id, "locator": { "role": "button", "name": "Script" },
+    }))
+    .await
+    .unwrap();
+  let opened = scripted["structuredContent"]["opened_tabs"].clone();
+  assert_eq!(opened.as_array().map(Vec::len), Some(1), "{scripted}");
+  assert!(!linked.contains(opened[0]["tab_id"].as_str().unwrap()));
+  assert!(opened[0]["url"]
+    .as_str()
+    .unwrap()
+    .ends_with("/post?id=script"));
+  let href = browser.evaluate("location.pathname").await;
+  assert_eq!(href, "/links", "the tools stay on the clicked tab");
+
+  pinned_profiles::unpin(&id);
+  browser.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Wayfern build in DONUT_TEST_WAYFERN_DIR and WAYFERN_TEST_TOKEN"]
+async fn a_secret_is_typed_only_on_the_expected_site() {
+  let dir = wayfern_dir();
+  let version = wayfern_version(&dir);
+  let port = serve_fixture().await;
+  let browser = LiveBrowser::start(&dir).await;
+  let context = context(&version, &browser.target);
+  browser
+    .open(&format!("http://127.0.0.1:{port}/links"))
+    .await;
+  let field = || ElementRef::Selector("#secret".to_string());
+  let held = || async {
+    browser
+      .evaluate("document.getElementById('secret').value")
+      .await
+  };
+
+  // The same page under another name is another site.
+  let elsewhere = PageOrigin::parse(&format!("http://localhost:{port}/links")).unwrap();
+  let refused = agent_type_secret(&context, &field(), "S3cret", true, Some(&elsewhere))
+    .await
+    .unwrap_err();
+  let detail = refused.detail();
+  assert_eq!(detail["code"], "TYPE_NOT_APPLIED");
+  assert_eq!(detail["reason"], "wrong_page");
+  assert!(!refused.message().contains("S3cret"));
+  assert_eq!(held().await, "");
+
+  let here = PageOrigin::parse(&format!("http://127.0.0.1:{port}/another/path?x=1")).unwrap();
+  agent_type_secret(&context, &field(), "S3cret", true, Some(&here))
+    .await
+    .unwrap();
+  assert_eq!(held().await, "S3cret");
+  browser.stop().await;
 }

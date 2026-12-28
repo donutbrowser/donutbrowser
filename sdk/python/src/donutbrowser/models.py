@@ -94,6 +94,7 @@ __all__ = [
     "Extraction",
     "PickedElement",
     "AgentClick",
+    "OpenedTab",
     "AgentHold",
     "AgentTyping",
     "OpenDialog",
@@ -916,13 +917,27 @@ class PickedElement(TypedDict):
     engine: str
 
 
-class AgentClick(TypedDict):
-    """What a click did. Note the snake_case body and the ``match`` key."""
+class OpenedTab(TypedDict):
+    """A tab that a click opened. ``url`` is empty until it loads something."""
 
+    tab_id: str
+    url: str
+
+
+class _AgentClickRequired(TypedDict):
     clicked: bool
     match: LocatorCandidate
     engine: str
     navigated: bool
+
+
+class AgentClick(_AgentClickRequired, total=False):
+    """What a click did. Note the snake_case body and the ``match`` key.
+
+    ``opened_tabs`` is absent when the click opened no tab.
+    """
+
+    opened_tabs: list[OpenedTab]
 
 
 class _AgentTypingRequired(TypedDict):

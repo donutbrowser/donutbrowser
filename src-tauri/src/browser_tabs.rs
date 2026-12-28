@@ -359,6 +359,18 @@ async fn cloud_list(target: &CdpTarget) -> Result<Vec<BrowserTab>, String> {
   ))
 }
 
+/// Every tab of the browser that `target` is a page of.
+pub async fn beside(target: &CdpTarget) -> Result<Vec<BrowserTab>, String> {
+  let CdpTarget::Local { ws_url } = target else {
+    return cloud_list(target).await;
+  };
+  let port = url::Url::parse(ws_url)
+    .ok()
+    .and_then(|url| url.port())
+    .ok_or_else(|| code("BROWSER_NOT_RUNNING"))?;
+  Ok(tabs_of(&targets(port).await?, "id", None))
+}
+
 /// Open `url` in a new tab of a cloud session, in front, and pin it.
 async fn cloud_open(
   profile_id: &str,

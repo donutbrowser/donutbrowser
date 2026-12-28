@@ -48,6 +48,10 @@ pub(super) fn tools() -> Vec<McpTool> {
     "type": "string",
     "description": "Set this global variable of the page to the secret instead of typing it into an element"
   });
+  to_page["expected_origin"] = json!({
+    "type": "string",
+    "description": "The site the page must be on, such as https://accounts.example.com (its scheme, host and port count, the rest of an address is ignored). Checked right before the first key: on another site nothing is typed, and the call fails with TYPE_NOT_APPLIED, reason wrong_page. Give it whenever you know the site"
+  });
   to_page["clear_first"] =
     json!({ "type": "boolean", "description": "Clear the field before typing (default: true)" });
   vec![
@@ -710,6 +714,13 @@ impl McpServer {
       .get("js_variable")
       .and_then(Value::as_str)
       .filter(|name| !name.trim().is_empty());
+    let origin = arguments
+      .get("expected_origin")
+      .and_then(Value::as_str)
+      .filter(|origin| !origin.trim().is_empty())
+      .map(super::PageOrigin::parse)
+      .transpose()
+      .map_err(super::AgentError::into_mcp)?;
     let element = self.named_element(caller, profile_id, arguments).await?;
     let ctx = self.agent_context(profile_id).await?;
     match (variable, element) {
@@ -723,6 +734,14 @@ impl McpServer {
             json!({ "expression": "globalThis", "returnByValue": false }),
           )
           .await;
+        // The object belongs to the page it was read from, so a page that
+        // leaves after this check takes it along.
+        if let Some(origin) = &origin {
+          if let Err(refused) = origin.check(&mut page).await {
+            page.close().await;
+            return Err(refused.into_mcp());
+          }
+        }
         let outcome = match global.ok().and_then(|reply| {
           reply
             .pointer("/result/objectId")
@@ -753,7 +772,7 @@ impl McpServer {
           .get("clear_first")
           .and_then(Value::as_bool)
           .unwrap_or(true);
-        let typed = super::agent_type_secret(&ctx, &element, &value, clear_first)
+        let typed = super::agent_type_secret(&ctx, &element, &value, clear_first, origin.as_ref())
           .await
           .map_err(super::AgentError::into_mcp)?;
         Self::json_content(&typed)
