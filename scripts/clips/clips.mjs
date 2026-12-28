@@ -457,14 +457,13 @@ export const CLIPS = {
     async setup(take) {
       const { page } = take;
       const match = page.getByRole("button", {
-        name: "Match fingerprint to proxy",
+        name: "Match and launch",
       });
       await launchButton(page, "Market research").click();
       await match.waitFor();
       await page.waitForTimeout(600);
       const text = await page
-        .getByText(/Exit node is in/)
-        .first()
+        .locator('[data-slot="gate-mismatch"]')
         .boundingBox();
       const buttons = union(
         await match.boundingBox(),
@@ -482,15 +481,10 @@ export const CLIPS = {
       await take.wait(400);
       await take.click(launchButton(page, "Market research"), { dur: 650 });
       await take.wait(1400);
-      await take.click(
-        page.getByRole("button", { name: "Match fingerprint to proxy" }),
-        {
-          dur: 700,
-        },
-      );
-      await take.wait(1100);
-      await take.click(launchButton(page, "Market research"), { dur: 700 });
-      await take.wait(1300);
+      await take.click(page.getByRole("button", { name: "Match and launch" }), {
+        dur: 700,
+      });
+      await take.wait(2600);
       await take.move(take.state.rest, { dur: 700, hover: false });
     },
   },
@@ -507,13 +501,6 @@ export const CLIPS = {
       const { page } = take;
       await page.keyboard.press("Meta+5");
       await page.waitForTimeout(700);
-      // The table takes its first launch click after a group switch for
-      // itself; spend it, and wait out the toast if it did launch.
-      await launchButton(page, "Throwaway").click();
-      await page.waitForTimeout(800);
-      await page
-        .locator("[data-sonner-toast]")
-        .waitFor({ state: "detached", timeout: 15_000 });
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       const p = await take.point(launchButton(page, "Throwaway"));
       take.state.rest = { x: p.x + 200, y: p.y + 60 };

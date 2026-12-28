@@ -291,13 +291,6 @@ async function record(clip, name, theme) {
   await page.goto(url);
   await page.waitForSelector(clip.ready || "tbody tr");
   await page.waitForTimeout(800);
-  // The app takes the first click after it loads for itself; give it one on
-  // a label, so the take's first click lands.
-  await page
-    .getByText(/of \d+ rows/)
-    .first()
-    .click();
-  await page.waitForTimeout(200);
   const cdp = await context.newCDPSession(page);
   await cdp.send("Animation.enable");
   const framesDir = path.join(work, "frames", name);

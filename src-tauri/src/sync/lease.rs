@@ -192,6 +192,11 @@ async fn target(profile: &BrowserProfile) -> Option<(SyncClient, String)> {
 /// `force` takes it from another device of the same account.
 pub(crate) async fn acquire(profile: &BrowserProfile, force: bool) -> Result<bool, String> {
   let Some(taken) = take(profile, force).await? else {
+    super::engine::settle_sync_for_launch(
+      &profile.id.to_string(),
+      super::engine::LAUNCH_PULL_LIMIT,
+    )
+    .await?;
     return Ok(false);
   };
   // Another device may have run the profile since this one last synced it:

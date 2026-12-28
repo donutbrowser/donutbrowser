@@ -248,22 +248,24 @@ export function LaunchControl({
           }
         >
           <span className="relative grid size-7 place-items-center">
-            {motionAllowed ? (
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={mark}
-                  className="grid place-items-center"
-                  initial={{ scale: 0.6, opacity: 0.5 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.6, opacity: 0 }}
-                  transition={{ duration: 0.16, ease: MOTION_EASE_OUT }}
-                >
-                  {icon}
-                </motion.span>
-              </AnimatePresence>
-            ) : (
-              <span className="grid place-items-center">{icon}</span>
-            )}
+            {/* One tree with and without motion. The first press after the
+                keyboard turns motion on, and swapping the pressed element at
+                that moment would lose the click. */}
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={mark}
+                className="grid place-items-center"
+                initial={motionAllowed ? { scale: 0.6, opacity: 0.5 } : false}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.6, opacity: 0 }}
+                transition={{
+                  duration: motionAllowed ? 0.16 : 0,
+                  ease: MOTION_EASE_OUT,
+                }}
+              >
+                {icon}
+              </motion.span>
+            </AnimatePresence>
           </span>
         </RippleButton>
       </span>

@@ -214,6 +214,26 @@ function consistencyFromErrorParams(
   };
 }
 
+/**
+ * The answer "do the same for the rest" gives another profile. It covers only
+ * what to do: the acknowledgements were about the first profile's mismatch and
+ * extensions, and must not be kept for profiles the person never saw. A
+ * profile without a measured exit has nothing to match, so it just launches.
+ */
+function blanketDecisionFor(
+  req: GateRequest,
+  decision: GateDecision,
+): GateDecision {
+  const canMatch = Boolean(req.findings.fingerprint?.exit_ip);
+  return {
+    ...decision,
+    action:
+      decision.action === "match" && !canMatch ? "launch" : decision.action,
+    ackFingerprint: false,
+    ackExtensionKeys: [],
+  };
+}
+
 interface PendingUrl {
   id: string;
   url: string;
@@ -1644,15 +1664,7 @@ export default function Home() {
         blanket.runId === runId &&
         (blanket.coversBlocking || !isBlocking)
       ) {
-        // A blanket answer covers only whether to launch. The acknowledgements
-        // it carried were about the first profile's specific mismatch and
-        // extensions, and must not be persisted against profiles the user
-        // never saw.
-        return Promise.resolve({
-          ...blanket.decision,
-          ackFingerprint: false,
-          ackExtensionKeys: [],
-        });
+        return Promise.resolve(blanketDecisionFor(req, blanket.decision));
       }
       playUiSound("warning");
       return new Promise<GateDecision>((resolve) => {
@@ -1705,11 +1717,7 @@ export default function Home() {
             kept.push(queued);
             continue;
           }
-          queued.resolve({
-            ...decision,
-            ackFingerprint: false,
-            ackExtensionKeys: [],
-          });
+          queued.resolve(blanketDecisionFor(queued.req, decision));
         }
         gateQueueRef.current = kept;
       }
@@ -1720,9 +1728,9 @@ export default function Home() {
 
   const persistGateAcks = useCallback(
     async (profileId: string, decision: GateDecision) => {
-      // Only on proceed. Cancel is the autofocused default action, so a stray
-      // Enter would otherwise permanently disarm the gate for this profile.
-      if (!decision.proceed) {
+      // Only for "launch anyway". Cancel has the focus, so a stray Enter would
+      // otherwise disarm the gate for good, and a match ends the mismatch.
+      if (decision.action !== "launch") {
         return;
       }
       if (!decision.ackFingerprint && decision.ackExtensionKeys.length === 0) {
@@ -1759,6 +1767,16 @@ export default function Home() {
     });
   }, []);
 
+  // Launches the person cancelled while the page still prepared them, when the
+  // backend had nothing to stop yet.
+  const cancelledLaunchesRef = useRef(new Set<string>());
+  const cancelLaunch = useCallback(async (profile: BrowserProfile) => {
+    const stopping = await invoke<boolean>("cancel_profile_launch", {
+      profileId: profile.id,
+    });
+    if (!stopping) cancelledLaunchesRef.current.add(profile.id);
+  }, []);
+
   const askForProfile = useAskForProfile();
   const launchProfile = useCallback(
     async (
@@ -1767,6 +1785,8 @@ export default function Home() {
       opts?: { bulkRunId?: number; quiet?: boolean },
     ): Promise<LaunchResult> => {
       console.log("Starting launch for profile:", profile.name);
+      cancelledLaunchesRef.current.delete(profile.id);
+      const ackedExtensions = new Set<string>();
 
       // Password-protected: must be unlocked before launch
       if (profile.password_protected) {
@@ -1804,6 +1824,29 @@ export default function Home() {
         }
       }
 
+      // Asks about a finding and carries the answer out. The token to launch
+      // with, or `null` when this launch is over.
+      const settleFindings = async (
+        findings: GateFindings,
+        token: string | null,
+      ): Promise<{ token: string | null } | null> => {
+        const decision = await requestGateDecision(
+          { profile, findings },
+          opts?.bulkRunId,
+        );
+        if (decision.action === "cancel") return null;
+        await persistGateAcks(profile.id, decision);
+        for (const key of decision.ackExtensionKeys) ackedExtensions.add(key);
+        if (decision.action === "launch") return { token };
+        await invoke("match_profile_fingerprint_to_exit", {
+          profileId: profile.id,
+          exitIp: findings.fingerprint?.exit_ip,
+        });
+        // The token was for the fingerprint that no longer exists. The launch
+        // compares the new one with the exit it already measured.
+        return { token: null };
+      };
+
       // Tier 1: purely local checks — an extension scan and a cached exit
       // verdict. No network, no worker started, so a profile whose exit is
       // already known blocks before the launch touches anything.
@@ -1813,7 +1856,7 @@ export default function Home() {
       // them can change the proxy matters most. Minus anything the user just
       // acknowledged, so a box they ticked seconds ago is not shown again.
       let localChecks: PreLaunchChecks | null = null;
-      let ackedExtensionKeys: string[] = [];
+      let asked: Parameters<typeof settleFindings> | null = null;
       try {
         // One-shot migration of the old per-profile "don't warn again" flag,
         // so a user who already dismissed this profile isn't hard-blocked by
@@ -1844,28 +1887,18 @@ export default function Home() {
           checks.route_unreachable ||
           checks.route_missing
         ) {
-          const decision = await requestGateDecision(
+          asked = [
             {
-              profile,
-              findings: {
-                vpnExtensions: checks.vpn_extensions,
-                scanState: checks.scan_state,
-                fingerprint: blocked ? checks.consistency : null,
-                measurementUnreliable: checks.exit_measurement_unreliable,
-                probePending: checks.exit_probe_pending,
-                unverified: checks.exit_unverified,
-                routeUnreachable: checks.route_unreachable ?? null,
-                routeMissing: checks.route_missing ?? false,
-              },
+              vpnExtensions: checks.vpn_extensions,
+              scanState: checks.scan_state,
+              fingerprint: blocked ? checks.consistency : null,
+              measurementUnreliable: checks.exit_measurement_unreliable,
+              unverified: checks.exit_unverified,
+              routeUnreachable: checks.route_unreachable ?? null,
+              routeMissing: checks.route_missing ?? false,
             },
-            opts?.bulkRunId,
-          );
-          await persistGateAcks(profile.id, decision);
-          if (!decision.proceed) {
-            return { status: "cancelled" };
-          }
-          ackedExtensionKeys = decision.ackExtensionKeys;
-          consentToken = checks.consent_token;
+            checks.consent_token,
+          ];
         }
       } catch (err) {
         // Same posture as the password and window-resize gates: a check that
@@ -1873,72 +1906,56 @@ export default function Home() {
         console.warn("Pre-launch checks failed, launching anyway:", err);
       }
 
-      const causedAt = performance.now();
       try {
-        const result = await invoke<BrowserProfile>("launch_browser_profile", {
-          profile,
-          consentToken,
-        });
-        console.log("Successfully launched profile:", result.name);
-        playUiSound("launch", { causedAt, batch: opts?.bulkRunId });
-        noteLaunchError(profile.id, null);
-        return { status: "launched" };
+        if (asked) {
+          const settled = await settleFindings(...asked);
+          if (!settled) return { status: "cancelled" };
+          consentToken = settled.token;
+        }
+        // Each round after the first follows an answer of the person: the
+        // enforcing gate measures the exit during the launch and stops before
+        // the browser starts, the answer is carried out, and the launch goes
+        // on by itself.
+        for (;;) {
+          if (cancelledLaunchesRef.current.delete(profile.id)) {
+            noteLaunchError(profile.id, null);
+            return { status: "cancelled" };
+          }
+          const causedAt = performance.now();
+          try {
+            const result = await invoke<BrowserProfile>(
+              "launch_browser_profile",
+              { profile, consentToken },
+            );
+            console.log("Successfully launched profile:", result.name);
+            playUiSound("launch", { causedAt, batch: opts?.bulkRunId });
+            noteLaunchError(profile.id, null);
+            return { status: "launched" };
+          } catch (err: unknown) {
+            const mismatch = parseBackendError(err);
+            if (mismatch?.code !== "FINGERPRINT_EXIT_MISMATCH") throw err;
+            const settled = await settleFindings(
+              {
+                vpnExtensions: (localChecks?.vpn_extensions ?? []).filter(
+                  (ext) => !ackedExtensions.has(ext.key),
+                ),
+                scanState: localChecks?.scan_state ?? "scanned",
+                fingerprint: consistencyFromErrorParams(mismatch.params),
+                measurementUnreliable:
+                  localChecks?.exit_measurement_unreliable ?? false,
+                unverified: localChecks?.exit_unverified ?? [],
+              },
+              mismatch.params?.token ?? null,
+            );
+            if (!settled) return { status: "cancelled" };
+            consentToken = settled.token;
+          }
+        }
       } catch (err: unknown) {
-        // Tier 2: the enforcing gate measured the exit mid-launch and stopped
-        // before spawning the browser. Offer the same decision, then retry
-        // exactly once with the token it minted — bounded, so a gate loop is
-        // structurally impossible.
         const parsed = parseBackendError(err);
         if (parsed?.code === "LAUNCH_CANCELLED") {
           noteLaunchError(profile.id, null);
           return { status: "cancelled" };
-        }
-        if (parsed?.code === "FINGERPRINT_EXIT_MISMATCH") {
-          const decision = await requestGateDecision(
-            {
-              profile,
-              findings: {
-                vpnExtensions: (localChecks?.vpn_extensions ?? []).filter(
-                  (ext) => !ackedExtensionKeys.includes(ext.key),
-                ),
-                scanState: localChecks?.scan_state ?? "scanned",
-                fingerprint: consistencyFromErrorParams(parsed.params),
-                measurementUnreliable:
-                  localChecks?.exit_measurement_unreliable ?? false,
-                probePending: false,
-                unverified: localChecks?.exit_unverified ?? [],
-              },
-            },
-            opts?.bulkRunId,
-          );
-          await persistGateAcks(profile.id, decision);
-          if (!decision.proceed) {
-            return { status: "cancelled" };
-          }
-          try {
-            const retriedAt = performance.now();
-            await invoke<BrowserProfile>("launch_browser_profile", {
-              profile,
-              consentToken: parsed.params?.token ?? null,
-            });
-            playUiSound("launch", {
-              causedAt: retriedAt,
-              batch: opts?.bulkRunId,
-            });
-            noteLaunchError(profile.id, null);
-            return { status: "launched" };
-          } catch (retryErr: unknown) {
-            noteLaunchError(profile.id, retryErr);
-            if (!opts?.quiet) {
-              showErrorToast(
-                t("errors.launchBrowserFailed", {
-                  name: profile.name,
-                  error: translateBackendError(t, retryErr),
-                }),
-              );
-            }
-            return { status: "blocked" };
-          }
         }
 
         if (
@@ -3316,6 +3333,7 @@ export default function Home() {
                     onInfoOpenMethodChange={setProfileInfoOpenMethod}
                     onInfoDialogProfileChange={setProfileInfoDialog}
                     onLaunchProfile={launchProfile}
+                    onCancelLaunch={cancelLaunch}
                     onKillProfile={handleKillProfile}
                     onCloneProfile={handleCloneProfile}
                     onDeleteProfile={handleDeleteProfile}
@@ -3657,7 +3675,6 @@ export default function Home() {
         <PreLaunchGateDialog
           isOpen={gateState !== null}
           profileName={gateState?.req.profile.name ?? ""}
-          profileId={gateState?.req.profile.id ?? ""}
           requestId={gateState?.id ?? 0}
           findings={gateState?.req.findings ?? null}
           remainingCount={gateState?.remaining ?? 0}

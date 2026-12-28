@@ -367,13 +367,39 @@ pub(super) fn checkpoint_sqlite_wal_files(profile_dir: &Path) {
 
 /// How long a launch waits for the profile's newest copy before it starts
 /// with what this device has.
-const LAUNCH_PULL_LIMIT: std::time::Duration = std::time::Duration::from_secs(120);
+pub(super) const LAUNCH_PULL_LIMIT: std::time::Duration = std::time::Duration::from_secs(120);
 /// How long a timed-out pull gets to stop, so no download runs under the
 /// browser.
 const LAUNCH_PULL_STOP: std::time::Duration = std::time::Duration::from_secs(30);
 /// How often a launch looks for an upload of the profile to stop: one can
 /// start while the launch waits.
 const LAUNCH_UPLOAD_CHECK: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// Ends a sync of the profile that is still running before its browser starts,
+/// so none reads or writes the profile under it: an upload is stopped, and a
+/// download gets to finish. For a launch that pulls nothing itself.
+pub(super) async fn settle_sync_for_launch(
+  profile_id: &str,
+  limit: std::time::Duration,
+) -> Result<(), String> {
+  let lock = sync_lock(profile_id);
+  let settled = async {
+    loop {
+      if stop_upload_for_launch(profile_id) {
+        log::debug!("Profile upload stopped for a launch profile={profile_id}");
+      }
+      if tokio::time::timeout(LAUNCH_UPLOAD_CHECK, lock.lock())
+        .await
+        .is_ok()
+      {
+        return;
+      }
+    }
+  };
+  tokio::time::timeout(limit, settled)
+    .await
+    .map_err(|_| crate::backend_error("PROFILE_STILL_SYNCING"))
+}
 
 /// Brings the profile up to date before its browser starts, so a device that
 /// starts after another one never opens an older cookie jar: the site would
@@ -394,13 +420,13 @@ pub(super) async fn pull_before_launch(
     .join(&profile_id);
   if stored.is_some_and(|stored| stored.is_here(profile, &profile_dir)) {
     log::info!("Profile not pulled before launch, nothing new profile={profile_id}");
-    return Ok(());
+    return settle_sync_for_launch(&profile_id, LAUNCH_PULL_LIMIT).await;
   }
   let engine = match SyncEngine::create_from_settings(app_handle).await {
     Ok(engine) => engine,
     Err(e) => {
       log::warn!("Profile not pulled before launch profile={profile_id} err=\"{e}\"");
-      return Ok(());
+      return settle_sync_for_launch(&profile_id, LAUNCH_PULL_LIMIT).await;
     }
   };
   let app = app_handle.clone();
@@ -3496,6 +3522,37 @@ mod tests {
     assert_eq!(
       ProfileSyncOutcome::Skipped(super::LOCAL_CHANGES_WAIT).row_status(),
       "waiting"
+    );
+  }
+
+  #[tokio::test]
+  async fn a_launch_ends_a_running_sync_first() {
+    let id = "settle-sync-for-launch";
+    let limit = std::time::Duration::from_secs(5);
+    super::settle_sync_for_launch(id, limit).await.unwrap();
+
+    // An upload is told to stop, and the launch goes on once it has.
+    let running = super::sync_lock(id).try_lock_owned().unwrap();
+    let cancel = super::register_sync_cancel(id);
+    let upload_only = super::UploadOnlyGuard::mark(id);
+    let sync = tokio::spawn(async move {
+      while !cancel.load(Ordering::SeqCst) {
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+      }
+      drop(upload_only);
+      drop(running);
+    });
+    super::settle_sync_for_launch(id, limit).await.unwrap();
+    sync.await.unwrap();
+    super::clear_sync_cancel(id);
+
+    // A download that does not end in time refuses the launch.
+    let _running = super::sync_lock(id).try_lock_owned().unwrap();
+    assert_eq!(
+      super::settle_sync_for_launch(id, std::time::Duration::from_millis(20))
+        .await
+        .unwrap_err(),
+      r#"{"code":"PROFILE_STILL_SYNCING"}"#
     );
   }
 

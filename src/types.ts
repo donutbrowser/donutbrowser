@@ -1066,7 +1066,6 @@ export interface PreLaunchChecks {
   vpn_extensions: DetectedVpnExtension[];
   scan_state: ExtensionScanState;
   consistency: ConsistencyResult;
-  exit_probe_pending: boolean;
   /** Dimensions no probe can verify for this profile. Informational. */
   exit_unverified: string[];
   exit_measurement_unreliable: boolean;

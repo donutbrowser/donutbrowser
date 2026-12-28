@@ -426,10 +426,6 @@ pub struct PreLaunchChecks {
   pub scan_state: String,
   /// Cache-only; `checked` is false when the exit has not been measured yet.
   pub consistency: ConsistencyResult,
-  /// True when the enforcing gate will still probe during the launch AND that
-  /// probe can actually compare something, so the UI can say the check is not
-  /// finished rather than implying it passed.
-  pub exit_probe_pending: bool,
   /// Dimensions no probe can ever verify for this profile, because its
   /// fingerprint declares no value to compare. Answered locally, with no
   /// measurement. Informational and never a block, but the launch must not
@@ -531,13 +527,6 @@ pub async fn get_profile_pre_launch_checks(profile_id: String) -> Result<PreLaun
     } else {
       ConsistencyResult::skip()
     },
-    // A probe that can compare nothing is not pending work. Reporting it as
-    // pending promises the user Donut "will check it while starting and stop if
-    // it doesn't match", which is the same unearned assurance in a second
-    // costume.
-    exit_probe_pending: gate_will_measure
-      && !blocking
-      && fingerprint_consistency::can_verify_anything(&profile),
     exit_unverified,
     exit_measurement_unreliable,
     consent_token,
@@ -735,19 +724,14 @@ mod tests {
   }
 
   #[test]
-  fn a_profile_that_can_verify_nothing_reports_no_pending_probe() {
-    // `exit_probe_pending` promises the user the launch "will check it while
-    // starting and stop if it doesn't match". A fingerprint with no locale at
-    // all leaves the probe nothing to compare, so that promise cannot be kept.
+  fn a_fingerprint_without_a_locale_has_nothing_to_compare() {
     let bare = profile_with(r#"{"platform":"Win32"}"#);
-    assert!(!fingerprint_consistency::can_verify_anything(&bare));
     assert_eq!(
       fingerprint_consistency::unverifiable_dimensions(&bare),
       vec!["timezone", "language"]
     );
 
     let located = profile_with(r#"{"timezone":"Europe/Berlin","language":"de-DE"}"#);
-    assert!(fingerprint_consistency::can_verify_anything(&located));
     assert!(fingerprint_consistency::unverifiable_dimensions(&located).is_empty());
   }
 

@@ -703,7 +703,6 @@
         vpn_extensions: [],
         scan_state: "scanned",
         exit_measurement_unreliable: false,
-        exit_probe_pending: false,
         exit_unverified: [],
         route_unreachable: null,
         route_missing: false,

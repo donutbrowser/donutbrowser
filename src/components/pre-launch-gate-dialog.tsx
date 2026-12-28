@@ -1,18 +1,18 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuTriangleAlert } from "react-icons/lu";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { translateBackendError } from "@/lib/backend-errors";
-import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
+import { cn } from "@/lib/utils";
 import type {
   ConsistencyResult,
   DetectedVpnExtension,
@@ -30,8 +30,6 @@ export interface GateFindings {
   /// An extension holds the proxy permission, so the exit measurement may not
   /// describe the route the browser takes. A caveat on the block, not a waiver.
   measurementUnreliable: boolean;
-  /// The exit has not been measured yet; the launch itself will still check.
-  probePending: boolean;
   /// Dimensions nothing will compare, because the fingerprint declares no value
   /// of its own. Reported so a launch that verified nothing does not read as a
   /// launch that verified everything. Never a block.
@@ -44,7 +42,9 @@ export interface GateFindings {
 }
 
 export interface GateDecision {
-  proceed: boolean;
+  /// `match` moves the profile's location to the measured exit first, then
+  /// launches.
+  action: "cancel" | "launch" | "match";
   ackFingerprint: boolean;
   ackExtensionKeys: string[];
   applyToRemaining: boolean;
@@ -53,7 +53,6 @@ export interface GateDecision {
 interface PreLaunchGateDialogProps {
   isOpen: boolean;
   profileName: string;
-  profileId: string;
   /// Identifies this specific request, so state resets even when one gate
   /// replaces another without the dialog ever closing.
   requestId: number;
@@ -73,7 +72,6 @@ interface GateAnswerState {
   ackFingerprint: boolean;
   ackExtensions: boolean;
   applyToRemaining: boolean;
-  isMatching: boolean;
   decided: boolean;
 }
 
@@ -89,7 +87,6 @@ function answersFor(requestId: number): GateAnswerState {
     ackFingerprint: false,
     ackExtensions: false,
     applyToRemaining: false,
-    isMatching: false,
     decided: false,
   };
 }
@@ -111,8 +108,8 @@ function ExtensionEntry({ extension }: { extension: DetectedVpnExtension }) {
 
   return (
     <li className="text-xs">
-      <span className="font-medium">{extension.name}</span>
-      <span className="text-muted-foreground">
+      <span className="font-medium text-foreground">{extension.name}</span>
+      <span>
         {/* A version-less manifest is legal, and interpolating an empty string
             into the one template left a doubled space before the colon. */}
         {extension.version
@@ -130,10 +127,134 @@ function ExtensionEntry({ extension }: { extension: DetectedVpnExtension }) {
   );
 }
 
+function GateCheckbox({
+  id,
+  checked,
+  onChange,
+  label,
+}: {
+  id: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Checkbox
+        id={id}
+        checked={checked}
+        onCheckedChange={(next) => onChange(next === true)}
+      />
+      <Label htmlFor={id} className="text-xs font-normal">
+        {label}
+      </Label>
+    </div>
+  );
+}
+
+/** One group of findings: a tinted block, never a frame. */
+function Finding({
+  heading,
+  tone = "plain",
+  children,
+  ...props
+}: {
+  heading: string;
+  tone?: "plain" | "warning";
+  children: ReactNode;
+  "data-slot"?: string;
+}) {
+  return (
+    <section
+      className={cn(
+        "space-y-1.5 rounded-lg p-3 text-xs text-muted-foreground",
+        tone === "warning" ? "bg-warning/10" : "bg-foreground/5",
+      )}
+      {...props}
+    >
+      <h3 className="text-sm font-medium text-foreground">{heading}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** A country or language code as its name in the app's language. */
+function nameOfCode(
+  type: "region" | "language",
+  code: string | null,
+  locale: string,
+): string | null {
+  if (!code) return null;
+  try {
+    return new Intl.DisplayNames([locale], { type }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** What the connection and the profile say, side by side. */
+function MismatchTable({ result }: { result: ConsistencyResult }) {
+  const { t, i18n } = useTranslation();
+  const rows = [
+    {
+      id: "timezone",
+      label: t("prelaunchGate.timezone"),
+      exit: result.exit_timezone,
+      profile: result.fingerprint_timezone,
+    },
+    {
+      id: "language",
+      label: t("prelaunchGate.language"),
+      exit: nameOfCode("region", result.exit_country_code, i18n.language),
+      profile: nameOfCode(
+        "language",
+        result.fingerprint_language,
+        i18n.language,
+      ),
+    },
+  ].filter((row) => result.mismatches.includes(row.id));
+
+  return (
+    <table
+      data-slot="gate-mismatch"
+      className="w-full rounded-lg bg-foreground/5 text-left text-xs"
+    >
+      <thead className="text-muted-foreground">
+        <tr>
+          <td className="p-3 pb-1" />
+          <th scope="col" className="p-3 pb-1 font-normal">
+            {t("prelaunchGate.connection")}
+          </th>
+          <th scope="col" className="p-3 pb-1 font-normal">
+            {t("prelaunchGate.profile")}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id} className="last:*:pb-3">
+            <th
+              scope="row"
+              className="px-3 py-1 font-normal text-muted-foreground"
+            >
+              {row.label}
+            </th>
+            <td className="px-3 py-1 text-sm font-medium break-words">
+              {row.exit ?? "?"}
+            </td>
+            <td className="px-3 py-1 text-sm font-medium break-words">
+              {row.profile ?? "?"}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function PreLaunchGateDialog({
   isOpen,
   profileName,
-  profileId,
   requestId,
   findings,
   remainingCount,
@@ -154,33 +275,14 @@ export function PreLaunchGateDialog({
   const [state, setState] = useState<GateAnswerState>(() => answersFor(0));
   const answers = state.requestId === requestId ? state : answersFor(requestId);
 
-  // The gate on screen right now, readable from an async callback whose
-  // closure was captured while an earlier gate was showing.
-  const liveRequestRef = useRef(requestId);
-  useEffect(() => {
-    liveRequestRef.current = requestId;
-  }, [requestId]);
-
   const patch = (next: Partial<GateAnswerState>) => {
-    // A callback that resumes after its gate was answered must not write into
-    // the slot the next gate is now using — that would silently untick boxes
-    // the user has since ticked on a different profile.
-    if (liveRequestRef.current !== requestId) {
-      return;
-    }
     setState((prev) => ({
       ...(prev.requestId === requestId ? prev : answersFor(requestId)),
       ...next,
       requestId,
     }));
   };
-  const {
-    ackFingerprint,
-    ackExtensions,
-    applyToRemaining,
-    isMatching,
-    decided,
-  } = answers;
+  const { ackFingerprint, ackExtensions, applyToRemaining, decided } = answers;
 
   const fingerprint = findings?.fingerprint ?? null;
   const extensions = findings?.vpnExtensions ?? [];
@@ -193,8 +295,7 @@ export function PreLaunchGateDialog({
   const proxyCapableExtensions = extensions.filter(
     (e) => e.confidence === "capability",
   );
-  const mismatches = fingerprint?.mismatches ?? [];
-  const exitIp = fingerprint?.exit_ip ?? null;
+  const canMatch = Boolean(fingerprint?.exit_ip);
   const isBlocked = fingerprint !== null;
   // What nothing compared. A measured result is authoritative about that, so it
   // wins over the local prediction whenever the gate got as far as measuring.
@@ -210,7 +311,7 @@ export function PreLaunchGateDialog({
   const decidedRef = useRef<number | null>(null);
   const lastDecisionAtRef = useRef(Number.NEGATIVE_INFINITY);
 
-  const decide = (proceed: boolean) => {
+  const decide = (action: GateDecision["action"]) => {
     if (decided || decidedRef.current === requestId) {
       return;
     }
@@ -219,56 +320,30 @@ export function PreLaunchGateDialog({
       return;
     }
     decidedRef.current = requestId;
-    lastDecisionAtRef.current = now;
+    // Only while another gate takes this one's place. After the last one the
+    // dialog closes, and the next launch's dialog must answer its first click.
+    lastDecisionAtRef.current =
+      remainingCount > 0 ? now : Number.NEGATIVE_INFINITY;
     patch({ decided: true });
     onResult({
-      proceed,
+      action,
       ackFingerprint: ackFingerprint && isBlocked,
       ackExtensionKeys: ackExtensions ? extensions.map((e) => e.key) : [],
       applyToRemaining,
     });
   };
 
-  const handleMatchFingerprint = async () => {
-    if (!exitIp) {
-      return;
-    }
-    const request = requestId;
-    patch({ isMatching: true });
-    try {
-      await invoke("match_profile_fingerprint_to_exit", {
-        profileId,
-        exitIp,
-      });
-      showSuccessToast(t("consistencyWarning.matchSuccess"));
-      patch({ isMatching: false });
-      // Rewriting the fingerprint takes long enough for the user to dismiss
-      // this gate meanwhile. The profile change still stands, but the launch
-      // it belonged to is already settled, and deciding now would answer
-      // whichever gate took its place.
-      if (liveRequestRef.current !== request) {
-        return;
-      }
-      // The fingerprint the block was measured against no longer exists, so
-      // this launch is abandoned rather than forced through with a stale
-      // consent token; the user relaunches against the corrected profile.
-      decide(false);
-    } catch (e) {
-      showErrorToast(translateBackendError(t, e));
-      patch({ isMatching: false });
-    }
-  };
-
+  // Only with extensions on the list: it says what that list can be missing.
   const scanNotice = (() => {
+    if (extensions.length === 0) return null;
     switch (findings?.scanState) {
       case "encrypted":
         return t("prelaunchGate.scanIncompleteEncrypted");
       case "ephemeral":
-        return t("prelaunchGate.scanIncompleteEphemeral");
+      case "missing":
+        return t("prelaunchGate.scanIncompleteEmpty");
       case "partial":
         return t("prelaunchGate.scanIncompletePartial");
-      case "missing":
-        return t("prelaunchGate.scanIncompleteMissing");
       default:
         return null;
     }
@@ -283,224 +358,167 @@ export function PreLaunchGateDialog({
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) {
-          decide(false);
+          decide("cancel");
         }
       }}
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <LuTriangleAlert className="size-5 text-warning-text" />
+          <DialogTitle className="flex items-center gap-2 leading-snug">
+            <LuTriangleAlert className="size-5 shrink-0 text-warning-text" />
             {isBlocked
               ? t("prelaunchGate.titleBlocked")
               : t("prelaunchGate.titleWarning")}
           </DialogTitle>
+          <DialogDescription className="truncate">
+            {profileName}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 text-sm">
-          <p className="text-muted-foreground">
-            {t("prelaunchGate.intro", { name: profileName })}
-          </p>
-
-          {isBlocked && (
-            <div className="space-y-2 rounded-md border border-destructive/50 bg-destructive/10 p-3">
-              <p className="font-medium">
-                {t("prelaunchGate.fingerprintHeading")}
+          {fingerprint && (
+            <>
+              <MismatchTable result={fingerprint} />
+              <p className="text-xs text-pretty text-muted-foreground">
+                {t("prelaunchGate.mismatchRisk")}
+                {canMatch && ` ${t("prelaunchGate.matchHint")}`}
               </p>
-              {mismatches.includes("timezone") && (
-                <p className="text-xs text-muted-foreground">
-                  {t("consistencyWarning.timezoneDetail", {
-                    exit: fingerprint?.exit_timezone ?? "?",
-                    fingerprint: fingerprint?.fingerprint_timezone ?? "?",
-                  })}
-                </p>
-              )}
-              {mismatches.includes("language") && (
-                <p className="text-xs text-muted-foreground">
-                  {t("consistencyWarning.languageDetail", {
-                    country: fingerprint?.exit_country_code ?? "?",
-                    fingerprint: fingerprint?.fingerprint_language ?? "?",
-                  })}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {t("consistencyWarning.explainer")}
-              </p>
-            </div>
+            </>
           )}
 
           {findings?.routeMissing && (
-            <div data-slot="gate-route-missing" className="space-y-1">
-              <p className="font-medium">
-                {t("prelaunchGate.routeMissingHeading")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {t("prelaunchGate.routeMissingBody")}
-              </p>
-            </div>
+            <Finding
+              data-slot="gate-route-missing"
+              heading={t("prelaunchGate.routeMissingHeading")}
+              tone="warning"
+            >
+              <p>{t("prelaunchGate.routeMissingBody")}</p>
+            </Finding>
           )}
 
           {route && (
-            <div
+            <Finding
               data-slot="gate-route-unreachable"
-              className="space-y-2 rounded-md border border-warning/50 bg-warning/10 p-3"
-            >
-              <p className="font-medium">
-                {route.kind === "vpn"
+              heading={
+                route.kind === "vpn"
                   ? t("prelaunchGate.routeVpnHeading")
-                  : t("prelaunchGate.routeProxyHeading")}
-              </p>
-              <p className="text-xs text-muted-foreground">
+                  : t("prelaunchGate.routeProxyHeading")
+              }
+              tone="warning"
+            >
+              <p>
                 {translateBackendError(t, JSON.stringify({ code: route.code }))}
               </p>
-              <p className="text-xs text-muted-foreground">
-                {t("prelaunchGate.routeExplainer")}
-              </p>
-            </div>
+              <p>{t("prelaunchGate.routeExplainer")}</p>
+            </Finding>
           )}
 
           {vpnExtensions.length > 0 && (
-            <div className="space-y-2 rounded-md border border-warning/50 bg-warning/10 p-3">
-              <p className="font-medium">
-                {t("prelaunchGate.vpnExtensionHeading")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {t("prelaunchGate.vpnExtensionIntro")}
-              </p>
+            <Finding
+              heading={t("prelaunchGate.vpnExtensionHeading")}
+              tone="warning"
+            >
               <ul className="space-y-1">
                 {vpnExtensions.map((ext) => (
                   <ExtensionEntry key={ext.key} extension={ext} />
                 ))}
               </ul>
-              <p className="text-xs text-muted-foreground">
-                {t("prelaunchGate.vpnExtensionExplainer")}
-              </p>
-            </div>
+              <p>{t("prelaunchGate.vpnExtensionExplainer")}</p>
+            </Finding>
           )}
 
           {proxyCapableExtensions.length > 0 && (
-            <div className="space-y-2 rounded-md border border-border bg-foreground/5 p-3">
-              <p className="font-medium">
-                {t("prelaunchGate.proxyCapableHeading")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {t("prelaunchGate.proxyCapableIntro")}
-              </p>
+            <Finding heading={t("prelaunchGate.proxyCapableHeading")}>
               <ul className="space-y-1">
                 {proxyCapableExtensions.map((ext) => (
                   <ExtensionEntry key={ext.key} extension={ext} />
                 ))}
               </ul>
-            </div>
+              <p>{t("prelaunchGate.proxyCapableIntro")}</p>
+            </Finding>
           )}
 
-          {findings?.measurementUnreliable && isBlocked && (
-            <p className="text-xs text-muted-foreground">
-              {t("prelaunchGate.measurementUnreliable")}
-            </p>
-          )}
+          {/* What the check could not compare, or may have measured wrong. */}
+          {[
+            isBlocked && findings?.measurementUnreliable
+              ? t("prelaunchGate.measurementUnreliable")
+              : null,
+            unverified.includes("timezone")
+              ? t("prelaunchGate.exitUnverifiedTimezone")
+              : null,
+            unverified.includes("language")
+              ? t("prelaunchGate.exitUnverifiedLanguage")
+              : null,
+            scanNotice,
+          ]
+            .filter((note) => note !== null)
+            .map((note) => (
+              <p
+                key={note}
+                className="text-xs text-pretty text-muted-foreground"
+              >
+                {note}
+              </p>
+            ))}
 
-          {findings?.probePending && !isBlocked && (
-            <p className="text-xs text-muted-foreground">
-              {t("prelaunchGate.probePending")}
-            </p>
-          )}
-
-          {/* Not a block and not a mismatch: the exit check has nothing to
-              compare on these dimensions, so it can neither clear them nor
-              flag them. Said plainly, so a launch that verified nothing is
-              never mistaken for one that verified everything. */}
-          {unverified.includes("timezone") && (
-            <p className="text-xs text-muted-foreground">
-              {t("prelaunchGate.exitUnverifiedTimezone")}
-            </p>
-          )}
-          {unverified.includes("language") && (
-            <p className="text-xs text-muted-foreground">
-              {t("prelaunchGate.exitUnverifiedLanguage")}
-            </p>
-          )}
-
-          {scanNotice && (
-            <p className="text-xs text-muted-foreground">{scanNotice}</p>
-          )}
-
-          <div className="space-y-2">
+          <div className="space-y-2 empty:hidden">
             {isBlocked && (
-              <div className="flex items-center gap-x-2">
-                <Checkbox
-                  id="gate-ack-fingerprint"
-                  checked={ackFingerprint}
-                  onCheckedChange={(v) => patch({ ackFingerprint: v === true })}
-                />
-                <Label htmlFor="gate-ack-fingerprint" className="text-xs">
-                  {t("prelaunchGate.dontBlockAgain")}
-                </Label>
-              </div>
+              <GateCheckbox
+                id="gate-ack-fingerprint"
+                checked={ackFingerprint}
+                onChange={(checked) => patch({ ackFingerprint: checked })}
+                label={t("prelaunchGate.dontBlockAgain")}
+              />
             )}
             {extensions.length > 0 && (
-              <div className="flex items-center gap-x-2">
-                <Checkbox
-                  id="gate-ack-extensions"
-                  checked={ackExtensions}
-                  onCheckedChange={(v) => patch({ ackExtensions: v === true })}
-                />
-                <Label htmlFor="gate-ack-extensions" className="text-xs">
-                  {t("prelaunchGate.dontWarnExtensions")}
-                </Label>
-              </div>
+              <GateCheckbox
+                id="gate-ack-extensions"
+                checked={ackExtensions}
+                onChange={(checked) => patch({ ackExtensions: checked })}
+                label={t("prelaunchGate.dontWarnExtensions")}
+              />
             )}
             {remainingCount > 0 && (
-              <div className="flex items-center gap-x-2">
-                <Checkbox
-                  id="gate-apply-remaining"
-                  checked={applyToRemaining}
-                  onCheckedChange={(v) =>
-                    patch({ applyToRemaining: v === true })
-                  }
-                />
-                <Label htmlFor="gate-apply-remaining" className="text-xs">
-                  {t("prelaunchGate.applyToRemaining")}
-                </Label>
-              </div>
+              <GateCheckbox
+                id="gate-apply-remaining"
+                checked={applyToRemaining}
+                onChange={(checked) => patch({ applyToRemaining: checked })}
+                label={t("prelaunchGate.applyToRemaining")}
+              />
             )}
           </div>
         </div>
 
-        <DialogFooter className="flex-row justify-between sm:justify-between">
-          {/* Cancel is the default action: the browser has not started, and
-              not starting it is the safe outcome. Never disabled by `decided`
-              — `decide` is already idempotent, and the one control that ends
-              the dialog safely must not be something a stale flag can switch
-              off. */}
+        {/* A grid, so a long translation never leaves one button alone on a
+            second line. */}
+        <DialogFooter className="grid grid-cols-2">
+          {canMatch && (
+            <RippleButton
+              className="col-span-2"
+              onClick={() => decide("match")}
+              disabled={decided}
+            >
+              {t("prelaunchGate.matchAndLaunch")}
+            </RippleButton>
+          )}
+          {/* Has the focus: a stray Enter must not start a browser or change a
+              profile. Never disabled by `decided`: `decide` settles a gate
+              once, and the control that ends the dialog safely must not be
+              switched off by a stale flag. */}
           <RippleButton
-            variant="outline"
-            onClick={() => decide(false)}
-            disabled={isMatching}
+            variant="soft"
+            onClick={() => decide("cancel")}
             autoFocus
           >
             {t("common.buttons.cancel")}
           </RippleButton>
-          <div className="flex gap-2">
-            {isBlocked && exitIp && (
-              <RippleButton
-                variant="outline"
-                onClick={() => void handleMatchFingerprint()}
-                disabled={isMatching || decided}
-              >
-                {isMatching
-                  ? t("consistencyWarning.matching")
-                  : t("consistencyWarning.matchToProxy")}
-              </RippleButton>
-            )}
-            <RippleButton
-              variant={isBlocked ? "destructive" : "default"}
-              onClick={() => decide(true)}
-              disabled={isMatching || decided}
-            >
-              {t("prelaunchGate.launchAnyway")}
-            </RippleButton>
-          </div>
+          <RippleButton
+            variant={canMatch ? "soft" : "default"}
+            onClick={() => decide("launch")}
+            disabled={decided}
+          >
+            {t("prelaunchGate.launchAnyway")}
+          </RippleButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

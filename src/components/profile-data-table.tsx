@@ -469,7 +469,9 @@ function getRowRuntime(profile: BrowserProfile, meta: TableMeta) {
   const isLaunching = meta.launchingProfiles.has(profile.id);
   const isStopping = meta.stoppingProfiles.has(profile.id);
   const isLockedByAnother = meta.isProfileLockedByAnother(profile.id);
-  const isSyncing = meta.syncStatuses[profile.id]?.status === "syncing";
+  // A sync of the profile never blocks its launch: the backend stops an upload
+  // and waits for a download, and the row shows the launch meanwhile.
+  //
   // A remote session holds the profile lock under a different holder than
   // this device, so `isLockedByAnother` is true for the user's OWN remote
   // session. That must not disable the control that stops it.
@@ -478,8 +480,7 @@ function getRowRuntime(profile: BrowserProfile, meta: TableMeta) {
     : meta.browserState.canLaunchProfile(profile) &&
       (isRunning || meta.rights.may("start", profile)) &&
       !isPendingRemotePull &&
-      !isLockedByAnother &&
-      !isSyncing;
+      !isLockedByAnother;
   return {
     isRunningRemotely,
     isPendingRemotePull,
@@ -495,6 +496,9 @@ function getRowRuntime(profile: BrowserProfile, meta: TableMeta) {
       isStopping,
   };
 }
+
+/** How soon after Launch a click on the same button is still that click. */
+const DOUBLE_CLICK_MS = 500;
 
 /** Launches a stopped row or stops a running one, when it can. */
 function toggleRowRun(profile: BrowserProfile, meta: TableMeta) {
@@ -1995,6 +1999,7 @@ interface ProfilesDataTableProps {
   profiles: BrowserProfile[];
   allProfiles?: BrowserProfile[];
   onLaunchProfile: (profile: BrowserProfile) => void | Promise<unknown>;
+  onCancelLaunch: (profile: BrowserProfile) => Promise<void>;
   onKillProfile: (profile: BrowserProfile) => void | Promise<void>;
   onCloneProfile: (profile: BrowserProfile) => void | Promise<void>;
   onDeleteProfile: (profile: BrowserProfile) => void | Promise<void>;
@@ -2095,6 +2100,7 @@ export function ProfilesDataTable({
   profiles,
   allProfiles = profiles,
   onLaunchProfile,
+  onCancelLaunch,
   onKillProfile,
   onCloneProfile,
   onDeleteProfile,
@@ -2706,8 +2712,10 @@ export function ProfilesDataTable({
     );
   }, [allProfiles, onSelectedProfilesChange]);
 
+  const launchedAtRef = React.useRef(new Map<string, number>());
   const launchRow = React.useCallback(
     async (profile: BrowserProfile) => {
+      launchedAtRef.current.set(profile.id, performance.now());
       setLaunchingProfiles((prev) => new Set(prev).add(profile.id));
       try {
         await onLaunchProfile(profile);
@@ -2723,6 +2731,26 @@ export function ProfilesDataTable({
       }
     },
     [onLaunchProfile],
+  );
+
+  const cancelRow = React.useCallback(
+    async (profile: BrowserProfile) => {
+      // The second half of a double-click on Launch lands on the cancel button
+      // that took its place. It must not end the launch it just started.
+      const launchedAt = launchedAtRef.current.get(profile.id);
+      if (
+        launchedAt !== undefined &&
+        performance.now() - launchedAt < DOUBLE_CLICK_MS
+      ) {
+        return;
+      }
+      try {
+        await onCancelLaunch(profile);
+      } catch (error) {
+        showErrorToast(translateBackendError(t as never, error));
+      }
+    },
+    [onCancelLaunch, t],
   );
 
   const stopRow = React.useCallback(
@@ -2961,7 +2989,7 @@ export function ProfilesDataTable({
         void launchRow(profile);
       },
       cancelRow: (profile: BrowserProfile) => {
-        void invoke("cancel_profile_launch", { profileId: profile.id });
+        void cancelRow(profile);
       },
       stopRow: (profile: BrowserProfile) => {
         void stopRow(profile);
@@ -3095,6 +3123,7 @@ export function ProfilesDataTable({
       openDetails,
       startRename,
       launchRow,
+      cancelRow,
       stopRow,
       selectedProfiles,
       selectedDragProfiles,

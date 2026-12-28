@@ -2762,8 +2762,12 @@ pub fn run_with_builder(
       // The traffic lights sit 15pt in from the left and are centred in the
       // header. Left at the default they ride high, and on macOS 26 they also
       // run past the space the header leaves for them.
+      //
+      // Donut mostly sits behind the browsers it started. The click that brings
+      // it forward also presses what is under it, or Launch does nothing.
       #[cfg(target_os = "macos")]
       let win_builder = win_builder
+        .accept_first_mouse(true)
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
         .traffic_light_position(tauri::LogicalPosition::new(

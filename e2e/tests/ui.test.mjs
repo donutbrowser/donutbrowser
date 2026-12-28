@@ -6683,6 +6683,141 @@ test("a profile open on another device of the account offers Take over, which ta
   });
 });
 
+test("Launch takes the first press after the keyboard and works during a sync, and a location mismatch launches from its dialog", async () => {
+  await withApp("ui-launch-mismatch", async (app) => {
+    await app.invoke("dismiss_window_resize_warning");
+    const profile = await createUiProfile(app, "Moved To Tokyo");
+    const control = `[data-launch-control="${profile.id}"]`;
+    const gate = en.prelaunchGate;
+    const mismatch = (token) => ({
+      __error: JSON.stringify({
+        code: "FINGERPRINT_EXIT_MISMATCH",
+        params: {
+          token,
+          exitIp: "203.0.113.7",
+          exitCountry: "JP",
+          exitTimezone: "Asia/Tokyo",
+          fingerprintTimezone: "America/New_York",
+          fingerprintLanguage: "en-US",
+          mismatches: "timezone,language",
+          unverified: "",
+        },
+      }),
+    });
+    const calls = (command) =>
+      app.execute(
+        `return (window.__donutStubbedCalls ?? []).filter((call) => call.command === arguments[0]).map((call) => call.payload);`,
+        [command],
+      );
+    const answer = async (button, launches) => {
+      await app.clickSelector(control);
+      await app.waitForText(gate.titleBlocked);
+      await app.clickTextIn('[role="dialog"]', button, { roles: ["button"] });
+      await app.waitFor(
+        async () => (await calls("launch_browser_profile")).length === launches,
+        { description: `${launches} launches after "${button}"` },
+      );
+      await app.waitFor(
+        async () => !(await app.visibleTextIncludes(gate.titleBlocked)),
+        { description: "the dialog closes" },
+      );
+    };
+
+    await app.waitFor(
+      () =>
+        app.execute(`return Boolean(document.querySelector(arguments[0]));`, [
+          control,
+        ]),
+      { description: "launch control" },
+    );
+    // The first press after a key turns motion on. The pressed element has to
+    // stay in the page, or the browser never sends the click.
+    await app.pressShortcut({ key: "ArrowRight" });
+    assert.equal(
+      await app.execute(
+        `const mark = document.querySelector(arguments[0] + " svg");
+         mark.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+         return new Promise((resolve) => setTimeout(() => resolve(mark.isConnected), 100));`,
+        [control],
+      ),
+      true,
+    );
+
+    // The upload after a session must not switch Launch off.
+    await app.invoke("plugin:event|emit", {
+      event: "profile-sync-status",
+      payload: { profile_id: profile.id, status: "syncing" },
+    });
+    await app.execute(
+      "return new Promise((resolve) => setTimeout(resolve, 200));",
+    );
+    assert.equal(
+      await app.execute(
+        `return document.querySelector(arguments[0]).disabled;`,
+        [control],
+      ),
+      false,
+    );
+
+    try {
+      await stubCommand(app, "match_profile_fingerprint_to_exit", null);
+      await stubCommand(app, "launch_browser_profile", {
+        __replies: [mismatch("one"), profile],
+      });
+      await app.clickSelector(control);
+      await app.waitForText(gate.titleBlocked);
+      const dialog = await app.execute(
+        `return document.querySelector('[role="dialog"]')?.innerText ?? "";`,
+      );
+      for (const text of [
+        "Moved To Tokyo",
+        "Asia/Tokyo",
+        "America/New_York",
+        "Japan",
+      ]) {
+        assert.ok(dialog.includes(text), `the dialog names ${text}`);
+      }
+      await app.capture("launch-location-mismatch");
+      await app.pressShortcut({ key: "Escape" });
+      await app.waitFor(
+        async () => !(await app.visibleTextIncludes(gate.titleBlocked)),
+        { description: "Escape cancels the launch" },
+      );
+      assert.equal((await calls("launch_browser_profile")).length, 1);
+
+      // Matching changes the profile, and the launch goes on by itself, with
+      // no consent for a mismatch that is gone.
+      await stubCommand(app, "launch_browser_profile", {
+        __replies: [mismatch("two"), profile],
+      });
+      await answer(gate.matchAndLaunch, 3);
+      assert.deepEqual(await calls("match_profile_fingerprint_to_exit"), [
+        { profileId: profile.id, exitIp: "203.0.113.7" },
+      ]);
+      assert.equal(
+        (await calls("launch_browser_profile")).at(-1).consentToken,
+        null,
+      );
+
+      // Launching anyway hands back the token of this mismatch.
+      await stubCommand(app, "launch_browser_profile", {
+        __replies: [mismatch("three"), profile],
+      });
+      await answer(gate.launchAnyway, 5);
+      assert.equal(
+        (await calls("launch_browser_profile")).at(-1).consentToken,
+        "three",
+      );
+      assert.equal(
+        (await calls("match_profile_fingerprint_to_exit")).length,
+        1,
+      );
+    } finally {
+      await restoreStubs(app);
+    }
+  });
+});
+
 const SYNC = en.profiles.synchronizer;
 
 test("the synchroniser panel lists a live session and its controls act on the real state", async () => {

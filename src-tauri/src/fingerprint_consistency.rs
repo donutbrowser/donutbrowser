@@ -94,9 +94,6 @@ pub fn exit_cache_key(profile: &BrowserProfile) -> Option<ExitCacheKey> {
 static EXIT_CACHE: std::sync::LazyLock<Mutex<HashMap<String, CachedExit>>> =
   std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
 
-/// The dimensions an exit is compared on, in report order.
-pub const CHECKED_DIMENSIONS: [&str; 2] = ["timezone", "language"];
-
 /// The outcome of comparing a measured exit against a fingerprint.
 ///
 /// Three states, deliberately distinct, because collapsing the third into the
@@ -184,14 +181,6 @@ pub fn unverifiable_dimensions(profile: &BrowserProfile) -> Vec<String> {
     out.push("language".to_string());
   }
   out
-}
-
-/// True when measuring the exit can still verify at least one dimension of this
-/// profile's fingerprint. False means a probe would compare nothing, so telling
-/// the user "Donut will check it while starting" would be a promise it cannot
-/// keep.
-pub fn can_verify_anything(profile: &BrowserProfile) -> bool {
-  unverifiable_dimensions(profile).len() < CHECKED_DIMENSIONS.len()
 }
 
 /// Whether this upstream can carry a probe request at all.
@@ -425,13 +414,6 @@ pub fn check_profile_consistency_cached(profile: &BrowserProfile) -> Consistency
   consistency_of(profile, cached)
 }
 
-/// Drop any cached exit for this profile, so the next check re-measures.
-pub fn invalidate_exit_cache(profile: &BrowserProfile) {
-  if let Some(key) = exit_cache_key(profile) {
-    exit_cache().remove(&key.scope);
-  }
-}
-
 /// Measure the exit through an already-normalized upstream and compare it to
 /// the fingerprint.
 ///
@@ -503,8 +485,32 @@ pub async fn match_profile_fingerprint_to_exit(
   profile_id: String,
   exit_ip: String,
 ) -> Result<(), String> {
-  let manager = crate::profile::ProfileManager::instance();
-  let mut profile = manager
+  let mut profile = matched_to_exit(&profile_id, exit_ip).await?;
+  profile.updated_at = Some(crate::proxy_manager::edited_after(
+    profile.updated_at.unwrap_or_default(),
+  ));
+  save_matched(&profile)?;
+  crate::sync::queue_profile_sync_if_eligible(&profile);
+  if let Err(e) = crate::events::emit_empty("profiles-changed") {
+    log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
+  }
+  Ok(())
+}
+
+fn save_matched(profile: &BrowserProfile) -> Result<(), String> {
+  crate::profile::ProfileManager::instance()
+    .save_profile(profile)
+    .map_err(|e| {
+      serde_json::json!({ "code": "INTERNAL_ERROR", "params": { "detail": e.to_string() } })
+        .to_string()
+    })
+}
+
+/// The stored profile with its location moved to `exit_ip`, not saved yet.
+/// The cached exit stays: it was measured, and the check compares it with the
+/// new location, so the launch that follows does not measure it again.
+async fn matched_to_exit(profile_id: &str, exit_ip: String) -> Result<BrowserProfile, String> {
+  let mut profile = crate::profile::ProfileManager::instance()
     .list_profiles()
     .map_err(|e| e.to_string())?
     .into_iter()
@@ -552,16 +558,7 @@ pub async fn match_profile_fingerprint_to_exit(
     config.geoip.as_ref(),
   ));
   profile.wayfern_config = Some(config);
-  manager.save_profile(&profile).map_err(|e| {
-    serde_json::json!({ "code": "INTERNAL_ERROR", "params": { "detail": e.to_string() } })
-      .to_string()
-  })?;
-
-  // The stored verdict was computed against the fingerprint we just rewrote.
-  // Leaving it would re-block the very launch this fix exists to unblock.
-  invalidate_exit_cache(&profile);
-
-  Ok(())
+  Ok(profile)
 }
 
 /// Matches, once, the location of a profile whose location was never resolved
@@ -576,22 +573,24 @@ pub async fn resolve_location_for_launch(
     return None;
   }
   let exit_ip = launch_exit_ip(profile, upstream).await?;
-  if let Err(e) = match_profile_fingerprint_to_exit(profile.id.to_string(), exit_ip).await {
-    log::warn!(
-      "Fingerprint location not resolved at launch profile={} err=\"{e}\"",
-      profile.id
-    );
-    return None;
-  }
+  let matched = matched_to_exit(&profile.id.to_string(), exit_ip)
+    .await
+    .and_then(|matched| save_matched(&matched).map(|()| matched));
+  let matched = match matched {
+    Ok(matched) => matched,
+    Err(e) => {
+      log::warn!(
+        "Fingerprint location not resolved at launch profile={} err=\"{e}\"",
+        profile.id
+      );
+      return None;
+    }
+  };
   log::info!(
     "Fingerprint location resolved through the route profile={}",
     profile.id
   );
-  crate::profile::ProfileManager::instance()
-    .list_profiles()
-    .ok()?
-    .into_iter()
-    .find(|stored| stored.id == profile.id)
+  Some(matched)
 }
 
 #[cfg(test)]
@@ -868,7 +867,6 @@ mod tests {
       Vec::<String>::new(),
       "a wrapped fingerprint declares both dimensions"
     );
-    assert!(can_verify_anything(&profile));
 
     let result = compare_exit_to_fingerprint(
       &profile,
@@ -985,25 +983,8 @@ mod tests {
       unverifiable_dimensions(&profile_with_raw_fingerprint(
         serde_json::json!({ "platform": "Win32" })
       )),
-      CHECKED_DIMENSIONS.to_vec()
+      vec!["timezone", "language"]
     );
-  }
-
-  #[test]
-  fn a_probe_that_could_compare_nothing_is_not_pending_work() {
-    assert!(can_verify_anything(&profile_with_fingerprint(
-      "Europe/Berlin",
-      "de-DE"
-    )));
-    // One dimension left is still worth probing for.
-    assert!(can_verify_anything(&profile_with_raw_fingerprint(
-      serde_json::json!({ "language": "de-DE" })
-    )));
-    // Nothing left: promising the user the launch will check it would be a
-    // promise the gate cannot keep.
-    assert!(!can_verify_anything(&profile_with_raw_fingerprint(
-      serde_json::json!({ "platform": "Win32" })
-    )));
   }
 
   #[test]
