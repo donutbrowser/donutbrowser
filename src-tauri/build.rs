@@ -72,19 +72,12 @@ fn main() {
   // This allows building donut-proxy sidecar without the other binaries present
   if external_binaries_exist() {
     tauri_build::build();
-
-    // tauri_build embeds the manifest for bin targets only (cargo:rustc-link-arg-bins).
-    // Test binaries (including `cargo test --lib`) also need the comctl32 v6 manifest
-    // or they crash with STATUS_ENTRYPOINT_NOT_FOUND (0xc0000139). We embed the
-    // manifest for all targets, then suppress the duplicate for bins with /MANIFEST:NO
-    // (tauri_build's resource-embedded manifest still takes effect for bins).
-    if build_target.contains("windows") {
-      embed_windows_manifest();
-      println!("cargo:rustc-link-arg-bins=/MANIFEST:NO");
-    }
   } else {
     println!("cargo:warning=Skipping tauri_build: external binaries not found. This is expected when building sidecar binaries.");
 
+    // Test binaries need the comctl32 v6 manifest, or they crash with
+    // STATUS_ENTRYPOINT_NOT_FOUND. tauri_build adds it to every target when it
+    // runs, and two manifests do not link.
     if build_target.contains("windows") {
       embed_windows_manifest();
     }
