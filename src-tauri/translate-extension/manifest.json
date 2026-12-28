@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Donut Translate",
+  "version": "1.0.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy6+oaXVFZGzauy90Yf6KfRqs63Sq3ZnFfc1IoKLoXUJFQs8kDzmky604YKl3Tx/Kd+ZwI5jZ6yaDjsfkOAXtSw2rP5ADth1pDZ74MYTQ07T1COJZlx1oS0Ybm8HI8VfYKleKOYJE/zqVUITpx8/YHZ0NwW+7P7iBgZJwkSJvtOzamEwyejd8qceGaAf5hJS3EtCj6xGR/HnB9FUNvy+lMsOEtEHsaV8k2EQR0bvo/MdDmOE2NEmY6nevOTwpjb1qq1J3AAUbXhZpZn9nDzw+qMN9nVIqYszmxGoedKdHMCwX2exdpT7fOF9NGqUfAdP+dQITXmpzXlcV3xYX7aMV4QIDAQAB",
+  "minimum_chrome_version": "127",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "32": "icon-32.png",
+      "128": "icon-128.png"
+    }
+  },
+  "permissions": [
+    "contextMenus",
+    "offscreen",
+    "scripting",
+    "storage",
+    "webNavigation"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
+  },
+  "icons": {
+    "32": "icon-32.png",
+    "128": "icon-128.png"
+  }
+}
