@@ -3446,6 +3446,100 @@ test("start pages open on a launch from the app, and a given URL replaces them",
   }
 });
 
+test("a profile from a table gets its device at its first launch and has its cookies", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const app = appFromEnvironment("browser-table-row", {
+    seedVersionCache:
+      cachedFixtureVersion(process.env.DONUT_E2E_PROJECT_ROOT) ?? false,
+    wayfernTermsAccepted: false,
+  });
+  let cdp;
+  let running;
+  try {
+    await prepareWayfern(app, process.env.DONUT_E2E_PROJECT_ROOT);
+    if (!app.session) await app.start();
+    await app.invoke("accept_wayfern_terms");
+
+    const site = new URL(fixtureUrl).hostname;
+    const cookies = JSON.stringify([
+      {
+        name: "from_table",
+        value: "kept",
+        domain: site,
+        path: "/",
+        expirationDate: Math.floor(Date.now() / 1000) + 86_400,
+      },
+    ]);
+    const settings = { defaultName: "Profile {n}" };
+    const { tableId, rows } = await app.invoke("open_profile_table", {
+      source: {
+        kind: "text",
+        text: `Name\tCookies\tID\nFrom A Table\t"${cookies.replaceAll('"', '""')}"\trow-1`,
+      },
+      settings,
+    });
+    assert.equal(rows[0].outcome, "create", JSON.stringify(rows[0]));
+    const [made] = await app.invoke("import_profile_table", {
+      tableId,
+      settings,
+    });
+    assert.equal(made.status, "created", JSON.stringify(made));
+    await app.invoke("close_profile_table", { tableId });
+
+    const stored = async () =>
+      (await app.invoke("list_browser_profiles")).find(
+        (profile) => profile.external_id === "row-1",
+      );
+    const imported = await stored();
+    assert.equal(imported.wayfern_config.identity_id ?? null, null);
+
+    running = await app.invoke("launch_browser_profile", {
+      profile: imported,
+      url: `${fixtureUrl}/table`,
+    });
+    const port = Number(
+      processCommandLine(running.process_id).match(
+        /--remote-debugging-port=(\d+)/,
+      )[1],
+    );
+    cdp = await CdpClient.connect(port);
+    await cdp.waitFor(`document.title === "Donut E2E Browser Fixture"`, {
+      description: "fixture page title",
+    });
+    assert.match(await cdp.evaluate("document.cookie"), /from_table=kept/);
+    cdp.close();
+    cdp = null;
+
+    const first = (await stored()).wayfern_config.identity_id;
+    assert.equal(typeof first, "string", "the first launch makes the device");
+    await app.invoke("kill_browser_profile", { profile: await stored() });
+    await waitForProcessExit(app, running.process_id);
+
+    running = await app.invoke("launch_browser_profile", {
+      profile: await stored(),
+    });
+    assert.equal(
+      (await stored()).wayfern_config.identity_id,
+      first,
+      "the next launch keeps the device",
+    );
+    await app.invoke("kill_browser_profile", { profile: await stored() });
+    await waitForProcessExit(app, running.process_id);
+    await app.invoke("delete_profile", { profileId: imported.id });
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    cdp?.close();
+    if (app.session && running && processExists(running.process_id)) {
+      await app
+        .invoke("kill_browser_profile", { profile: running })
+        .catch(() => {});
+    }
+    await app.close();
+  }
+});
+
 test("a batch from a template and a copy each get their own device", async () => {
   assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
   const app = appFromEnvironment("browser-template-batch", {
