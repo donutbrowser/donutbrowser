@@ -835,6 +835,12 @@ impl BrowserRunner {
         }
       }
 
+      // An automation run has no person who reads, and its client sees every
+      // target of the browser.
+      if kind == crate::wayfern_manager::LaunchKind::Interactive {
+        extension_paths.extend(crate::translation::launch_extension(&profile.id));
+      }
+
       // Get proxy URL from config
       let proxy_url = wayfern_config.proxy.as_deref();
 
@@ -1191,7 +1197,7 @@ impl BrowserRunner {
           &final_profile,
           url,
           None,
-          false,
+          shows_no_window(),
           crate::wayfern_manager::LaunchKind::Interactive,
           gate,
         )
@@ -1726,6 +1732,13 @@ pub async fn launch_browser_profile(
     ..Default::default()
   };
   launch_browser_profile_impl(app_handle, profile, url, options).await
+}
+
+/// A person's launch opens a window. An end-to-end run can ask for none, so
+/// that it does not take the screen.
+fn shows_no_window() -> bool {
+  cfg!(feature = "e2e")
+    && std::env::var_os("DONUT_E2E_BROWSER_HEADLESS").is_some_and(|value| value == "1")
 }
 
 /// How one launch should behave.

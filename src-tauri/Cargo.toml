@@ -46,7 +46,6 @@ tauri-plugin-macos-permissions = "2"
 tauri-plugin-log = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-window-state = "2"
-tauri-plugin-notification = "2"
 tauri-plugin-autostart = "2"
 log = "0.4"
 # No `regex`: a RUST_LOG `/filter` matches as a substring.
@@ -148,6 +147,10 @@ rusty-leveldb = "4.0.2"
 # Reads the XLSX files of a profile table import.
 calamine = "0.41"
 
+# On macOS src/system_notification.rs talks to the system itself.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+tauri-plugin-notification = "2"
+
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", features = ["signal", "process"] }
 
@@ -169,6 +172,8 @@ security-framework = "3"
 objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", features = ["NSWindow", "NSApplication", "NSRunningApplication", "NSView", "NSResponder", "NSButton", "NSControl", "NSGraphics"] }
 objc2-foundation = { version = "0.3.2", features = ["NSGeometry"] }
+objc2-user-notifications = "0.3.2"
+block2 = "0.6.2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.56"

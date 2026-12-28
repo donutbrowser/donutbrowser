@@ -116,6 +116,7 @@ import { useSyncHealth } from "@/hooks/use-sync-health";
 import { useSyncSessions } from "@/hooks/use-sync-session";
 import { useTeamRights } from "@/hooks/use-team-rights";
 import { useTips } from "@/hooks/use-tips";
+import { useTranslationTexts } from "@/hooks/use-translation-texts";
 import { useUnreadableProfiles } from "@/hooks/use-unreadable-profiles";
 import { confirmLeave, hasUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUpdateNotifications } from "@/hooks/use-update-notifications";
@@ -149,7 +150,7 @@ import {
   SHORTCUTS,
   type ShortcutId,
 } from "@/lib/shortcuts";
-import { notifySystem } from "@/lib/system-notify";
+import { NOTIFICATION_OPENED_EVENT, notifySystem } from "@/lib/system-notify";
 import type { TipAction } from "@/lib/tips";
 import {
   dismissToast,
@@ -289,6 +290,7 @@ export default function Home() {
   // Mount global version update listener/toasts
   useVersionUpdater();
   useDocumentLanguage();
+  useTranslationTexts();
 
   // Use the new profile events hook for centralized profile management
   const {
@@ -940,6 +942,20 @@ export default function Home() {
     openAgentWait,
     handleRailNavigate,
   ]);
+  // A click on a notification leads to what waits, as the logo does.
+  const openAttentionRef = useRef(openAttention);
+  openAttentionRef.current = openAttention;
+  useEffect(() => {
+    const off = listen<{ opens: string | null }>(
+      NOTIFICATION_OPENED_EVENT,
+      (event) => {
+        if (event.payload.opens === "attention") openAttentionRef.current();
+      },
+    );
+    return () => {
+      void off.then((stop) => stop());
+    };
+  }, []);
 
   // The agent's first task comes before the day's tip, which waits for it.
   const agentIntroDue =

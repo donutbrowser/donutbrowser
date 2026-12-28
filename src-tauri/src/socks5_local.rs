@@ -431,6 +431,18 @@ async fn handle_connect(
   blocklist_matcher: BlocklistMatcher,
   resolver: Option<ProfileResolver>,
 ) {
+  // Before the filter, the traffic record and the log: this is the browser's
+  // own extension, not a site.
+  if crate::translation::channel::is_channel(&host) {
+    if send_reply(&mut stream, REP_SUCCEEDED, unspecified())
+      .await
+      .is_ok()
+    {
+      crate::translation::channel::serve(stream).await;
+    }
+    return;
+  }
+
   if blocklist_matcher.is_blocked(&host) {
     log::debug!("Blocklist blocked SOCKS5 CONNECT host={host}");
     let _ = send_reply(&mut stream, REP_NOT_ALLOWED, unspecified()).await;

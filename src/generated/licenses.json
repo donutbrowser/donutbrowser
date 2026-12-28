@@ -304,10 +304,6 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
-    "name": "@tauri-apps/plugin-notification",
-    "license": "Apache-2.0 OR MIT"
-  },
-  {
     "name": "@tauri-apps/plugin-opener",
     "license": "Apache-2.0 OR MIT"
   },
@@ -550,6 +546,10 @@
   {
     "name": "base64ct",
     "license": "Apache-2.0 OR MIT"
+  },
+  {
+    "name": "Bergamot Translator",
+    "license": "MPL-2.0"
   },
   {
     "name": "bit-set",
@@ -1188,6 +1188,10 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
+    "name": "Firefox Translations models",
+    "license": "MPL-2.0"
+  },
+  {
     "name": "fixedbitset",
     "license": "Apache-2.0 OR MIT"
   },
@@ -1697,10 +1701,6 @@
   },
   {
     "name": "lzxd",
-    "license": "Apache-2.0 OR MIT"
-  },
-  {
-    "name": "mac-notification-sys",
     "license": "Apache-2.0 OR MIT"
   },
   {

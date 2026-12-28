@@ -28,7 +28,11 @@ import {
   upsertThreadItem,
 } from "@/lib/agent-console";
 import { translateBackendError } from "@/lib/backend-errors";
-import { notifySystem } from "@/lib/system-notify";
+import {
+  clearNotification,
+  notifySystem,
+  prepareNotifications,
+} from "@/lib/system-notify";
 import { showErrorToast } from "@/lib/toast-utils";
 import { playUiSound } from "@/lib/ui-sounds";
 
@@ -73,6 +77,9 @@ export interface AgentConsole extends ConsoleData {
  * posts a system notification (`useAppAttention` asks for the window's
  * attention); the page shows it in `AgentAlerts` until it is settled.
  */
+/** The name of a request's notification, to take it away when it is answered. */
+const requestNotification = (requestId: number) => `agent-request-${requestId}`;
+
 export function useAgentConsole(): AgentConsole {
   const { t } = useTranslation();
   const [data, setData] = useState<ConsoleData>(EMPTY);
@@ -130,7 +137,12 @@ export function useAgentConsole(): AgentConsole {
       { agent },
     );
     // The window may be hidden behind the tray, where the page reaches no one.
-    void notifySystem({ title, body: item.text });
+    void notifySystem({
+      title,
+      body: item.text,
+      id: requestNotification(item.id),
+      opens: "attention",
+    });
   }, []);
 
   useEffect(() => {
@@ -176,7 +188,12 @@ export function useAgentConsole(): AgentConsole {
             ...previous,
             thread: upsertThreadItem(previous.thread, item),
           }));
-          if (isOpenRequest(item) && !notified.current.has(item.id)) {
+          if (!isOpenRequest(item)) {
+            // Answered here or elsewhere: nothing waits any more.
+            if (notified.current.has(item.id)) {
+              clearNotification(requestNotification(item.id));
+            }
+          } else if (!notified.current.has(item.id)) {
             notified.current.add(item.id);
             notifyRequest(item);
           }
@@ -327,6 +344,14 @@ export function useAgentConsole(): AgentConsole {
   );
 
   const requests = useMemo(() => openRequests(data.thread), [data.thread]);
+
+  // An agent that is connected can ask at any time, so the system's permission
+  // is asked for now and not with the first question, which would go unseen.
+  const mayAsk =
+    requests.length > 0 || data.sessions.some((session) => !session.ended);
+  useEffect(() => {
+    if (mayAsk) void prepareNotifications();
+  }, [mayAsk]);
 
   return useMemo(
     () => ({

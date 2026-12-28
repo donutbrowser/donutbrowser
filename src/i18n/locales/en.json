@@ -262,6 +262,9 @@
       "reopenRunningDescription": "Profiles that were running when Donut closed start again when it opens.",
       "notifications": "System notifications",
       "notificationsDescription": "When Donut is in the background, you get a notification for events such as a failed launch or a question from an agent.",
+      "notificationsBlocked": "macOS blocks Donut's notifications",
+      "notificationsBlockedDescription": "Questions from agents reach you only in the Donut window. The Dock icon shows no badge either.",
+      "openSystemSettings": "Open System Settings",
       "iconBadges": "Badges on the app icon",
       "iconBadgesDescription": "The Dock, taskbar or launcher icon shows questions from agents, a stopped sync and download progress."
     },
@@ -275,6 +278,20 @@
     },
     "network": {
       "title": "Network"
+    },
+    "translation": {
+      "title": "Translation",
+      "enabled": "Translate pages",
+      "enabledDescription": "Right-click a page and choose Translate. The text stays on this computer. Open profiles get this at their next start.",
+      "target": "Translate to",
+      "targetApp": "Same as Donut ({{language}})",
+      "languages": "Languages on this computer",
+      "languagesDescription": "Donut downloads a language from Mozilla the first time you translate it.",
+      "add": "Add a language",
+      "remove": "Remove {{language}}",
+      "progress": "{{done}} of {{total}} MB",
+      "size": "{{size}} MB",
+      "downloadFailed": "The download did not work. Check your connection and try again."
     }
   },
   "header": {
@@ -2809,7 +2826,8 @@
     "tableCookiesInvalid": "The cookies could not be read.",
     "tableCookiesNeedSite": "The cookies have no site. Enter it above the table.",
     "tableCookiesExpired": "All cookies of this row have expired.",
-    "tableSaveFailed": "The table could not be saved there. Choose another folder."
+    "tableSaveFailed": "The table could not be saved there. Choose another folder.",
+    "systemNotificationFailed": "The system did not show the notification."
   },
   "rail": {
     "profiles": "Profiles",
@@ -5433,5 +5451,19 @@
     "declined": "{{email}} keeps {{profile}} for now",
     "unanswered": "{{email}} did not answer about {{profile}}",
     "givenToOther": "{{profile}} was handed over to another team member"
+  },
+  "pageTranslation": {
+    "menu": "Translate to {{to}}",
+    "idle": "Translate this page to {{to}}?",
+    "translate": "Translate",
+    "restore": "Show original",
+    "downloading": "Downloading {{from}}: {{done}} of {{total}} MB",
+    "translating": "Translating to {{to}}…",
+    "done": "Translated from {{from}} to {{to}}.",
+    "same": "This page is already in {{to}}.",
+    "unknown": "The language of this page is not clear.",
+    "unsupported": "Donut cannot translate {{from}} to {{to}}.",
+    "blocked": "This page cannot be translated.",
+    "failed": "The translation did not work."
   }
 }

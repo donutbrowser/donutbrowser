@@ -262,6 +262,9 @@
       "reopenRunningDescription": "Các hồ sơ đang chạy khi Donut đóng sẽ khởi động lại khi Donut mở.",
       "notifications": "Thông báo hệ thống",
       "notificationsDescription": "Khi Donut chạy nền, bạn nhận thông báo về các sự kiện như khởi chạy thất bại hoặc câu hỏi từ tác nhân.",
+      "notificationsBlocked": "macOS đang chặn thông báo của Donut",
+      "notificationsBlockedDescription": "Câu hỏi của tác nhân chỉ hiện trong cửa sổ Donut. Biểu tượng trên Dock cũng không hiện số.",
+      "openSystemSettings": "Mở Cài đặt hệ thống",
       "iconBadges": "Huy hiệu trên biểu tượng ứng dụng",
       "iconBadgesDescription": "Biểu tượng trên Dock, thanh tác vụ hoặc trình khởi chạy hiển thị câu hỏi từ tác nhân, đồng bộ bị dừng và tiến độ tải xuống."
     },
@@ -275,6 +278,20 @@
     },
     "network": {
       "title": "Mạng"
+    },
+    "translation": {
+      "title": "Dịch",
+      "enabled": "Dịch trang",
+      "enabledDescription": "Nhấp chuột phải vào trang và chọn Dịch. Văn bản chỉ ở trên máy tính này. Hồ sơ đang mở sẽ có tính năng này ở lần khởi động tiếp theo.",
+      "target": "Dịch sang",
+      "targetApp": "Giống Donut ({{language}})",
+      "languages": "Ngôn ngữ trên máy tính này",
+      "languagesDescription": "Donut tải một ngôn ngữ từ Mozilla khi bạn dịch ngôn ngữ đó lần đầu.",
+      "add": "Thêm ngôn ngữ",
+      "remove": "Xóa {{language}}",
+      "progress": "{{done}}/{{total}} MB",
+      "size": "{{size}} MB",
+      "downloadFailed": "Tải xuống không thành công. Hãy kiểm tra kết nối và thử lại."
     }
   },
   "header": {
@@ -2809,7 +2826,8 @@
     "tableCookiesInvalid": "Không đọc được cookie.",
     "tableCookiesNeedSite": "Cookie không có trang web. Hãy nhập ở phía trên bảng.",
     "tableCookiesExpired": "Tất cả cookie của hàng này đã hết hạn.",
-    "tableSaveFailed": "Không thể lưu bảng ở đó. Hãy chọn thư mục khác."
+    "tableSaveFailed": "Không thể lưu bảng ở đó. Hãy chọn thư mục khác.",
+    "systemNotificationFailed": "Hệ thống không hiển thị thông báo."
   },
   "rail": {
     "profiles": "Hồ sơ",
@@ -5433,5 +5451,19 @@
     "declined": "{{email}} vẫn giữ {{profile}}",
     "unanswered": "{{email}} không trả lời về {{profile}}",
     "givenToOther": "{{profile}} đã được nhường cho thành viên khác trong nhóm"
+  },
+  "pageTranslation": {
+    "menu": "Dịch sang {{to}}",
+    "idle": "Dịch trang này sang {{to}}?",
+    "translate": "Dịch",
+    "restore": "Hiện bản gốc",
+    "downloading": "Đang tải {{from}}: {{done}}/{{total}} MB",
+    "translating": "Đang dịch sang {{to}}…",
+    "done": "Đã dịch từ {{from}} sang {{to}}.",
+    "same": "Trang này đã là {{to}}.",
+    "unknown": "Không rõ ngôn ngữ của trang này.",
+    "unsupported": "Donut không thể dịch {{from}} sang {{to}}.",
+    "blocked": "Không thể dịch trang này.",
+    "failed": "Dịch không thành công."
   }
 }

@@ -248,8 +248,10 @@ mod site_storage;
 pub mod socks5_local;
 pub mod sync;
 mod synchronizer;
+mod system_notification;
 mod system_proxy;
 pub mod traffic_stats;
+pub mod translation;
 mod wayfern_cdp;
 mod wayfern_identity_storage;
 mod wayfern_manager;
@@ -2631,11 +2633,13 @@ pub fn run_with_builder(
   // A headless E2E session must not post real notifications or write a login
   // item on the machine that runs it.
   #[cfg(not(feature = "e2e"))]
-  let builder = builder.plugin(tauri_plugin_notification::init()).plugin(
+  let builder = builder.plugin(
     tauri_plugin_autostart::Builder::new()
       .app_name(app_dirs::app_name())
       .build(),
   );
+  #[cfg(all(not(feature = "e2e"), not(target_os = "macos")))]
+  let builder = builder.plugin(tauri_plugin_notification::init());
 
   #[cfg(not(feature = "e2e"))]
   let builder = builder
@@ -2704,6 +2708,7 @@ pub fn run_with_builder(
 
       // Agents' open requests and the profiles held for them survive a restart.
       agent_console::restore();
+      system_notification::setup(app.handle());
 
       // Create the main window programmatically, on the saved theme's colors.
       // On macOS and Windows it is built hidden and unfocused: `main_window`
@@ -3669,6 +3674,11 @@ pub fn run_with_builder(
       settings_manager::set_interface_zoom,
       main_window::main_window_ready,
       app_icon::set_app_icon_state,
+      system_notification::get_notification_permission,
+      system_notification::request_notification_permission,
+      system_notification::show_system_notification,
+      system_notification::clear_system_notification,
+      system_notification::open_notification_settings,
       save_app_settings,
       read_log_files,
       log_viewer::read_app_log,
@@ -3942,6 +3952,11 @@ pub fn run_with_builder(
       dns_blocklist::get_custom_dns_config,
       dns_blocklist::set_custom_dns_config,
       dns_blocklist::import_custom_dns_rules,
+      translation::get_translation_state,
+      translation::set_translation_settings,
+      translation::set_translation_texts,
+      translation::download_translation_language,
+      translation::remove_translation_language,
       dns_blocklist::export_custom_dns_rules,
       // Remote session commands
       list_remote_sessions,

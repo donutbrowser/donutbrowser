@@ -262,6 +262,9 @@
       "reopenRunningDescription": "Profile, die beim Schließen von Donut liefen, starten beim nächsten Öffnen erneut.",
       "notifications": "Systembenachrichtigungen",
       "notificationsDescription": "Wenn Donut im Hintergrund ist, erhalten Sie eine Mitteilung bei Ereignissen wie einem fehlgeschlagenen Start oder der Frage eines Agenten.",
+      "notificationsBlocked": "macOS blockiert die Mitteilungen von Donut",
+      "notificationsBlockedDescription": "Fragen von Agenten sehen Sie nur im Donut-Fenster. Auch das Dock-Symbol zeigt keine Zahl.",
+      "openSystemSettings": "Systemeinstellungen öffnen",
       "iconBadges": "Hinweise am App-Symbol",
       "iconBadgesDescription": "Das Symbol im Dock, in der Taskleiste oder im Starter zeigt Fragen von Agenten, eine angehaltene Synchronisierung und den Download-Fortschritt."
     },
@@ -275,6 +278,20 @@
     },
     "network": {
       "title": "Netzwerk"
+    },
+    "translation": {
+      "title": "Übersetzung",
+      "enabled": "Seiten übersetzen",
+      "enabledDescription": "Klicke mit der rechten Maustaste auf eine Seite und wähle „Übersetzen“. Der Text bleibt auf diesem Computer. Geöffnete Profile erhalten dies beim nächsten Start.",
+      "target": "Übersetzen in",
+      "targetApp": "Wie Donut ({{language}})",
+      "languages": "Sprachen auf diesem Computer",
+      "languagesDescription": "Donut lädt eine Sprache von Mozilla herunter, wenn du sie zum ersten Mal übersetzt.",
+      "add": "Sprache hinzufügen",
+      "remove": "{{language}} entfernen",
+      "progress": "{{done}} von {{total}} MB",
+      "size": "{{size}} MB",
+      "downloadFailed": "Der Download hat nicht funktioniert. Prüfe deine Verbindung und versuche es erneut."
     }
   },
   "header": {
@@ -2809,7 +2826,8 @@
     "tableCookiesInvalid": "Die Cookies konnten nicht gelesen werden.",
     "tableCookiesNeedSite": "Die Cookies haben keine Website. Gib sie über der Tabelle an.",
     "tableCookiesExpired": "Alle Cookies dieser Zeile sind abgelaufen.",
-    "tableSaveFailed": "Die Tabelle konnte dort nicht gespeichert werden. Wähle einen anderen Ordner."
+    "tableSaveFailed": "Die Tabelle konnte dort nicht gespeichert werden. Wähle einen anderen Ordner.",
+    "systemNotificationFailed": "Das System hat die Mitteilung nicht angezeigt."
   },
   "rail": {
     "profiles": "Profile",
@@ -5433,5 +5451,19 @@
     "declined": "{{email}} behält {{profile}} vorerst",
     "unanswered": "{{email}} hat auf die Anfrage zu {{profile}} nicht geantwortet",
     "givenToOther": "{{profile}} wurde an ein anderes Teammitglied übergeben"
+  },
+  "pageTranslation": {
+    "menu": "Übersetzen in: {{to}}",
+    "idle": "Diese Seite übersetzen? Zielsprache: {{to}}",
+    "translate": "Übersetzen",
+    "restore": "Original anzeigen",
+    "downloading": "{{from}} wird heruntergeladen: {{done}} von {{total}} MB",
+    "translating": "Wird übersetzt. Zielsprache: {{to}}…",
+    "done": "Übersetzt: {{from}} → {{to}}.",
+    "same": "Die Sprache dieser Seite ist bereits {{to}}.",
+    "unknown": "Die Sprache dieser Seite ist nicht eindeutig.",
+    "unsupported": "Donut kann nicht übersetzen: {{from}} → {{to}}.",
+    "blocked": "Diese Seite kann nicht übersetzt werden.",
+    "failed": "Die Übersetzung hat nicht funktioniert."
   }
 }

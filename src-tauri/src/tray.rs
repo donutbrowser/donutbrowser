@@ -367,7 +367,7 @@ pub(crate) fn schedule_rebuild(app: &AppHandle) {
   });
 }
 
-#[cfg(not(feature = "e2e"))]
+#[cfg_attr(feature = "e2e", allow(dead_code))]
 pub(crate) fn show_main_window(app: &AppHandle) {
   use tauri::Manager;
   if let Some(window) = app.get_webview_window("main") {

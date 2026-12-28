@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import http from "node:http";
@@ -17,6 +18,7 @@ import {
   writeUnpackedExtension,
 } from "../lib/fixtures.mjs";
 import { mcpClient } from "../lib/mcp.mjs";
+import { startModelServer } from "../lib/translation.mjs";
 
 const fixtureUrl = process.env.DONUT_E2E_FIXTURE_URL;
 
@@ -4271,3 +4273,338 @@ function jpegSize(base64) {
   }
   return { width: 0, height: 0 };
 }
+
+/** Every file under `root` that contains one of `needles`. */
+async function filesWith(root, needles) {
+  const found = [];
+  for (const entry of await readdir(root, { withFileTypes: true }).catch(
+    () => [],
+  )) {
+    const file = path.join(root, entry.name);
+    if (entry.isDirectory()) found.push(...(await filesWith(file, needles)));
+    else if (entry.isFile()) {
+      const bytes = await readFile(file).catch(() => Buffer.alloc(0));
+      if (needles.some((needle) => bytes.includes(needle))) found.push(file);
+    }
+  }
+  return found;
+}
+
+/** What a page can read about the browser it is in. */
+const PAGE_VIEW = `(async () => {
+  const names = (object) => {
+    const all = new Set();
+    for (let o = object; o; o = Object.getPrototypeOf(o)) {
+      for (const name of Object.getOwnPropertyNames(o)) all.add(name);
+    }
+    return [...all].sort();
+  };
+  return JSON.stringify({
+    languages: [navigator.language, navigator.languages],
+    userAgent: navigator.userAgent,
+    window: names(window),
+    navigator: names(navigator),
+    chrome: names(window.chrome ?? {}),
+    runtime: typeof window.chrome?.runtime,
+    locale: Intl.DateTimeFormat().resolvedOptions(),
+    html: document.documentElement.outerHTML,
+    resources: performance.getEntriesByType("resource").map((e) => e.name),
+    headers: await fetch("/headers").then((r) => r.json()),
+  });
+})()`;
+
+test("a page is translated in the browser, and only the person can tell", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const projectRoot = process.env.DONUT_E2E_PROJECT_ROOT;
+  const models = await startModelServer(projectRoot);
+  const sentence = "Der Zwetschgenkuchen steht seit gestern im Kühlschrank.";
+  const site = http.createServer((request, response) => {
+    if (request.url === "/headers") {
+      const headers = { ...request.headers, host: "" };
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify(headers));
+      return;
+    }
+    response.setHeader("content-type", "text/html; charset=utf-8");
+    response.setHeader("cache-control", "no-store");
+    response.setHeader(
+      "content-security-policy",
+      "default-src 'none'; connect-src 'self'; require-trusted-types-for 'script'",
+    );
+    response.end(
+      `<!doctype html><html lang="de"><title>Rezepte</title><body><p id="one">${sentence}</p><p id="two">Die Bundesregierung hat am <a href="/more" id="link">Mittwoch</a> beschlossen, dass die Preise <b>nicht weiter steigen</b> sollen.</p></body></html>`,
+    );
+  });
+  await new Promise((resolve) => site.listen(0, "127.0.0.1", resolve));
+  const siteUrl = `http://127.0.0.1:${site.address().port}`;
+  const app = appFromEnvironment("browser-translation", {
+    seedVersionCache: cachedFixtureVersion(projectRoot) ?? false,
+    wayfernTermsAccepted: false,
+    extraEnv: {
+      DONUT_E2E_TRANSLATION_BASE_URL: models.url,
+      DONUT_E2E_BROWSER_HEADLESS: "1",
+    },
+  });
+  let browserPid;
+  const sockets = [];
+  try {
+    const prepared = await prepareWayfern(app, projectRoot);
+    if (!app.session) await app.start();
+    await app.invoke("accept_wayfern_terms");
+    const plain = await createRealProfile(app, prepared.version, "Reader");
+    const current = async (id) =>
+      (await app.invoke("list_browser_profiles")).find((p) => p.id === id);
+    const launch = async (id, url) => {
+      const launched = await app.invoke("launch_browser_profile", {
+        profile: await current(id),
+        url,
+      });
+      browserPid = launched.process_id;
+      const { port, command } = debuggingPortOf(browserPid);
+      const page = await CdpClient.connect(port, {
+        match: (target) => target.url.startsWith(siteUrl),
+      });
+      sockets.push(page);
+      await page.waitFor("document.readyState === 'complete'", {
+        description: "the page",
+      });
+      return { port, command, page };
+    };
+    const stop = async (id) => {
+      for (const socket of sockets.splice(0)) socket.close();
+      const pid = browserPid;
+      await app.invoke("kill_browser_profile", { profile: await current(id) });
+      await waitForProcessExit(app, pid);
+      browserPid = undefined;
+    };
+
+    // Off, which is the default: no extension, no file of a model.
+    assert.equal((await app.invoke("get_translation_state")).enabled, false);
+    const off = await launch(plain.id, `${siteUrl}/`);
+    assert.ok(!off.command.includes("--load-extension"), off.command);
+    const before = JSON.parse(await off.page.evaluate(PAGE_VIEW));
+    await stop(plain.id);
+
+    // On and unused: the page reads the same browser.
+    const state = await app.invoke("set_translation_settings", {
+      enabled: true,
+      target: null,
+    });
+    assert.equal(state.enabled, true);
+    const on = await launch(plain.id, `${siteUrl}/`);
+    assert.match(on.command, /--load-extension=\S*translation/);
+    const after = JSON.parse(await on.page.evaluate(PAGE_VIEW));
+    assert.deepEqual(after, before);
+    assert.equal(after.runtime, "undefined");
+    assert.deepEqual(
+      models.requests.filter((url) => url !== "/records"),
+      [],
+      "nothing is downloaded before a person translates",
+    );
+    await stop(plain.id);
+
+    const hidden = await app.invoke("create_browser_profile_new", {
+      name: "Hidden Reader",
+      browserStr: "wayfern",
+      version: prepared.version,
+      releaseType: "stable",
+      proxyId: null,
+      vpnId: null,
+      wayfernConfig: {
+        fingerprint: null,
+        randomize_fingerprint_on_launch: false,
+        geoip: false,
+      },
+      groupId: null,
+      ephemeral: true,
+      dnsBlocklist: null,
+      launchHook: null,
+    });
+    const { port, page } = await launch(hidden.id, `${siteUrl}/`);
+    // The browser makes an extension's ID from the key in its manifest.
+    const { key } = JSON.parse(
+      await readFile(
+        path.join(
+          app.dataRoot,
+          "data",
+          "translation",
+          "extension",
+          "manifest.json",
+        ),
+        "utf8",
+      ),
+    );
+    const extension = createHash("sha256")
+      .update(Buffer.from(key, "base64"))
+      .digest("hex")
+      .slice(0, 32)
+      .replace(/./g, (digit) =>
+        String.fromCharCode(97 + Number.parseInt(digit, 16)),
+      );
+    const popupUrl = `chrome-extension://${extension}/popup.html`;
+    await page.command("Target.createTarget", { url: popupUrl });
+    const popup = await CdpClient.connect(port, {
+      match: (target) => target.url === popupUrl,
+    });
+    sockets.push(popup);
+    await popup.waitFor("document.querySelector('#message')?.textContent", {
+      description: "the popup",
+    });
+    // A page in a hidden tab waits until a person sees it.
+    await page.command("Page.bringToFront");
+    const say = (text) =>
+      Object.entries({ from: "German", to: "English" }).reduce(
+        (all, [name, value]) => all.replace(`{{${name}}}`, value),
+        text,
+      );
+    // The popup of a tab reads that tab. This one stands in for the page's.
+    const tabId = await popup.evaluate(
+      `chrome.tabs.query({}).then((tabs) => tabs.find((tab) => tab.url?.startsWith(${JSON.stringify(siteUrl)})).id)`,
+    );
+    const stateOf = `chrome.storage.session.get("tab:${tabId}").then((all) => all["tab:${tabId}"]?.step)`;
+    const send = (type) =>
+      popup.evaluate(
+        `chrome.runtime.sendMessage({ type: "${type}", tabId: ${tabId} }).catch(() => {})`,
+      );
+    const original = await page.evaluate("document.body.innerHTML");
+    await send("translate");
+    await popup.waitFor(`${stateOf}.then((step) => step === "done")`, {
+      description: "a translated page",
+      timeoutMs: 60_000,
+    });
+    const text = await page.evaluate("document.body.innerText");
+    assert.match(text, /refrigerator|fridge/i);
+    assert.match(text, /Wednesday/);
+    assert.equal(
+      await page.evaluate("document.querySelector('#link').textContent"),
+      "Wednesday",
+      "a link keeps its words",
+    );
+    const languages = (await app.invoke("get_translation_state")).languages;
+    assert.deepEqual(
+      languages.map(({ code }) => code),
+      ["de"],
+      "the worker downloaded the language",
+    );
+
+    // The page: no request, no way to the extension, and an unknown name is
+    // an unknown name.
+    assert.deepEqual(
+      JSON.parse(
+        await page.evaluate(
+          `Promise.all([
+            fetch("chrome-extension://${extension}/page.js").then(() => "read", () => "refused"),
+            Promise.resolve(typeof window.chrome?.runtime),
+            Promise.resolve(performance.getEntriesByType("resource").filter((e) => !e.name.startsWith("chrome-extension:")).length),
+          ]).then(JSON.stringify)`,
+        ),
+      ),
+      ["refused", "undefined", 0],
+    );
+    const { channel } = JSON.parse(
+      await readFile(
+        path.join(app.dataRoot, "data", "translation", "settings.json"),
+        "utf8",
+      ),
+    );
+    const guesses = ["donut", "0".repeat(48), `${channel.slice(0, 47)}g`];
+    const answers = await popup.evaluate(
+      `Promise.all(${JSON.stringify(guesses)}.map((name) =>
+        fetch("http://" + name + ".invalid/?from=de&to=en").then((r) => r.status, () => "failed")
+      ))`,
+    );
+    assert.equal(new Set(answers).size, 1, `one answer for all: ${answers}`);
+    assert.notEqual(answers[0], 200);
+
+    // The popup's words come from the app, in its language.
+    const strings = await popup.evaluate(
+      `fetch("config.json").then((r) => r.json()).then((config) => config.strings)`,
+    );
+    assert.equal(
+      strings.done.replace("{from}", "German").replace("{to}", "English"),
+      say(en.pageTranslation.done),
+    );
+
+    // Text that arrives later is translated, and the original comes back.
+    await page.evaluate(
+      `(() => { const p = document.createElement("p"); p.id = "late"; p.textContent = "Dieser Satz kam später dazu."; document.body.append(p); })()`,
+    );
+    await page.waitFor(
+      `/later/i.test(document.querySelector("#late").textContent)`,
+      { description: "late text" },
+    );
+    await page.evaluate(`document.querySelector("#late").remove()`);
+
+    // An ephemeral profile leaves neither text on the disk, nor in a log.
+    const translated = await page.evaluate(
+      "document.querySelector('#one').textContent",
+    );
+    const marks = [sentence, translated].map((mark) => Buffer.from(mark));
+    assert.deepEqual(await filesWith(app.dataRoot, marks), []);
+    const workerLogs = (await readWorkerConfigs(app)).map((config) =>
+      path.join(app.root, "tmp", `donut-proxy-${config.id}.log`),
+    );
+    assert.ok(workerLogs.length > 0);
+    for (const log of workerLogs) {
+      const lines = await readFile(log, "utf8");
+      assert.ok(!lines.includes(channel), "the channel's name is not logged");
+      assert.ok(!lines.includes(translated) && !lines.includes(sentence));
+    }
+
+    await send("restore");
+    await page.waitFor(
+      `document.body.innerHTML === ${JSON.stringify(original)}`,
+      { description: "the original page" },
+    );
+    await stop(hidden.id);
+
+    const removed = await app.invoke("remove_translation_language", {
+      language: "de",
+    });
+    assert.deepEqual(removed.languages, []);
+
+    // From the settings page: a download, and texts in another language.
+    await app.invoke("download_translation_language", { language: "de" });
+    await app.waitFor(
+      async () =>
+        (await app.invoke("get_translation_state")).languages.length === 1,
+      { description: "the language downloaded again" },
+    );
+    await app.invoke("set_translation_texts", {
+      language: "de",
+      strings: { menu: "Übersetzen" },
+    });
+    const config = JSON.parse(
+      await readFile(
+        path.join(
+          app.dataRoot,
+          "data",
+          "translation",
+          "extension",
+          "config.json",
+        ),
+        "utf8",
+      ),
+    );
+    assert.equal(config.target, "de", "the target follows the app");
+    assert.equal(config.strings.menu, "Übersetzen");
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    for (const socket of sockets) socket.close();
+    if (app.session && browserPid && processExists(browserPid)) {
+      const running = (
+        await app.invoke("list_browser_profiles").catch(() => [])
+      ).find((item) => item.process_id === browserPid);
+      if (running)
+        await app
+          .invoke("kill_browser_profile", { profile: running })
+          .catch(() => {});
+    }
+    await app.close();
+    await models.close();
+    site.closeAllConnections();
+    await new Promise((resolve) => site.close(resolve));
+  }
+});

@@ -262,6 +262,9 @@
       "reopenRunningDescription": "Donut을 닫을 때 실행 중이던 프로필이 다음에 Donut을 열면 다시 시작됩니다.",
       "notifications": "시스템 알림",
       "notificationsDescription": "Donut이 백그라운드에 있을 때 실행 실패나 에이전트의 질문 같은 이벤트를 알림으로 받습니다.",
+      "notificationsBlocked": "macOS에서 Donut 알림을 차단하고 있습니다",
+      "notificationsBlockedDescription": "에이전트의 질문은 Donut 창에서만 볼 수 있습니다. Dock 아이콘에도 배지가 표시되지 않습니다.",
+      "openSystemSettings": "시스템 설정 열기",
       "iconBadges": "앱 아이콘 배지",
       "iconBadgesDescription": "Dock, 작업 표시줄 또는 런처 아이콘에 에이전트의 질문, 멈춘 동기화, 다운로드 진행률이 표시됩니다."
     },
@@ -275,6 +278,20 @@
     },
     "network": {
       "title": "네트워크"
+    },
+    "translation": {
+      "title": "번역",
+      "enabled": "페이지 번역",
+      "enabledDescription": "페이지를 마우스 오른쪽 버튼으로 클릭하고 번역을 선택하세요. 텍스트는 이 컴퓨터에만 남습니다. 열려 있는 프로필에는 다음 시작부터 적용됩니다.",
+      "target": "번역할 언어",
+      "targetApp": "Donut과 동일 ({{language}})",
+      "languages": "이 컴퓨터에 있는 언어",
+      "languagesDescription": "처음 번역하는 언어는 Donut이 Mozilla에서 다운로드합니다.",
+      "add": "언어 추가",
+      "remove": "{{language}} 제거",
+      "progress": "{{done}}/{{total}} MB",
+      "size": "{{size}} MB",
+      "downloadFailed": "다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요."
     }
   },
   "header": {
@@ -2809,7 +2826,8 @@
     "tableCookiesInvalid": "쿠키를 읽을 수 없습니다.",
     "tableCookiesNeedSite": "쿠키에 사이트가 없습니다. 표 위에 입력하세요.",
     "tableCookiesExpired": "이 행의 쿠키가 모두 만료되었습니다.",
-    "tableSaveFailed": "그 위치에 표를 저장할 수 없습니다. 다른 폴더를 선택하세요."
+    "tableSaveFailed": "그 위치에 표를 저장할 수 없습니다. 다른 폴더를 선택하세요.",
+    "systemNotificationFailed": "시스템에서 알림을 표시하지 않았습니다."
   },
   "rail": {
     "profiles": "프로필",
@@ -5433,5 +5451,19 @@
     "declined": "{{email}} 님이 {{profile}} 프로필을 계속 사용합니다",
     "unanswered": "{{email}} 님이 {{profile}} 요청에 답하지 않았습니다",
     "givenToOther": "{{profile}} 프로필이 다른 팀원에게 넘어갔습니다"
+  },
+  "pageTranslation": {
+    "menu": "번역: {{to}}",
+    "idle": "이 페이지를 번역할까요? 번역할 언어: {{to}}",
+    "translate": "번역",
+    "restore": "원문 보기",
+    "downloading": "{{from}} 다운로드 중: {{done}}/{{total}} MB",
+    "translating": "번역 중: {{to}}…",
+    "done": "번역됨: {{from}} → {{to}}",
+    "same": "이 페이지는 이미 {{to}}입니다.",
+    "unknown": "이 페이지의 언어를 알 수 없습니다.",
+    "unsupported": "Donut이 번역할 수 없는 언어입니다: {{from}} → {{to}}",
+    "blocked": "이 페이지는 번역할 수 없습니다.",
+    "failed": "번역하지 못했습니다."
   }
 }

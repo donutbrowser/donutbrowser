@@ -45,9 +45,6 @@
     "macos-permissions:allow-check-microphone-permission",
     "macos-permissions:allow-check-camera-permission",
     "log:default",
-    "clipboard-manager:allow-write-text",
-    "notification:allow-is-permission-granted",
-    "notification:allow-request-permission",
-    "notification:allow-notify"
+    "clipboard-manager:allow-write-text"
   ]
 }

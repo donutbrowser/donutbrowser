@@ -14,11 +14,13 @@ import {
   LuArrowUpRight,
   LuBell,
   LuBellDot,
+  LuBellOff,
   LuBriefcaseBusiness,
   LuCamera,
   LuCopy,
   LuEyeOff,
   LuGlobe,
+  LuLanguages,
   LuLogIn,
   LuMic,
   LuMonitor,
@@ -57,6 +59,7 @@ import {
   ThemeModePicker,
   ThemePresetGallery,
 } from "@/components/settings/theme-settings";
+import { TranslationSettings } from "@/components/settings/translation-settings";
 import { useAutosavedSettings } from "@/components/settings/use-autosaved-settings";
 import { useTheme } from "@/components/theme-provider";
 import { AnimatedDisclosureContent } from "@/components/ui/animated-disclosure";
@@ -78,6 +81,7 @@ import { useCommercialTrial } from "@/hooks/use-commercial-trial";
 import { useInterfaceZoom } from "@/hooks/use-interface-zoom";
 import { useLanguage } from "@/hooks/use-language";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
+import { useNotificationPermission } from "@/hooks/use-notification-permission";
 import type { PermissionType } from "@/hooks/use-permissions";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { SupportedLanguage } from "@/i18n";
@@ -182,6 +186,12 @@ const SECTIONS: Array<{
     ],
   },
   {
+    id: "translation",
+    title: "settings.translation.title",
+    icon: <LuLanguages />,
+    search: ["settings.translation"],
+  },
+  {
     id: "privacy",
     title: "settings.privacy.title",
     icon: <LuEyeOff />,
@@ -269,6 +279,8 @@ export function SettingsDialog({
     isCameraAccessGranted,
     currentOS,
   } = usePermissions(isOpen);
+  const { permission: notificationPermission, ask: askForNotifications } =
+    useNotificationPermission(isOpen);
   const isMacOS = currentOS === "macos";
   const isLinux = currentOS === "linux";
   const { trialStatus } = useCommercialTrial();
@@ -582,6 +594,9 @@ export function SettingsDialog({
   const selectedPresetId = getThemeByColors(customColors)?.id ?? null;
 
   const plan = cloudUser ? effectivePlanOf(cloudUser) : "free";
+  const notificationsBlocked =
+    notificationPermission === "denied" &&
+    (settings.system_notifications ?? true);
   const systemLine = systemInfo
     ? `Donut Browser ${systemInfo.app_version} · ${systemInfo.os} ${systemInfo.arch}${systemInfo.portable ? " (portable)" : ""}`
     : "";
@@ -895,7 +910,10 @@ export function SettingsDialog({
                     label={t("settings.system.notifications")}
                     description={t("settings.system.notificationsDescription")}
                     checked={settings.system_notifications ?? true}
-                    onCheckedChange={(v) => update({ system_notifications: v })}
+                    onCheckedChange={(v) => {
+                      update({ system_notifications: v });
+                      if (v) void askForNotifications();
+                    }}
                     icon={
                       <RowIcon
                         tone={
@@ -908,6 +926,35 @@ export function SettingsDialog({
                       </RowIcon>
                     }
                   />
+                  {notificationsBlocked && (
+                    <SettingRow
+                      slot="settings-notifications-blocked"
+                      label={t("settings.system.notificationsBlocked")}
+                      description={t(
+                        "settings.system.notificationsBlockedDescription",
+                      )}
+                      icon={
+                        <RowIcon tone="warning">
+                          <LuBellOff />
+                        </RowIcon>
+                      }
+                    >
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        className="h-8"
+                        onClick={() => {
+                          invoke("open_notification_settings").catch(
+                            (error: unknown) => {
+                              showErrorToast(translateBackendError(t, error));
+                            },
+                          );
+                        }}
+                      >
+                        {t("settings.system.openSystemSettings")}
+                      </Button>
+                    </SettingRow>
+                  )}
                   <SwitchRow
                     id="settings-app-icon-badges"
                     label={t("settings.system.iconBadges")}
@@ -1114,6 +1161,10 @@ export function SettingsDialog({
                     </Button>
                   </SettingRow>
                 </SettingsCard>
+              </SettingsSection>
+
+              <SettingsSection {...sectionProps("translation")}>
+                <TranslationSettings isOpen={isOpen} />
               </SettingsSection>
 
               <SettingsSection {...sectionProps("privacy")}>

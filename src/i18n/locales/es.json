@@ -263,6 +263,9 @@
       "reopenRunningDescription": "Los perfiles que estaban en ejecución cuando se cerró Donut se vuelven a iniciar cuando se abre.",
       "notifications": "Notificaciones del sistema",
       "notificationsDescription": "Cuando Donut está en segundo plano, recibes una notificación de eventos como un inicio fallido o una pregunta de un agente.",
+      "notificationsBlocked": "macOS bloquea las notificaciones de Donut",
+      "notificationsBlockedDescription": "Las preguntas de los agentes solo aparecen en la ventana de Donut. El icono del Dock tampoco muestra ningún número.",
+      "openSystemSettings": "Abrir Ajustes del Sistema",
       "iconBadges": "Insignias en el icono de la app",
       "iconBadgesDescription": "El icono del Dock, de la barra de tareas o del lanzador muestra preguntas de agentes, una sincronización detenida y el progreso de las descargas."
     },
@@ -276,6 +279,20 @@
     },
     "network": {
       "title": "Red"
+    },
+    "translation": {
+      "title": "Traducción",
+      "enabled": "Traducir páginas",
+      "enabledDescription": "Haz clic derecho en una página y elige Traducir. El texto se queda en este ordenador. Los perfiles abiertos lo reciben la próxima vez que se inicien.",
+      "target": "Traducir a",
+      "targetApp": "Igual que Donut ({{language}})",
+      "languages": "Idiomas en este ordenador",
+      "languagesDescription": "Donut descarga un idioma de Mozilla la primera vez que lo traduces.",
+      "add": "Añadir un idioma",
+      "remove": "Quitar {{language}}",
+      "progress": "{{done}} de {{total}} MB",
+      "size": "{{size}} MB",
+      "downloadFailed": "La descarga no ha funcionado. Comprueba tu conexión e inténtalo de nuevo."
     }
   },
   "header": {
@@ -2829,7 +2846,8 @@
     "tableCookiesInvalid": "No se pudieron leer las cookies.",
     "tableCookiesNeedSite": "Las cookies no tienen sitio. Escríbelo encima de la tabla.",
     "tableCookiesExpired": "Todas las cookies de esta fila han caducado.",
-    "tableSaveFailed": "No se pudo guardar la tabla ahí. Elige otra carpeta."
+    "tableSaveFailed": "No se pudo guardar la tabla ahí. Elige otra carpeta.",
+    "systemNotificationFailed": "El sistema no mostró la notificación."
   },
   "rail": {
     "profiles": "Perfiles",
@@ -5490,5 +5508,19 @@
     "declined": "{{email}} se queda con {{profile}} por ahora",
     "unanswered": "{{email}} no respondió sobre {{profile}}",
     "givenToOther": "{{profile}} se cedió a otro miembro del equipo"
+  },
+  "pageTranslation": {
+    "menu": "Traducir a: {{to}}",
+    "idle": "¿Traducir esta página? Idioma de destino: {{to}}",
+    "translate": "Traducir",
+    "restore": "Mostrar original",
+    "downloading": "Descargando {{from}}: {{done}} de {{total}} MB",
+    "translating": "Traduciendo a: {{to}}…",
+    "done": "Traducido: {{from}} → {{to}}.",
+    "same": "Esta página ya está en este idioma: {{to}}.",
+    "unknown": "No está claro el idioma de esta página.",
+    "unsupported": "Donut no puede traducir: {{from}} → {{to}}.",
+    "blocked": "Esta página no se puede traducir.",
+    "failed": "La traducción no ha funcionado."
   }
 }

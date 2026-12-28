@@ -1701,6 +1701,7 @@ dependencies = [
  "base64 0.23.1",
  "blake2 0.11.0",
  "blake3",
+ "block2",
  "boringtun",
  "bzip2",
  "calamine",
@@ -1736,6 +1737,7 @@ dependencies = [
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
+ "objc2-user-notifications",
  "quick-xml 0.43.0",
  "rand 0.10.5",
  "regex-lite",
@@ -4269,6 +4271,7 @@ dependencies = [
  "bitflags 2.13.2",
  "block2",
  "objc2",
+ "objc2-core-location",
  "objc2-foundation",
 ]
 

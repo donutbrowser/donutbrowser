@@ -262,6 +262,9 @@
       "reopenRunningDescription": "Donut kapanırken çalışan profiller, Donut açıldığında yeniden başlar.",
       "notifications": "Sistem bildirimleri",
       "notificationsDescription": "Donut arka plandayken başarısız bir başlatma veya bir ajandan gelen soru gibi olaylar için bildirim alırsınız.",
+      "notificationsBlocked": "macOS, Donut bildirimlerini engelliyor",
+      "notificationsBlockedDescription": "Ajanların soruları yalnızca Donut penceresinde görünür. Dock simgesinde de sayı görünmez.",
+      "openSystemSettings": "Sistem Ayarları'nı aç",
       "iconBadges": "Uygulama simgesinde rozetler",
       "iconBadgesDescription": "Dock, görev çubuğu veya başlatıcı simgesi ajanlardan gelen soruları, duran eşitlemeyi ve indirme ilerlemesini gösterir."
     },
@@ -275,6 +278,20 @@
     },
     "network": {
       "title": "Ağ"
+    },
+    "translation": {
+      "title": "Çeviri",
+      "enabled": "Sayfaları çevir",
+      "enabledDescription": "Bir sayfaya sağ tıklayıp Çevir'i seçin. Metin bu bilgisayarda kalır. Açık profiller bunu bir sonraki başlatmada alır.",
+      "target": "Çeviri dili",
+      "targetApp": "Donut ile aynı ({{language}})",
+      "languages": "Bu bilgisayardaki diller",
+      "languagesDescription": "Donut, bir dili ilk kez çevirdiğinizde onu Mozilla'dan indirir.",
+      "add": "Dil ekle",
+      "remove": "Kaldır: {{language}}",
+      "progress": "{{done}} / {{total}} MB",
+      "size": "{{size}} MB",
+      "downloadFailed": "İndirme başarısız oldu. Bağlantınızı kontrol edip yeniden deneyin."
     }
   },
   "header": {
@@ -2809,7 +2826,8 @@
     "tableCookiesInvalid": "Çerezler okunamadı.",
     "tableCookiesNeedSite": "Çerezlerin sitesi yok. Tablonun üstünde girin.",
     "tableCookiesExpired": "Bu satırdaki tüm çerezlerin süresi dolmuş.",
-    "tableSaveFailed": "Tablo oraya kaydedilemedi. Başka bir klasör seçin."
+    "tableSaveFailed": "Tablo oraya kaydedilemedi. Başka bir klasör seçin.",
+    "systemNotificationFailed": "Sistem bildirimi göstermedi."
   },
   "rail": {
     "profiles": "Profiller",
@@ -5433,5 +5451,19 @@
     "declined": "{{email}} {{profile}} profilini şimdilik bırakmıyor",
     "unanswered": "{{email}} {{profile}} isteğine yanıt vermedi",
     "givenToOther": "{{profile}} başka bir ekip üyesine devredildi"
+  },
+  "pageTranslation": {
+    "menu": "Çevir: {{to}}",
+    "idle": "Bu sayfa çevrilsin mi? Çeviri dili: {{to}}",
+    "translate": "Çevir",
+    "restore": "Orijinali göster",
+    "downloading": "{{from}} indiriliyor: {{done}} / {{total}} MB",
+    "translating": "Çevriliyor: {{to}}…",
+    "done": "Çevrildi: {{from}} → {{to}}.",
+    "same": "Bu sayfanın dili zaten {{to}}.",
+    "unknown": "Bu sayfanın dili belli değil.",
+    "unsupported": "Donut bunu çeviremiyor: {{from}} → {{to}}.",
+    "blocked": "Bu sayfa çevrilemez.",
+    "failed": "Çeviri başarısız oldu."
   }
 }

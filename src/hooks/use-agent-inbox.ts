@@ -58,7 +58,7 @@ export function useAgentInbox({
           : "agent.inbox.notifyQuestion",
         { name: name?.(wait.profileId) ?? wait.title },
       );
-      void notifySystem({ title, body: say(wait) });
+      void notifySystem({ title, body: say(wait), opens: "attention" });
     }
   }, []);
 

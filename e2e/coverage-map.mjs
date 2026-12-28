@@ -236,6 +236,17 @@ export const commandCoverage = {
       "profile_dns::describe_dns_server",
     ],
   },
+  translation: {
+    suite: "browser",
+    level: "integration",
+    commands: [
+      "translation::get_translation_state",
+      "translation::set_translation_settings",
+      "translation::set_translation_texts",
+      "translation::download_translation_language",
+      "translation::remove_translation_language",
+    ],
+  },
   browser: {
     suite: "browser",
     level: "integration",
@@ -466,6 +477,17 @@ export const commandCoverage = {
     suite: "ui",
     level: "integration",
     commands: ["app_icon::set_app_icon_state"],
+  },
+  systemNotification: {
+    suite: "ui",
+    level: "integration",
+    commands: [
+      "system_notification::get_notification_permission",
+      "system_notification::request_notification_permission",
+      "system_notification::show_system_notification",
+      "system_notification::clear_system_notification",
+      "system_notification::open_notification_settings",
+    ],
   },
   agentConsole: {
     suite: "integrations",

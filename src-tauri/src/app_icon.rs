@@ -178,6 +178,13 @@ pub async fn set_app_icon_state(app: AppHandle, state: AppIconState) -> Result<(
   Ok(())
 }
 
+/// Draw everything again, for a system that dropped what it was given.
+pub fn redraw(app: &AppHandle) {
+  let mut icon = icon();
+  icon.shown = EMPTY;
+  refresh(app, &mut icon);
+}
+
 /// The Settings switch: off clears the icon, on draws what waits.
 pub fn set_enabled(app: &AppHandle, enabled: bool) {
   let mut icon = icon();

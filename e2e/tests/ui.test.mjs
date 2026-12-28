@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -7,6 +8,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -2328,7 +2330,8 @@ function assertContrast(foreground, background, minimum, description) {
   );
 }
 
-async function chooseSelectOption(app, triggerSelector, option) {
+/** Open a select and press one of its options. */
+async function pressSelectOption(app, triggerSelector, option) {
   await app.waitFor(
     () =>
       app.execute(
@@ -2352,6 +2355,10 @@ async function chooseSelectOption(app, triggerSelector, option) {
     { description: `select option ${option}` },
   );
   await app.pressShortcut({ key: "\uE007" });
+}
+
+async function chooseSelectOption(app, triggerSelector, option) {
+  await pressSelectOption(app, triggerSelector, option);
   await app.waitFor(
     () =>
       app.execute(
@@ -4082,6 +4089,113 @@ test("system and bulk launch settings stay as saved", async () => {
     assert.equal(saved.bulk_launch_delay_ms, 1000);
     assert.equal(saved.bulk_launch_concurrency, 4);
   });
+});
+
+test("translation settings pick a language and manage the downloaded ones", async () => {
+  // The list has German and French to and from English. No file downloads.
+  const models = http.createServer((request, response) => {
+    const file = (fromLang, toLang, fileType) => ({
+      fromLang,
+      toLang,
+      fileType,
+      version: "1.0",
+      name: `${fileType}.bin`,
+      attachment: { hash: "0".repeat(64), size: 9, location: "missing" },
+    });
+    const data = ["de", "fr"].flatMap((code) =>
+      ["model", "vocab"].flatMap((type) => [
+        file(code, "en", type),
+        file("en", code, type),
+      ]),
+    );
+    response.writeHead(request.url === "/records" ? 200 : 404);
+    response.end(JSON.stringify({ data }));
+  });
+  await new Promise((resolve) => models.listen(0, "127.0.0.1", resolve));
+  const text = en.settings.translation;
+  try {
+    await withApp(
+      "ui-translation-settings",
+      async (app) => {
+        const read = () => app.invoke("get_translation_state");
+        const listed = () =>
+          app.execute(
+            `return document.querySelector('[data-slot="translation-languages"]')?.innerText ?? "";`,
+          );
+        const installed = path.join(
+          app.dataRoot,
+          "data",
+          "translation",
+          "extension",
+          "models",
+          "de_en",
+        );
+        await mkdir(installed, { recursive: true });
+        await writeFile(path.join(installed, "model"), Buffer.alloc(3_000_000));
+        await writeFile(path.join(installed, "vocab"), "v");
+        await writeFile(
+          path.join(installed, "meta.json"),
+          JSON.stringify({
+            version: "1.0",
+            precision: "int8shiftAll",
+            files: ["model", "vocab"],
+          }),
+        );
+
+        await app.clickSelector('[aria-label="Settings"]');
+        await app.waitForText(text.enabledDescription);
+        const before = await read();
+        assert.equal(before.enabled, false);
+        assert.equal(before.target, null);
+        await app.clickSelector("#settings-translation");
+        await app.waitFor(async () => (await read()).available.length === 3, {
+          description: "the list of languages",
+        });
+        await app.waitFor(async () => (await listed()).includes("German"), {
+          description: "the downloaded language",
+        });
+
+        // French has no file on the server, and the page says so.
+        await pressSelectOption(app, "#settings-translation-add", "French");
+        await app.waitForText(text.downloadFailed);
+        assert.match(await listed(), /French/);
+
+        await chooseSelectOption(app, "#settings-translation-target", "French");
+        await app.waitFor(async () => (await read()).target === "fr", {
+          description: "the saved target",
+        });
+        const config = JSON.parse(
+          await readFile(
+            path.join(installed, "..", "..", "config.json"),
+            "utf8",
+          ),
+        );
+        assert.equal(config.target, "fr");
+        assert.equal(config.strings.translate, en.pageTranslation.translate);
+
+        await app.clickSelector(
+          `[aria-label="${text.remove.replace("{{language}}", "German")}"]`,
+        );
+        await app.waitFor(async () => (await read()).languages.length === 0, {
+          description: "the removed language",
+        });
+        assert.equal(existsSync(installed), false);
+
+        await app.clickSelector("#settings-translation");
+        await app.waitFor(async () => !(await read()).enabled, {
+          description: "translation switched off",
+        });
+      },
+      {
+        extraEnv: {
+          DONUT_E2E_TRANSLATION_BASE_URL: `http://127.0.0.1:${models.address().port}`,
+        },
+      },
+    );
+  } finally {
+    models.closeAllConnections();
+    await new Promise((resolve) => models.close(resolve));
+  }
 });
 
 test("the Donut logo marks a stopped sync and opens its page", async () => {
@@ -6546,6 +6660,94 @@ test("a checked proxy shows its UDP verdict in the table and its check trail in 
  * session to control, and a real one launches browsers. Every other command
  * still reaches the real backend, so the panel is exercised as it ships.
  */
+test("an agent's request reaches the system's notifications, a click opens it, and Settings says when they are blocked", async () => {
+  await withApp("ui-agent-notification", async (app) => {
+    const calls = (command) =>
+      app.execute(
+        `return (window.__donutStubbedCalls ?? []).filter((call) => call.command === arguments[0]).map((call) => call.payload);`,
+        [command],
+      );
+    const emit = (event, payload) =>
+      app.invoke("plugin:event|emit", { event, payload });
+    const painted = (selector) =>
+      app.execute(
+        `const node = document.querySelector(arguments[0]); return Boolean(node && node.getBoundingClientRect().height > 0);`,
+        [selector],
+      );
+    const now = Date.now();
+    const question = {
+      id: 9301,
+      at: now,
+      kind: "question",
+      session_id: null,
+      profile_id: null,
+      text: "Which address should I use?",
+      choices: [],
+      state: "open",
+      answer: null,
+      answered_at: null,
+      delivered_to: [],
+      done: null,
+      total: null,
+    };
+    // As when another program is in front of Donut.
+    await stubCommand(app, "plugin:window|is_focused", false);
+    await stubCommand(app, "request_notification_permission", "granted");
+    await stubCommand(app, "show_system_notification", null);
+    await stubCommand(app, "clear_system_notification", null);
+    await emit("agent-console-thread", question);
+    const [sent] = await app.waitFor(
+      async () => {
+        const all = await calls("show_system_notification");
+        return all.length > 0 ? all : null;
+      },
+      { description: "the notification of the question" },
+    );
+    assert.equal(sent.notification.id, "agent-request-9301");
+    assert.equal(sent.notification.body, question.text);
+    assert.equal(sent.notification.opens, "attention");
+    // The permission is asked for once, before the first notification.
+    assert.equal((await calls("request_notification_permission")).length, 1);
+
+    const onAgentPage = () =>
+      app.execute(
+        `return document.querySelector('[aria-current="page"] [data-testid="agent-rail-badge"]') !== null;`,
+      );
+    assert.equal(await onAgentPage(), false);
+    await emit("system-notification-opened", { opens: "attention" });
+    await app.waitFor(onAgentPage, {
+      description: "the click opens the Agent page",
+    });
+
+    await emit("agent-console-thread", {
+      ...question,
+      state: "answered",
+      answer: "Office",
+      answered_at: now + 1000,
+    });
+    await app.waitFor(
+      async () =>
+        (await calls("clear_system_notification")).some(
+          (call) => call.id === "agent-request-9301",
+        ),
+      { description: "an answered question takes its notification away" },
+    );
+
+    await stubCommand(app, "get_notification_permission", "denied");
+    await stubCommand(app, "open_notification_settings", null);
+    await app.clickSelector(`[aria-label="${en.rail.settings}"]`);
+    await app.waitFor(
+      () => painted('[data-slot="settings-notifications-blocked"]'),
+      { description: "Settings says that the system blocks notifications" },
+    );
+    await app.clickSelector(
+      '[data-slot="settings-notifications-blocked"] button',
+    );
+    assert.equal((await calls("open_notification_settings")).length, 1);
+    await app.capture("notifications-blocked");
+  });
+});
+
 async function stubCommand(app, command, reply) {
   await app.execute(
     `const wanted = arguments[0];

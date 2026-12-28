@@ -15,6 +15,7 @@ export type BackendErrorCode =
   | "PROFILE_NOT_PROTECTED"
   | "PROFILE_ALREADY_PROTECTED"
   | "PROFILE_RUNNING"
+  | "SYSTEM_NOTIFICATION_FAILED"
   | "SITE_STORAGE_NOT_FOUND"
   | "SITE_STORAGE_UNSAFE_PATH"
   | "SITE_STORAGE_IO_FAILED"
@@ -580,6 +581,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.urlSchemeNotAllowed");
     case "PROFILE_RUNNING":
       return t("backendErrors.profileRunning");
+    case "SYSTEM_NOTIFICATION_FAILED":
+      return t("backendErrors.systemNotificationFailed");
     case "SITE_STORAGE_NOT_FOUND":
       return t("backendErrors.siteStorageNotFound");
     case "SITE_STORAGE_UNSAFE_PATH":

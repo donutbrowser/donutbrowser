@@ -262,6 +262,9 @@
       "reopenRunningDescription": "Donut を閉じたときに実行中だったプロファイルが、次に開いたときに再び起動します。",
       "notifications": "システム通知",
       "notificationsDescription": "Donut がバックグラウンドにあるとき、起動の失敗やエージェントからの質問などを通知します。",
+      "notificationsBlocked": "macOS が Donut の通知をブロックしています",
+      "notificationsBlockedDescription": "エージェントからの質問は Donut のウインドウにしか表示されません。Dock のアイコンにもバッジが付きません。",
+      "openSystemSettings": "システム設定を開く",
       "iconBadges": "アプリアイコンのバッジ",
       "iconBadgesDescription": "Dock、タスクバー、ランチャーのアイコンに、エージェントからの質問、停止した同期、ダウンロードの進行状況を表示します。"
     },
@@ -275,6 +278,20 @@
     },
     "network": {
       "title": "ネットワーク"
+    },
+    "translation": {
+      "title": "翻訳",
+      "enabled": "ページを翻訳",
+      "enabledDescription": "ページを右クリックして「翻訳」を選びます。テキストはこのコンピューターの外に出ません。開いているプロファイルでは次回の起動から使えます。",
+      "target": "翻訳先",
+      "targetApp": "Donut と同じ ({{language}})",
+      "languages": "このコンピューターにある言語",
+      "languagesDescription": "初めて翻訳する言語は、Donut が Mozilla からダウンロードします。",
+      "add": "言語を追加",
+      "remove": "{{language}}を削除",
+      "progress": "{{done}} / {{total}} MB",
+      "size": "{{size}} MB",
+      "downloadFailed": "ダウンロードできませんでした。接続を確認して、もう一度お試しください。"
     }
   },
   "header": {
@@ -2809,7 +2826,8 @@
     "tableCookiesInvalid": "Cookieを読み取れませんでした。",
     "tableCookiesNeedSite": "Cookieにサイトがありません。表の上で入力してください。",
     "tableCookiesExpired": "この行のCookieはすべて期限切れです。",
-    "tableSaveFailed": "その場所に表を保存できませんでした。別のフォルダーを選択してください。"
+    "tableSaveFailed": "その場所に表を保存できませんでした。別のフォルダーを選択してください。",
+    "systemNotificationFailed": "システムが通知を表示しませんでした。"
   },
   "rail": {
     "profiles": "プロファイル",
@@ -5433,5 +5451,19 @@
     "declined": "{{email}} は {{profile}} を引き続き使用します",
     "unanswered": "{{profile}} について {{email}} から返答がありませんでした",
     "givenToOther": "{{profile}} は別のチームメンバーに譲られました"
+  },
+  "pageTranslation": {
+    "menu": "{{to}}に翻訳",
+    "idle": "このページを{{to}}に翻訳しますか?",
+    "translate": "翻訳",
+    "restore": "原文を表示",
+    "downloading": "{{from}}をダウンロード中: {{done}} / {{total}} MB",
+    "translating": "{{to}}に翻訳中…",
+    "done": "{{from}}から{{to}}に翻訳しました。",
+    "same": "このページはすでに{{to}}です。",
+    "unknown": "このページの言語を判別できません。",
+    "unsupported": "Donut は{{from}}から{{to}}に翻訳できません。",
+    "blocked": "このページは翻訳できません。",
+    "failed": "翻訳できませんでした。"
   }
 }
