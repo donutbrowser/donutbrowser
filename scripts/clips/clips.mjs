@@ -20,6 +20,30 @@ const popover = (page) =>
   page.locator("[data-radix-popper-content-wrapper]").last();
 const dialog = (page) => page.locator("[role=dialog]").last();
 
+const checkPill = (page, name) =>
+  row(page, name).locator("[data-slot=check-pill]");
+
+/** Opens a section of a profile's info page, scrolled to one of its parts. */
+async function openProfileSection(page, name, section, part) {
+  await row(page, name).locator("[data-tip-anchor=row-inspect]").click();
+  await page
+    .locator(`[data-slot=profile-info-section][data-section=${section}]`)
+    .click();
+  await page.waitForTimeout(700);
+  if (!part) return;
+  await part(page).evaluate((el) => {
+    const pane = el.closest("[data-slot=profile-info-content]");
+    // Room under the last part, so any part can reach the top.
+    pane.firstElementChild.style.paddingBottom = `${pane.clientHeight}px`;
+    pane.scrollTop +=
+      el.getBoundingClientRect().top - pane.getBoundingClientRect().top - 16;
+  });
+  await page.waitForTimeout(300);
+}
+
+const clearSwitch = (page) =>
+  page.getByRole("switch", { name: "Clear data on close" });
+
 /** The cell of a profile row under a column header. */
 async function cell(page, name, header) {
   const index = await page
@@ -378,15 +402,13 @@ export const CLIPS = {
       const { page } = take;
       await page.keyboard.press("Meta+Shift+n");
       await page.waitForTimeout(900);
-      const status = (name) =>
-        row(page, name).locator("td").nth(4).locator("button").first();
-      const tokyo = await status("Tokyo").boundingBox();
+      const tokyo = await checkPill(page, "Tokyo").boundingBox();
       const card = await measure(
         page,
-        () => status("Tokyo").click(),
+        () => checkPill(page, "Tokyo").click(),
         () => popover(page),
       );
-      const s = await status("Toronto").boundingBox();
+      const s = await checkPill(page, "Toronto").boundingBox();
       const opened = {
         x: card.x,
         y: card.y + (s.y - tokyo.y),
@@ -409,10 +431,7 @@ export const CLIPS = {
     async run(take) {
       const { page } = take;
       await take.wait(500);
-      await take.click(
-        row(page, "Toronto").locator("td").nth(4).locator("button").first(),
-        { dur: 650 },
-      );
+      await take.click(checkPill(page, "Toronto"), { dur: 650 });
       await take.wait(2500);
       await take.press("Escape", { after: 300 });
       await take.move(take.state.rest, { dur: 600, hover: false });
@@ -489,6 +508,8 @@ export const CLIPS = {
     },
   },
   requireRoute: {
+    // The refusal is what this clip shows.
+    showsError: true,
     length: 4400,
     fade: 400,
     poster: 0.7,
@@ -566,10 +587,10 @@ export const CLIPS = {
         .click();
       await page.waitForTimeout(900);
       const label = page.getByText("Clear data on close").first();
-      await label.scrollIntoViewIfNeeded();
+      await label.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForTimeout(400);
       const box = await label.boundingBox();
-      const toggle = await page.getByRole("switch").last().boundingBox();
+      const toggle = await clearSwitch(page).boundingBox();
       await take.camera(
         union(box, toggle, {
           x: box.x - 30,
@@ -585,7 +606,7 @@ export const CLIPS = {
     async run(take) {
       const { page } = take;
       await take.wait(500);
-      await take.click(page.getByRole("switch").last(), { dur: 650 });
+      await take.click(clearSwitch(page), { dur: 650 });
       await take.wait(1200);
       await take.move(take.state.rest, { dur: 700, hover: false });
     },
@@ -700,12 +721,12 @@ export const CLIPS = {
         await page.keyboard.press("Meta+,");
         await page.waitForTimeout(800);
         await page
-          .getByText("Default Browser", { exact: true })
-          .first()
+          .locator("[data-slot=settings-nav-item][data-section=system]")
           .click();
       },
-      frame: (page) => page.getByText(/is not your default browser/).first(),
-      control: (page) => page.getByRole("button", { name: /Set as default/ }),
+      frame: (page) => page.locator("[data-slot=settings-default-browser]"),
+      control: (page) =>
+        page.locator("[data-slot=settings-default-browser] button"),
     }),
   },
   localApi: {
@@ -912,12 +933,11 @@ export const CLIPS = {
     viewport: SMALL,
     async setup(take) {
       const { page } = take;
-      await row(page, "Ads 02")
-        .locator("[data-tip-anchor=row-inspect]")
-        .click();
-      await page.waitForTimeout(800);
-      await page.getByText("Sync", { exact: true }).first().click();
-      await page.waitForTimeout(700);
+      await openProfileSection(page, "Ads 02", "data", (p) =>
+        p
+          .locator("[data-slot=profile-info-content] h3")
+          .getByText("Sync", { exact: true }),
+      );
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       const select = await page
         .getByRole("combobox", { name: /Sync mode/i })
@@ -943,7 +963,7 @@ export const CLIPS = {
   cookieBot: {
     length: 5600,
     fade: 300,
-    poster: 0.85,
+    poster: 0.65,
     viewport: { width: 900, height: 640 },
     demo: { synced: ["Ads 01", "Shop · UK", "Social · Main"] },
     async setup(take) {
@@ -999,12 +1019,7 @@ export const CLIPS = {
     viewport: { width: 760, height: 520 },
     async setup(take) {
       const { page } = take;
-      await row(page, "Ads 02")
-        .locator("[data-tip-anchor=row-inspect]")
-        .click();
-      await page.waitForTimeout(700);
-      await page.getByText("Launch hook", { exact: true }).first().click();
-      await page.waitForTimeout(500);
+      await openProfileSection(page, "Ads 02", "launch");
       await page.locator("[data-slot=profile-start-synchronizer]").click();
       await page.waitForTimeout(900);
       const box = await dialog(page).boundingBox();
@@ -1043,12 +1058,9 @@ export const CLIPS = {
     viewport: SMALL,
     async setup(take) {
       const { page } = take;
-      await row(page, "Ads 02")
-        .locator("[data-tip-anchor=row-inspect]")
-        .click();
-      await page.waitForTimeout(700);
-      await page.getByText("Launch hook", { exact: true }).first().click();
-      await page.waitForTimeout(600);
+      await openProfileSection(page, "Ads 02", "launch", (p) =>
+        p.locator("[data-slot=profile-debug-endpoint]"),
+      );
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       const launch = await dialog(page)
         .getByRole("button", { name: "Launch Ads 02" })

@@ -228,7 +228,11 @@ export function UnifiedToast(props: ToastProps) {
   const progress = "progress" in props ? props.progress : undefined;
 
   return (
-    <div className="flex w-full max-w-md items-start rounded-lg border border-border bg-card p-3 text-card-foreground shadow-lg">
+    <div
+      data-slot="toast"
+      data-toast-type={type}
+      className="flex w-full max-w-md items-start rounded-lg border border-border bg-card p-3 text-card-foreground shadow-lg"
+    >
       <div className="mt-0.5 mr-3" aria-hidden="true">
         {getToastIcon(type, stage)}
       </div>

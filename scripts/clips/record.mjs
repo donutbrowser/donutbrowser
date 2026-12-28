@@ -8,6 +8,7 @@
 //   --measure                   run each setup and print the zoom, record nothing
 //   --ref=HEAD                  build a commit instead of the working tree
 //   --work=DIR                  scratch folder (default: system temp)
+//   --out=DIR                   where the clips go (default: public/clips)
 //
 // Needs Google Chrome, and img2webp, cwebp and ffmpeg on PATH.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -23,7 +24,6 @@ import { Take } from "./take.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
-const OUT = path.join(ROOT, "public/clips");
 const FPS = 24;
 // A clip never shows the app smaller than life: text that is 12 px in the
 // app is at least 12 px in the 800 px frame, which a tip shows at 512 px.
@@ -54,6 +54,7 @@ function privateTempDir(name) {
 }
 
 const work = path.resolve(flag("work") || privateTempDir("donut-clips"));
+const OUT = path.resolve(flag("out") || path.join(ROOT, "public/clips"));
 const themes = flag("theme") ? [flag("theme")] : THEMES;
 for (const id of wanted) {
   if (!CLIPS[id]) throw new Error(`Unknown clip: ${id}`);
@@ -268,6 +269,26 @@ fs.mkdirSync(OUT, { recursive: true });
 const totals = [];
 const failed = [];
 
+/**
+ * Notes the first error message the app shows, so a script that clicks the
+ * wrong control fails instead of recording it.
+ */
+function watchForErrors(page) {
+  return page.evaluate(() => {
+    const look = () => {
+      const toast = document.querySelector(
+        "[data-slot=toast][data-toast-type=error]",
+      );
+      if (toast) window.__clipError ??= toast.innerText.trim();
+    };
+    new MutationObserver(look).observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+    look();
+  });
+}
+
 /** Records one take and returns its frames, each with its virtual time. */
 async function record(clip, name, theme) {
   const viewport = clip.viewport || { width: 720, height: 450 };
@@ -297,6 +318,7 @@ async function record(clip, name, theme) {
   fs.rmSync(framesDir, { recursive: true, force: true });
   const take = new Take({ page, cdp, viewport, output, framesDir });
   let recorded = 0;
+  let shownError = null;
   try {
     if (clip.setup) await clip.setup(take);
     if (measureOnly) return take.zoom;
@@ -305,12 +327,14 @@ async function record(clip, name, theme) {
         `zoom ${take.zoom.toFixed(2)} is under ${MIN_ZOOM}: the app shows smaller than life. Narrow the viewport or the frame`,
       );
     }
+    if (!clip.showsError) await watchForErrors(page);
     await take.start();
     try {
       await clip.run(take);
       await take.until(clip.length + (clip.fade ?? 0) + 60);
     } finally {
       recorded = await take.stop();
+      shownError = await page.evaluate(() => window.__clipError ?? null);
     }
   } finally {
     const unknown = await page.evaluate(() => [...window.__clipUnknown]);
@@ -318,6 +342,9 @@ async function record(clip, name, theme) {
       console.log(`  ${name} page errors: ${errors.join(" | ").slice(0, 400)}`);
     if (unknown.length) console.log(`  ${name} unmocked: ${unknown.join(" ")}`);
     await context.close();
+  }
+  if (shownError) {
+    throw new Error(`the app showed an error: ${shownError}`);
   }
   if (recorded < clip.length + (clip.fade ?? 0)) {
     throw new Error(
