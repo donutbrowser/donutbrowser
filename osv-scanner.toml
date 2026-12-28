@@ -18,14 +18,6 @@ id = "RUSTSEC-2026-0620"
 reason = "AVX-512 backend only, which curve25519-dalek 4.1.3 builds on nightly Rust alone; releases use stable. Transitive through boringtun 0.7.1, which has no release on curve25519-dalek 5."
 effectiveUntil = 2027-01-31
 
-# Fixed here: zbus 5.19.1 has the correction, and Cargo.lock is on it. The
-# advisory names only 6.9.0 as patched until rustsec/advisory-db#3841 is merged.
-# Remove this entry then.
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0724"
-reason = "zbus 5.19.1 has the fix; the advisory does not list it as patched yet (rustsec/advisory-db#3841)."
-effectiveUntil = 2027-01-31
-
 # The rest are RUSTSEC unmaintained notices, not exploitable defects. None has a
 # fixed version to move to, and all are transitive.
 
