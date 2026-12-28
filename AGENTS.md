@@ -91,7 +91,7 @@ donutbrowser/
 │   │   ├── downloader.rs           # Browser binary downloader
 │   │   ├── extraction.rs           # Archive extraction (zip, tar, dmg, msi)
 │   │   ├── portable_update.rs      # Portable Windows ZIP self-update: staged in .update/, files swapped at restart
-│   │   ├── settings_manager.rs     # App settings persistence (atomic writes), tips + paid-welcome state
+│   │   ├── settings_manager.rs     # App settings persistence (every change through `edit`, one at a time), tips + paid-welcome state
 │   │   ├── main_window.rs          # Main window launch: themed first paint, hidden until the page is ready (macOS, Windows)
 │   │   ├── app_icon.rs             # The app's own icon as a status surface: Dock badge, Windows overlay, Linux launcher entry, progress bar, attention
 │   │   ├── audio_probe.rs         # Linux: a child process opens the audio output first, so a silent audio server cannot freeze the page

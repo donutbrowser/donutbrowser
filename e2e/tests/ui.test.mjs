@@ -6690,6 +6690,20 @@ test("an agent's request reaches the system's notifications, a click opens it, a
       done: null,
       total: null,
     };
+    // A test build answers for the system and shows nothing on this machine.
+    assert.equal(await app.invoke("get_notification_permission"), "granted");
+    assert.equal(
+      await app.invoke("request_notification_permission"),
+      "granted",
+    );
+    await app.invoke("show_system_notification", {
+      notification: { title: "Agent", body: "A question", id: "one" },
+    });
+    await app.invoke("clear_system_notification", { id: "one" });
+    assert.match(
+      await app.invokeError("open_notification_settings"),
+      /SYSTEM_NOTIFICATION_FAILED/,
+    );
     // As when another program is in front of Donut.
     await stubCommand(app, "plugin:window|is_focused", false);
     await stubCommand(app, "request_notification_permission", "granted");

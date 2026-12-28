@@ -146,18 +146,16 @@ fn load() -> Option<AppSettings> {
   SettingsManager::instance().load_settings().ok()
 }
 
-fn load_for_write() -> Result<AppSettings, String> {
-  SettingsManager::instance()
-    .load_settings()
-    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))
-}
-
-fn save(settings: &AppSettings) -> Result<(), String> {
-  SettingsManager::instance()
-    .save_settings(settings)
+/// Change where this device syncs, and answer the settings as they are then.
+fn edit(change: impl FnOnce(&mut AppSettings)) -> Result<AppSettings, String> {
+  let settings = SettingsManager::instance()
+    .edit(|settings| {
+      change(settings);
+      settings.clone()
+    })
     .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
   let _ = crate::events::emit_empty("sync-source-changed");
-  Ok(())
+  Ok(settings)
 }
 
 /// The settings the source comes from, whether someone is signed in, and
@@ -169,9 +167,16 @@ async fn snapshot() -> Result<(AppSettings, bool, bool), String> {
     .await
     .map(|auth| auth.user.team_id.is_some());
   let team_seat = seat == Some(true);
-  let mut settings = load_for_write()?;
-  if settle_team_pick(&mut settings, team_seat) && save(&settings).is_ok() {
-    log::info!("Sync source reset to cloud reason=team_seat");
+  let mut settings = SettingsManager::instance()
+    .load_settings()
+    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
+  if settle_team_pick(&mut settings, team_seat) {
+    let saved = edit(|stored| {
+      settle_team_pick(stored, team_seat);
+    });
+    if saved.is_ok() {
+      log::info!("Sync source reset to cloud reason=team_seat");
+    }
   }
   Ok((settings, seat.is_some(), team_seat))
 }
@@ -211,12 +216,12 @@ pub fn cloud_run_refusal() -> Option<String> {
 /// Forget the own server and the pick at sign-out; the next account starts on
 /// Donut cloud.
 pub(crate) fn clear() {
-  let manager = SettingsManager::instance();
-  if let Ok(mut settings) = manager.load_settings() {
-    let had_account = settings.account_sync_server_url.take().is_some();
-    if had_account || settings.sync_source.take().is_some() {
-      let _ = manager.save_settings(&settings);
-    }
+  let cleared = SettingsManager::instance().edit(|settings| {
+    settings.account_sync_server_url = None;
+    settings.sync_source = None;
+  });
+  if let Err(e) = cleared {
+    log::warn!("Account sync server not forgotten err=\"{e}\"");
   }
 }
 
@@ -297,7 +302,7 @@ pub async fn set_sync_source(
   app_handle: tauri::AppHandle,
   source: SyncSourceKind,
 ) -> Result<SyncSourceState, String> {
-  let (mut settings, signed_in, team_seat) = snapshot().await?;
+  let (settings, signed_in, team_seat) = snapshot().await?;
   if !signed_in {
     return Err(crate::backend_error("ACCOUNT_SYNC_SIGN_IN_REQUIRED"));
   }
@@ -321,8 +326,7 @@ pub async fn set_sync_source(
       }
     }
   }
-  settings.sync_source = Some(source);
-  save(&settings)?;
+  let settings = edit(|settings| settings.sync_source = Some(source))?;
   log::info!("Sync source set source={source:?}");
   Ok(state(&app_handle, &settings, signed_in, team_seat).await)
 }
@@ -338,10 +342,9 @@ pub async fn set_account_sync_server(
     Some(raw) if !raw.is_empty() => Some(check(raw).await?),
     _ => None,
   };
-  let (mut settings, signed_in, team_seat) = snapshot().await?;
+  let (_, signed_in, team_seat) = snapshot().await?;
   let own_server = server.is_some();
-  apply_account_server(&mut settings, server);
-  save(&settings)?;
+  let settings = edit(|settings| apply_account_server(settings, server))?;
   log::info!("Account sync server set own_server={own_server}");
   Ok(state(&app_handle, &settings, signed_in, team_seat).await)
 }

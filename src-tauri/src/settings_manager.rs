@@ -548,19 +548,9 @@ pub fn apply_interface_zoom(window: &tauri::WebviewWindow) {
 pub fn set_interface_zoom(app_handle: tauri::AppHandle, zoom: u16) -> Result<u16, String> {
   use tauri::{Emitter, Manager};
   let zoom = nearest_interface_zoom(zoom);
-  {
-    let _serial = TIPS_WRITE
-      .lock()
-      .unwrap_or_else(|poisoned| poisoned.into_inner());
-    let manager = SettingsManager::instance();
-    let mut settings = manager
-      .load_settings()
-      .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
-    settings.interface_zoom = zoom;
-    manager
-      .save_settings(&settings)
-      .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
-  }
+  SettingsManager::instance()
+    .edit(|settings| settings.interface_zoom = zoom)
+    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
   if let Some(window) = app_handle.get_webview_window("main") {
     apply_zoom(&window, zoom);
   }
@@ -688,6 +678,11 @@ pub struct StoredMcpRemoteKey {
 
 pub struct SettingsManager;
 
+/// Serialises every change of the settings file. Two commands that run at the
+/// same time would both start from the old settings, and the second save would
+/// drop what the first one changed.
+static SETTINGS_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Write `content` to `path` in one step: to a sibling first, then renamed
 /// into place. A reader that opens the file mid-write, and there are several
 /// at startup, sees the old settings or the new ones, never an empty file
@@ -749,7 +744,26 @@ impl SettingsManager {
     }
   }
 
-  pub fn save_settings(&self, settings: &AppSettings) -> Result<(), Box<dyn std::error::Error>> {
+  /// Change the stored settings, and save them when that changed something.
+  /// `change` must not edit the settings itself: the lock is held around it.
+  pub fn edit<R>(
+    &self,
+    change: impl FnOnce(&mut AppSettings) -> R,
+  ) -> Result<R, Box<dyn std::error::Error>> {
+    let _serial = SETTINGS_WRITE
+      .lock()
+      .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut settings = self.load_settings()?;
+    let before = serde_json::to_value(&settings)?;
+    let answer = change(&mut settings);
+    if serde_json::to_value(&settings)? != before || !self.get_settings_file().exists() {
+      self.save_settings(&settings)?;
+    }
+    Ok(answer)
+  }
+
+  /// Only `edit` calls this, so no change is made without the lock.
+  fn save_settings(&self, settings: &AppSettings) -> Result<(), Box<dyn std::error::Error>> {
     let settings_dir = self.get_settings_dir();
     create_dir_all(&settings_dir)?;
 
@@ -929,9 +943,7 @@ impl SettingsManager {
     key_id: &str,
   ) -> Result<(), Box<dyn std::error::Error>> {
     Self::encrypt_to_file(&self.mcp_remote_key_file(), b"DBMRK", key)?;
-    let mut settings = self.load_settings()?;
-    settings.mcp_remote_key_id = Some(key_id.to_string());
-    self.save_settings(&settings)
+    self.edit(|settings| settings.mcp_remote_key_id = Some(key_id.to_string()))
   }
 
   /// The stored remote MCP credential, if any: the plaintext key and the id
@@ -955,11 +967,7 @@ impl SettingsManager {
   /// has a session to revoke with.
   pub fn remove_mcp_remote_key(&self) -> Result<(), Box<dyn std::error::Error>> {
     self.drop_mcp_remote_key_plaintext()?;
-    let mut settings = self.load_settings()?;
-    if settings.mcp_remote_key_id.take().is_some() {
-      self.save_settings(&settings)?;
-    }
-    Ok(())
+    self.edit(|settings| settings.mcp_remote_key_id = None)
   }
 
   /// Drop the plaintext and keep the id. For a key that may still be live on
@@ -973,9 +981,7 @@ impl SettingsManager {
     &self,
     url: Option<String>,
   ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut settings = self.load_settings()?;
-    settings.sync_server_url = url;
-    self.save_settings(&settings)
+    self.edit(|settings| settings.sync_server_url = url)
   }
 }
 
@@ -1046,8 +1052,7 @@ pub async fn save_app_settings(
     settings.api_token = None;
   }
 
-  // Preserve the fields the frontend does not own. Read directly from the
-  // file to avoid load_settings' save-on-load behavior.
+  // Keep the stored value of the fields the frontend does not own.
   //
   // `mcp_remote_enabled` is flipped ONLY by `start_mcp_remote_bridge` and
   // `stop_mcp_remote_bridge`, which also start and stop the bridge task. A
@@ -1057,47 +1062,30 @@ pub async fn save_app_settings(
   // task kept running. The key id is bookkeeping for the rotation path and is
   // never the frontend's to write.
   settings.trash_retention_days = settings.trash_retention_days.min(MAX_TRASH_RETENTION_DAYS);
-  let mut previous_retention = None;
-  // A tips command between this read and the save below would be lost.
-  let tips_serial = TIPS_WRITE
-    .lock()
-    .unwrap_or_else(|poisoned| poisoned.into_inner());
-  if let Ok(content) = std::fs::read_to_string(manager.get_settings_file()) {
-    if let Ok(current) = serde_json::from_str::<AppSettings>(&content) {
-      previous_retention = Some(current.trash_retention_days);
-      keep_tips_state(&mut settings, &current);
+  let previous_retention = manager
+    .edit(|current| {
+      let previous_retention = current.trash_retention_days;
+      keep_tips_state(&mut settings, current);
       settings.window_resize_warning_dismissed = current.window_resize_warning_dismissed;
       settings.interface_zoom = current.interface_zoom;
       settings.mcp_remote_enabled = current.mcp_remote_enabled;
-      settings.mcp_remote_key_id = current.mcp_remote_key_id;
+      settings.mcp_remote_key_id = current.mcp_remote_key_id.clone();
       settings.feedback_sent_at = current.feedback_sent_at;
-      settings.account_sync_server_url = current.account_sync_server_url;
+      settings.account_sync_server_url = current.account_sync_server_url.clone();
       settings.sync_source = current.sync_source;
-    }
-  } else {
-    settings.mcp_remote_enabled = false;
-    settings.mcp_remote_key_id = None;
-    settings.account_sync_server_url = None;
-    settings.sync_source = None;
-  }
-
-  let mut persist_settings = settings.clone();
-  persist_settings.api_token = None;
+      *current = AppSettings {
+        api_token: None,
+        ..settings.clone()
+      };
+      previous_retention
+    })
+    .map_err(|e| format!("Failed to save settings: {e}"))?;
 
   log::debug!(
     "Settings saved theme={} custom_theme_keys={}",
-    persist_settings.theme,
-    persist_settings
-      .custom_theme
-      .as_ref()
-      .map(|t| t.len())
-      .unwrap_or(0)
+    settings.theme,
+    settings.custom_theme.as_ref().map_or(0, |keys| keys.len())
   );
-
-  manager
-    .save_settings(&persist_settings)
-    .map_err(|e| format!("Failed to save settings: {e}"))?;
-  drop(tips_serial);
 
   crate::app_icon::set_enabled(&app_handle, settings.app_icon_badges);
 
@@ -1114,7 +1102,7 @@ pub async fn save_app_settings(
   // A shorter retention applies to what is already in the trash. Sweep now
   // rather than at the next six-hourly pass, so "delete after 1 day" does not
   // keep a month-old profile until then.
-  if previous_retention != Some(settings.trash_retention_days) {
+  if previous_retention != settings.trash_retention_days {
     tauri::async_runtime::spawn_blocking(|| {
       crate::profile::trash::purge_expired_everywhere();
     });
@@ -1311,13 +1299,8 @@ pub async fn save_sync_settings(
 
 #[tauri::command]
 pub async fn dismiss_window_resize_warning() -> Result<(), String> {
-  let manager = SettingsManager::instance();
-  let mut settings = manager
-    .load_settings()
-    .map_err(|e| format!("Failed to load settings: {e}"))?;
-  settings.window_resize_warning_dismissed = true;
-  manager
-    .save_settings(&settings)
+  SettingsManager::instance()
+    .edit(|settings| settings.window_resize_warning_dismissed = true)
     .map_err(|e| format!("Failed to save settings: {e}"))
 }
 
@@ -1341,13 +1324,8 @@ pub async fn get_onboarding_completed() -> Result<bool, String> {
 
 #[tauri::command]
 pub async fn complete_onboarding() -> Result<(), String> {
-  let manager = SettingsManager::instance();
-  let mut settings = manager
-    .load_settings()
-    .map_err(|e| format!("Failed to load settings: {e}"))?;
-  settings.onboarding_completed = true;
-  manager
-    .save_settings(&settings)
+  SettingsManager::instance()
+    .edit(|settings| settings.onboarding_completed = true)
     .map_err(|e| format!("Failed to save settings: {e}"))
 }
 
@@ -1419,11 +1397,6 @@ fn next_inline_tip_at<Tz: chrono::TimeZone>(now: u64, tz: &Tz) -> u64 {
     .and_then(|start| u64::try_from(start.timestamp()).ok());
   next_day.map_or(earliest, |start| start.max(earliest))
 }
-
-/// Serialises every read-modify-write of the tips fields. Two tips shown in
-/// quick succession are two concurrent commands, and without this the second
-/// load could precede the first save and drop it.
-static TIPS_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn unix_now() -> u64 {
   std::time::SystemTime::now()
@@ -1588,22 +1561,15 @@ pub async fn get_tips_state() -> Result<TipsState, String> {
   Ok(TipsState::of(&settings, unix_now()))
 }
 
-/// Loads the settings, applies `change` under the tips lock, saves them, and
-/// answers the new tips state.
+/// Applies `change` to the stored settings and answers the new tips state.
 fn update_tips(change: impl FnOnce(&mut AppSettings, u64)) -> Result<TipsState, String> {
-  let _serial = TIPS_WRITE
-    .lock()
-    .unwrap_or_else(|poisoned| poisoned.into_inner());
-  let manager = SettingsManager::instance();
-  let mut settings = manager
-    .load_settings()
-    .map_err(|e| format!("Failed to load settings: {e}"))?;
   let now = unix_now();
-  change(&mut settings, now);
-  manager
-    .save_settings(&settings)
-    .map_err(|e| format!("Failed to save settings: {e}"))?;
-  Ok(TipsState::of(&settings, now))
+  SettingsManager::instance()
+    .edit(|settings| {
+      change(settings, now);
+      TipsState::of(settings, now)
+    })
+    .map_err(|e| format!("Failed to save settings: {e}"))
 }
 
 #[tauri::command]
@@ -1631,14 +1597,8 @@ pub async fn note_tip_feature_used(tip_id: String) -> Result<TipsState, String> 
 /// Remember that the person has sent feedback, so the feedback tip is not
 /// offered again.
 pub(crate) fn note_feedback_sent() {
-  let _serial = TIPS_WRITE
-    .lock()
-    .unwrap_or_else(|poisoned| poisoned.into_inner());
-  let manager = SettingsManager::instance();
-  let saved = manager.load_settings().and_then(|mut settings| {
-    settings.feedback_sent_at = Some(unix_now());
-    manager.save_settings(&settings)
-  });
+  let saved =
+    SettingsManager::instance().edit(|settings| settings.feedback_sent_at = Some(unix_now()));
   if let Err(e) = saved {
     log::warn!("Feedback sent time not saved err=\"{e}\"");
   }
@@ -1655,18 +1615,9 @@ pub async fn observe_cloud_plan(
   paid: bool,
   fresh_login: bool,
 ) -> Result<bool, String> {
-  let _serial = TIPS_WRITE
-    .lock()
-    .unwrap_or_else(|poisoned| poisoned.into_inner());
-  let manager = SettingsManager::instance();
-  let mut settings = manager
-    .load_settings()
-    .map_err(|e| format!("Failed to load settings: {e}"))?;
-  let due = paid_welcome_due(&mut settings, &user_id, paid, fresh_login);
-  manager
-    .save_settings(&settings)
-    .map_err(|e| format!("Failed to save settings: {e}"))?;
-  Ok(due)
+  SettingsManager::instance()
+    .edit(|settings| paid_welcome_due(settings, &user_id, paid, fresh_login))
+    .map_err(|e| format!("Failed to save settings: {e}"))
 }
 
 #[tauri::command]
@@ -2349,6 +2300,39 @@ mod tests {
     assert!(loaded_settings.ui_sound_feedback);
     assert!(!loaded_settings.ui_sound_events);
     assert_eq!(loaded_settings.ui_sound_pack, "retro");
+  }
+
+  #[test]
+  fn changes_made_at_the_same_time_are_all_kept() {
+    let (manager, temp_dir, _guard) = create_test_settings_manager();
+    let changes = 24;
+    std::thread::scope(|scope| {
+      for n in 0..changes {
+        let (manager, dir) = (&manager, temp_dir.path());
+        scope.spawn(move || {
+          let _guard = crate::app_dirs::set_test_data_dir(dir.to_path_buf());
+          manager
+            .edit(|settings| settings.tips_seen.push(format!("tip-{n}")))
+            .unwrap();
+        });
+      }
+    });
+    assert_eq!(manager.load_settings().unwrap().tips_seen.len(), changes);
+  }
+
+  #[test]
+  fn an_edit_that_changes_nothing_leaves_the_file_alone() {
+    let (manager, _temp_dir, _guard) = create_test_settings_manager();
+    manager
+      .edit(|settings| settings.theme = "dark".into())
+      .unwrap();
+    let file = manager.get_settings_file();
+    let compact = std::fs::read_to_string(&file).unwrap().replace('\n', "");
+    std::fs::write(&file, &compact).unwrap();
+    manager
+      .edit(|settings| settings.theme = "dark".into())
+      .unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), compact);
   }
 
   #[test]

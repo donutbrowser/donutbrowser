@@ -906,13 +906,8 @@ async fn start_mcp_remote_bridge(
 
   mcp_remote::start(app_handle);
 
-  let settings_manager = settings_manager::SettingsManager::instance();
-  let mut settings = settings_manager
-    .load_settings()
-    .map_err(|e| backend_error_with_detail("INTERNAL_ERROR", e))?;
-  settings.mcp_remote_enabled = true;
-  settings_manager
-    .save_settings(&settings)
+  settings_manager::SettingsManager::instance()
+    .edit(|settings| settings.mcp_remote_enabled = true)
     .map_err(|e| backend_error_with_detail("INTERNAL_ERROR", e))?;
 
   Ok(mcp_remote::status())
@@ -924,13 +919,8 @@ async fn stop_mcp_remote_bridge(
 ) -> Result<mcp_remote::McpRemoteStatus, String> {
   mcp_remote::stop(Some(&app_handle));
 
-  let settings_manager = settings_manager::SettingsManager::instance();
-  let mut settings = settings_manager
-    .load_settings()
-    .map_err(|e| backend_error_with_detail("INTERNAL_ERROR", e))?;
-  settings.mcp_remote_enabled = false;
-  settings_manager
-    .save_settings(&settings)
+  settings_manager::SettingsManager::instance()
+    .edit(|settings| settings.mcp_remote_enabled = false)
     .map_err(|e| backend_error_with_detail("INTERNAL_ERROR", e))?;
 
   Ok(mcp_remote::status())
@@ -1507,23 +1497,18 @@ fn mcp_target() -> Result<mcp_integrations::McpTarget, String> {
 async fn set_mcp_toolsets(toolsets: Vec<String>) -> Result<Vec<String>, String> {
   let toolsets = mcp_toolsets::normalize_choice(&toolsets)
     .ok_or_else(|| backend_error("MCP_TOOLSET_UNKNOWN"))?;
-  let manager = settings_manager::SettingsManager::instance();
-  let mut settings = manager
-    .load_settings()
+  let previous = settings_manager::SettingsManager::instance()
+    .edit(|settings| std::mem::replace(&mut settings.mcp_toolsets, toolsets.clone()))
     .map_err(|e| backend_error_with_detail("INTERNAL_ERROR", e))?;
-  if settings.mcp_toolsets == toolsets {
+  if previous == toolsets {
     return Ok(Vec::new());
   }
-  settings.mcp_toolsets = toolsets;
-  manager
-    .save_settings(&settings)
-    .map_err(|e| backend_error_with_detail("INTERNAL_ERROR", e))?;
   log::info!(
     "MCP toolsets set toolsets={}",
-    if settings.mcp_toolsets.is_empty() {
+    if toolsets.is_empty() {
       "all".to_string()
     } else {
-      settings.mcp_toolsets.join(",")
+      toolsets.join(",")
     }
   );
   Ok(reinstall_mcp_agents())

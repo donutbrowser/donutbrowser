@@ -287,7 +287,8 @@ export function useTableImport() {
             : countStatus(all.values(), "created") > 0
               ? toast.warning
               : toast.error;
-      notify(summary);
+      // The page itself shows the summary, and a message would cover "Done".
+      if (!isShown()) notify(summary);
       void notifySystem({
         title: t("importProfile.notifyTitle"),
         body: summary,

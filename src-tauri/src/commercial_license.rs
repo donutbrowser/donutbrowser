@@ -62,21 +62,17 @@ impl CommercialLicenseManager {
   }
 
   async fn get_or_set_first_launch(&self, _app_handle: &AppHandle) -> Result<u64, String> {
-    let settings_manager = SettingsManager::instance();
-    let mut settings = settings_manager
-      .load_settings()
-      .map_err(|e| format!("Failed to load settings: {e}"))?;
-
-    if let Some(timestamp) = settings.first_launch_timestamp {
+    let now = Self::get_current_timestamp();
+    let earlier = SettingsManager::instance()
+      .edit(|settings| {
+        let earlier = settings.first_launch_timestamp;
+        settings.first_launch_timestamp = earlier.or(Some(now));
+        earlier
+      })
+      .map_err(|e| format!("Failed to save settings: {e}"))?;
+    if let Some(timestamp) = earlier {
       return Ok(timestamp);
     }
-
-    // First launch - record the timestamp
-    let now = Self::get_current_timestamp();
-    settings.first_launch_timestamp = Some(now);
-    settings_manager
-      .save_settings(&settings)
-      .map_err(|e| format!("Failed to save settings: {e}"))?;
 
     log::info!("First launch recorded at={now}");
 
@@ -89,14 +85,8 @@ impl CommercialLicenseManager {
   }
 
   pub async fn acknowledge_expiration(&self, _app_handle: &AppHandle) -> Result<(), String> {
-    let settings_manager = SettingsManager::instance();
-    let mut settings = settings_manager
-      .load_settings()
-      .map_err(|e| format!("Failed to load settings: {e}"))?;
-
-    settings.commercial_trial_acknowledged = true;
-    settings_manager
-      .save_settings(&settings)
+    SettingsManager::instance()
+      .edit(|settings| settings.commercial_trial_acknowledged = true)
       .map_err(|e| format!("Failed to save settings: {e}"))?;
 
     log::info!("Commercial trial expiration acknowledged");
