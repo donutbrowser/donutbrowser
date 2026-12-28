@@ -298,7 +298,9 @@ export class AppSession {
       // private display instead, because a hidden GTK window has no size.
       headless: process.env.DONUT_E2E_HEADLESS === "1",
     });
-    await this.session.setTimeouts();
+    // A script asked while the page loads can lose its answer, so each question
+    // waits a short time only and is asked again.
+    await this.session.setTimeouts({ script: 5_000 });
     await this.waitFor(
       async () => {
         const ready = await this.execute(
@@ -311,6 +313,7 @@ export class AppSession {
         timeoutMs: 60_000,
       },
     );
+    await this.session.setTimeouts();
     await this.dismissStartupPermissions();
     return this;
   }
