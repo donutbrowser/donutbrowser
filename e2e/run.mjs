@@ -1051,7 +1051,20 @@ async function prepareRetainedArtifacts(
   await createSafeDiagnostics(runRoot, { suite, failed, sensitiveValues });
 }
 
+// macOS stops every animation in a window while the display sleeps, and a
+// test that waits for one then times out. Wakes the display and keeps it
+// awake until this process ends.
+function keepDisplayAwake() {
+  if (process.platform !== "darwin") return;
+  spawnSync("caffeinate", ["-u", "-t", "2"], { stdio: "ignore" });
+  spawn("caffeinate", ["-d", "-i", "-w", String(process.pid)], {
+    stdio: "ignore",
+    detached: true,
+  }).unref();
+}
+
 async function main() {
+  keepDisplayAwake();
   const options = parseArgs(process.argv.slice(2));
   const runRoot = await mkdtemp(path.join(os.tmpdir(), "donut-e2e-"));
   await mkdir(path.join(runRoot, "logs"), { recursive: true });
