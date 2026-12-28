@@ -15,7 +15,7 @@
 [[IgnoredVulns]]
 id = "RUSTSEC-2024-0429"
 reason = "Transitive through Tauri's GTK stack; Tauri 2.12 ships glib 0.18, and 2.13 waits for tauri-wd to move to gtk 0.19."
-effectiveUntil = 2026-12-31
+effectiveUntil = 2027-02-28
 
 # The AVX-512 backend miscomputes some scalar multiplications. In 4.1.3 that
 # backend is compiled only by nightly Rust; every build here uses stable. It
@@ -26,20 +26,22 @@ id = "RUSTSEC-2026-0620"
 reason = "AVX-512 backend only, which curve25519-dalek 4.1.3 builds on nightly Rust alone; releases use stable. Transitive through boringtun 0.7.1, which has no release on curve25519-dalek 5."
 effectiveUntil = 2027-01-31
 
+# Fixed here: zbus 5.19.1 has the correction, and Cargo.lock is on it. The
+# advisory names only 6.9.0 as patched until rustsec/advisory-db#3841 is merged.
+# Remove this entry then.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0724"
+reason = "zbus 5.19.1 has the fix; the advisory does not list it as patched yet (rustsec/advisory-db#3841)."
+effectiveUntil = 2027-01-31
+
 # The rest are RUSTSEC unmaintained notices, not exploitable defects. None has a
 # fixed version to move to, and all are transitive.
-
-# paste <- winfsp (the Windows RAM volume).
-[[IgnoredVulns]]
-id = "RUSTSEC-2024-0436"
-reason = "Unmaintained crate, no fix published; transitive through winfsp."
-effectiveUntil = 2026-12-31
 
 # proc-macro-error <- Linux-only build dependencies under Tauri 2.12.
 [[IgnoredVulns]]
 id = "RUSTSEC-2024-0370"
 reason = "Unmaintained crate, no fix published; transitive build dependency on Linux targets."
-effectiveUntil = 2026-12-31
+effectiveUntil = 2027-02-28
 
 # zvariant, zbus_names and zvariant_derive moved into zbus 6. zbus 5 comes in
 # through tauri-plugin-opener, tauri-plugin-single-instance and
@@ -48,17 +50,17 @@ effectiveUntil = 2026-12-31
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0370"
 reason = "zvariant merged into zbus 6; every crate that pulls in zbus still requires zbus 5."
-effectiveUntil = 2026-12-31
+effectiveUntil = 2027-02-28
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0371"
 reason = "zbus_names merged into zbus 6; every crate that pulls in zbus still requires zbus 5."
-effectiveUntil = 2026-12-31
+effectiveUntil = 2027-02-28
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0372"
 reason = "zvariant_derive merged into zbus 6; every crate that pulls in zbus still requires zbus 5."
-effectiveUntil = 2026-12-31
+effectiveUntil = 2027-02-28
 
 # chrono and chrono-tz are direct dependencies of the app, and utoipa's
 # `chrono` feature uses the same types. The notices cover every version, so no

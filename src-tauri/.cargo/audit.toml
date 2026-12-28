@@ -3,7 +3,8 @@
 # `cargo audit` reads Cargo.lock, which records optional dependencies even when
 # no enabled feature pulls them into the build. An advisory against such a
 # package fails CI while the vulnerable code is never compiled into the binary.
-# Entries here are for exactly that case, or for vulnerable code the crate
+# Entries here are for exactly that case, for a fix the advisory does not know
+# yet, or for vulnerable code the crate
 # itself compiles out of our build, and must each carry the evidence.
 #
 # Before adding an ignore for an optional crate, prove it is genuinely not built:
@@ -45,4 +46,13 @@ ignore = [
   # REMOVE THIS as soon as boringtun ships a release on x25519-dalek 3, or if
   # any build moves to a nightly toolchain.
   "RUSTSEC-2026-0620",
+  # RUSTSEC-2026-0724 — zbus: a message with an unknown header field stops the
+  # connection. Fixed in zbus 6.9.0 and 5.19.1.
+  #
+  # Fixed here. Cargo.lock has 5.19.1 (through the Tauri plugins) and 6.9.0. The
+  # advisory lists only `>= 6.9.0` as patched, so the scan still reports 5.19.1.
+  # Never move zbus back under 5.19.1 while this entry is here.
+  #
+  # REMOVE THIS when rustsec/advisory-db#3841 is merged, which adds `^5.19.1`.
+  "RUSTSEC-2026-0724",
 ]
