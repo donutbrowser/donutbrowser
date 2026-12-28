@@ -111,6 +111,77 @@ const PROFILE: &str = r#"<!doctype html>
   });
 </script></body></html>"#;
 
+/// A sign-up form that mirrors what is typed in the `value` attribute, as many
+/// frameworks do, with one password shown as plain text.
+const FORM: &str = r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sign up</title></head>
+<body><form>
+  <label>Email <input name="email" type="email"></label>
+  <label>Password <input name="password" type="password" autocomplete="new-password"></label>
+  <label>Again <input name="confirm_password" type="text"></label>
+  <label>Code <input name="otp" type="text" autocomplete="one-time-code"></label>
+  <button type="submit">Sign up</button>
+</form>
+<script>
+  for (const input of document.querySelectorAll('input')) {
+    input.addEventListener('input', () => input.setAttribute('value', input.value));
+  }
+</script></body></html>"#;
+
+/// A slide-to-fit check that refuses what no hand does, a range input, and a
+/// card that moves by the page's own drag and drop.
+const SLIDERS: &str = r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sliders</title>
+<style>
+  body { margin: 40px; font-family: sans-serif; }
+  #track { position: relative; width: 340px; height: 44px; background: #eee; }
+  #handle { position: absolute; left: 0; top: 2px; width: 40px; height: 40px; background: #36c; touch-action: none; }
+  #volume { display: block; width: 300px; margin: 40px 0; }
+  #card, #zone { width: 120px; height: 60px; background: #fc6; }
+  #zone { margin: 60px 0 0 260px; width: 200px; height: 120px; background: #cfc; }
+</style></head>
+<body>
+  <div id="track"><div id="handle" role="slider" aria-label="Slide to fit" tabindex="0"></div></div>
+  <input id="volume" type="range" min="0" max="100" value="0">
+  <div id="card" draggable="true">Card</div>
+  <div id="zone">Zone</div>
+<script>
+  const GAP = 187;
+  window.verdict = null;
+  const handle = document.getElementById('handle');
+  let start = null, moves = [];
+  handle.addEventListener('pointerdown', (e) => { start = e.clientX; moves = [{ t: performance.now(), x: e.clientX, y: e.clientY }]; handle.setPointerCapture(e.pointerId); });
+  handle.addEventListener('pointermove', (e) => { if (start === null) return; moves.push({ t: performance.now(), x: e.clientX, y: e.clientY }); handle.style.left = (e.clientX - start) + 'px'; });
+  handle.addEventListener('pointerup', (e) => {
+    const at = e.clientX - start, last = moves[moves.length - 1];
+    const steps = moves.slice(1).map((m, i) => m.x - moves[i].x);
+    window.verdict = {
+      off: Math.abs(at - GAP), moves: moves.length, trusted: e.isTrusted,
+      ms: performance.now() - moves[0].t, rest: performance.now() - last.t,
+      paces: new Set(steps.map((d) => Math.round(d * 10))).size,
+      sideways: new Set(moves.map((m) => Math.round(m.y * 10))).size,
+    };
+    start = null;
+  });
+  const zone = document.getElementById('zone');
+  document.getElementById('card').addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'card 7'));
+  zone.addEventListener('dragover', (e) => e.preventDefault());
+  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.textContent = 'Got ' + e.dataTransfer.getData('text/plain'); });
+</script></body></html>"#;
+
+/// A long page with a mark in two corners of the window, and one on the page.
+const TALL: &str = r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tall</title>
+<style>
+  html { scrollbar-width: none; }
+  body { margin: 0; height: 6000px; background: #fff; }
+  div { position: fixed; width: 60px; height: 60px; }
+  #first { left: 0; top: 0; background: #f00; }
+  #last { right: 0; bottom: 0; background: #00f; }
+  #page { position: absolute; left: 200px; top: 1700px; background: #0a0; }
+</style></head>
+<body><div id="first"></div><div id="last"></div><div id="page"></div></body></html>"#;
+
 /// Serve the fixture pages on a loopback port.
 async fn serve_fixture() -> u16 {
   use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -135,6 +206,12 @@ async fn serve_fixture() -> u16 {
           ("200 OK", POST)
         } else if path.starts_with("/profile") {
           ("200 OK", PROFILE)
+        } else if path.starts_with("/form") {
+          ("200 OK", FORM)
+        } else if path.starts_with("/sliders") {
+          ("200 OK", SLIDERS)
+        } else if path.starts_with("/tall") {
+          ("200 OK", TALL)
         } else {
           ("404 Not Found", "<!doctype html><title>404</title>")
         };
@@ -182,6 +259,11 @@ struct LiveBrowser {
 
 impl LiveBrowser {
   async fn start(dir: &Path) -> Self {
+    Self::start_at_zoom(dir, 1.0).await
+  }
+
+  /// With every page at `zoom`, as a person sets it in the browser.
+  async fn start_at_zoom(dir: &Path, zoom: f64) -> Self {
     let token = std::env::var("WAYFERN_TEST_TOKEN")
       .ok()
       .filter(|token| !token.is_empty())
@@ -190,6 +272,14 @@ impl LiveBrowser {
       .get_executable_path(dir)
       .expect("DONUT_TEST_WAYFERN_DIR holds a Wayfern build");
     let user_data_dir = tempfile::tempdir().unwrap();
+    let defaults = user_data_dir.path().join("Default");
+    std::fs::create_dir_all(&defaults).unwrap();
+    std::fs::write(
+      defaults.join("Preferences"),
+      json!({ "partition": { "default_zoom_level": { "x": zoom.ln() / 1.2_f64.ln() } } })
+        .to_string(),
+    )
+    .unwrap();
     let mut command = tokio::process::Command::new(exe);
     command
       .arg("--headless=new")
@@ -460,4 +550,239 @@ async fn the_agent_tools_read_and_click_a_feed_of_web_components() {
   assert!(text.contains("After the stats."), "{text}");
 
   browser.stop().await;
+}
+
+/// A server that drives `browser` as the profile it answers with.
+fn pinned(version: &str, browser: &LiveBrowser) -> (McpServer, String) {
+  let profile = context(version, &browser.target).profile;
+  let id = profile.id.to_string();
+  pinned_profiles::pin(profile, browser.target.clone());
+  (McpServer::new(), id)
+}
+
+const CALLER: McpCaller<'static> = McpCaller {
+  session: Some("browser-test"),
+  toolsets: None,
+};
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Wayfern build in DONUT_TEST_WAYFERN_DIR and WAYFERN_TEST_TOKEN"]
+async fn no_page_tool_tells_what_a_password_field_holds() {
+  let dir = wayfern_dir();
+  let version = wayfern_version(&dir);
+  let base = format!("http://127.0.0.1:{}", serve_fixture().await);
+  let browser = LiveBrowser::start(&dir).await;
+  let (server, id) = pinned(&version, &browser);
+  browser.open(&format!("{base}/form")).await;
+  browser
+    .evaluate(
+      r#"for (const [name, value] of [['email', 'someone@example.com'], ['password', 'S3cret&"typed"'], ['confirm_password', 'S3cret&"shown"'], ['otp', '482913']]) { const field = document.querySelector('[name=' + name + ']'); field.value = value; field.dispatchEvent(new Event('input')); }"#,
+    )
+    .await;
+
+  let listing = server
+    .handle_get_interactive_elements(CALLER, &json!({ "profile_id": id }))
+    .await
+    .unwrap()
+    .to_string();
+  assert!(listing.contains("[hidden]"), "{listing}");
+  assert!(listing.contains("someone@example.com"), "{listing}");
+  let mut answers = vec![("get_interactive_elements", listing)];
+  for (what, arguments) in [
+    ("html", json!({ "profile_id": id, "format": "html" })),
+    (
+      "html of a field",
+      json!({ "profile_id": id, "format": "html", "selector": "[name=password]" }),
+    ),
+    ("text", json!({ "profile_id": id })),
+  ] {
+    let answer = server.handle_get_page_content(&arguments).await.unwrap();
+    answers.push((what, answer.to_string()));
+  }
+  let perceived = server
+    .handle_perceive_page(&json!({ "profile_id": id }))
+    .await
+    .unwrap();
+  // It reads what the window shows, so only what shows as dots is kept back.
+  assert!(!perceived.to_string().contains("typed"), "{perceived}");
+  for name in ["password", "confirm_password", "otp"] {
+    let locator = json!({ "attributes": [{ "name": "name", "value": name }] });
+    let resolved = server
+      .handle_resolve_locator(&json!({ "profile_id": id, "locator": locator }))
+      .await
+      .unwrap();
+    answers.push(("resolve_locator", resolved.to_string()));
+    let clicked = server
+      .handle_click_locator(&json!({ "profile_id": id, "locator": locator }))
+      .await
+      .unwrap();
+    answers.push(("click_locator", clicked.to_string()));
+  }
+  // Two passwords match this one, and the refusal lists both.
+  let ambiguous = server
+    .handle_resolve_locator(&json!({ "profile_id": id, "locator": { "role": "textField" } }))
+    .await
+    .unwrap_err();
+  answers.push((
+    "ambiguity",
+    format!("{} {:?}", ambiguous.message, ambiguous.data),
+  ));
+  let told: Vec<_> = answers
+    .iter()
+    .filter(|(_, answer)| answer.contains("S3cret") || answer.contains("482913"))
+    .collect();
+  assert!(told.is_empty(), "{told:#?}");
+
+  pinned_profiles::unpin(&id);
+  browser.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Wayfern build in DONUT_TEST_WAYFERN_DIR and WAYFERN_TEST_TOKEN"]
+async fn drag_moves_a_slider_a_range_and_a_card() {
+  let dir = wayfern_dir();
+  let version = wayfern_version(&dir);
+  let base = format!("http://127.0.0.1:{}", serve_fixture().await);
+  let browser = LiveBrowser::start(&dir).await;
+  let (server, id) = pinned(&version, &browser);
+  browser.open(&format!("{base}/sliders")).await;
+
+  let dragged = server
+    .handle_drag(
+      CALLER,
+      &json!({ "profile_id": id, "selector": "#handle", "by_x": 187 }),
+    )
+    .await
+    .unwrap();
+  assert_eq!(dragged["structuredContent"]["native"], false, "{dragged}");
+  let verdict = browser.evaluate("window.verdict").await;
+  let number = |key: &str| verdict[key].as_f64().unwrap_or(f64::NAN);
+  assert!(number("off") <= 1.0, "{verdict}");
+  assert_eq!(verdict["trusted"], true);
+  assert!(number("moves") >= 12.0, "{verdict}");
+  assert!(number("ms") >= 400.0, "{verdict}");
+  assert!(number("rest") >= 100.0, "{verdict}");
+  assert!(number("paces") >= 5.0, "{verdict}");
+  assert!(number("sideways") >= 3.0, "{verdict}");
+
+  // The range by points: its track is 300 CSS pixels wide, less the thumb.
+  let ends = browser
+    .evaluate("(() => { const r = document.getElementById('volume').getBoundingClientRect(); return [r.left, r.right, r.top + r.height / 2]; })()")
+    .await;
+  let end = |i: usize| ends[i].as_f64().unwrap();
+  server
+    .handle_drag(
+      CALLER,
+      &json!({
+        "profile_id": id, "x": end(0) + 8.0, "y": end(2),
+        "to_x": (end(0) + end(1)) / 2.0, "to_y": end(2),
+      }),
+    )
+    .await
+    .unwrap();
+  let value = browser
+    .evaluate("Number(document.getElementById('volume').value)")
+    .await;
+  assert!((48.0..=52.0).contains(&value.as_f64().unwrap()), "{value}");
+
+  // The card, by the page's own drag and drop.
+  let dropped = server
+    .handle_drag(
+      CALLER,
+      &json!({ "profile_id": id, "selector": "#card", "to_selector": "#zone" }),
+    )
+    .await
+    .unwrap();
+  assert_eq!(dropped["structuredContent"]["native"], true, "{dropped}");
+  let zone = browser
+    .evaluate("document.getElementById('zone').textContent")
+    .await;
+  assert_eq!(zone, "Got card 7");
+  // The button is up again, and an ordinary click still works.
+  assert_eq!(browser.evaluate("window.verdict !== null").await, true);
+
+  for (arguments, words) in [
+    (json!({ "selector": "#handle" }), "one way"),
+    (
+      json!({ "selector": "#handle", "by_x": 10, "to_x": 5, "to_y": 5 }),
+      "one way",
+    ),
+    (
+      json!({ "selector": "#handle", "by_x": 5000 }),
+      "outside the viewport",
+    ),
+  ] {
+    let mut arguments = arguments;
+    arguments["profile_id"] = json!(id);
+    let refused = server.handle_drag(CALLER, &arguments).await.unwrap_err();
+    assert!(refused.message.contains(words), "{}", refused.message);
+  }
+
+  pinned_profiles::unpin(&id);
+  browser.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Wayfern build in DONUT_TEST_WAYFERN_DIR and WAYFERN_TEST_TOKEN"]
+async fn a_screenshot_shows_the_window_at_any_zoom_and_scroll() {
+  use base64::{engine::general_purpose, Engine as _};
+  let dir = wayfern_dir();
+  let version = wayfern_version(&dir);
+  let base = format!("http://127.0.0.1:{}", serve_fixture().await);
+  let base = &base;
+  let version = &version;
+  let dir = &dir;
+  futures_util::future::join_all([1.0, 0.5, 0.8, 1.5].map(|zoom| async move {
+    let browser = LiveBrowser::start_at_zoom(dir, zoom).await;
+    let (server, id) = pinned(version, &browser);
+    browser.open(&format!("{base}/tall")).await;
+    browser.evaluate("window.scrollTo(0, 1500)").await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let page = browser.evaluate("[innerWidth, innerHeight, scrollY]").await;
+    let css = |i: usize| page[i].as_f64().unwrap();
+    for (what, arguments, widest) in [
+      (
+        "default",
+        json!({ "format": "png" }),
+        default_image_width(css(0)),
+      ),
+      ("400", json!({ "format": "png", "max_width": 400 }), 400.0),
+      (
+        "redacted",
+        json!({ "format": "png", "redact": true }),
+        default_image_width(css(0)),
+      ),
+    ] {
+      let mut arguments = arguments;
+      arguments["profile_id"] = json!(id);
+      let what = format!("zoom {zoom}, {what}, page {page}");
+      let shot = server.handle_screenshot(&arguments).await.unwrap();
+      let data = shot["content"][0]["data"].as_str().unwrap();
+      let bytes = general_purpose::STANDARD.decode(data).unwrap();
+      let image = image::load_from_memory(&bytes).unwrap().to_rgb8();
+      let (width, height) = (f64::from(image.width()), f64::from(image.height()));
+      // As wide as asked, or as the window when that is narrower.
+      let full = css(0) * zoom;
+      let expected = widest.min(full);
+      assert!(width <= widest + 1.0, "{what}: {width}");
+      assert!(width >= expected - 2.0, "{what}: {width} of {expected}");
+      let ratio = width / css(0);
+      assert!((height - css(1) * ratio).abs() <= 2.0, "{what}: {height}");
+      let at = |x: f64, y: f64| image.get_pixel((x * ratio) as u32, (y * ratio) as u32).0;
+      assert_eq!(at(20.0, 20.0), [255, 0, 0], "{what}: top left");
+      assert_eq!(
+        at(css(0) - 20.0, css(1) - 20.0),
+        [0, 0, 255],
+        "{what}: bottom right"
+      );
+      let top = 1700.0 - css(2);
+      if top + 60.0 < css(1) {
+        assert_eq!(at(230.0, top + 30.0), [0, 170, 0], "{what}: on the page");
+        assert_eq!(at(230.0, top - 10.0), [255, 255, 255], "{what}: above it");
+      }
+    }
+    pinned_profiles::unpin(&id);
+    browser.stop().await;
+  }))
+  .await;
 }

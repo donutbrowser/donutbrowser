@@ -266,6 +266,101 @@ pub struct LocatorCandidate {
   pub bounds: LocatorBounds,
 }
 
+/// What stands in for the text of a protected field.
+const HIDDEN: &str = "[hidden]";
+
+/// Whether a field with these attributes holds a password, a card number or a
+/// one-time code: the rule of `protected_field_js`, for what the browser
+/// answers itself. It keeps back only fields whose type is password.
+fn is_protected_field<'a>(attributes: impl Iterator<Item = (&'a str, &'a str)>) -> bool {
+  let mut kind = "";
+  let mut protected = false;
+  for (name, value) in attributes {
+    let value_lower = value.to_ascii_lowercase();
+    match name {
+      "type" => kind = value,
+      "autocomplete" => {
+        protected |= value_lower.split_whitespace().any(|token| {
+          token.starts_with("cc-") || token.contains("password") || token == "one-time-code"
+        });
+      }
+      "name" | "id" => {
+        protected |= ["passw", "passphrase", "passcode"]
+          .iter()
+          .any(|word| value_lower.contains(word))
+          || value_lower
+            .split(|c: char| !c.is_ascii_alphabetic())
+            .any(|word| word == "pwd");
+      }
+      _ => {}
+    }
+  }
+  let kind = kind.to_ascii_lowercase();
+  kind == "password"
+    || (protected
+      && !matches!(
+        kind.as_str(),
+        "checkbox" | "radio" | "button" | "submit" | "reset" | "image" | "file"
+      ))
+}
+
+/// The roles a field that takes text has.
+fn takes_text(role: &str) -> bool {
+  matches!(role, "textField" | "searchBox" | "textbox" | "searchbox")
+}
+
+impl LocatorCandidate {
+  /// Leave out what a protected field holds.
+  fn hide_protected(&mut self) {
+    let attributes = self
+      .attributes
+      .iter()
+      .map(|a| (a.name.as_str(), a.value.as_str()));
+    if !takes_text(&self.role) || !is_protected_field(attributes) {
+      return;
+    }
+    self.value = None;
+    self.text.clear();
+    for attribute in &mut self.attributes {
+      if attribute.name == "value" && !attribute.value.is_empty() {
+        attribute.value = HIDDEN.to_string();
+      }
+    }
+  }
+}
+
+/// [`LocatorCandidate::hide_protected`] for a candidate of an ambiguity
+/// refusal, which goes to the caller as the browser wrote it.
+fn hide_protected_candidate(candidate: &mut Value) {
+  let role = candidate.get("role").and_then(Value::as_str);
+  let pairs: Vec<(String, String)> = candidate
+    .get("attributes")
+    .and_then(|attributes| serde_json::from_value::<Vec<LocatorAttribute>>(attributes.clone()).ok())
+    .unwrap_or_default()
+    .into_iter()
+    .map(|a| (a.name, a.value))
+    .collect();
+  let protected = role.is_some_and(takes_text)
+    && is_protected_field(pairs.iter().map(|(n, v)| (n.as_str(), v.as_str())));
+  let Some(fields) = candidate.as_object_mut().filter(|_| protected) else {
+    return;
+  };
+  fields.remove("value");
+  if let Some(text) = fields.get_mut("text") {
+    *text = Value::from("");
+  }
+  for attribute in fields
+    .get_mut("attributes")
+    .and_then(Value::as_array_mut)
+    .into_iter()
+    .flatten()
+  {
+    if attribute["name"] == "value" {
+      attribute["value"] = Value::from(HIDDEN);
+    }
+  }
+}
+
 /// A locator resolved to exactly one node.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -702,6 +797,33 @@ impl WayfernSession {
     Ok(self.socket.connection.await_reply(id, timeout).await?)
   }
 
+  /// [`Self::call`], and the parameters of the first `event` that came before
+  /// the reply.
+  pub async fn call_noting(
+    &mut self,
+    method: &str,
+    params: Value,
+    event: &str,
+  ) -> Result<(Value, Option<Value>), WayfernError> {
+    let id = self.allocate_id();
+    self
+      .socket
+      .connection
+      .send_command(id, method, params)
+      .await?;
+    let mut noted = None;
+    let reply = self
+      .socket
+      .connection
+      .await_reply_noting(id, COMMAND_TIMEOUT, |message| {
+        if noted.is_none() && message.get("method").and_then(Value::as_str) == Some(event) {
+          noted = message.get("params").cloned();
+        }
+      })
+      .await?;
+    Ok((reply, noted))
+  }
+
   /// Send an action that may navigate (a click), then wait as long as the
   /// page needs and no longer: for its load when it navigates, a short grace
   /// when it does not (`navigation_watch`). `Page` must be enabled.
@@ -953,6 +1075,7 @@ pub async fn resolve_locator(
   let mut resolution: LocatorResolution = serde_json::from_value(raw)
     .map_err(|e| WayfernError::Malformed(format!("resolveLocator: {e}")))?;
   resolution.engine = Engine::Wayfern;
+  resolution.matched.hide_protected();
   Ok(resolution)
 }
 
@@ -970,10 +1093,17 @@ pub fn classify_locator_error(error: CdpError) -> WayfernError {
       .next()
       .and_then(|digits| digits.parse::<u64>().ok())
       .unwrap_or(0);
-    let candidates = message
+    let mut candidates = message
       .split_once("Candidates: ")
       .and_then(|(_, json)| serde_json::from_str::<Vec<Value>>(json.trim()).ok())
       .unwrap_or_default();
+    candidates.iter_mut().for_each(hide_protected_candidate);
+    let message = match message.split_once("Candidates: ") {
+      Some((words, _)) if !candidates.is_empty() => {
+        format!("{words}Candidates: {}", Value::Array(candidates.clone()))
+      }
+      _ => message,
+    };
     return WayfernError::AmbiguousLocator {
       match_count,
       candidates,
@@ -1031,6 +1161,16 @@ pub async fn pick_element(
       let mut picked: PickedElement = serde_json::from_value(params)
         .map_err(|e| WayfernError::Malformed(format!("elementPicked: {e}")))?;
       picked.engine = Engine::Wayfern;
+      let whole = picked.node.clone();
+      picked.node.hide_protected();
+      if picked.node != whole {
+        // A locator that names the field by what it holds tells it too.
+        picked.locator.text = None;
+        picked.locator.text_contains = None;
+        if let Some(attributes) = &mut picked.locator.attributes {
+          attributes.retain(|a| a.name != "value");
+        }
+      }
       Ok(picked)
     }
     Ok(Some((_, params))) => Err(WayfernError::PickerCancelled {
@@ -1124,6 +1264,68 @@ pub async fn viewport_target(
           .into(),
       )
     })
+}
+
+/// The visible centre of an element by its object handle, with the page left
+/// where it is.
+pub async fn centre_on_screen(
+  session: &mut WayfernSession,
+  object: &str,
+) -> Result<ViewportTarget, WayfernError> {
+  let quads = session
+    .call(
+      "DOM.getContentQuads",
+      serde_json::json!({ "objectId": object }),
+    )
+    .await?;
+  let (width, height) = layout_viewport(session).await?;
+  quads
+    .get("quads")
+    .and_then(Value::as_array)
+    .into_iter()
+    .flatten()
+    .find_map(|quad| quad_target(quad, width, height))
+    .ok_or_else(|| {
+      WayfernError::NotVisible(
+        "The start and the end of the drag do not fit in the window together. Scroll so that both show, or make the window larger."
+          .into(),
+      )
+    })
+}
+
+/// Tell the page that the drag it started, with the content `data`, is over
+/// (`x`, `y`).
+pub async fn carry_native_drag(
+  session: &mut WayfernSession,
+  data: &Value,
+  x: f64,
+  y: f64,
+) -> Result<(), WayfernError> {
+  for kind in ["dragEnter", "dragOver"] {
+    session
+      .call(
+        "Input.dispatchDragEvent",
+        serde_json::json!({ "type": kind, "x": x, "y": y, "data": data }),
+      )
+      .await?;
+  }
+  Ok(())
+}
+
+/// Drop what a page's own drag carries at (`x`, `y`).
+pub async fn drop_native_drag(
+  session: &mut WayfernSession,
+  data: &Value,
+  x: f64,
+  y: f64,
+) -> Result<(), WayfernError> {
+  session
+    .call(
+      "Input.dispatchDragEvent",
+      serde_json::json!({ "type": "drop", "x": x, "y": y, "data": data }),
+    )
+    .await
+    .map(|_| ())
 }
 
 /// The visible centre of one content quad, or `None` when nothing of it is on
@@ -1275,12 +1477,38 @@ pub mod vellum {
     y: f64,
     width: Option<f64>,
   ) -> Result<Glide, WayfernError> {
+    let reply = session
+      .call("Vellum.glide", glide_params(pointer, x, y, width))
+      .await?;
+    serde_json::from_value(reply).map_err(|e| WayfernError::Malformed(format!("Vellum.glide: {e}")))
+  }
+
+  /// [`glide`] with a button down. Answers what the page drags, when the
+  /// movement made it start a drag and drop of its own; that needs
+  /// `Input.setInterceptDrags` on.
+  pub async fn glide_dragging(
+    session: &mut WayfernSession,
+    pointer: &VellumPointer,
+    x: f64,
+    y: f64,
+    width: Option<f64>,
+  ) -> Result<Option<Value>, WayfernError> {
+    let (_, started) = session
+      .call_noting(
+        "Vellum.glide",
+        glide_params(pointer, x, y, width),
+        "Input.dragIntercepted",
+      )
+      .await?;
+    Ok(started.and_then(|event| event.get("data").cloned()))
+  }
+
+  fn glide_params(pointer: &VellumPointer, x: f64, y: f64, width: Option<f64>) -> Value {
     let mut params = serde_json::json!({ "pointer": pointer.id, "x": x, "y": y });
     if let Some(width) = width.filter(|w| w.is_finite() && *w > 0.0) {
       params["width"] = Value::from(width);
     }
-    let reply = session.call("Vellum.glide", params).await?;
-    serde_json::from_value(reply).map_err(|e| WayfernError::Malformed(format!("Vellum.glide: {e}")))
+    params
   }
 
   /// The parameters of `Vellum.strike`.
@@ -1923,6 +2151,29 @@ pub(crate) mod test_support {
 mod tests {
   use super::vellum;
   use super::*;
+
+  #[test]
+  fn a_protected_field_is_known_by_its_type_purpose_or_name() {
+    let known = |pairs: &[(&str, &str)]| is_protected_field(pairs.iter().copied());
+    for pairs in [
+      &[("type", "password")][..],
+      &[("type", "text"), ("autocomplete", "section-a new-password")],
+      &[("autocomplete", "one-time-code")],
+      &[("autocomplete", "cc-number")],
+      &[("type", "text"), ("name", "confirmPassword")],
+      &[("id", "user-pwd")],
+    ] {
+      assert!(known(pairs), "{pairs:?}");
+    }
+    for pairs in [
+      &[("type", "text"), ("name", "email")][..],
+      &[("type", "checkbox"), ("name", "show_password")],
+      &[("name", "pwdless")],
+      &[],
+    ] {
+      assert!(!known(pairs), "{pairs:?}");
+    }
+  }
 
   #[test]
   fn the_engine_is_named_on_the_wire() {

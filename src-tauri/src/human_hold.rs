@@ -7,6 +7,11 @@
 //! pressed. The hand lets go a little after the time it aimed for, never
 //! before. Press-and-hold checks read a pointer that does not move at all, a
 //! hold of an exact length or evenly spaced events as a script.
+//!
+//! A drag is the same hand on the move: most of the way in one movement that
+//! ends a little off, a correction onto the spot, and a short rest before it
+//! lets go. A slider that goes straight to its value and lets go at once is
+//! read as a script too.
 
 use rand::RngExt;
 
@@ -116,6 +121,70 @@ pub fn plan_hold(requested_ms: u64, uniform: &mut impl FnMut() -> f64) -> HoldPl
   }
 }
 
+/// One movement of a drag.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DragLeg {
+  /// Where it ends, as an offset from the drop point in CSS pixels.
+  pub dx: f64,
+  pub dy: f64,
+  /// The size of what it aims at, in CSS pixels: smaller is slower.
+  pub width: f64,
+  /// The rest after it.
+  pub pause_ms: u64,
+}
+
+/// One drag, planned before the press.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DragPlan {
+  /// The pause between the pointer's arrival and the press.
+  pub settle_ms: u64,
+  /// The pause between the press and the first movement.
+  pub grip_ms: u64,
+  /// The movements; the last one ends on the drop point.
+  pub legs: Vec<DragLeg>,
+}
+
+/// A drag shorter than this goes in one movement.
+const ONE_LEG_PX: f64 = 14.0;
+
+/// Plan a drag that moves (`x`, `y`). `uniform` draws from `[0, 1)`.
+pub fn plan_drag(x: f64, y: f64, uniform: &mut impl FnMut() -> f64) -> DragPlan {
+  let settle_ms = 90 + (uniform() * 170.0) as u64;
+  let grip_ms = 60 + (uniform() * 150.0) as u64;
+  let distance = x.hypot(y);
+  let mut legs = Vec::new();
+  if distance > ONE_LEG_PX {
+    // Past the spot more often than short of it.
+    let side = if uniform() < 0.65 { 1.0 } else { -1.0 };
+    let along = side * (distance * (0.015 + 0.035 * uniform())).clamp(1.5, 9.0);
+    let across = (uniform() - 0.5) * 4.0;
+    let (ux, uy) = (x / distance, y / distance);
+    legs.push(DragLeg {
+      dx: hundredths(ux * along - uy * across),
+      dy: hundredths(uy * along + ux * across),
+      width: 24.0 + 24.0 * uniform(),
+      pause_ms: 60 + (uniform() * 170.0) as u64,
+    });
+  }
+  legs.push(DragLeg {
+    dx: 0.0,
+    dy: 0.0,
+    width: 6.0 + 6.0 * uniform(),
+    pause_ms: 140 + (uniform() * 300.0) as u64,
+  });
+  DragPlan {
+    settle_ms,
+    grip_ms,
+    legs,
+  }
+}
+
+/// A drag plan drawn from the thread's generator.
+pub fn random_drag(x: f64, y: f64) -> DragPlan {
+  let mut rng = rand::rng();
+  plan_drag(x, y, &mut || rng.random::<f64>())
+}
+
 /// A plan drawn from the thread's generator.
 pub fn random_plan(requested_ms: u64) -> HoldPlan {
   let mut rng = rand::rng();
@@ -184,6 +253,27 @@ mod tests {
     }
     let most = counts.values().max().copied().unwrap_or(0);
     assert!(most * 100 <= all_gaps.len(), "{most} of {}", all_gaps.len());
+  }
+
+  #[test]
+  fn a_drag_misses_a_little_corrects_onto_the_spot_and_rests() {
+    let mut past = 0;
+    for seed in 0..200 {
+      let plan = plan_drag(180.0, 0.0, &mut seeded(seed));
+      assert_eq!(plan.legs.len(), 2, "{plan:?}");
+      let (miss, last) = (plan.legs[0], plan.legs[1]);
+      assert!((1.5..=9.0).contains(&miss.dx.abs()), "{plan:?}");
+      assert!(miss.dy.abs() <= 2.0, "{plan:?}");
+      assert_eq!((last.dx, last.dy), (0.0, 0.0));
+      assert!(last.width < miss.width);
+      assert!((140..=440).contains(&last.pause_ms));
+      past += usize::from(miss.dx > 0.0);
+    }
+    assert!((100..180).contains(&past), "{past} of 200 went past");
+    // The miss is along the way of the drag, whatever way that is.
+    let up = plan_drag(0.0, -300.0, &mut seeded(1));
+    assert!(up.legs[0].dy.abs() > up.legs[0].dx.abs(), "{up:?}");
+    assert_eq!(plan_drag(6.0, 0.0, &mut seeded(1)).legs.len(), 1);
   }
 
   #[test]

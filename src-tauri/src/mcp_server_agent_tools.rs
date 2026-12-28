@@ -100,7 +100,7 @@ pub(super) fn tools() -> Vec<McpTool> {
           "full_page": { "type": "boolean", "description": "The whole page, not only the visible part (default: false)" },
           "format": { "type": "string", "enum": ["png", "jpeg", "webp"], "description": "Default: png" },
           "quality": { "type": "integer", "description": "jpeg and webp quality, 0 to 100" },
-          "max_width": { "type": "integer", "description": "The widest the image may be, in pixels (default: 1280)" },
+          "max_width": { "type": "integer", "description": "The widest the image may be, in pixels (default: 1280, and up to 2000 for a page wider than 1970)" },
           "redact": { "type": "boolean", "description": "Black out password fields and text that matches the patterns of things that should stay private or a secret this session holds (default: false)" }
         },
         "required": ["profile_id"]

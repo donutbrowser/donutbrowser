@@ -1999,6 +1999,23 @@ test("MCP locators and typing act on the field a person sees", async () => {
     await cdp.waitFor("Number(document.body.dataset.held) >= 1100", {
       description: "the framed button held",
     });
+    // A slide-to-verify handle takes a drag from its point.
+    const slider =
+      /^<slider>Slide to verify<\/slider> in localhost x=(\d+) y=(\d+)$/m.exec(
+        framed,
+      );
+    assert.ok(slider, framed);
+    const handle = { x: Number(slider[1]), y: Number(slider[2]) };
+    assert.match((await toolError("drag", handle)).message, /one way/);
+    const dragged = await toolJson("drag", { ...handle, by_x: 150 });
+    assert.equal(dragged.dragged, true, JSON.stringify(dragged));
+    assert.equal(dragged.to.x, handle.x + 150, JSON.stringify(dragged));
+    await cdp.waitFor(
+      "Math.abs(Number(document.body.dataset.slid) - 150) <= 1",
+      {
+        description: "the framed slider at its end",
+      },
+    );
 
     await request(`${base}/v1/profiles/${profile.id}/kill`, {
       method: "POST",

@@ -62,6 +62,7 @@ pub const TOOLSETS: &[(&str, &[&str])] = &[
       "click_locator",
       "click_at",
       "press_and_hold",
+      "drag",
       "type_locator",
       "select_option",
       "file_upload",

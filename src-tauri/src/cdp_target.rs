@@ -820,6 +820,17 @@ impl CdpConnection {
 
   /// Read until the reply to `id` arrives, discarding events on the way.
   pub async fn await_reply(&mut self, id: u64, timeout: Duration) -> Result<Value, CdpError> {
+    self.await_reply_noting(id, timeout, |_| {}).await
+  }
+
+  /// [`Self::await_reply`], with every other message that comes before the
+  /// reply shown to `note`.
+  pub async fn await_reply_noting(
+    &mut self,
+    id: u64,
+    timeout: Duration,
+    mut note: impl FnMut(&Value),
+  ) -> Result<Value, CdpError> {
     let deadline = tokio::time::Instant::now() + timeout;
     let mut grace = None;
     loop {
@@ -842,6 +853,7 @@ impl CdpConnection {
       let response: Value = parse_frame(&text)
         .map_err(|e| CdpError::Protocol(format!("failed to parse CDP response: {e}")))?;
       if response.get("id") != Some(&Value::from(id)) {
+        note(&response);
         continue;
       }
       if let Some(error) = response.get("error") {

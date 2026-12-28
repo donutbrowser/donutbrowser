@@ -32,6 +32,43 @@ pub struct McpTool {
   pub input_schema: serde_json::Value,
 }
 
+/// The page function that says whether a field holds a password, a card number
+/// or a one-time code. What such a field holds is never told. A field that
+/// shows its password as plain text still counts, by its name.
+macro_rules! protected_field_js {
+  () => {
+    r#"(el) => {
+    const tag = String((el && el.tagName) || '').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') return false;
+    const attr = (name) => String(el.getAttribute(name) || '');
+    if (attr('type').toLowerCase() === 'password' || String(el.type).toLowerCase() === 'password') return true;
+    if (/(^|\s)(cc-|current-password|new-password|password|one-time-code)/i.test(attr('autocomplete'))) return true;
+    return !/^(checkbox|radio|button|submit|reset|image|file)$/i.test(attr('type'))
+      && ['name', 'id'].some((name) => /passw|passphrase|passcode|(^|[^a-z])pwd([^a-z]|$)/i.test(attr(name)));
+  }"#
+  };
+}
+
+/// The HTML of `root`, an expression in the page, with the text of protected
+/// fields left out: many pages mirror what is typed in the `value` attribute.
+fn page_html_js(root: &str) -> String {
+  format!(
+    r#"(() => {{
+    const root = {root};
+    if (!root) return null;
+    const isProtected = {protected};
+    let html = root.outerHTML;
+    const fields = [root, ...root.querySelectorAll('input, textarea')].filter((el) => isProtected(el) && el.getAttribute('value'));
+    for (const el of fields) {{
+      const own = el.outerHTML;
+      html = html.split(own).join(own.replace(/ value="[^"]*"/, ' value="[hidden]"'));
+    }}
+    return html;
+  }})()"#,
+    protected = protected_field_js!()
+  )
+}
+
 /// JavaScript executed in the target page to enumerate visible interactive
 /// elements. Returns a JSON string `{elements, count, truncated}` where
 /// `elements` is the newline-joined labeled list. Live references are stashed
@@ -39,10 +76,14 @@ pub struct McpTool {
 /// `type_by_index` calls can resolve `index → Element` without round-tripping
 /// a selector. `__MAX_CHARS__`, `__CACHE__`, `__REGISTRY__` and `__MAX_SLOTS__`
 /// are substituted at call time.
-const INTERACTIVE_ELEMENTS_JS: &str = r#"(() => {
-  const SELECTORS = 'a, button, input, select, textarea, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="combobox"], [role="option"], [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+const INTERACTIVE_ELEMENTS_JS: &str = concat!(
+  r#"(() => {
+  const SELECTORS = 'a, button, input, select, textarea, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitem"], [role="combobox"], [role="option"], [role="slider"], [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
   const ATTRS = ['type','name','id','role','aria-label','aria-checked','aria-expanded','placeholder','title','value','href','alt'];
   const MAX_CHARS = __MAX_CHARS__;
+  const isProtected = "#,
+  protected_field_js!(),
+  r#";
   const interactive = [];
   const lines = [];
   let truncated = false;
@@ -70,7 +111,14 @@ const INTERACTIVE_ELEMENTS_JS: &str = r#"(() => {
     if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') continue;
     const tag = el.tagName.toLowerCase();
     const parts = [];
+    const secret = isProtected(el);
     for (const a of ATTRS) {
+      // What a password or code field holds is never told, only that it
+      // holds something: many pages mirror the typed text in the attribute.
+      if (a === 'value' && secret) {
+        if (el.value) parts.push('value="[hidden]"');
+        continue;
+      }
       const v = el.getAttribute(a);
       if (v) parts.push(a + '="' + String(v).slice(0,100).replace(/"/g,'\\"') + '"');
     }
@@ -125,7 +173,8 @@ const INTERACTIVE_ELEMENTS_JS: &str = r#"(() => {
     // alive; it must not cost the caller the listing it asked for.
   }
   return JSON.stringify({ elements: lines.join('\n'), count: interactive.length, truncated: truncated });
-})()"#;
+})()"#
+);
 
 /// Page global naming, in write order, every interactive-element slot the page
 /// currently holds. Read and rewritten by the enumeration script so the oldest
@@ -381,6 +430,7 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "click_locator"
     | "click_at"
     | "press_and_hold"
+    | "drag"
     | "type_locator"
     | "select_option"
     | "file_upload"
@@ -428,6 +478,7 @@ const PAGE_TOOLS: &[&str] = &[
   "click_locator",
   "click_at",
   "press_and_hold",
+  "drag",
   "type_locator",
   "select_option",
   "file_upload",
@@ -1565,6 +1616,22 @@ pub(crate) struct AgentHold {
   pub held_ms: u64,
 }
 
+/// What `drag` did.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct AgentDrag {
+  pub dragged: bool,
+  /// The element a locator settled on. Absent when another way named it.
+  #[serde(rename = "match", skip_serializing_if = "Option::is_none")]
+  pub matched: Option<LocatorCandidate>,
+  /// Where the button went down and where it came up, in viewport CSS pixels.
+  pub from: ViewportPoint,
+  pub to: ViewportPoint,
+  /// The page took the drag as an HTML drag and drop, not as mouse moves.
+  pub native: bool,
+  /// Whether a page load followed the release.
+  pub navigated: bool,
+}
+
 /// The body of `type_locator`.
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub(crate) struct AgentTypeRequest {
@@ -1891,7 +1958,8 @@ fn rendered_text_js(element: &str) -> String {
 /// text. With `returnElement`, `resolve` and `pin` answer `[report, element]`
 /// for a caller that reads the element by reference. `__OPTS__` is substituted
 /// with a JSON object at call time.
-const AGENT_FALLBACK_JS: &str = r#"(() => {
+const AGENT_FALLBACK_JS: &str = concat!(
+  r#"(() => {
   const opts = __OPTS__;
   const now = () => (window.performance && performance.now) ? performance.now() : Date.now();
   const started = now();
@@ -1925,7 +1993,9 @@ const AGENT_FALLBACK_JS: &str = r#"(() => {
     if (el.isContentEditable && !TAG_ROLES[tag]) return 'textField';
     return TAG_ROLES[tag] || 'genericContainer';
   };
-  const isProtected = (el) => tagOf(el) === 'input' && ((el.getAttribute('type') || '').toLowerCase() === 'password' || /(^|\s)(cc-|password|one-time-code)/i.test(el.getAttribute('autocomplete') || ''));
+  const isProtected = "#,
+  protected_field_js!(),
+  r#";
   // innerText misses what a shadow root or a slot shows.
   const flatText = __FLAT_TEXT__;
   const contentText = (el) => norm(el.shadowRoot || el.getElementsByTagName('slot').length ? flatText(el) : el.innerText != null ? el.innerText : el.textContent);
@@ -2087,7 +2157,8 @@ const AGENT_FALLBACK_JS: &str = r#"(() => {
   let framesFailed = 0;
   document.querySelectorAll('iframe, frame').forEach((f, i) => { let cross = true; try { cross = !f.contentDocument; } catch (e) { cross = true; } frames.push({ frameId: 'f' + (i + 1), url: f.src || '', crossOrigin: cross, parentFrameId: 'f0' }); framesFailed++; });
   return JSON.stringify({ nodes, frames, text, truncated, stats: { totalNodes: total, returnedNodes: nodes.length, bytes, elapsedMs: Math.round(now() - started), framesVisited: 1, framesFailed } });
-})()"#;
+})()"#
+);
 
 /// The fallback script with its options substituted.
 fn fallback_script(opts: &serde_json::Value) -> String {
@@ -2690,8 +2761,12 @@ async fn vellum_click(
 /// - `read`: what the field holds, whether the focus moved on to another field
 ///   or into a frame while the text was typed (and where, with what that field
 ///   holds), and whether the tab is in the background.
-const TYPING_FN: &str = r#"function (step, arg) {
+const TYPING_FN: &str = concat!(
+  r#"function (step, arg) {
   const el = this;
+  const isProtected = "#,
+  protected_field_js!(),
+  r#";
   const tagOf = (n) => String((n && n.tagName) || '').toLowerCase();
   const NOT_TEXT = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'image', 'range', 'color', 'hidden']);
   const editable = (n) => !!n && n.nodeType === 1 && ((tagOf(n) === 'input' && !NOT_TEXT.has(String(n.type || 'text').toLowerCase())) || tagOf(n) === 'textarea' || !!n.isContentEditable);
@@ -2706,7 +2781,7 @@ const TYPING_FN: &str = r#"function (step, arg) {
     if (!f) return { kind: 'none' };
     const tag = tagOf(f);
     const type = tag === 'input' ? String(f.type || 'text').toLowerCase() : tag;
-    const secret = type === 'password' || /(^|\s)(cc-|password|one-time-code)/i.test(f.getAttribute('autocomplete') || '');
+    const secret = isProtected(f);
     if (tag === 'input' || tag === 'textarea') return { kind: 'value', type, value: String(f.value), secret };
     return { kind: 'editable', type, value: String(f.innerText || ''), secret };
   };
@@ -2766,7 +2841,8 @@ const TYPING_FN: &str = r#"function (step, arg) {
     return now;
   }
   return null;
-}"#;
+}"#
+);
 
 /// Where a hand would click an element, as the `point` step of [`TYPING_FN`]
 /// answers it.
@@ -3739,6 +3815,60 @@ fn hold_point_arguments(
   }
 }
 
+/// A number argument; anything but a number fails the bounds checks it meets
+/// next, with their words.
+fn number_argument(arguments: &serde_json::Value, key: &str) -> Option<f64> {
+  match arguments.get(key) {
+    None | Some(serde_json::Value::Null) => None,
+    Some(value) => Some(value.as_f64().unwrap_or(f64::NAN)),
+  }
+}
+
+/// Where the arguments of `drag` say to let go, named exactly one way.
+fn drop_target(arguments: &serde_json::Value) -> Result<DropTarget, AgentError> {
+  let number = |key: &str| number_argument(arguments, key);
+  let refused = |message: &str| AgentError::InvalidArgument(message.to_string());
+  let mut ways = Vec::new();
+  match (number("by_x"), number("by_y")) {
+    (None, None) => {}
+    (x, y) => {
+      let (x, y) = (x.unwrap_or(0.0), y.unwrap_or(0.0));
+      if !x.is_finite() || !y.is_finite() || x.hypot(y) < 1.0 {
+        return Err(refused(
+          "by_x and by_y are numbers of CSS pixels, and move at least 1",
+        ));
+      }
+      ways.push(DropTarget::Offset(x, y));
+    }
+  }
+  match (number("to_x"), number("to_y")) {
+    (None, None) => {}
+    (Some(x), Some(y)) => ways.push(DropTarget::Point(ViewportPoint { x, y })),
+    _ => return Err(refused("Give to_x and to_y together")),
+  }
+  if let Some(selector) = arguments.get("to_selector").and_then(|v| v.as_str()) {
+    if !selector.trim().is_empty() {
+      ways.push(DropTarget::Element(ElementRef::Selector(
+        selector.to_string(),
+      )));
+    }
+  }
+  if let Some(locator) = arguments.get("to_locator").filter(|v| !v.is_null()) {
+    let locator: LocatorDescription = serde_json::from_value(locator.clone())
+      .map_err(|e| AgentError::InvalidArgument(format!("to_locator: {e}")))?;
+    validate_locator(&locator)?;
+    ways.push(DropTarget::Element(ElementRef::Locator(canonical_locator(
+      &locator,
+    ))));
+  }
+  match (ways.pop(), ways.is_empty()) {
+    (Some(way), true) => Ok(way),
+    _ => Err(refused(
+      "Say where to drop it one way: by_x and by_y, to_x and to_y, to_selector, or to_locator",
+    )),
+  }
+}
+
 /// Press what `target` names, keep the button down for about `duration_ms`
 /// with the small movements a held hand makes, and let go.
 ///
@@ -3784,6 +3914,150 @@ async fn agent_press_and_hold(
     navigated,
     button: button.to_string(),
     held_ms,
+  })
+}
+
+/// Where `drag` lets go.
+#[derive(Debug)]
+enum DropTarget {
+  /// A viewport point.
+  Point(ViewportPoint),
+  /// This far from where the drag starts, in CSS pixels.
+  Offset(f64, f64),
+  /// The centre of an element.
+  Element(ElementRef),
+}
+
+/// Glide to `from`, clasp, carry it to `to` as `plan` says, and unclasp, on
+/// an open session with `Page.enable` on. Returns whether a page load
+/// followed, and whether the page made it an HTML drag and drop.
+async fn vellum_drag_in(
+  session: &mut WayfernSession,
+  from: ViewportTarget,
+  to: ViewportPoint,
+  viewport: (f64, f64),
+  plan: crate::human_hold::DragPlan,
+) -> Result<(bool, bool), AgentError> {
+  let origin = wayfern_cdp::glide_origin(&from, viewport);
+  let width = Some(from.width.min(from.height));
+  vellum::with_pointer(session, origin.0, origin.1, |s, p| {
+    Box::pin(async move {
+      vellum::glide(s, p, from.x, from.y, width).await?;
+      tokio::time::sleep(Duration::from_millis(plan.settle_ms)).await;
+      vellum::clasp(s, p, Some("left")).await?;
+      let carried = async {
+        tokio::time::sleep(Duration::from_millis(plan.grip_ms)).await;
+        let mut native = None;
+        for leg in &plan.legs {
+          let x = (to.x + leg.dx).clamp(0.0, viewport.0 - 1.0);
+          let y = (to.y + leg.dy).clamp(0.0, viewport.1 - 1.0);
+          let data = vellum::glide_dragging(s, p, x, y, Some(leg.width)).await?;
+          native = native.or(data);
+          if let Some(data) = &native {
+            wayfern_cdp::carry_native_drag(s, data, x, y).await?;
+          }
+          tokio::time::sleep(Duration::from_millis(leg.pause_ms)).await;
+        }
+        if let Some(data) = &native {
+          wayfern_cdp::drop_native_drag(s, data, to.x, to.y).await?;
+        }
+        Ok::<bool, WayfernError>(native.is_some())
+      }
+      .await;
+      // Let go on every path: a button left down stays down for the page.
+      let let_go = vellum::unclasp_awaiting_load(s, p, CLICK_LOAD_TIMEOUT).await;
+      let native = carried?;
+      Ok::<_, AgentError>((let_go?, native))
+    })
+  })
+  .await
+}
+
+/// Press what `target` names, carry it to `drop` and let go there: a slider,
+/// a puzzle piece, a card on a board.
+///
+/// The pointer goes most of the way in one movement, then corrects onto the
+/// exact point and rests a moment before it lets go, as a hand does.
+async fn agent_drag(
+  ctx: &AgentContext,
+  target: &HoldTarget,
+  drop: &DropTarget,
+) -> Result<AgentDrag, AgentError> {
+  let mut session = WayfernSession::open(&ctx.target).await?;
+  let outcome = async {
+    session.call("Page.enable", serde_json::json!({})).await?;
+    let viewport = wayfern_cdp::layout_viewport(&mut session).await?;
+    // The drop target first: finding it can scroll the page, and the start is
+    // measured after that.
+    let dropped = match drop {
+      DropTarget::Element(element) => {
+        let (object, located) = form_element(&mut session, element).await?;
+        hold_point(
+          &mut session,
+          &object,
+          located.as_ref().map(|l| l.backend_node_id),
+        )
+        .await?;
+        Some(object)
+      }
+      _ => None,
+    };
+    let (located, from) = match target {
+      HoldTarget::Element(element) => {
+        let (object, located) = form_element(&mut session, element).await?;
+        let backend_node_id = located.as_ref().map(|l| l.backend_node_id);
+        let point = hold_point(&mut session, &object, backend_node_id).await?;
+        (located, clamp_to_viewport(point, viewport))
+      }
+      HoldTarget::Point(point) => (None, click_at_target(*point, viewport)?),
+    };
+    let to = match (drop, dropped) {
+      (DropTarget::Point(point), _) => *point,
+      (DropTarget::Offset(x, y), _) => ViewportPoint {
+        x: from.x + x,
+        y: from.y + y,
+      },
+      (DropTarget::Element(_), Some(object)) => {
+        let at = wayfern_cdp::centre_on_screen(&mut session, &object).await?;
+        ViewportPoint { x: at.x, y: at.y }
+      }
+      (DropTarget::Element(_), None) => return Err(not_visible()),
+    };
+    click_at_target(to, viewport)?;
+    let plan = crate::human_hold::random_drag(to.x - from.x, to.y - from.y);
+    let intercept = |enabled: bool| serde_json::json!({ "enabled": enabled });
+    // Without this the page's own drag and drop would hand the pointer to the
+    // system, which no browser command moves.
+    let _ = session
+      .call("Input.setInterceptDrags", intercept(true))
+      .await;
+    let start = ViewportPoint {
+      x: from.x,
+      y: from.y,
+    };
+    let done = vellum_drag_in(&mut session, from, to, viewport, plan).await;
+    let _ = session
+      .call("Input.setInterceptDrags", intercept(false))
+      .await;
+    Ok::<_, AgentError>((located, start, to, done?))
+  }
+  .await;
+  let _ = session
+    .call(
+      "Runtime.releaseObjectGroup",
+      serde_json::json!({ "objectGroup": FORM_GROUP }),
+    )
+    .await;
+  let _ = session.call("Page.disable", serde_json::json!({})).await;
+  session.close().await;
+  let (located, from, to, (navigated, native)) = outcome?;
+  Ok(AgentDrag {
+    dragged: true,
+    matched: located.map(|l| l.matched),
+    from,
+    to,
+    native,
+    navigated,
   })
 }
 
@@ -3929,6 +4203,7 @@ pub(crate) async fn agent_pick_element(
 // --- Form tools: options of a select, files of a file input -----------------
 
 /// How a form tool names its element.
+#[derive(Debug)]
 enum ElementRef {
   Selector(String),
   /// An entry of the session's last `get_interactive_elements` listing.
@@ -4750,8 +5025,8 @@ struct LayoutMetrics {
   height: f64,
   page_width: f64,
   page_height: f64,
-  /// Device pixels per CSS pixel.
-  dpr: f64,
+  /// Device-independent pixels per CSS pixel: the zoom of the page.
+  zoom: f64,
 }
 
 impl LayoutMetrics {
@@ -4763,11 +5038,6 @@ impl LayoutMetrics {
     let height = number("/cssVisualViewport/clientHeight")
       .or_else(|| number("/cssLayoutViewport/clientHeight"))
       .unwrap_or(800.0);
-    // The deprecated viewport is in device pixels, so the two give the ratio.
-    let dpr = number("/visualViewport/clientWidth")
-      .map(|device| device / width)
-      .filter(|dpr| dpr.is_finite() && *dpr >= 0.5 && *dpr <= 8.0)
-      .unwrap_or(1.0);
     Self {
       x: number("/cssVisualViewport/pageX").unwrap_or(0.0),
       y: number("/cssVisualViewport/pageY").unwrap_or(0.0),
@@ -4779,19 +5049,81 @@ impl LayoutMetrics {
       page_height: number("/cssContentSize/height")
         .or_else(|| number("/contentSize/height"))
         .unwrap_or(height),
-      dpr,
+      zoom: number("/cssVisualViewport/zoom")
+        .filter(|zoom| (0.1..=10.0).contains(zoom))
+        .unwrap_or(1.0),
     }
   }
 }
 
-/// The capture scale that keeps an image `css_width` wide at most `max_width`
-/// device pixels across. Never above 1: a capture is never upscaled.
-fn screenshot_scale(css_width: f64, dpr: f64, max_width: f64) -> f64 {
-  let output = css_width * dpr;
-  if !(output.is_finite() && output > 0.0) {
-    return 1.0;
+/// How the area a capture names relates to what the window draws.
+///
+/// `Page.captureScreenshot` takes its area in the window's own units. The page
+/// reports CSS pixels instead, which differ by the zoom of the page, and a
+/// window can draw its page smaller than the size it reports: a tab in the
+/// background, or a profile whose screen is larger than this one. The number
+/// of image pixels per unit is not told either, because the page reports the
+/// pixel ratio of its fingerprint. So both are measured, from two captures
+/// that are thrown away.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct CaptureScale {
+  /// Capture units per CSS pixel.
+  units: f64,
+  /// Image pixels per capture unit, at scale 1.
+  pixels: f64,
+}
+
+/// The height of the measuring strip, in capture units.
+const MEASURE_STRIP: f64 = 8.0;
+
+impl CaptureScale {
+  /// `window` is the width of a capture of the whole window, and `strip` that
+  /// of an area `asked` units wide, which is what the window reports to be.
+  fn measured(window: Option<u32>, strip: Option<u32>, asked: f64, zoom: f64) -> Self {
+    let positive = |width: Option<u32>| width.map(f64::from).filter(|width| *width > 0.0);
+    let pixels = positive(strip)
+      .map(|strip| strip / asked)
+      .filter(|pixels| (0.1..=10.0).contains(pixels))
+      .unwrap_or(1.0);
+    let fit = positive(window)
+      .zip(positive(strip))
+      .map(|(window, strip)| window / strip)
+      .filter(|fit| (0.1..=10.0).contains(fit))
+      .unwrap_or(1.0);
+    Self {
+      units: zoom * fit,
+      pixels,
+    }
   }
-  (max_width / output).clamp(0.05, 1.0)
+
+  /// The scale that keeps an image of `css_width` at most `max_width` pixels
+  /// wide. Never above 1: a capture is never upscaled.
+  fn to_fit(self, css_width: f64, max_width: f64) -> f64 {
+    let output = css_width * self.units * self.pixels;
+    if !(output.is_finite() && output > 0.0) {
+      return 1.0;
+    }
+    (max_width / output).clamp(0.05, 1.0)
+  }
+}
+
+/// The widest an image may be when the caller does not say: 1280 pixels, and
+/// more for a wide page, so its text can still be read. 2000 is the most that
+/// every model takes when a conversation holds many images.
+fn default_image_width(css_width: f64) -> f64 {
+  (css_width * 0.65).clamp(1280.0, 2000.0)
+}
+
+/// The width of an encoded image, from its header.
+fn image_width(base64: &str) -> Option<u32> {
+  use base64::{engine::general_purpose, Engine as _};
+  let bytes = general_purpose::STANDARD.decode(base64).ok()?;
+  image::ImageReader::new(std::io::Cursor::new(bytes))
+    .with_guessed_format()
+    .ok()?
+    .into_dimensions()
+    .ok()
+    .map(|(width, _)| width)
 }
 
 /// The wheel distance for `pages` viewports in `direction`. A page is 85% of
@@ -5288,6 +5620,7 @@ impl McpServer {
         | "click_locator"
         | "click_at"
         | "press_and_hold"
+        | "drag"
         | "type_locator"
         | "extract_structured"
         | "pick_element"
@@ -6538,7 +6871,7 @@ impl McpServer {
             },
             "max_width": {
               "type": "integer",
-              "description": "Widest the image may be, in pixels, 320 to 4096 (default: 1280). A wider page is scaled down, never up."
+              "description": "Widest the image may be, in pixels, 320 to 4096 (default: 1280, and up to 2000 for a page wider than 1970). A wider page is scaled down, never up."
             }
           },
           "required": ["profile_id"]
@@ -7368,6 +7701,49 @@ impl McpServer {
           },
           "required": ["profile_id", "x", "y"]
         }),
+      },
+      McpTool {
+        name: "drag".to_string(),
+        description: "Drag an element or a point and drop it: a slider, a slide-to-verify or puzzle-piece check, a card on a board. The pointer moves onto it as for a click, presses, carries it along a human path, corrects onto the exact spot, rests a moment and lets go. Name what to drag by selector, locator, or index from get_interactive_elements, or give x and y, as for click_at, for a handle in a canvas or a cross-origin frame. Say where to drop it one way: by_x and by_y (how far, the usual choice for a slider), to_x and to_y (a viewport point), or to_selector or to_locator (the centre of an element). For a puzzle, take a screenshot, measure how far the gap is from the piece, drag the handle that far, and look at a new screenshot: the piece can move more or less than the handle. Page drag and drop (draggable elements) works too. Returns from and to, in viewport CSS pixels, and whether a page load followed.".to_string(),
+        input_schema: form_tool_schema(
+          "element to drag",
+          serde_json::json!({
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Instead of an element: where to press, from the viewport's left edge, in CSS pixels, as for click_at. Give x and y together"
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Instead of an element: where to press, from the viewport's top edge, in CSS pixels"
+            },
+            "by_x": {
+              "type": "number",
+              "description": "How far to drag to the right, in CSS pixels; negative to the left"
+            },
+            "by_y": {
+              "type": "number",
+              "description": "How far to drag down, in CSS pixels; negative up"
+            },
+            "to_x": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Where to let go, from the viewport's left edge, in CSS pixels. Give to_x and to_y together"
+            },
+            "to_y": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Where to let go, from the viewport's top edge, in CSS pixels"
+            },
+            "to_selector": {
+              "type": "string",
+              "description": "CSS selector of the element to drop it on"
+            },
+            "to_locator": locator_schema("Instead of to_selector: how to name the element to drop it on")
+          }),
+          &[],
+        ),
       },
       McpTool {
         name: "press_and_hold".to_string(),
@@ -8516,6 +8892,14 @@ impl McpServer {
         )
         .await?;
         self.handle_press_and_hold(caller, arguments).await
+      }
+      "drag" => {
+        Self::require_capability(
+          "Browser automation",
+          CLOUD_AUTH.can_use_browser_automation().await,
+        )
+        .await?;
+        self.handle_drag(caller, arguments).await
       }
       "type_locator" => {
         Self::require_capability(
@@ -12600,8 +12984,7 @@ impl McpServer {
     let max_width = arguments
       .get("max_width")
       .and_then(|v| v.as_u64())
-      .unwrap_or(1280)
-      .clamp(320, 4096) as f64;
+      .map(|width| width.clamp(320, 4096) as f64);
 
     let target = self.resolve_cdp_target(profile_id).await?;
 
@@ -12611,18 +12994,21 @@ impl McpServer {
       params["quality"] = serde_json::json!(q.clamp(0, 100));
     }
 
+    // First: drawing a tab that was in the background can change its size.
+    let window = self.measure_capture(&target, None).await;
     let layout = self.layout_metrics(&target).await?;
+    let scale = self.capture_scale(&target, window, &layout).await;
     let (x, y, width, height) = if full_page {
       (0.0, 0.0, layout.page_width, layout.page_height)
     } else {
       (layout.x, layout.y, layout.width, layout.height)
     };
     params["clip"] = serde_json::json!({
-      "x": x,
-      "y": y,
-      "width": width,
-      "height": height,
-      "scale": screenshot_scale(width, layout.dpr, max_width),
+      "x": x * scale.units,
+      "y": y * scale.units,
+      "width": width * scale.units,
+      "height": height * scale.units,
+      "scale": scale.to_fit(width, max_width.unwrap_or_else(|| default_image_width(width))),
     });
     if full_page {
       params["captureBeyondViewport"] = serde_json::json!(true);
@@ -12653,6 +13039,55 @@ impl McpServer {
     let masked =
       crate::mcp_redact::black_out(&image, format, clip, &boxes).map_err(|_| redaction_failed())?;
     Ok((general_purpose::STANDARD.encode(masked), format.to_string()))
+  }
+
+  /// The width of a throwaway capture: of `clip`, or of the whole window.
+  async fn measure_capture(
+    &self,
+    target: &CdpTarget,
+    clip: Option<serde_json::Value>,
+  ) -> Option<u32> {
+    let mut params = serde_json::json!({ "format": "jpeg", "quality": 1 });
+    if let Some(clip) = clip {
+      params["clip"] = clip;
+    }
+    let reply = self
+      .send_cdp(target, "Page.captureScreenshot", params)
+      .await
+      .ok()?;
+    image_width(reply.get("data")?.as_str()?)
+  }
+
+  /// How a capture of this page relates to its CSS pixels. `window` is the
+  /// width of a capture of the whole window.
+  async fn capture_scale(
+    &self,
+    target: &CdpTarget,
+    window: Option<u32>,
+    layout: &LayoutMetrics,
+  ) -> CaptureScale {
+    // The window with its scrollbar, which the layout metrics leave out.
+    let inner = self
+      .send_cdp(
+        target,
+        "Runtime.evaluate",
+        serde_json::json!({ "expression": "window.innerWidth", "returnByValue": true }),
+      )
+      .await
+      .ok()
+      .and_then(|reply| reply.pointer("/result/value").and_then(|v| v.as_f64()))
+      .filter(|inner| *inner >= layout.width && *inner <= layout.width + 40.0)
+      .unwrap_or(layout.width);
+    let asked = inner * layout.zoom;
+    let strip = self
+      .measure_capture(
+        target,
+        Some(serde_json::json!({
+          "x": 0, "y": 0, "width": asked, "height": MEASURE_STRIP, "scale": 1,
+        })),
+      )
+      .await;
+    CaptureScale::measured(window, strip, asked, layout.zoom)
   }
 
   /// The boxes a redacted screenshot blacks out, in page coordinates, found
@@ -12934,18 +13369,12 @@ impl McpServer {
     let js = if let Some(sel) = selector {
       let sel_escaped = sel.replace('\\', "\\\\").replace('\'', "\\'");
       if format == "html" {
-        format!(
-          r#"(() => {{
-            const el = document.querySelector('{}');
-            return el ? el.outerHTML : null;
-          }})()"#,
-          sel_escaped
-        )
+        page_html_js(&format!("document.querySelector('{sel_escaped}')"))
       } else {
         rendered_text_js(&format!("document.querySelector('{sel_escaped}')"))
       }
     } else if format == "html" {
-      "document.documentElement.outerHTML".to_string()
+      page_html_js("document.documentElement")
     } else {
       rendered_text_js("document.body")
     };
@@ -13367,40 +13796,64 @@ impl McpServer {
     Self::json_content(&clicked)
   }
 
+  /// What `press_and_hold` and `drag` press: an element, or x and y.
+  async fn hold_target(
+    &self,
+    caller: McpCaller<'_>,
+    profile_id: &str,
+    arguments: &serde_json::Value,
+  ) -> Result<HoldTarget, McpError> {
+    let point = hold_point_arguments(
+      number_argument(arguments, "x"),
+      number_argument(arguments, "y"),
+    )
+    .map_err(AgentError::into_mcp)?;
+    let Some(point) = point else {
+      return Ok(HoldTarget::Element(
+        self.form_element_ref(caller, profile_id, arguments).await?,
+      ));
+    };
+    let named = ["selector", "locator", "index", "element_id"]
+      .into_iter()
+      .any(|key| arguments.get(key).is_some_and(|v| !v.is_null()));
+    if named {
+      return Err(McpError {
+        code: -32602,
+        message: "Name what to press one way: selector, locator, index, element_id, or x and y"
+          .to_string(),
+        data: None,
+      });
+    }
+    Ok(HoldTarget::Point(point))
+  }
+
+  async fn handle_drag(
+    &self,
+    caller: McpCaller<'_>,
+    arguments: &serde_json::Value,
+  ) -> Result<serde_json::Value, McpError> {
+    let profile_id = Self::require_str(arguments, "profile_id")?;
+    let drop = drop_target(arguments).map_err(AgentError::into_mcp)?;
+    let target = self.hold_target(caller, profile_id, arguments).await?;
+    let ctx = self.agent_context(profile_id).await?;
+    let dragged = agent_drag(&ctx, &target, &drop)
+      .await
+      .map_err(AgentError::into_mcp)?;
+    Self::json_content(&dragged)
+  }
+
   async fn handle_press_and_hold(
     &self,
     caller: McpCaller<'_>,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
     let profile_id = Self::require_str(arguments, "profile_id")?;
-    // Anything but a number fails the bounds checks with the same words.
-    let number = |key: &str| match arguments.get(key) {
-      None | Some(serde_json::Value::Null) => None,
-      Some(value) => Some(value.as_f64().unwrap_or(f64::NAN)),
-    };
     let (duration_ms, button) = hold_settings(
-      number("duration_ms"),
+      number_argument(arguments, "duration_ms"),
       arguments.get("button").and_then(|v| v.as_str()),
     )
     .map_err(AgentError::into_mcp)?;
-    let point = hold_point_arguments(number("x"), number("y")).map_err(AgentError::into_mcp)?;
-    let target = match point {
-      Some(point) => {
-        let named = ["selector", "locator", "index", "element_id"]
-          .into_iter()
-          .any(|key| arguments.get(key).is_some_and(|v| !v.is_null()));
-        if named {
-          return Err(McpError {
-            code: -32602,
-            message: "Name what to hold one way: selector, locator, index, element_id, or x and y"
-              .to_string(),
-            data: None,
-          });
-        }
-        HoldTarget::Point(point)
-      }
-      None => HoldTarget::Element(self.form_element_ref(caller, profile_id, arguments).await?),
-    };
+    let target = self.hold_target(caller, profile_id, arguments).await?;
     let ctx = self.agent_context(profile_id).await?;
     let held = agent_press_and_hold(&ctx, &target, duration_ms, button)
       .await
@@ -15015,22 +15468,34 @@ mod tests {
 
   #[test]
   fn a_screenshot_is_scaled_down_to_the_width_asked_and_never_up() {
-    assert_eq!(screenshot_scale(1280.0, 1.0, 1280.0), 1.0);
-    assert_eq!(screenshot_scale(1280.0, 2.0, 1280.0), 0.5);
-    assert_eq!(screenshot_scale(800.0, 1.0, 1280.0), 1.0);
-    assert_eq!(screenshot_scale(0.0, 1.0, 1280.0), 1.0);
+    // A Retina window at 80% zoom that draws a page of 2400 CSS pixels in
+    // 1800 units, though it reports 1920.
+    let scale = CaptureScale::measured(Some(3600), Some(3840), 1920.0, 0.8);
+    assert_eq!(scale.pixels, 2.0);
+    assert!((scale.units * 2400.0 - 1800.0).abs() < 1e-9);
+    assert!((scale.to_fit(2400.0, 1200.0) - 1.0 / 3.0).abs() < 1e-9);
+    // One pixel a unit, whatever ratio the page reports.
+    let plain = CaptureScale::measured(Some(3120), Some(3120), 3120.0, 1.0);
+    assert_eq!((plain.units, plain.pixels), (1.0, 1.0));
+    assert_eq!(plain.to_fit(800.0, 1280.0), 1.0);
+    assert_eq!(plain.to_fit(0.0, 1280.0), 1.0);
+    // Nothing measured: the zoom alone.
+    let bare = CaptureScale::measured(None, None, 1000.0, 0.5);
+    assert_eq!((bare.units, bare.pixels), (0.5, 1.0));
+    assert_eq!(default_image_width(1280.0), 1280.0);
+    assert_eq!(default_image_width(2400.0), 1560.0);
+    assert_eq!(default_image_width(3120.0), 2000.0);
 
     let metrics = LayoutMetrics::from_reply(&serde_json::json!({
-      "cssVisualViewport": { "pageX": 0, "pageY": 600, "clientWidth": 1280, "clientHeight": 720 },
-      "visualViewport": { "clientWidth": 2560 },
+      "cssVisualViewport": { "pageX": 0, "pageY": 600, "clientWidth": 1280, "clientHeight": 720, "zoom": 1.25 },
       "cssContentSize": { "width": 1280, "height": 5000 },
     }));
     assert_eq!(metrics.y, 600.0);
-    assert_eq!(metrics.dpr, 2.0);
+    assert_eq!(metrics.zoom, 1.25);
     assert_eq!(metrics.page_height, 5000.0);
     // An older browser without the CSS metrics still gets a sane capture.
     let bare = LayoutMetrics::from_reply(&serde_json::json!({}));
-    assert_eq!((bare.width, bare.dpr), (1280.0, 1.0));
+    assert_eq!((bare.width, bare.zoom), (1280.0, 1.0));
   }
 
   #[test]
@@ -15111,7 +15576,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      144,
+      145,
       "the tool list is a published contract; update this number deliberately"
     );
 
