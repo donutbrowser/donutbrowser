@@ -30,6 +30,8 @@ export interface BrowserProfile {
   note_icon?: string | null;
   /** One of `NOTE_COLORS` in `lib/note-format.ts`. */
   note_color?: string | null;
+  /** The person's own key for the account; a table import skips known ones. */
+  external_id?: string;
   window_color?: string; // Per-profile window frame color "#RRGGBB"; auto-derived from the id when unset
   sync_mode?: SyncMode;
   encryption_salt?: string;

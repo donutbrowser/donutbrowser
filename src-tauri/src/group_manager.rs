@@ -88,6 +88,10 @@ impl GroupManager {
     _app_handle: &tauri::AppHandle,
     name: String,
   ) -> Result<ProfileGroup, Box<dyn std::error::Error>> {
+    self.add_group(name)
+  }
+
+  pub(crate) fn add_group(&self, name: String) -> Result<ProfileGroup, Box<dyn std::error::Error>> {
     if name.trim().is_empty() {
       return Err(
         serde_json::json!({ "code": "NAME_CANNOT_BE_EMPTY" })

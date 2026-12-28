@@ -25,6 +25,9 @@ bui = "bui"
 # German and French words in the tray menu labels (tray.rs).
 Alle = "Alle"
 cours = "cours"
+# French and Turkish column names of a profile table (profile_table/columns.rs).
+groupe = "groupe"
+grup = "grup"
 
 [default.extend-identifiers]
 # Chrome Web Store extension name in the known-VPN list.

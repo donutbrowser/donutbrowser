@@ -6,6 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuFileArchive, LuFolder } from "react-icons/lu";
 import { toast } from "sonner";
+import {
+  TableImportActions,
+  TableResultStep,
+  TableReviewStep,
+  TableSourceStep,
+} from "@/components/import-table/table-import";
+import { useTableImport } from "@/components/import-table/use-table-import";
 import { LoadingButton } from "@/components/loading-button";
 import { ImportProfileArchive } from "@/components/profile-transfer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -166,7 +173,7 @@ interface ImportProfileDialogProps {
 }
 
 type Step = "select" | "configure" | "importing";
-type ImportMode = "auto-detect" | "manual" | "donut-archive";
+type ImportMode = "auto-detect" | "manual" | "table" | "donut-archive";
 type DuplicateStrategy = "rename" | "skip";
 
 export function ImportProfileDialog({
@@ -225,6 +232,10 @@ export function ImportProfileDialog({
   const { groups } = useGroupEvents();
   const { vpnConfigs } = useVpnEvents();
   const motionAllowed = useMotionAllowed();
+  const table = useTableImport();
+  // Past its first step a table takes the page, with its own actions.
+  const isTable = currentStep === "select" && importMode === "table";
+  const tableTakesPage = isTable && table.step !== "source";
 
   const activeProfiles =
     importMode === "auto-detect" ? detectedProfiles : scannedProfiles;
@@ -536,6 +547,7 @@ export function ImportProfileDialog({
   );
 
   const handleClose = () => {
+    table.reset();
     void cleanupExtractedDir(extractedDir);
     setCurrentStep("select");
     setImportMode(detectedProfiles.length > 0 ? "auto-detect" : "manual");
@@ -651,9 +663,18 @@ export function ImportProfileDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div
-            className={cn("space-y-6", subPage && "mx-auto w-full max-w-3xl")}
+            className={cn(
+              tableTakesPage ? "h-full" : "space-y-6",
+              subPage && "mx-auto w-full max-w-3xl",
+            )}
           >
-            {currentStep === "select" && (
+            {tableTakesPage &&
+              (table.step === "review" ? (
+                <TableReviewStep table={table} />
+              ) : (
+                <TableResultStep table={table} />
+              ))}
+            {currentStep === "select" && !tableTakesPage && (
               <AnimatedTabs
                 value={importMode}
                 onValueChange={(v) => {
@@ -668,6 +689,9 @@ export function ImportProfileDialog({
                   </AnimatedTabsTrigger>
                   <AnimatedTabsTrigger value="manual" disabled={isLoading}>
                     {t("importProfile.manualImport")}
+                  </AnimatedTabsTrigger>
+                  <AnimatedTabsTrigger value="table" disabled={isLoading}>
+                    {t("importTable.tab")}
                   </AnimatedTabsTrigger>
                   <AnimatedTabsTrigger
                     value="donut-archive"
@@ -770,6 +794,10 @@ export function ImportProfileDialog({
                     {scannedProfiles.length > 0 &&
                       renderProfileList(scannedProfiles)}
                   </div>
+                </AnimatedTabsContent>
+
+                <AnimatedTabsContent value="table">
+                  <TableSourceStep table={table} />
                 </AnimatedTabsContent>
 
                 <AnimatedTabsContent value="donut-archive">
@@ -1258,19 +1286,23 @@ export function ImportProfileDialog({
         >
           {currentStep === "select" && (
             <>
-              {!subPage && (
+              {!subPage && !tableTakesPage && (
                 <RippleButton variant="outline" onClick={handleClose}>
                   {t("common.buttons.cancel")}
                 </RippleButton>
               )}
-              <RippleButton
-                disabled={selectedPaths.size === 0}
-                onClick={() => {
-                  setCurrentStep("configure");
-                }}
-              >
-                {t("importProfile.nextButton")}
-              </RippleButton>
+              {isTable ? (
+                <TableImportActions table={table} onClose={handleClose} />
+              ) : (
+                <RippleButton
+                  disabled={selectedPaths.size === 0}
+                  onClick={() => {
+                    setCurrentStep("configure");
+                  }}
+                >
+                  {t("importProfile.nextButton")}
+                </RippleButton>
+              )}
             </>
           )}
           {currentStep === "configure" && (

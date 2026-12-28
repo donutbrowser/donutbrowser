@@ -145,6 +145,8 @@ sys-locale = "0.3"
 jsonc-parser = { version = "0.35", features = ["cst", "serde_json"] }
 toml_edit = "0.25"
 rusty-leveldb = "4.0.2"
+# Reads the XLSX files of a profile table import.
+calamine = "0.41"
 
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", features = ["signal", "process"] }

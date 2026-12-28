@@ -225,6 +225,7 @@ mod profile_importer;
 mod profile_previews;
 mod profile_requests;
 mod profile_statuses;
+mod profile_table;
 mod profile_templates;
 mod profile_totp;
 mod proxy_distribution;
@@ -2094,6 +2095,7 @@ async fn generate_sample_fingerprint(
     note: None,
     note_icon: None,
     note_color: None,
+    external_id: None,
     window_color: None,
     sync_mode: crate::profile::types::SyncMode::Disabled,
     encryption_salt: None,
@@ -3640,6 +3642,13 @@ pub fn run_with_builder(
       profile_templates::save_profile_template_from_profile,
       profile_templates::bulk_create_profiles,
       profile_templates::cancel_bulk_create_profiles,
+      profile_table::open_profile_table,
+      profile_table::preview_profile_table,
+      profile_table::import_profile_table,
+      profile_table::cancel_profile_table_import,
+      profile_table::save_profile_table_rest,
+      profile_table::save_sample_profile_table,
+      profile_table::close_profile_table,
       totp::generate_totp_code,
       profile_totp::list_profile_totp,
       profile_totp::add_profile_totp,

@@ -751,6 +751,7 @@ mod tests {
       note: None,
       note_icon: None,
       note_color: None,
+      external_id: None,
       window_color: None,
       sync_mode: crate::profile::types::SyncMode::Disabled,
       encryption_salt: None,

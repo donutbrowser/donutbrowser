@@ -46,6 +46,7 @@ const TEAM_DATA_COMMANDS: &[&str] = &[
   "bulk_create_profiles",
   "import_browser_profiles",
   "import_profile_archive",
+  "import_profile_table",
   "distribute_proxies_to_profiles",
   "assign_profiles_to_group",
   "assign_extension_group_to_profile",

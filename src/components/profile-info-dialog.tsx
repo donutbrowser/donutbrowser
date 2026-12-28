@@ -1543,6 +1543,12 @@ function ProfileInfoLayout({
                           : t("profileInfo.values.unknown")
                       }
                     />
+                    {profile.external_id && (
+                      <InfoCard
+                        label={t("importTable.fields.externalId")}
+                        value={profile.external_id}
+                      />
+                    )}
                     <InfoCard
                       label={t("profileInfo.fields.lastLaunched")}
                       value={

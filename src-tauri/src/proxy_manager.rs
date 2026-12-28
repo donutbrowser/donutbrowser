@@ -793,7 +793,9 @@ impl ProxyManager {
   /// Xray-carried proxies keep their whole configuration in the share link
   /// (`vless_uri`, named before VMess, Trojan and Hysteria2 joined). The link
   /// decides the type, so a VMess link saved under "VLESS" is stored as VMess.
-  fn normalize_proxy_settings(mut proxy_settings: ProxySettings) -> Result<ProxySettings, String> {
+  pub(crate) fn normalize_proxy_settings(
+    mut proxy_settings: ProxySettings,
+  ) -> Result<ProxySettings, String> {
     if !crate::xray::is_xray_proxy_type(&proxy_settings.proxy_type) {
       proxy_settings.vless_uri = None;
       return Ok(proxy_settings);
@@ -825,6 +827,20 @@ impl ProxyManager {
     name: String,
     proxy_settings: ProxySettings,
   ) -> Result<StoredProxy, String> {
+    let stored_proxy = self.add_stored_proxy(name, proxy_settings)?;
+    if let Err(e) = events::emit_empty("proxies-changed") {
+      log::warn!("Event emit failed event=proxies-changed err=\"{e}\"");
+    }
+    Ok(stored_proxy)
+  }
+
+  /// `create_stored_proxy` without the event, for a batch that sends one at
+  /// its end.
+  pub(crate) fn add_stored_proxy(
+    &self,
+    name: String,
+    proxy_settings: ProxySettings,
+  ) -> Result<StoredProxy, String> {
     if name.trim().is_empty() {
       return Err(serde_json::json!({ "code": "NAME_CANNOT_BE_EMPTY" }).to_string());
     }
@@ -847,11 +863,6 @@ impl ProxyManager {
 
     if let Err(e) = self.save_proxy(&stored_proxy) {
       log::error!("Proxy save failed proxy={} err=\"{e}\"", stored_proxy.id);
-    }
-
-    // Emit event for reactive UI updates
-    if let Err(e) = events::emit_empty("proxies-changed") {
-      log::warn!("Event emit failed event=proxies-changed err=\"{e}\"");
     }
 
     if stored_proxy.sync_enabled {

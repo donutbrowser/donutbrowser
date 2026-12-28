@@ -42,6 +42,7 @@ donutbrowser/
 │   │   ├── profile-note/             # Profile notes: the drawn Markdown subset, the editor popover (table cell and Profile info), icon and color pickers; format and toolbar edits in lib/note-format.ts
 │   │   ├── settings/                 # Settings page parts: rows, choice cards, theme previews, sounds, autosave
 │   │   ├── feature-clip.tsx          # Recordings of the app (public/clips) for tips and onboarding
+│   │   ├── import-table/              # Table source of the import page: state, column match, rows with their results
 │   │   ├── agent-chat/               # Agent page: chats, composer, sidebar, templates gallery (catalog in lib/agent-templates.ts)
 │   │   └── tips/                     # Feature tips: icons and the day's coach mark
 │   ├── hooks/                        # Event-driven React hooks, table preferences, filtering, and keyboard controls
@@ -101,6 +102,7 @@ donutbrowser/
 │   │   ├── site_storage.rs         # Oversized per-site storage: measure, notice after an early exit, move aside, delete backup
 │   │   ├── profile_importer.rs     # Bulk profile import (Chromium-family detection, ZIP, batch)
 │   │   ├── profile_templates.rs    # Synced profile templates and bulk create from a template
+│   │   ├── profile_table/          # Profiles from a table (CSV, TSV, XLSX, pasted cells): read.rs, columns.rs (header match), rows.rs (what each row becomes, no secrets), mod.rs (import; the device comes at the first launch)
 │   │   ├── profile_statuses.rs     # Synced profile statuses (name + color) set on profiles
 │   │   ├── totp.rs                 # RFC 6238 codes; profile_totp.rs keeps sealed per-profile keys (device only)
 │   │   ├── fingerprint_consistency.rs # Launch-time proxy exit vs fingerprint timezone/language check

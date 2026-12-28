@@ -128,6 +128,23 @@ export type BackendErrorCode =
   | "IMPORT_SOURCE_NOT_CHROMIUM"
   | "IMPORT_SOURCE_BROWSER_RUNNING"
   | "IMPORT_NO_ITEMS"
+  | "TABLE_EMPTY"
+  | "TABLE_TOO_LARGE"
+  | "TABLE_ENCODING"
+  | "TABLE_UNREADABLE"
+  | "TABLE_NOT_OPEN"
+  | "TABLE_IMPORT_BUSY"
+  | "TABLE_ROW_SHIFTED"
+  | "TABLE_ROW_EMPTY"
+  | "TABLE_NAME_REPEATED"
+  | "TABLE_ID_REPEATED"
+  | "TABLE_VALUE_TOO_LONG"
+  | "TABLE_PROXY_INVALID"
+  | "TABLE_PROXY_AMBIGUOUS"
+  | "TABLE_COOKIES_INVALID"
+  | "TABLE_COOKIES_NEED_SITE"
+  | "TABLE_COOKIES_EXPIRED"
+  | "TABLE_SAVE_FAILED"
   | "BROWSER_NOT_DOWNLOADED"
   | "BROWSER_DOWNLOAD_FAILED"
   | "ARCHIVE_EXTRACTION_FAILED"
@@ -835,6 +852,50 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.importSourceBrowserRunning", {
         browser: parsed.params?.browser ?? "",
       });
+    case "TABLE_EMPTY":
+      return t("backendErrors.tableEmpty");
+    case "TABLE_TOO_LARGE":
+      return t("backendErrors.tableTooLarge", {
+        rows: parsed.params?.rows ?? "",
+        columns: parsed.params?.columns ?? "",
+        megabytes: parsed.params?.megabytes ?? "",
+      });
+    case "TABLE_ENCODING":
+      return t("backendErrors.tableEncoding");
+    case "TABLE_UNREADABLE":
+      return t("backendErrors.tableUnreadable");
+    case "TABLE_NOT_OPEN":
+      return t("backendErrors.tableNotOpen");
+    case "TABLE_IMPORT_BUSY":
+      return t("backendErrors.tableImportBusy");
+    case "TABLE_ROW_SHIFTED":
+      return t("backendErrors.tableRowShifted");
+    case "TABLE_ROW_EMPTY":
+      return t("backendErrors.tableRowEmpty");
+    case "TABLE_NAME_REPEATED":
+      return t("backendErrors.tableNameRepeated", {
+        row: parsed.params?.row ?? "",
+      });
+    case "TABLE_ID_REPEATED":
+      return t("backendErrors.tableIdRepeated", {
+        row: parsed.params?.row ?? "",
+      });
+    case "TABLE_VALUE_TOO_LONG":
+      return t("backendErrors.tableValueTooLong", {
+        max: parsed.params?.max ?? "",
+      });
+    case "TABLE_PROXY_INVALID":
+      return t("backendErrors.tableProxyInvalid");
+    case "TABLE_PROXY_AMBIGUOUS":
+      return t("backendErrors.tableProxyAmbiguous");
+    case "TABLE_COOKIES_INVALID":
+      return t("backendErrors.tableCookiesInvalid");
+    case "TABLE_COOKIES_NEED_SITE":
+      return t("backendErrors.tableCookiesNeedSite");
+    case "TABLE_COOKIES_EXPIRED":
+      return t("backendErrors.tableCookiesExpired");
+    case "TABLE_SAVE_FAILED":
+      return t("backendErrors.tableSaveFailed");
     case "IMPORT_NO_ITEMS":
       return t("backendErrors.importNoItems");
     case "BROWSER_DOWNLOAD_FAILED":

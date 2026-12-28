@@ -6,6 +6,7 @@ import {
   readdir,
   readFile,
   realpath,
+  rm,
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
@@ -2124,6 +2125,286 @@ test("templates keep settings but never a device, and a batch stops at the hourl
         (await app.invoke("list_profile_templates")).map((t) => t.id),
         [saved.id],
       );
+    },
+    { seedDownloadedBrowser: true },
+  );
+});
+
+test("a table becomes profiles, and a second import of it makes none twice", async () => {
+  const totpKey = "JBSWY3DPEHPK3PXP";
+  const cookies = JSON.stringify([
+    { name: "sid", value: "table-cookie", domain: ".shop.example" },
+  ]);
+  const csvCell = (text) => `"${text.replaceAll('"', '""')}"`;
+  const table = [
+    "External ID;Name;Proxy;Cookies;2FA key;Group;Tags;Note",
+    `1001;Shop;10.1.1.1:8080:tableuser:tablepass;${csvCell(cookies)};${totpKey};Shops;"a, b";"line one\nline two"`,
+    "1002;;http://tableuser:tablepass@10.1.1.1:8080;;;shops;;",
+    "1007;Broken;not-a-proxy;;;;;",
+    "1003;Mail;;sid=1;;;;",
+    "1004;shop;;;;;;",
+    "1005;Last;;;;;;",
+  ].join("\r\n");
+  const settings = {
+    hasHeader: null,
+    columns: null,
+    cookieSite: null,
+    defaultName: "Profile {n}",
+  };
+  const outcomes = (preview) => preview.rows.map((row) => row.outcome);
+  const slot = (name) => `[data-slot="${name}"]`;
+
+  await withApp(
+    "entities-profile-table",
+    async (app) => {
+      const file = path.join(app.root, "accounts.csv");
+      await writeFile(file, `\uFEFF${table}`);
+
+      const preview = await app.invoke("open_profile_table", {
+        source: { kind: "file", path: file },
+        settings,
+      });
+      assert.equal(preview.hasHeader, true);
+      assert.equal(preview.columns.externalId, 0);
+      assert.deepEqual(outcomes(preview), [
+        "create",
+        "create",
+        "fail",
+        "fail",
+        "fail",
+        "create",
+      ]);
+      assert.match(preview.rows[2].error, /TABLE_PROXY_INVALID/);
+      assert.match(preview.rows[3].error, /TABLE_COOKIES_NEED_SITE/);
+      assert.match(preview.rows[4].error, /TABLE_NAME_REPEATED/);
+      assert.equal(preview.rows[1].name, "Profile 1");
+      assert.deepEqual(
+        preview.rows
+          .slice(0, 2)
+          .map((row) => [row.proxy.isNew, row.group.isNew]),
+        [
+          [true, true],
+          [false, false],
+        ],
+      );
+      const shown = JSON.stringify(preview);
+      for (const secret of ["tablepass", "table-cookie", totpKey]) {
+        assert.ok(!shown.includes(secret), "the preview holds no secret");
+      }
+      assert.deepEqual(await app.invoke("list_browser_profiles"), []);
+
+      // With the site, the cookies of the fourth row can be read.
+      const { tableId } = preview;
+      const withSite = { ...settings, cookieSite: "mail.example" };
+      assert.equal(
+        (
+          await app.invoke("preview_profile_table", {
+            tableId,
+            settings: withSite,
+          })
+        ).rows[3].outcome,
+        "create",
+      );
+
+      // A launcher seat changes nothing of the team.
+      const readOnly = path.join(app.root, "donut", "e2e-team-read-only");
+      await writeFile(readOnly, "");
+      assert.match(
+        await app.invokeError("import_profile_table", { tableId, settings }),
+        /TEAM_ROLE_READ_ONLY/,
+      );
+      await rm(readOnly);
+
+      const first = await app.invoke("import_profile_table", {
+        tableId,
+        settings: withSite,
+      });
+      assert.deepEqual(
+        first.map((row) => row.status),
+        ["created", "created", "failed", "created", "failed", "created"],
+      );
+      const profiles = await app.invoke("list_browser_profiles");
+      assert.equal(profiles.length, 4);
+      const shop = profiles.find((profile) => profile.name === "Shop");
+      const second = profiles.find((profile) => profile.name === "Profile 1");
+      assert.equal(shop.external_id, "1001");
+      assert.deepEqual(shop.tags, ["a", "b"]);
+      assert.equal(shop.note, "line one\nline two");
+      assert.equal(second.proxy_id, shop.proxy_id, "an equal proxy is shared");
+      assert.equal(second.group_id, shop.group_id);
+      assert.equal(
+        (await app.invoke("get_stored_proxies")).filter(
+          (proxy) => proxy.proxy_settings.host === "10.1.1.1",
+        ).length,
+        1,
+      );
+      assert.equal(
+        (await app.invoke("list_profile_totp", { profileId: shop.id })).length,
+        1,
+      );
+      assert.equal(
+        (await app.invoke("read_profile_cookies", { profileId: shop.id }))
+          .total_count,
+        1,
+      );
+
+      // Trying again leaves the made rows alone, and only the rest is saved.
+      const again = await app.invoke("import_profile_table", {
+        tableId,
+        settings: withSite,
+      });
+      assert.deepEqual(
+        again.map((row) => [row.row, row.status]),
+        [
+          [4, "failed"],
+          [6, "failed"],
+        ],
+      );
+      const rest = path.join(app.root, "rest.csv");
+      await app.invoke("save_profile_table_rest", {
+        tableId,
+        path: rest,
+        settings: withSite,
+      });
+      const saved = await readFile(rest, "utf8");
+      assert.equal(saved.trim().split("\r\n").length, 3);
+      assert.ok(saved.includes("not-a-proxy") && !saved.includes("tablepass"));
+      await app.invoke("cancel_profile_table_import", { tableId });
+      await app.invoke("close_profile_table", { tableId });
+      assert.match(
+        await app.invokeError("preview_profile_table", { tableId, settings }),
+        /TABLE_NOT_OPEN/,
+      );
+
+      const sample = path.join(app.root, "sample.csv");
+      await app.invoke("save_sample_profile_table", {
+        path: sample,
+        headers: ["Name", "Proxy"],
+      });
+      assert.equal(await readFile(sample, "utf8"), "\uFEFFName,Proxy\r\n");
+
+      // A cancel stops between rows, and the rest can be imported after it.
+      const long = await app.invoke("open_profile_table", {
+        source: {
+          kind: "text",
+          text: `name,2fa,tags\n${Array.from({ length: 12 }, (_, i) => `Long ${i},${totpKey},long`).join("\n")}`,
+        },
+        settings,
+      });
+      const stopped = await app.execute(
+        `const [tableId, settings] = arguments;
+         const invoke = window.__TAURI_INTERNALS__.invoke;
+         const run = invoke("import_profile_table", { tableId, settings });
+         return new Promise((resolve) => setTimeout(resolve, 100))
+           .then(() => invoke("cancel_profile_table_import", { tableId }))
+           .then(() => run);`,
+        [long.tableId, settings],
+      );
+      const statusOf = (rows, status) =>
+        rows.filter((row) => row.status === status).length;
+      assert.ok(statusOf(stopped, "cancelled") > 0, JSON.stringify(stopped));
+      assert.equal(
+        statusOf(stopped, "created") + statusOf(stopped, "cancelled"),
+        12,
+      );
+      const others = await app.invoke("import_profile_table", {
+        tableId: long.tableId,
+        settings,
+      });
+      assert.equal(others.length, statusOf(stopped, "cancelled"));
+      const longIds = (await app.invoke("list_browser_profiles"))
+        .filter((profile) => profile.tags.includes("long"))
+        .map((profile) => profile.id);
+      assert.equal(longIds.length, 12);
+      await app.invoke("delete_selected_profiles", { profileIds: longIds });
+
+      // The second import of the same table, pasted into the page.
+      const en = JSON.parse(
+        await readFile(
+          new URL("../../src/i18n/locales/en.json", import.meta.url),
+          "utf8",
+        ),
+      );
+      const modifier =
+        process.platform === "darwin" ? { meta: true } : { ctrl: true };
+      const resize = async (width, height) => {
+        await app.session.command("POST", "/window/rect", { width, height });
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      };
+      const captureThemes = async (label) => {
+        for (const theme of ["dark", "light"]) {
+          await app.execute(
+            `const root = document.documentElement;
+             root.classList.remove("light", "dark");
+             root.classList.add(arguments[0]);`,
+            [theme],
+          );
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          await app.capture(`${label}-${theme}`);
+        }
+      };
+      await resize(1440, 900);
+      await app.pressShortcut({ ...modifier, key: "o" });
+      await app.clickText(en.importTable.tab, { roles: ["tab"] });
+      await captureThemes("table-source-wide");
+      await app.execute(
+        `const field = document.querySelector(arguments[0]);
+         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")
+           .set.call(field, arguments[1]);
+         field.dispatchEvent(new Event("input", { bubbles: true }));`,
+        [
+          slot("table-import-cells"),
+          `${table}\r\n1006;New one;socks5://10.1.1.2:1080;${csvCell(cookies)};${totpKey};Shops;x;"a note"`,
+        ],
+      );
+      await app.clickSelector(slot("table-import-next"));
+      await app.waitForText(
+        en.importTable.countCreate.replace("{{count}}", "1"),
+      );
+      const statuses = () =>
+        app.execute(
+          `return [...document.querySelectorAll('[data-slot="table-import-rows"] [data-status]')].map((row) => row.dataset.status);`,
+        );
+      assert.deepEqual(await statuses(), [
+        "skip",
+        "skip",
+        "fail",
+        "skip",
+        "fail",
+        "skip",
+        "create",
+      ]);
+      assert.ok(!(await app.bodyText()).includes("tablepass"));
+      await captureThemes("table-review-wide");
+      await resize(640, 620);
+      await captureThemes("table-review-narrow");
+      const overflow = await app.execute(
+        `const table = document.querySelector('[data-slot="table-import-rows"]');
+         return table.scrollWidth - table.clientWidth;`,
+      );
+      assert.ok(overflow <= 1, `the rows fit the page (${overflow}px over)`);
+      await resize(1440, 900);
+
+      await app.clickSelector(slot("table-import-run"));
+      await app.waitFor(async () => (await statuses()).includes("created"), {
+        description: "the result of each row",
+      });
+      assert.deepEqual(await statuses(), [
+        "skipped",
+        "skipped",
+        "failed",
+        "skipped",
+        "failed",
+        "skipped",
+        "created",
+      ]);
+      await captureThemes("table-result-wide");
+      await resize(640, 620);
+      await captureThemes("table-result-narrow");
+      const after = await app.invoke("list_browser_profiles");
+      assert.equal(after.length, 5);
+      assert.equal(new Set(after.map((p) => p.external_id)).size, 5);
+      await app.clickText(en.common.buttons.close, { roles: ["button"] });
     },
     { seedDownloadedBrowser: true },
   );

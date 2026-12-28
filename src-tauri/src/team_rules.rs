@@ -29,6 +29,8 @@ enum On {
   FromTemplate(&'static str),
   /// A profile that is not here now, so its group is not known.
   Gone(&'static str),
+  /// Rows that go to groups of their own. The call itself asks for each row.
+  EachRow,
   Group(&'static str),
   Shared,
   /// An item of the kind at the first path, with the id at the second.
@@ -111,6 +113,7 @@ const COMMANDS: &[Asks] = &[
     On::New("settings.group_id"),
   ),
   asks(&["import_profile_archive"], Right::Create, On::New("")),
+  asks(&["import_profile_table"], Right::Create, On::EachRow),
   asks(
     &["restore_trashed_profile"],
     Right::Create,
@@ -632,6 +635,7 @@ impl Call<'_> {
       On::Gone(path) => ids_at(self.args, path)
         .into_iter()
         .all(|id| rules.allows(right, Place::Profile { id, group: None })),
+      On::EachRow => true,
       On::Group(path) => ids_at(self.args, path)
         .into_iter()
         .all(|id| rules.allows(right, Place::Group(id))),

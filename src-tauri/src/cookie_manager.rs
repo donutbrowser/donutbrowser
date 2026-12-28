@@ -1128,6 +1128,20 @@ impl CookieManager {
     })
   }
 
+  /// Write cookies into a profile that is being made: nothing runs it, locks
+  /// it or lists it yet. Blocks.
+  pub(crate) fn write_to_new_profile(
+    profile: &BrowserProfile,
+    cookies: &[UnifiedCookie],
+  ) -> Result<(), String> {
+    let db_path =
+      Self::ensure_cookie_db_path(profile, &ProfileManager::instance().get_profiles_dir())
+        .map_err(|e| crate::backend_error_with_detail("COOKIE_DB_UNAVAILABLE", e))?;
+    Self::write_chrome_cookies(&db_path, cookies, CookieWriteMode::Merge)
+      .map(|_| ())
+      .map_err(|e| crate::backend_error_with_detail("COOKIE_DB_UNAVAILABLE", e))
+  }
+
   /// The SQLite half of a paste write, off the async runtime.
   ///
   /// `check_browser_status` is async and every caller must await it before

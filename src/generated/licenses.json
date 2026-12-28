@@ -512,6 +512,10 @@
     "license": "MIT"
   },
   {
+    "name": "atoi_simd",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
     "name": "atomic-waker",
     "license": "Apache-2.0 OR MIT"
   },
@@ -600,6 +604,10 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
+    "name": "bumpalo",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
     "name": "byte_string",
     "license": "Apache-2.0 OR MIT"
   },
@@ -633,6 +641,10 @@
   },
   {
     "name": "cairo-sys-rs",
+    "license": "MIT"
+  },
+  {
+    "name": "calamine",
     "license": "MIT"
   },
   {
@@ -737,6 +749,10 @@
   },
   {
     "name": "cmov",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
+    "name": "codepage",
     "license": "Apache-2.0 OR MIT"
   },
   {
@@ -940,6 +956,10 @@
     "license": "MIT"
   },
   {
+    "name": "debug_unsafe",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
     "name": "decimal.js-light",
     "license": "MIT"
   },
@@ -1137,6 +1157,10 @@
   },
   {
     "name": "fallible-streaming-iterator",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
+    "name": "fast-float2",
     "license": "Apache-2.0 OR MIT"
   },
   {
@@ -2432,6 +2456,10 @@
     "license": "ISC"
   },
   {
+    "name": "rustversion",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
     "name": "rusty-leveldb",
     "license": "MIT"
   },
@@ -3358,6 +3386,10 @@
   {
     "name": "zocket",
     "license": "MIT"
+  },
+  {
+    "name": "zopfli",
+    "license": "Apache-2.0"
   },
   {
     "name": "zruntime",

@@ -107,6 +107,11 @@ pub fn list(profile_id: &str) -> Result<Vec<TotpEntry>, String> {
 
 pub fn add(profile_id: &str, label: &str, key: &str) -> Result<TotpEntry, String> {
   ensure_profile(profile_id)?;
+  add_unchecked(profile_id, label, key)
+}
+
+/// `add` for a profile that is being made and is not in the list yet.
+pub(crate) fn add_unchecked(profile_id: &str, label: &str, key: &str) -> Result<TotpEntry, String> {
   let key = TotpKey::parse(key).map_err(|_| crate::backend_error("TOTP_KEY_INVALID"))?;
   let label = label.trim();
   let label = if label.is_empty() {

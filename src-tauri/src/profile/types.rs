@@ -62,6 +62,10 @@ pub struct BrowserProfile {
   /// One of `profile::note::NOTE_COLORS`, a theme color for the icon.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub note_color: Option<String>,
+  /// The person's own key for the account, such as a row of their table. A
+  /// table import skips a row whose key a profile already has.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub external_id: Option<String>,
   #[serde(default)]
   pub window_color: Option<String>, // Per-profile window frame color "#RRGGBB"; auto-derived from the id when unset
   #[serde(default)]

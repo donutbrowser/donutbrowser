@@ -481,6 +481,7 @@ impl ProfileManager {
           note: None,
           note_icon: None,
           note_color: None,
+          external_id: None,
           window_color: None,
           sync_mode: SyncMode::Disabled,
           encryption_salt: None,
@@ -600,6 +601,7 @@ impl ProfileManager {
       note: None,
       note_icon: None,
       note_color: None,
+      external_id: None,
       // A random-looking pastel derived from the (random) profile id, so every
       // new profile gets a distinct, stable window color it can later override.
       window_color: Some(crate::wayfern_manager::derive_profile_color(&profile_id)),
@@ -732,6 +734,27 @@ impl ProfileManager {
     atomic_write(&profile_file, json.as_bytes())?;
 
     Ok(previous_tags.unwrap_or_default() != profile.tags)
+  }
+
+  /// Store a new profile of a batch. `metadata.json` comes last, so what the
+  /// batch put in its folder before appears together with it. The batch calls
+  /// `batch_added` once at its end.
+  pub(crate) fn add_in_batch(
+    &self,
+    profile: &BrowserProfile,
+  ) -> Result<(), Box<dyn std::error::Error>> {
+    create_dir_all(profile.get_profile_data_path(&self.get_profiles_dir()))?;
+    crate::profile::origin::record(&profile.id, crate::profile::origin::Origin::Created);
+    self.write_profile(profile)?;
+    Ok(())
+  }
+
+  /// Tell the app about the profiles a batch added.
+  pub(crate) fn batch_added(&self) {
+    self.rebuild_tags();
+    if let Err(e) = events::emit_empty("profiles-changed") {
+      log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
+    }
   }
 
   /// Rebuild tag suggestions from every profile.
@@ -2014,6 +2037,8 @@ impl ProfileManager {
       note: source.note,
       note_icon: source.note_icon,
       note_color: source.note_color,
+      // The copy is another account.
+      external_id: None,
       window_color: source.window_color,
       sync_mode: SyncMode::Disabled,
       encryption_salt: None,
