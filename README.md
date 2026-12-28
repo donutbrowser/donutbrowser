@@ -336,6 +336,7 @@ Guides: [quickstart](https://donutbrowser.com/docs/quickstart), [Playwright with
 - No account is necessary. Profiles, cookies, logins and history stay on your computer.
 - The app sends no telemetry and no analytics.
 - A profile can have a password, which encrypts it on disk, or be ephemeral, which leaves no data when it closes.
+- Page translation runs on your computer. Donut downloads the language from Mozilla, and the text of the page goes nowhere.
 - Sync is optional. With an end-to-end password, the server stores only ciphertext.
 - You can [host the sync server yourself](https://donutbrowser.com/docs/self-hosting) with Docker, free of charge.
 - The source is open under AGPL-3.0.

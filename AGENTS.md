@@ -107,6 +107,7 @@ donutbrowser/
 │   │   ├── totp.rs                 # RFC 6238 codes; profile_totp.rs keeps sealed per-profile keys (device only)
 │   │   ├── fingerprint_consistency.rs # Launch-time proxy exit vs fingerprint timezone/language check
 │   │   ├── shared_exit.rs         # Opt-in warning: other profiles with the exit IP a launch measured; exits kept 7 days on this device
+│   │   ├── translation/             # Page translation on the device: catalog.rs (Mozilla's model list), models.rs (engine and model downloads by hash), extension.rs (writes translate-extension/ to the data folder), channel.rs (how the extension asks the worker for a language)
 │   │   ├── dns_blocklist.rs         # Hagezi DNS blocklists + user custom lists/allowlist
 │   │   ├── traffic_stats.rs         # Per-profile traffic stats + secure history erase
 │   │   ├── extension_manager.rs    # Browser extension management
@@ -121,6 +122,7 @@ donutbrowser/
 │   │   ├── team_rules.rs           # One member's rules (see, start, edit, create, delete, cookies, take out): which right each command, MCP tool and API route asks for; team_rights.rs in donut-sync decides, for the app too
 │   │   ├── team_activity.rs        # Team activity log: batched reports of member edits, owner/admin viewer
 │   │   └── cloud_auth.rs           # Cloud authentication
+│   ├── translate-extension/        # The extension that translates pages inside the profile's browser: popup, page script, engine worker
 │   ├── tests/                      # Integration tests
 │   └── Cargo.toml                  # Rust dependencies
 ├── donut-sync/                     # Sync server in Rust (self-hostable): auth, presigned S3 URLs, team rules

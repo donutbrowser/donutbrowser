@@ -31,6 +31,16 @@ export const MANUAL_LICENSES = [
     name: "Xray-core",
     license: "MPL-2.0",
   },
+  // The translation engine ships in src-tauri/translate-extension. Its wasm
+  // and the models are downloaded on demand, under the same license.
+  {
+    name: "Bergamot Translator",
+    license: "MPL-2.0",
+  },
+  {
+    name: "Firefox Translations models",
+    license: "MPL-2.0",
+  },
   // Bundled from src/assets/fonts, not a package.
   {
     name: "Geist",

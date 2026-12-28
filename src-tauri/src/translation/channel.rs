@@ -33,7 +33,7 @@ pub fn is_channel(host: &str) -> bool {
   settings.enabled && settings.channel == name
 }
 
-pub fn answer(uri: &Uri) -> Response<Full<Bytes>> {
+fn answer(uri: &Uri) -> Response<Full<Bytes>> {
   let query = uri.query().unwrap_or_default();
   let value = |name: &str| {
     url::form_urlencoded::parse(query.as_bytes())

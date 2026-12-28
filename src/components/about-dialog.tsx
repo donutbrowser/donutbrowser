@@ -53,6 +53,14 @@ import { playUiSound } from "@/lib/ui-sounds";
 import { cn } from "@/lib/utils";
 import { Logo } from "./icons/logo";
 
+/** Licenses that ask for a way to the source. */
+const SOURCE_URLS: Record<string, string> = {
+  "Xray-core": xraySource.sourceUrl,
+  "Bergamot Translator":
+    "https://github.com/mozilla/translations/tree/1de4a085d3a7afb625c51a60aabb5ad298e4059f",
+  "Firefox Translations models": "https://github.com/mozilla/translations",
+};
+
 const WEBSITE_URL = "https://donutbrowser.com";
 const REPOSITORY_URL = "https://github.com/donutbrowser/donutbrowser";
 const RELEASES_URL = `${REPOSITORY_URL}/releases`;
@@ -537,10 +545,10 @@ export function AboutDialog({
                         key={`${name}-${license}`}
                         className="grid grid-cols-[minmax(0,1fr)_minmax(7rem,45%)] items-baseline gap-3 rounded-md px-2 py-2 hover:bg-foreground/5"
                       >
-                        {name === "Xray-core" ? (
+                        {SOURCE_URLS[name] ? (
                           <button
                             type="button"
-                            onClick={() => void openUrl(xraySource.sourceUrl)}
+                            onClick={() => void openUrl(SOURCE_URLS[name])}
                             aria-label={t("about.openSource", { name })}
                             title={t("about.openSource", { name })}
                             className="flex min-w-0 items-center gap-1.5 rounded-sm text-left text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] motion-reduce:transform-none"
