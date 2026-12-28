@@ -96,7 +96,6 @@ export const commandCoverage = {
       "get_groups_with_profile_counts",
       "create_profile_group",
       "update_profile_group",
-      "delete_profile_group",
       "assign_profiles_to_group",
       "get_group_bookmarks",
       "set_group_bookmarks",

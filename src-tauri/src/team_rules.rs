@@ -185,11 +185,6 @@ const COMMANDS: &[Asks] = &[
     Right::Edit,
     On::Group("groupId"),
   ),
-  asks(
-    &["delete_profile_group"],
-    Right::Delete,
-    On::Group("groupId"),
-  ),
   asks(&["trash_entity"], Right::Delete, On::Item("kind", "id")),
   asks(&["trash_entities"], Right::Delete, On::Item("kind", "ids")),
   asks(

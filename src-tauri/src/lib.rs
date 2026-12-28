@@ -397,7 +397,7 @@ use extension_manager::{
 use group_bookmarks::{apply_group_bookmarks_to_profile, get_group_bookmarks, set_group_bookmarks};
 
 use group_manager::{
-  assign_profiles_to_group, create_profile_group, delete_profile_group, delete_selected_profiles,
+  assign_profiles_to_group, create_profile_group, delete_selected_profiles,
   get_groups_with_profile_counts, get_profile_groups, update_profile_group,
 };
 
@@ -3723,7 +3723,6 @@ pub fn run_with_builder(
       get_groups_with_profile_counts,
       create_profile_group,
       update_profile_group,
-      delete_profile_group,
       assign_profiles_to_group,
       get_group_bookmarks,
       set_group_bookmarks,

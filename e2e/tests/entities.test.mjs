@@ -916,7 +916,7 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         profileIds: [profile.id, clone.id, imported.profile_id, dnsProfile.id],
       });
       assert.deepEqual(await app.invoke("list_browser_profiles"), []);
-      await app.invoke("delete_profile_group", { groupId: group.id });
+      await app.invoke("trash_entity", { kind: "group", id: group.id });
       await app.invoke("delete_stored_proxy", { proxyId: proxy.id });
       for (const importedProxy of (
         await app.invoke("get_stored_proxies")
@@ -2248,7 +2248,7 @@ test("deleted profiles land in the trash and come back intact on restore", async
 
     // A group deleted while the profile sat in the trash is not resurrected.
     await app.invoke("delete_profile", { profileId: created.id });
-    await app.invoke("delete_profile_group", { groupId: group.id });
+    await app.invoke("trash_entity", { kind: "group", id: group.id });
     const restoredWithoutGroup = await app.invoke("restore_trashed_profile", {
       profileId: created.id,
     });
@@ -2887,7 +2887,7 @@ test("proxies distribute one to one, and group bookmarks reach the profile's Boo
     );
 
     await app.invoke("delete_selected_profiles", { profileIds });
-    await app.invoke("delete_profile_group", { groupId: group.id });
+    await app.invoke("trash_entity", { kind: "group", id: group.id });
     for (const proxy of proxies) {
       await app.invoke("delete_stored_proxy", { proxyId: proxy.id });
     }

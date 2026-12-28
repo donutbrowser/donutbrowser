@@ -72,7 +72,6 @@ const TEAM_DATA_COMMANDS: &[&str] = &[
   // Groups
   "create_profile_group",
   "update_profile_group",
-  "delete_profile_group",
   "set_group_bookmarks",
   "set_group_sync_enabled",
   // VPNs

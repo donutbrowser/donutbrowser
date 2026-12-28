@@ -434,17 +434,6 @@ pub async fn update_profile_group(
 }
 
 #[tauri::command]
-pub async fn delete_profile_group(
-  app_handle: tauri::AppHandle,
-  group_id: String,
-) -> Result<(), String> {
-  let group_manager = GROUP_MANAGER.lock().unwrap();
-  group_manager
-    .delete_group(&app_handle, group_id)
-    .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 pub async fn assign_profiles_to_group(
   app_handle: tauri::AppHandle,
   profile_ids: Vec<String>,

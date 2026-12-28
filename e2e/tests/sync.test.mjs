@@ -575,7 +575,7 @@ test("two real app devices reconcile profile files and every config entity with 
       }),
       deviceB.invoke("delete_extension", { extensionId: extension.id }),
       deviceB.invoke("delete_vpn_config", { vpnId: vpn.id }),
-      deviceB.invoke("delete_profile_group", { groupId: group.id }),
+      deviceB.invoke("trash_entity", { kind: "group", id: group.id }),
       deviceB.invoke("delete_stored_proxy", { proxyId: proxy.id }),
       deviceB.invoke("delete_profile", { profileId: profile.id }),
     ]);
