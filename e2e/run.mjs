@@ -1065,21 +1065,23 @@ function keepDisplayAwake() {
 }
 
 /**
- * The temp folder for the sessions of a run. Each browser session holds its own
- * copy of Wayfern, so a run needs many gigabytes, and on Linux the usual temp
- * folder can be in memory.
+ * Where the sessions of a run go. Each browser session holds its own copy of
+ * Wayfern, so a run needs many gigabytes, and on Linux the usual temp folder
+ * can be in memory. The path stays short: the browser puts a socket under it,
+ * and aborts when the socket's path has more than 107 characters.
  */
-async function diskTemp() {
+async function runRootPrefix() {
   const usual = os.tmpdir();
-  if (process.platform !== "linux") return usual;
   const TMPFS = 0x01021994;
-  return (await statfs(usual)).type === TMPFS ? "/var/tmp" : usual;
+  return process.platform === "linux" && (await statfs(usual)).type === TMPFS
+    ? "/var/tmp/donut-"
+    : path.join(usual, "donut-e2e-");
 }
 
 async function main() {
   keepDisplayAwake();
   const options = parseArgs(process.argv.slice(2));
-  const runRoot = await mkdtemp(path.join(await diskTemp(), "donut-e2e-"));
+  const runRoot = await mkdtemp(await runRootPrefix());
   await mkdir(path.join(runRoot, "logs"), { recursive: true });
   const records = [];
   let fixture;
