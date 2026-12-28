@@ -4068,13 +4068,12 @@ test("two proxies with one exit IP warn once the setting is on, until the pair i
     const kept = JSON.parse(await readFile(exitsFile, "utf8"));
     assert.deepEqual(Object.keys(kept), [first]);
 
-    const error = JSON.parse(
-      await app.invokeError("launch_browser_profile", {
-        profile: await stored(second),
-        url: "about:blank",
-        consentToken: null,
-      }),
-    );
+    const refused = await app.invokeError("launch_browser_profile", {
+      profile: await stored(second),
+      url: "about:blank",
+      consentToken: null,
+    });
+    const error = JSON.parse(refused.slice(refused.indexOf("{")));
     assert.equal(error.code, "EXIT_IP_SHARED");
     const [found] = JSON.parse(error.params.sharedExits);
     assert.equal(found.profile_id, first);
