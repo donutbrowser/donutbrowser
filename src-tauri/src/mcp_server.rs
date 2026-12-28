@@ -13004,7 +13004,12 @@ impl McpServer {
           }
         }
         // A navigation in progress has no page to ask; the next look will.
-        Err(_) => {}
+        // Behind a dialog the page never changes, so the agent hears of it now.
+        Err(_) => {
+          if let Some(dialog) = crate::page_dialog::open_dialog(&target) {
+            return Err(cdp_error(CdpError::DialogOpen(dialog)));
+          }
+        }
       }
       if std::time::Instant::now() >= deadline {
         break false;

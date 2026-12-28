@@ -2334,6 +2334,85 @@ test("MCP answers native dialogs and types into a background tab", async (t) => 
     assert.equal(restNone.response.status, 409);
     assert.equal(restNone.value.code, "NO_DIALOG_OPEN");
 
+    // A dialog that opens while a call runs ends the call, whichever tool it is.
+    const openLater = (text) =>
+      tool("evaluate_javascript", {
+        expression: `void setTimeout(() => alert(${JSON.stringify(text)}), 1000)`,
+      });
+    for (const [name, args] of [
+      [
+        "evaluate_javascript",
+        {
+          expression: "new Promise((done) => setTimeout(done, 60000))",
+          await_promise: true,
+        },
+      ],
+      ["wait_for", { selector: "#never", timeout_ms: 60_000 }],
+    ]) {
+      await openLater(`while ${name} runs`);
+      const ended = await timed(() => toolError(name, args));
+      assert.equal(
+        ended.value.data?.code,
+        "DIALOG_OPEN",
+        JSON.stringify(ended.value),
+      );
+      assert.equal(ended.value.data.dialog.message, `while ${name} runs`);
+      assert.ok(ended.ms < 10_000, `${name} waited ${ended.ms} ms`);
+      await tool("handle_dialog", { accept: true });
+    }
+
+    // The rows already read stay in the answer, beside the dialog that the
+    // next page put in the way.
+    await tool("evaluate_javascript", {
+      expression: `void document.body.insertAdjacentHTML("beforeend",
+        '<ul id="mugs">' + ["Blue", "Red", "Green"].map((name, i) =>
+          '<li><a href="/p/' + i + '">' + name + ' Mug</a> <span>$' + (i + 1) + '.00</span></li>').join("") +
+        '</ul><button onclick="setTimeout(() => alert(&quot;Sign in&quot;), 700)">Next</button>')`,
+    });
+    const rows = await timed(() =>
+      toolJson("extract_structured", {
+        schema: { title: "", price: { type: "number" } },
+        next_page: { role: "button", name: "Next" },
+        max_pages: 2,
+        time_budget_ms: 40_000,
+      }),
+    );
+    assert.equal(rows.value.stopReason, "dialog-open", JSON.stringify(rows));
+    assert.equal(rows.value.dialog.message, "Sign in");
+    assert.equal(rows.value.rowCount, 3, JSON.stringify(rows));
+    assert.ok(rows.ms < 15_000, `extract_structured waited ${rows.ms} ms`);
+    await tool("handle_dialog", { accept: true });
+
+    // "Leave this page?", which the browser asks only after the page was used.
+    // Dismissed, the page stays; accepted, it goes.
+    await tool("click_element", { selector: "#later" });
+    await tool("evaluate_javascript", {
+      expression:
+        "void addEventListener('beforeunload', (event) => event.preventDefault())",
+    });
+    for (const accept of [false, true]) {
+      const leaving = await timed(() =>
+        toolError("navigate", { url: `${fixtureUrl}/mcp-dialogs?left` }),
+      );
+      assert.equal(
+        leaving.value.data?.code,
+        "DIALOG_OPEN",
+        JSON.stringify(leaving.value),
+      );
+      assert.equal(leaving.value.data.dialog.type, "beforeunload");
+      assert.ok(leaving.ms < 10_000, `navigate waited ${leaving.ms} ms`);
+      await tool("handle_dialog", { accept });
+      assert.equal(
+        await cdp
+          .waitFor("location.search === '?left'", { timeoutMs: 3_000 })
+          .then(
+            () => true,
+            () => false,
+          ),
+        accept,
+      );
+    }
+
     // The person brings another tab to the front, and the agent's tab loads
     // again behind it. The text still reaches the field, and the answer says
     // how.

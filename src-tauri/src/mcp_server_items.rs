@@ -479,7 +479,8 @@ async fn read_page(
   }))
 }
 
-/// The next page's items, once the page shows others than `before`.
+/// The next page's items, once the page shows others than `before`. `None` when
+/// the time runs out, or a dialog opens: the page shows nothing new behind one.
 async fn next_items(
   ctx: &AgentContext,
   request: &Request,
@@ -489,10 +490,10 @@ async fn next_items(
 ) -> Option<PageItems> {
   while Instant::now() + POLL < deadline {
     tokio::time::sleep(POLL).await;
-    if let Ok(Some(page)) = read_page(ctx, request, limit).await {
-      if page.signature() != before {
-        return Some(page);
-      }
+    match read_page(ctx, request, limit).await {
+      Ok(Some(page)) if page.signature() != before => return Some(page),
+      Err(_) if crate::page_dialog::open_dialog(&ctx.target).is_some() => return None,
+      _ => {}
     }
   }
   None
@@ -507,6 +508,7 @@ pub(super) async fn extract(ctx: &AgentContext, request: &Request) -> Result<Val
   let mut byte_size: u64 = 2;
   let mut pages: u64 = 0;
   let mut stop = "complete";
+  let mut dialog = None;
   let mut truncated = false;
   let mut container = Value::Null;
   let mut fields = Value::Null;
@@ -580,12 +582,17 @@ pub(super) async fn extract(ctx: &AgentContext, request: &Request) -> Result<Val
     let left = bounds.max_rows - rows.len() as u64;
     current = next_items(ctx, request, left, &signature, deadline).await;
     if current.is_none() {
-      stop = "time-budget";
+      dialog = crate::page_dialog::open_dialog(&ctx.target);
+      stop = if dialog.is_some() {
+        "dialog-open"
+      } else {
+        "time-budget"
+      };
       truncated = true;
       break;
     }
   }
-  Ok(json!({
+  let mut answer = json!({
     "rows": rows,
     "rowCount": rows.len(),
     "pageCount": pages,
@@ -594,7 +601,11 @@ pub(super) async fn extract(ctx: &AgentContext, request: &Request) -> Result<Val
     "stopReason": stop,
     "container": container,
     "fields": fields,
-  }))
+  });
+  if let Some(dialog) = dialog {
+    answer["dialog"] = json!(dialog);
+  }
+  Ok(answer)
 }
 
 #[cfg(test)]
