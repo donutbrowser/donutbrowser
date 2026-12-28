@@ -142,7 +142,7 @@ smoltcp = { version = "0.14", default-features = false, features = ["std", "medi
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 dirs = "7"
 sys-locale = "0.3"
-jsonc-parser = { version = "0.34", features = ["cst", "serde_json"] }
+jsonc-parser = { version = "0.35", features = ["cst", "serde_json"] }
 toml_edit = "0.25"
 rusty-leveldb = "4.0.2"
 
@@ -151,12 +151,10 @@ nix = { version = "0.32", features = ["signal", "process"] }
 
 # Reading the desktop's titlebar button layout for the in-app window controls.
 [target.'cfg(target_os = "linux")'.dependencies]
-# Held on the minor that tao, wry and tray-icon use. gtk-sys declares
+# On the minor that tao, wry and tray-icon use. gtk-sys declares
 # `links = "gtk-3"`, and Cargo refuses two crates with the same `links` value,
-# so this moves only when Tauri moves. Tauri 2.13 moved to gtk 0.19, but the
-# E2E driver tauri-wd 0.2.2 still links gtk 0.18 on Linux, so Tauri stays on
-# 2.12 until tauri-wd moves.
-gtk = "0.18"
+# so this moves together with Tauri and the E2E driver tauri-wd.
+gtk = "0.19"
 # Reading the source browser's "<Brand> Safe Storage" secret during profile
 # import, so its cookies and passwords can be re-encrypted for Wayfern.
 secret-service = { version = "6", default-features = false, features = ["rt-tokio", "crypto-rust"] }

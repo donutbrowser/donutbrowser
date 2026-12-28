@@ -155,7 +155,8 @@ session that hosted runners could not supply reliably; a permanently red check i
 no check. Nothing downstream will catch an E2E regression for you, so skipping the affected
 suite means shipping it unverified. Report explicitly which suites you ran and which you did not.
 
-The native suites use the published `tauri-wd` driver (pinned in `e2e/app/Cargo.toml`, installed
+The native suites use the `tauri-wd` driver (pinned in `e2e/app/Cargo.toml` to a published version or
+a commit of its repository, installed
 into the ignored `e2e/.driver` root) and launch an `e2e`-feature build.
 Every session gets its own temporary Donut data/cache/log root, home directory,
 WebView store, ports, and sync bucket. Never point a suite at production or development data.
@@ -432,6 +433,9 @@ flow (what to show when) is `src/hooks/use-tips.ts`. State (`tips_auto_show`,
   `pnpm clips --measure` prints the zoom of each clip and records nothing. A
   page made for a wide window is recorded in a narrow one and framed on its
   content (`agentPage` in `clips.mjs`), never shrunk to fit.
+- A take fails when the app shows an error message, unless the clip sets
+  `showsError`. Name controls in `clips.mjs` by `data-slot`, `data-section` or
+  role, not by copy. `--out=DIR` records beside the shipped clips to compare.
 - Clips are decorative and never hide the copy. Under reduced motion only the
   still shows. The coach mark plays its clip for a few loops and then rests
   on the still, so the main page does not animate all day; a return to the

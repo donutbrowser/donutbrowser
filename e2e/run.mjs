@@ -310,15 +310,19 @@ async function loadLocalValues(names) {
   return values;
 }
 
-function pinnedDriverVersion() {
+/** The driver the app links: a published version, or a commit of its repository. */
+function pinnedDriver() {
   const manifest = readFileSync(appManifest, "utf8");
-  const match = manifest.match(/^tauri-wd\s*=\s*"=([^"]+)"$/m);
-  if (!match) {
-    throw new Error(
-      'e2e/app/Cargo.toml must pin tauri-wd to an exact version, e.g. tauri-wd = "=0.2.0"',
-    );
-  }
-  return match[1];
+  const version = manifest.match(/^tauri-wd\s*=\s*"=([^"]+)"$/m)?.[1];
+  if (version) return { version };
+  const [, git, rev] =
+    manifest.match(
+      /^tauri-wd\s*=\s*\{\s*git\s*=\s*"([^"]+)",\s*rev\s*=\s*"([0-9a-f]{40})"\s*\}$/m,
+    ) ?? [];
+  if (git) return { git, rev };
+  throw new Error(
+    'e2e/app/Cargo.toml must pin tauri-wd to an exact version or commit, e.g. tauri-wd = "=0.2.0"',
+  );
 }
 
 function installedDriverVersion() {
@@ -332,10 +336,20 @@ function installedDriverVersion() {
   return result.stdout.trim().split(/\s+/).pop() ?? null;
 }
 
+/** Whether the installed driver was built from commit `rev`. */
+function driverBuiltFrom(rev) {
+  const installed = path.join(driverRoot, ".crates.toml");
+  return (
+    existsSync(driverBinary) &&
+    existsSync(installed) &&
+    readFileSync(installed, "utf8").includes(rev)
+  );
+}
+
 function ensureDriver() {
-  const version = pinnedDriverVersion();
-  if (installedDriverVersion() === version) {
-    log(`tauri-wd ${version} already installed at ${driverBinary}`);
+  const { version, git, rev } = pinnedDriver();
+  if (rev ? driverBuiltFrom(rev) : installedDriverVersion() === version) {
+    log(`tauri-wd ${version ?? rev} already installed at ${driverBinary}`);
     return;
   }
   run(
@@ -343,8 +357,7 @@ function ensureDriver() {
     [
       "install",
       "tauri-wd",
-      "--version",
-      version,
+      ...(rev ? ["--git", git, "--rev", rev] : ["--version", version]),
       "--locked",
       "--debug",
       "--force",

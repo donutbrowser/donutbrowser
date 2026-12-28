@@ -388,6 +388,10 @@
     "license": "0BSD OR MIT OR Apache-2.0"
   },
   {
+    "name": "adler32furious",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
     "name": "aead",
     "license": "Apache-2.0 OR MIT"
   },
@@ -590,10 +594,6 @@
   {
     "name": "brotli-decompressor",
     "license": "BSD-3-Clause OR MIT"
-  },
-  {
-    "name": "bs58",
-    "license": "Apache-2.0 OR MIT"
   },
   {
     "name": "bstr",
@@ -1604,14 +1604,6 @@
     "license": "Unlicense OR MIT"
   },
   {
-    "name": "jiff-tzdb",
-    "license": "Unlicense OR MIT"
-  },
-  {
-    "name": "jiff-tzdb-platform",
-    "license": "Unlicense OR MIT"
-  },
-  {
     "name": "json-patch",
     "license": "Apache-2.0 OR MIT"
   },
@@ -2084,6 +2076,10 @@
     "license": "Zlib OR Apache-2.0 OR MIT"
   },
   {
+    "name": "objc2-uniform-type-identifiers",
+    "license": "Zlib OR Apache-2.0 OR MIT"
+  },
+  {
     "name": "objc2-user-notifications",
     "license": "Zlib OR Apache-2.0 OR MIT"
   },
@@ -2264,14 +2260,6 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
-    "name": "proc-macro-error",
-    "license": "Apache-2.0 OR MIT"
-  },
-  {
-    "name": "proc-macro-error-attr",
-    "license": "Apache-2.0 OR MIT"
-  },
-  {
     "name": "proc-macro2",
     "license": "Apache-2.0 OR MIT"
   },
@@ -2366,14 +2354,6 @@
   {
     "name": "redux-thunk",
     "license": "MIT"
-  },
-  {
-    "name": "ref-cast",
-    "license": "Apache-2.0 OR MIT"
-  },
-  {
-    "name": "ref-cast-impl",
-    "license": "Apache-2.0 OR MIT"
   },
   {
     "name": "regex",
@@ -2608,6 +2588,10 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
+    "name": "sirocco",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
     "name": "slab",
     "license": "MIT"
   },
@@ -2629,10 +2613,6 @@
   },
   {
     "name": "socket2",
-    "license": "Apache-2.0 OR MIT"
-  },
-  {
-    "name": "softbuffer",
     "license": "Apache-2.0 OR MIT"
   },
   {
@@ -2854,10 +2834,6 @@
   {
     "name": "tinystr",
     "license": "Unicode-3.0"
-  },
-  {
-    "name": "tinyvec",
-    "license": "Zlib OR Apache-2.0 OR MIT"
   },
   {
     "name": "tokio",

@@ -1,6 +1,6 @@
 # Donut Browser native E2E tests
 
-These tests exercise the actual Tauri application through the published
+These tests exercise the actual Tauri application through the
 [`tauri-wd`](https://crates.io/crates/tauri-wd) native test driver. They do
 not replace Rust or React unit tests; they
 cover the process boundaries those tests cannot: WKWebView/WebView2/WebKitGTK UI, Tauri invokes,
@@ -41,9 +41,9 @@ pnpm e2e:browser
 
 Run everything with `pnpm e2e`. A normal run builds the Next frontend, `donut-proxy`, and the
 harness in `e2e/app`, then installs the `tauri-wd` CLI into the ignored `e2e/.driver` root when the
-version pinned by `e2e/app/Cargo.toml` is not already there. The harness enables Donut's `e2e`
+version or commit pinned by `e2e/app/Cargo.toml` is not already there. The harness enables Donut's `e2e`
 feature and injects the WebDriver plugin so the production crate never depends on it. Both the
-plugin and the CLI come from the same pinned crates.io release, so they cannot drift apart. Bump
+plugin and the CLI come from the same pin, so they cannot drift apart. Bump
 the pin in `e2e/app/Cargo.toml` to move to a newer driver. Every suite keeps the Donut window off
 your screen, so a run never pops a window or steals focus: on macOS the window is transparent,
 click-through and never focused, and on Windows it is hidden. On Linux the runner starts a private

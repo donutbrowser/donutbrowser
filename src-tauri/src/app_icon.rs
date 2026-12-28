@@ -192,7 +192,7 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
 mod linux {
   use super::{AppIconState, IconProgress};
   use gtk::gio;
-  use gtk::glib::{self, ToVariant, Variant, VariantDict};
+  use gtk::glib::{self, prelude::ToVariant, Variant, VariantDict};
 
   const OBJECT_PATH: &str = "/com/donutbrowser/LauncherEntry";
 

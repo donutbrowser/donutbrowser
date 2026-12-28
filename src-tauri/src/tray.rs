@@ -518,8 +518,7 @@ pub(crate) fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
   let tray_image = tauri::image::Image::new_owned(tray_rgba.into_raw(), tray_w, tray_h);
 
   TrayIconBuilder::with_id("main")
-    .icon(tray_image)
-    .icon_as_template(cfg!(target_os = "macos"))
+    .icon_templated(tray_image)
     .tooltip("Donut Browser")
     .menu(&menu)
     .show_menu_on_left_click(false)
