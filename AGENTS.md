@@ -104,6 +104,7 @@ donutbrowser/
 │   │   ├── profile_statuses.rs     # Synced profile statuses (name + color) set on profiles
 │   │   ├── totp.rs                 # RFC 6238 codes; profile_totp.rs keeps sealed per-profile keys (device only)
 │   │   ├── fingerprint_consistency.rs # Launch-time proxy exit vs fingerprint timezone/language check
+│   │   ├── shared_exit.rs         # Opt-in warning: other profiles with the exit IP a launch measured; exits kept 7 days on this device
 │   │   ├── dns_blocklist.rs         # Hagezi DNS blocklists + user custom lists/allowlist
 │   │   ├── traffic_stats.rs         # Per-profile traffic stats + secure history erase
 │   │   ├── extension_manager.rs    # Browser extension management
