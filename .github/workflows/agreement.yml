@@ -1,0 +1,34 @@
+name: Contributor Agreement
+
+# Fails until the author ticks the agreement in the pull request description.
+# It reads the event only and runs no code of the pull request.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: agreement-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  agreement:
+    name: Contributor agreement
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the agreement in the pull request description
+        run: |
+          if ! jq -e '
+            .pull_request |
+            .user.login == "dependabot[bot]" or
+            .author_association == "CONTRIBUTOR" or
+            ((.body // "") | split("\n") | any(
+              rtrimstr("\r") | ascii_downcase ==
+              "- [x] i agree to the [donut browser contributor license agreement](https://github.com/donutbrowser/donutbrowser/blob/main/contributor_license_agreement.md)."
+            ))
+          ' "$GITHUB_EVENT_PATH" >/dev/null; then
+            echo "::error::Read the agreement in CONTRIBUTOR_LICENSE_AGREEMENT.md. If you agree, tick the box in the pull request description. Restore the line from .github/PULL_REQUEST_TEMPLATE.md if it is missing."
+            exit 1
+          fi

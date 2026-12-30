@@ -12,6 +12,7 @@
 - [ ] Ran `pnpm format && pnpm lint && pnpm test` locally and it passes
 - [ ] I tested the changes myself by running the app locally
 - [ ] Updated translations in all locale files (if UI text changed)
+- [ ] I agree to the [Donut Browser Contributor License Agreement](https://github.com/donutbrowser/donutbrowser/blob/main/CONTRIBUTOR_LICENSE_AGREEMENT.md).
 
 ## AI usage (required)
 

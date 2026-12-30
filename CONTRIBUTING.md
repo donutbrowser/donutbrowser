@@ -20,7 +20,7 @@ Disclosing AI use is never held against you. Hiding it is what gets a PR closed.
 
 ## Contributor License Agreement
 
-By contributing, you agree your contributions will be licensed under the same terms as the project. See [Contributor License Agreement](CONTRIBUTOR_LICENSE_AGREEMENT.md). This lets contributions be used in the open source version (AGPL-3.0) and commercially licensed. You retain all rights to use your contributions elsewhere.
+Before we can merge your pull request, you must agree to the [Contributor License Agreement](CONTRIBUTOR_LICENSE_AGREEMENT.md): tick its box in the pull request description. This lets contributions be used in the open source version (AGPL-3.0) and commercially licensed. You retain all rights to use your contributions elsewhere.
 
 ## Development Setup
 
