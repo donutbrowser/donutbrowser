@@ -305,7 +305,7 @@ Connect Claude, Cursor, Codex or another MCP client, or give a task to the built
 | Default browser | Each link from another app asks which profile opens it |
 | Sync and teams | Optional sync of profiles, proxies and groups between devices, through Donut cloud or your own server, and team profiles that lock while a member uses them |
 | Keyboard | A command palette on <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd>, a shortcut for each page, and search by field such as `tag:work` |
-| Languages | English, German, Spanish, French, Japanese, Korean, Portuguese, Russian, Turkish, Vietnamese and Chinese |
+| Languages | English, German, Spanish, French, Japanese, Korean, Portuguese, Russian, Turkish, Ukrainian, Vietnamese and Chinese |
 
 ## Automation and AI agents
 
