@@ -23,7 +23,7 @@ jobs:
           if ! jq -e '
             .pull_request |
             .user.login == "dependabot[bot]" or
-            .author_association == "CONTRIBUTOR" or
+            (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR")) or
             ((.body // "") | split("\n") | any(
               rtrimstr("\r") | ascii_downcase ==
               "- [x] i agree to the [donut browser contributor license agreement](https://github.com/donutbrowser/donutbrowser/blob/main/contributor_license_agreement.md)."
