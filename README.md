@@ -2,8 +2,8 @@
   <img src="assets/logo.png" alt="Donut Browser logo" width="120">
   <h1>Donut Browser</h1>
   <p>
-    The open source anti-detect browser for macOS, Windows and Linux.<br>
-    Unlimited browser profiles, each with its own fingerprint, cookies and proxy.
+    The most private anti-detect browser, for macOS, Windows and Linux.<br>
+    Open source, with no telemetry and no account. Unlimited profiles, each with its own fingerprint, cookies and proxy.
   </p>
   <p>
     <a href="https://github.com/donutbrowser/donutbrowser/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/donutbrowser/donutbrowser?label=release"></a>
@@ -23,8 +23,8 @@
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/clips/welcome-dark.webp">
-  <img alt="The profile list of Donut Browser. Five profiles start one after the other, and each row shows its status, its proxy location and its live traffic." src="public/clips/welcome-light.webp" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/play-dark.webp">
+  <img alt="Three profiles in Donut Browser get one task. Three browser windows open, for New York, Berlin and Osaka, and in each one the agent answers the messages of a shop. Then the app says: 7 messages answered in 3 profiles." src="assets/readme/play-light.webp" width="100%">
 </picture>
 </p>
 
@@ -32,14 +32,30 @@ Websites link accounts that come from the same device, and then one ban can take
 
 ## Install
 
-Donut runs on Apple Silicon Macs, on Windows and on Linux. Open your system for its downloads and install commands. Nightly builds of `main` are in the [releases](https://github.com/donutbrowser/donutbrowser/releases).
+macOS (Apple Silicon) and Linux:
+
+```bash
+curl -fsSL https://donutbrowser.com/install.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://donutbrowser.com/install.ps1 | iex
+```
+
+Each command finds the file for your processor, checks its SHA256 and installs the newest release. On Windows it needs no administrator rights. Intel Macs are not supported.
+
+The [install guide](https://donutbrowser.com/docs/install) has the portable copy for Windows, Homebrew, Flatpak, Snap, Nix, silent installs, updates, uninstalling and error messages. Nightly builds of `main` are in the [releases](https://github.com/donutbrowser/donutbrowser/releases).
+
+<details>
+<summary>All files</summary>
 
 <!-- downloads-version-start -->
 Version 0.38.0. Check a download against [SHA256SUMS.txt](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/SHA256SUMS.txt).
 <!-- downloads-version-end -->
 
-<details>
-<summary><b>macOS</b> (Apple Silicon)</summary>
+macOS:
 
 <!-- downloads-macos-start -->
 | Package | Apple Silicon |
@@ -47,18 +63,7 @@ Version 0.38.0. Check a download against [SHA256SUMS.txt](https://github.com/don
 | DMG | [Donut_0.38.0_aarch64.dmg](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.dmg) |
 <!-- downloads-macos-end -->
 
-Open the DMG and drag Donut to Applications, or install it with Homebrew:
-
-```bash
-brew install --cask donut
-```
-
-Donut looks for a new release every hour, downloads it and asks you to restart. Intel Macs are not supported.
-
-</details>
-
-<details>
-<summary><b>Windows</b> (installer or portable)</summary>
+Windows:
 
 <!-- downloads-windows-start -->
 | Package | x64 |
@@ -67,49 +72,7 @@ Donut looks for a new release every hour, downloads it and asks you to restart. 
 | Portable | [Donut_0.38.0_x64-portable.zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x64-portable.zip) |
 <!-- downloads-windows-end -->
 
-#### Installer
-
-Download and start the installer in PowerShell:
-
-```powershell
-$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
-$assets = (irm https://api.github.com/repos/donutbrowser/donutbrowser/releases/latest).assets
-$setup = @($assets | ? name -like "*_$arch-setup.exe") + @($assets | ? name -like '*_x64-setup.exe') | select -First 1
-curl.exe -fLo "$env:TEMP\$($setup.name)" $setup.browser_download_url; & "$env:TEMP\$($setup.name)"
-```
-
-Donut looks for a new release every hour, downloads it and asks you to restart.
-
-#### Portable
-
-Download, unpack and start the portable copy in PowerShell:
-
-```powershell
-$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
-$assets = (irm https://api.github.com/repos/donutbrowser/donutbrowser/releases/latest).assets
-$zip = @($assets | ? name -like "*_$arch-portable.zip") + @($assets | ? name -like '*_x64-portable.zip') | select -First 1
-curl.exe -fLo "$env:TEMP\$($zip.name)" $zip.browser_download_url; Expand-Archive "$env:TEMP\$($zip.name)" $HOME; & "$HOME\Donut-Portable\Donut.exe"
-```
-
-The `Donut-Portable` folder can go anywhere, also on a USB drive. It keeps profiles, logins and settings in its `data` folder and updates itself like the installed app. An update does not change `data`, `cache` or `logs`.
-
-<details>
-<summary>Update a portable copy of v0.35.5 or older</summary>
-
-These copies cannot update themselves. Quit Donut and run this in PowerShell with the path of your portable folder:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/donutbrowser/donutbrowser/main/scripts/update-portable.ps1))) -Path "D:\Donut-Portable"
-```
-
-Or download [update-portable.ps1](scripts/update-portable.ps1), right-click it and select <kbd>Run with PowerShell</kbd>. It asks for the folder.
-
-</details>
-
-</details>
-
-<details>
-<summary><b>Linux</b> (apt, dnf, AppImage, Flatpak, Snap or Nix)</summary>
+Linux:
 
 <!-- downloads-linux-start -->
 | Package | x64 | ARM64 |
@@ -121,105 +84,18 @@ Or download [update-portable.ps1](scripts/update-portable.ps1), right-click it a
 | Snap | [Donut_0.38.0_amd64.snap](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.snap) |  |
 <!-- downloads-linux-end -->
 
-This command selects the right install for your distribution: the apt or dnf repository, or the AppImage.
-
-```bash
-curl -fsSL https://donutbrowser.com/install.sh | sh
-```
-
-To select the install yourself, open one below. The deb and rpm packages need glibc 2.34 or later.
-
-<details>
-<summary>Debian, Ubuntu and Linux Mint</summary>
-
-```bash
-echo "deb [trusted=yes] https://repo.donutbrowser.com/deb stable main" | sudo tee /etc/apt/sources.list.d/donutbrowser.list
-sudo apt update && sudo apt install donut
-```
-
-`sudo apt upgrade` and Software Updater install new releases. The repository uses HTTPS but is not GPG-signed.
-
 </details>
 
 <details>
-<summary>Fedora and RHEL</summary>
+<summary>Update a portable copy of v0.35.5 or older</summary>
 
-```bash
-sudo tee /etc/yum.repos.d/donutbrowser.repo <<'EOF'
-[donutbrowser]
-name=Donut Browser
-baseurl=https://repo.donutbrowser.com/rpm
-enabled=1
-gpgcheck=0
-EOF
-sudo dnf install donut
+These copies cannot update themselves. Quit Donut and run this in PowerShell with the path of your portable folder:
+
+```powershell
+& ([scriptblock]::Create((irm https://donutbrowser.com/install.ps1))) -Portable -Path "D:\Donut-Portable"
 ```
 
-`sudo dnf upgrade` and GNOME Software install new releases. RHEL and its rebuilds can need EPEL for the desktop libraries. The repository uses HTTPS but is not GPG-signed.
-
-</details>
-
-<details>
-<summary>AppImage, any distribution</summary>
-
-```bash
-curl -fsSL https://donutbrowser.com/install.sh | sh -s -- --appimage
-```
-
-This installs Donut for the current user, with a menu entry, and needs no root. The AppImage does not update itself: Donut tells you when a release is out, and the same command updates it. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can also update it.
-
-If an AppImage you downloaded segfaults on launch, install libfuse2 (`sudo apt install libfuse2`, `yay -S libfuse2` or `sudo dnf install fuse-libs`), or run it without FUSE:
-
-```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./Donut_x.x.x_amd64.AppImage
-```
-
-If that gives an EGL display error, add `WEBKIT_DISABLE_DMABUF_RENDERER=1` or `GDK_BACKEND=x11` to the command. If it still fails, use the deb or rpm package.
-
-</details>
-
-<details>
-<summary>Flatpak (x64)</summary>
-
-```bash
-flatpak install --user https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref
-```
-
-`flatpak update`, GNOME Software and KDE Discover install new releases. To install from GNOME Software or KDE Discover, open [com.donutbrowser.DonutBrowser.flatpakref](https://repo.donutbrowser.com/flatpak/com.donutbrowser.DonutBrowser.flatpakref). The Flatpak cannot change the default browser, so select Donut in your system settings.
-
-</details>
-
-<details>
-<summary>Snap (x64)</summary>
-
-```bash
-curl -fLo donut.snap "$(curl -fsSL https://api.github.com/repos/donutbrowser/donutbrowser/releases/latest | grep -o 'https://[^"]*_amd64\.snap')"
-sudo snap install --dangerous donut.snap
-```
-
-A snap installed from a file does not update itself: Donut tells you when a release is out, and the same commands update it. The Snap Store listing, which updates by itself, waits for store review.
-
-The microphone, the camera, the keyring and the process list stay disconnected until you connect them:
-
-```bash
-sudo snap connect donutbrowser:audio-record              # microphone
-sudo snap connect donutbrowser:camera                    # camera
-sudo snap connect donutbrowser:password-manager-service  # keyring, used by profile import
-sudo snap connect donutbrowser:system-observe            # process list, used to stop its browsers
-```
-
-</details>
-
-<details>
-<summary>Nix (x64 and ARM64)</summary>
-
-```bash
-nix run github:donutbrowser/donutbrowser#release-start
-```
-
-Each run starts the release that the flake on `main` names. Nix looks for a newer flake at most once an hour. Add `--refresh` to look now.
-
-</details>
+Or download [update-portable.ps1](scripts/update-portable.ps1), right-click it and select <kbd>Run with PowerShell</kbd>. It asks for the folder.
 
 </details>
 
@@ -235,7 +111,7 @@ Each run starts the release that the flake on `main` names. Nix looks for a newe
 <br>
 <b>A fingerprint for each profile</b>
 <br>
-Each profile looks like a different device to websites. A profile can report macOS, Windows or Linux on any computer.
+Each profile looks like a different device to websites: Windows, macOS, Linux, Android or iOS.
 </td>
 <td width="50%" valign="top">
 <picture>
@@ -245,7 +121,7 @@ Each profile looks like a different device to websites. A profile can report mac
 <br>
 <b>A proxy or VPN for each profile</b>
 <br>
-HTTP, HTTPS, HTTP over TLS, SOCKS4, SOCKS5 and Shadowsocks proxies. WireGuard files and VLESS, VMess, Trojan and Hysteria2 links. Only that profile uses the route. [All types and options](https://donutbrowser.com/docs/proxies).
+HTTP, HTTPS, HTTP over TLS, SOCKS4, SOCKS5 and Shadowsocks proxies. WireGuard files and VLESS, VMess, Trojan and Hysteria2 links. Only that profile uses the route. <a href="https://donutbrowser.com/docs/proxies">All types and options</a>.
 </td>
 </tr>
 <tr>
@@ -289,21 +165,20 @@ Start a profile from the local REST API, then connect to it over the Chrome DevT
 <br>
 <b>AI agents</b>
 <br>
-Connect Claude, Cursor, Codex or another MCP client, or give a task to the built-in agent. You see each step and can take over.
+Give a task to the built-in agent, or connect Claude, Cursor, Codex or another MCP client. You see each step and can take over.
 </td>
 </tr>
 </table>
 
 | Area | What you get |
 |---|---|
-| Profiles | Unlimited local profiles, groups, tags, statuses, templates, bulk create, and a trash that keeps a deleted profile for 30 days |
-| Fingerprints | Set in the Chromium engine by [Wayfern](https://wayfern.com), with an optional macOS, Windows or Linux identity on any computer |
-| Network | A proxy or VPN for each profile, a connection check with exit IP, country, latency and UDP, and a setting that blocks a launch with no proxy or VPN |
-| Ad blocking | A DNS blocklist for each profile that stops ads, trackers and malware domains |
-| Accounts | Cookie import and export, 2FA codes kept with the profile, and extension groups shared by many profiles |
-| Import | Bring cookies, logins and extensions from Chrome, Edge, Brave or another Chromium browser |
+| Profiles | Unlimited, with groups, tags, statuses and templates. A grid shows the page of each open profile. The trash keeps a deleted profile for 30 days |
+| Network | Connect one proxy through another. Check the exit IP, country, latency and UDP. Block a launch that has no proxy or VPN |
+| Ad blocking | A DNS blocklist for each profile stops ads, trackers and malware domains |
+| Accounts | Cookie import and export, 2FA codes kept with the profile, and extension groups for many profiles |
+| Import | Cookies, logins and extensions from Chrome, Edge, Brave or another Chromium browser |
 | Default browser | Each link from another app asks which profile opens it |
-| Sync and teams | Optional sync of profiles, proxies and groups between devices, through Donut cloud or your own server, and team profiles that lock while a member uses them |
+| Sync and teams | Optional sync between devices, through Donut cloud or your own server. A team profile locks while a member uses it |
 | Keyboard | A command palette on <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd>, a shortcut for each page, and search by field such as `tag:work` |
 | Languages | English, German, Spanish, French, Japanese, Korean, Portuguese, Russian, Turkish, Vietnamese and Chinese |
 
@@ -319,10 +194,12 @@ const page = browser.contexts()[0].pages()[0];
 await page.goto("https://example.com");
 ```
 
-AI agents connect over the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). Donut shows what each agent does, lets it ask you a question, and lets you take over a profile and give it back.
+Donut has [its own agent](https://donutbrowser.com/docs/agent). Write a task and select one profile or many. The agent works now or on a schedule, and it asks before important steps.
+
+Other agents connect over the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). Donut shows what each agent does. An agent can ask you a question, and you can take over a profile and give it back.
 
 > [!NOTE]
-> Profile management through the API is free. Browser automation, remote MCP and the built-in agent need a paid plan.
+> Profile management through the API and over remote MCP is free. Browser automation and fingerprints for another system need Pro or Team. The built-in agent and cloud browsers use [credits](https://donutbrowser.com/docs/credits).
 
 Guides: [quickstart](https://donutbrowser.com/docs/quickstart), [Playwright with Wayfern](https://donutbrowser.com/docs/wayfern), [MCP](https://donutbrowser.com/docs/mcp). Clients for the REST API: [Python](sdk/python) and [Node.js](sdk/node).
 
@@ -336,16 +213,17 @@ Guides: [quickstart](https://donutbrowser.com/docs/quickstart), [Playwright with
 - No account is necessary. Profiles, cookies, logins and history stay on your computer.
 - The app sends no telemetry and no analytics.
 - A profile can have a password, which encrypts it on disk, or be ephemeral, which leaves no data when it closes.
-- Page translation runs on your computer. Donut downloads the language from Mozilla, and the text of the page goes nowhere.
+- The built-in agent sends your task and the pages it works on to a model provider that keeps no request data and does not train on it. [Its notes and your history stay on your computer](https://donutbrowser.com/docs/agent-memory). Without the agent, nothing is sent.
+- Page translation runs on your computer. Donut downloads the language from Mozilla. The text of the page stays with you.
 - Sync is optional. With an end-to-end password, the server stores only ciphertext.
 - You can [host the sync server yourself](https://donutbrowser.com/docs/self-hosting) with Docker, free of charge.
 - The source is open under AGPL-3.0.
 
 ## Contributing
 
-Donut Browser is built by the people who use it, and plenty of the most useful help involves no code at all.
+Most ways to help need no code:
 
-- Tell other people about Donut. Word of mouth is how most users find the project, so talking about it is a real contribution.
+- Tell other people about Donut. Word of mouth is how most users find the project.
 - Report bugs and request features in [GitHub Issues](https://github.com/donutbrowser/donutbrowser/issues).
 - Answer questions in [GitHub Discussions](https://github.com/donutbrowser/donutbrowser/discussions).
 - Fix and improve translations in `src/i18n/locales`.
