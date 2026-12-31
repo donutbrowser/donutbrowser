@@ -223,6 +223,8 @@ export interface ApiProxyResponse {
   proxy_settings: ProxySettings;
   /** The provider's "change IP" link, or `null`. `rotateProxy` uses it. */
   rotation_url?: string | null;
+  /** The ID of the saved proxy it connects through, or `null`. */
+  via_proxy_id?: string | null;
 }
 
 export interface RotationResult {
@@ -280,6 +282,7 @@ export interface StopRemoteResponse {
   session_id: string;
   status: string;
   billed_seconds: number;
+  credits_used?: number;
 }
 
 export interface SetCloudSyncResponse {
@@ -304,10 +307,45 @@ export interface RemoteSessionState {
   ended_at?: string | null;
   close_reason?: string | null;
   billed_seconds?: number | null;
+  credits_used?: number;
 }
 
 export interface ApiRemoteSessionsResponse {
   sessions: RemoteSessionState[];
+}
+
+export interface MonthCredits {
+  granted: number;
+  used: number;
+  left: number;
+  resets_at: string | null;
+}
+
+export interface GiftCredits {
+  left: number;
+  ends_at: string;
+}
+
+export interface WeekCredits {
+  weekly: number;
+  left: number;
+  resets_at: string | null;
+  state: string;
+}
+
+/**
+ * The account's credits. `left` is the monthly ones and `extra`. `extra` is
+ * the gift and the bought ones together, and `gift` is the part of it that ends.
+ */
+export interface Credits {
+  plan: string;
+  unlimited: boolean;
+  left: number;
+  monthly: MonthCredits;
+  extra: number;
+  gift: GiftCredits | null;
+  free: WeekCredits | null;
+  cloud_browser_hour: number;
 }
 
 export interface RemoteHoursBreakdown {
@@ -337,6 +375,7 @@ export interface RemoteHoursQuota {
   per_seat_hours?: number;
   breakdown?: RemoteHoursBreakdown | null;
   members?: RemoteHoursMember[];
+  credits?: Credits | null;
 }
 
 export interface CookieBotSlot {
@@ -472,6 +511,7 @@ export interface CookieBotUsageMember {
   interactive_hours?: number;
   bot_hours?: number;
   used_hours?: number;
+  credits_used?: number;
   sessions?: number;
   bot_runs?: number;
   bot_runs_failed?: number;
@@ -482,6 +522,7 @@ export interface CookieBotUsageProfile {
   profile_name?: string | null;
   owner_email?: string | null;
   bot_hours?: number;
+  credits_used?: number;
   runs?: number;
   runs_failed?: number;
   last_run_at?: string | null;
@@ -496,6 +537,7 @@ export interface CookieBotUsage {
   seats?: number;
   granted_hours?: number;
   used_hours?: number;
+  credits_used?: number;
   remaining_hours?: number;
   members?: CookieBotUsageMember[];
   profiles?: CookieBotUsageProfile[];
@@ -872,4 +914,115 @@ export interface AgentDialogAnswer {
   dialog: OpenDialog;
   /** A dialog the page opened in answer. It holds the page now. */
   next?: OpenDialog;
+}
+
+/** A task given to Donut's own agent, as it starts. */
+/** A browser or an MCP credential that may use this computer, or waits. */
+export interface AccessEntry {
+  id: string;
+  who: "browser" | "computer" | "agent";
+  name: string;
+  /** Unix seconds: when it was let in, or since when it waits. */
+  since: number;
+  /** Unix seconds. Null while it waits. */
+  used_at?: number | null;
+}
+
+export interface Access {
+  allowed: AccessEntry[];
+  waiting: AccessEntry[];
+  /** What another device made. It runs here after a yes. */
+  plans: {
+    id: string;
+    kind: "routine" | "recipe" | "schedule";
+    content: Record<string, unknown>;
+  }[];
+  /** `code` goes into Donut on a computer that has the synced tasks. */
+  tasks: { state: "open" | "locked" | "replaced"; code?: string | null };
+}
+
+export interface AccessEntered {
+  who: AccessEntry["who"];
+  name?: string | null;
+}
+
+export interface AgentTaskStarted {
+  task_id: string;
+  state: string;
+  /** How many profiles it works in. */
+  profiles: number;
+  most_credits?: number;
+  next: string;
+}
+
+/** The task's result in one profile. The values come from web pages. */
+export interface AgentTaskRow {
+  profile_id: string;
+  name?: string;
+  /** queued, starting, running, paused, waiting, done, failed, stopped, no_credits or most_credits_reached. */
+  state: string;
+  credits: number;
+  /** What the agent does now, while it works. */
+  step?: string;
+  /** The columns you asked for. */
+  data?: Record<string, string | number | boolean | null>;
+  /** The answer in words, for a task without columns. */
+  answer?: string;
+  error?: string;
+  /** The steps or credits ran out: the values are not complete. */
+  partial?: boolean;
+  /** steps, credits_set, no_credits or actions. */
+  partial_reason?: string;
+}
+
+/** An open question of one profile. */
+export interface AgentTaskQuestion {
+  profile_id: string;
+  question_id: string;
+  kind: "question" | "approval";
+  text: string;
+  /** `person`: only the person in the app can approve this. */
+  answered_by: "you" | "person";
+  /** What the action does: post, message, payment, delete, account, ... */
+  effect?: string;
+  /** The whole text that goes out. */
+  content?: string;
+  /** The name of the button, and the site. */
+  control?: string;
+  host?: string;
+}
+
+export interface AgentTask {
+  task_id: string;
+  state: "running" | "waiting" | "paused" | "finished";
+  summary: string;
+  credits_used: number;
+  most_credits?: number;
+  profiles: AgentTaskRow[];
+  waiting?: AgentTaskQuestion[];
+  next?: string;
+  next_cursor?: string;
+  note: string;
+}
+
+export interface AgentTaskSummary {
+  task_id: string;
+  /** The first words of the task. */
+  task: string;
+  state: AgentTask["state"];
+  summary: string;
+  started_at: string | null;
+  given_by?: string;
+}
+
+export interface AgentTaskAnswered {
+  task_id: string;
+  profile_id: string;
+  answered: boolean;
+}
+
+export interface AgentTaskStopped {
+  task_id: string;
+  state: "stopping" | "finished";
+  next: string;
 }

@@ -2,8 +2,58 @@
   "source": "src-tauri/src/api_server.rs",
   "regenerate_with": "python3 sdk/tools/extract-api-paths.py",
   "description": "Every operation the desktop app publishes in its /openapi.json. The SDK test suites assert this list and their own coverage tables match exactly, so an endpoint added to the app fails the SDK tests until it is either wrapped or deliberately listed as omitted.",
-  "operation_count": 88,
+  "operation_count": 99,
   "operations": [
+    {
+      "operation_id": "get_access",
+      "method": "GET",
+      "path": "/v1/access"
+    },
+    {
+      "operation_id": "enter_access_code",
+      "method": "POST",
+      "path": "/v1/access"
+    },
+    {
+      "operation_id": "answer_waiting_plan",
+      "method": "POST",
+      "path": "/v1/access/plans/{id}"
+    },
+    {
+      "operation_id": "start_synced_tasks_again",
+      "method": "POST",
+      "path": "/v1/access/tasks"
+    },
+    {
+      "operation_id": "remove_access",
+      "method": "DELETE",
+      "path": "/v1/access/{id}"
+    },
+    {
+      "operation_id": "list_agent_tasks",
+      "method": "GET",
+      "path": "/v1/agent/tasks"
+    },
+    {
+      "operation_id": "give_agent_task",
+      "method": "POST",
+      "path": "/v1/agent/tasks"
+    },
+    {
+      "operation_id": "get_agent_task",
+      "method": "GET",
+      "path": "/v1/agent/tasks/{id}"
+    },
+    {
+      "operation_id": "answer_agent_task",
+      "method": "POST",
+      "path": "/v1/agent/tasks/{id}/answer"
+    },
+    {
+      "operation_id": "stop_agent_task",
+      "method": "POST",
+      "path": "/v1/agent/tasks/{id}/stop"
+    },
     {
       "operation_id": "download_browser_api",
       "method": "POST",
@@ -68,6 +118,11 @@
       "operation_id": "get_cookie_bot_usage",
       "method": "GET",
       "path": "/v1/cookie-bot/usage"
+    },
+    {
+      "operation_id": "get_credits",
+      "method": "GET",
+      "path": "/v1/credits"
     },
     {
       "operation_id": "get_extension_groups",

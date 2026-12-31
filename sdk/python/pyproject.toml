@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "donutbrowser"
 version = "0.1.0"
-description = "Thin client for the Donut Browser local REST API"
+description = "Client for the local REST API of Donut Browser, the most private anti-detect browser"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0" }
@@ -27,7 +27,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=9.0.3"]
 
 [project.urls]
 Homepage = "https://donutbrowser.com"

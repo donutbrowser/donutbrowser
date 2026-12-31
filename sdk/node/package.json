@@ -1,7 +1,7 @@
 {
-  "name": "@donutbrowser/sdk",
+  "name": "donutbrowser",
   "version": "0.1.0",
-  "description": "Thin client for the Donut Browser local REST API",
+  "description": "Client for the local REST API of Donut Browser, the most private anti-detect browser",
   "license": "AGPL-3.0",
   "type": "module",
   "exports": {

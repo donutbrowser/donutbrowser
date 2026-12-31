@@ -6,7 +6,7 @@
  * the authentication token from that screen.
  *
  * ```ts
- * import { DonutClient } from "@donutbrowser/sdk";
+ * import { DonutClient } from "donutbrowser";
  *
  * const client = new DonutClient({ token: "..." });
  * await client.withProfile(profileId, { url: "https://example.com" }, async (session) => {

@@ -1,7 +1,7 @@
 # donutbrowser
 
-A thin Python client for the [Donut Browser](https://donutbrowser.com) local
-REST API. Every method wraps exactly one documented endpoint; nothing is
+A thin Python client for the local REST API of
+[Donut Browser](https://donutbrowser.com), the most private anti-detect browser. Every method wraps exactly one documented endpoint; nothing is
 invented, cached or retried.
 
 The local API is off by default. Switch it on in the app under **Settings →

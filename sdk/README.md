@@ -1,7 +1,11 @@
 # Donut Browser SDKs
 
 Two thin clients for the REST API that Donut Browser serves on this machine:
-[`python/`](python) (`donutbrowser`) and [`node/`](node) (`@donutbrowser/sdk`).
+[`python/`](python) and [`node/`](node), both named `donutbrowser`.
+
+They are not on PyPI or npm yet, so install them from this folder. The npm
+package `@donutbrowser/sdk` belongs to somebody else and has nothing to do with
+Donut Browser.
 
 They are deliberately thin. Every method is one request to one path that the
 app publishes in its own `/openapi.json`, with the request and response shapes
@@ -143,7 +147,7 @@ implement `Symbol.asyncDispose`, so `await using` is there for anyone whose
 toolchain already handles it.
 
 ```ts
-import { Conflict, DonutClient, NotFound, RateLimited } from "@donutbrowser/sdk";
+import { Conflict, DonutClient, NotFound, RateLimited } from "donutbrowser";
 
 const PROFILE_ID = "your-profile-id";
 const client = new DonutClient({ token: "..." });

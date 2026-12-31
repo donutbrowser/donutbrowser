@@ -20,86 +20,104 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, TypedDict
 
 __all__ = [
-    "ApiProfile",
-    "ApiProfilesResponse",
-    "ApiProfileResponse",
-    "ApiProfileFingerprintResponse",
-    "ApiGroupResponse",
-    "ApiStatusResponse",
-    "ProfilePatch",
-    "BulkEditResponse",
-    "TemplateSettings",
-    "ProfileTemplate",
+    "Access",
+    "AccessEntered",
+    "AccessEntry",
+    "AgentClick",
+    "AgentDialogAnswer",
+    "AgentHold",
+    "AgentTask",
+    "AgentTaskAnswered",
+    "AgentTaskColumn",
+    "AgentTaskList",
+    "AgentTaskQuestion",
+    "AgentTaskRow",
+    "AgentTaskStarted",
+    "AgentTaskStopped",
+    "AgentTaskSummary",
+    "AgentTyping",
     "ApiBulkCreateResponse",
-    "StorageItem",
-    "OriginStorage",
-    "StorageState",
-    "StorageStateImport",
+    "ApiGroupResponse",
+    "ApiProfile",
+    "ApiProfileFingerprintResponse",
+    "ApiProfileResponse",
+    "ApiProfilesResponse",
     "ApiProxyResponse",
-    "RotationResult",
-    "ApiVpnResponse",
-    "ApiVpnExportResponse",
-    "DownloadBrowserResponse",
-    "RunProfileResponse",
-    "RunRemoteResponse",
-    "StopRemoteResponse",
-    "SetCloudSyncResponse",
-    "RemoteSessionState",
     "ApiRemoteSessionsResponse",
-    "RemoteHoursBreakdown",
-    "RemoteHoursMember",
-    "RemoteHoursQuota",
-    "CookieBotSlot",
-    "CookieBotSchedule",
-    "CookieBotScheduleList",
+    "ApiStatusResponse",
+    "ApiVpnExportResponse",
+    "ApiVpnResponse",
+    "BatchRunResponse",
+    "BatchRunResult",
+    "BatchStopResponse",
+    "BatchStopResult",
+    "BulkEditResponse",
     "CookieBotConflict",
-    "CookieBotScheduleSaved",
     "CookieBotConflictCheck",
-    "CookieBotScheduleDeleted",
+    "CookieBotPreset",
+    "CookieBotPresetList",
     "CookieBotRun",
     "CookieBotRunPage",
     "CookieBotRunStarted",
-    "CookieBotPreset",
-    "CookieBotPresetList",
+    "CookieBotSchedule",
+    "CookieBotScheduleDeleted",
+    "CookieBotScheduleList",
+    "CookieBotScheduleSaved",
+    "CookieBotSlot",
+    "CookieBotUsage",
     "CookieBotUsageMember",
     "CookieBotUsageProfile",
-    "CookieBotUsage",
-    "BatchRunResult",
-    "BatchRunResponse",
-    "BatchStopResult",
-    "BatchStopResponse",
-    "ProxyPair",
-    "ProxyAssignmentResult",
-    "DistributeProxiesResponse",
-    "ImportCookiesResponse",
-    "ImportProxiesResponse",
+    "Credits",
     "DetectedProfile",
     "DetectedProfilesResponse",
-    "ImportProfileItem",
-    "ProfileImportItemResult",
-    "ProfileImportBatchResult",
+    "DistributeProxiesResponse",
+    "DownloadBrowserResponse",
     "Extension",
     "ExtensionGroup",
-    "LocatorAttribute",
-    "LocatorDescription",
-    "LocatorBounds",
-    "LocatorCandidate",
-    "LocatorResolution",
-    "PerceptionNode",
-    "PerceptionFrame",
-    "PerceptionStats",
-    "PerceptionPage",
+    "Extraction",
     "ExtractionField",
     "ExtractionRow",
-    "Extraction",
-    "PickedElement",
-    "AgentClick",
-    "OpenedTab",
-    "AgentHold",
-    "AgentTyping",
+    "ImportCookiesResponse",
+    "ImportProfileItem",
+    "ImportProxiesResponse",
+    "LocatorAttribute",
+    "LocatorBounds",
+    "LocatorCandidate",
+    "LocatorDescription",
+    "LocatorResolution",
+    "MonthCredits",
     "OpenDialog",
+    "OpenedTab",
+    "OriginStorage",
     "PageDialog",
-    "AgentDialogAnswer",
+    "PerceptionFrame",
+    "PerceptionNode",
+    "PerceptionPage",
+    "PerceptionStats",
+    "PickedElement",
+    "ProfileImportBatchResult",
+    "ProfileImportItemResult",
+    "ProfilePatch",
+    "ProfileTemplate",
+    "ProxyAssignmentResult",
+    "ProxyPair",
+    "RemoteHoursBreakdown",
+    "RemoteHoursMember",
+    "RemoteHoursQuota",
+    "RemoteSessionState",
+    "RotationResult",
+    "RunProfileResponse",
+    "RunRemoteResponse",
+    "SetCloudSyncResponse",
+    "StopRemoteResponse",
+    "StorageItem",
+    "StorageState",
+    "StorageStateImport",
+    "SyncedTasks",
+    "TemplateSettings",
+    "WaitingPlan",
+    "GiftCredits",
+    "WeekCredits",
 ]
 
 # The app's own JSON for a proxy's settings. Declared `Object` in the OpenAPI
@@ -303,6 +321,7 @@ class _ApiProxyResponseRequired(TypedDict):
 
 class ApiProxyResponse(_ApiProxyResponseRequired, total=False):
     rotation_url: str
+    via_proxy_id: str
 
 
 class _RotationResultRequired(TypedDict):
@@ -360,10 +379,14 @@ class RunRemoteResponse(TypedDict):
     status: str
 
 
-class StopRemoteResponse(TypedDict):
+class _StopRemoteRequired(TypedDict):
     session_id: str
     status: str
     billed_seconds: int
+
+
+class StopRemoteResponse(_StopRemoteRequired, total=False):
+    credits_used: float
 
 
 class _SetCloudSyncRequired(TypedDict):
@@ -392,10 +415,47 @@ class RemoteSessionState(_RemoteSessionStateRequired, total=False):
     ended_at: str
     close_reason: str
     billed_seconds: int
+    credits_used: float
 
 
 class ApiRemoteSessionsResponse(TypedDict):
     sessions: List[RemoteSessionState]
+
+
+class MonthCredits(TypedDict):
+    granted: float
+    used: float
+    left: float
+    resets_at: Optional[str]
+
+
+class GiftCredits(TypedDict):
+    left: float
+    ends_at: str
+
+
+class WeekCredits(TypedDict):
+    weekly: float
+    left: float
+    resets_at: Optional[str]
+    state: str
+
+
+class Credits(TypedDict):
+    """The account's credits.
+
+    ``left`` is the monthly ones and ``extra``. ``extra`` is the gift and the
+    bought ones together, and ``gift`` is the part of it that ends.
+    """
+
+    plan: str
+    unlimited: bool
+    left: float
+    monthly: MonthCredits
+    extra: float
+    gift: Optional[GiftCredits]
+    free: Optional[WeekCredits]
+    cloud_browser_hour: float
 
 
 class RemoteHoursBreakdown(TypedDict, total=False):
@@ -430,6 +490,7 @@ class RemoteHoursQuota(_RemoteHoursQuotaRequired, total=False):
     per_seat_hours: float
     breakdown: RemoteHoursBreakdown
     members: List[RemoteHoursMember]
+    credits: Optional[Credits]
 
 
 class CookieBotSlot(TypedDict, total=False):
@@ -581,6 +642,7 @@ class CookieBotUsageMember(_CookieBotUsageMemberRequired, total=False):
     interactive_hours: float
     bot_hours: float
     used_hours: float
+    credits_used: float
     sessions: int
     bot_runs: int
     bot_runs_failed: int
@@ -594,6 +656,7 @@ class CookieBotUsageProfile(_CookieBotUsageProfileRequired, total=False):
     profile_name: str
     owner_email: str
     bot_hours: float
+    credits_used: float
     runs: int
     runs_failed: int
     last_run_at: str
@@ -611,6 +674,7 @@ class CookieBotUsage(_CookieBotUsageRequired, total=False):
     seats: int
     granted_hours: float
     used_hours: float
+    credits_used: float
     remaining_hours: float
     members: List[CookieBotUsageMember]
     profiles: List[CookieBotUsageProfile]
@@ -1027,3 +1091,150 @@ class AgentDialogAnswer(_AgentDialogAnswerRequired, total=False):
     answer, which holds the page now."""
 
     next: OpenDialog
+
+
+class _AccessEntryRequired(TypedDict):
+    id: str
+    #: ``browser``, ``computer`` or ``agent``.
+    who: str
+    name: str
+    #: Unix seconds: when it was let in, or since when it waits.
+    since: int
+
+
+class AccessEntry(_AccessEntryRequired, total=False):
+    #: Unix seconds. ``None`` while it waits.
+    used_at: Optional[int]
+
+
+class WaitingPlan(TypedDict):
+    """A routine, recipe or schedule that another device made."""
+
+    id: str
+    #: ``routine``, ``recipe`` or ``schedule``.
+    kind: str
+    content: Dict[str, Any]
+
+
+class SyncedTasks(TypedDict):
+    #: ``open``, ``locked`` or ``replaced``.
+    state: str
+    #: What to enter on a computer that has the tasks.
+    code: Optional[str]
+
+
+class Access(TypedDict):
+    allowed: List[AccessEntry]
+    waiting: List[AccessEntry]
+    plans: List[WaitingPlan]
+    tasks: SyncedTasks
+
+
+class AccessEntered(TypedDict):
+    who: str
+    name: Optional[str]
+
+
+class _AgentTaskColumnRequired(TypedDict):
+    name: str
+
+
+class AgentTaskColumn(_AgentTaskColumnRequired, total=False):
+    #: ``text`` (the default), ``number``, ``bool`` or ``url``.
+    type: str
+
+
+class _AgentTaskStartedRequired(TypedDict):
+    task_id: str
+    state: str
+    profiles: int
+    next: str
+
+
+class AgentTaskStarted(_AgentTaskStartedRequired, total=False):
+    most_credits: int
+
+
+class _AgentTaskRowRequired(TypedDict):
+    profile_id: str
+    state: str
+    credits: int
+
+
+class AgentTaskRow(_AgentTaskRowRequired, total=False):
+    """The task's result in one profile. The values come from web pages."""
+
+    name: str
+    step: str
+    data: Dict[str, Any]
+    answer: str
+    error: str
+    #: Set when the steps or credits ran out: the values are not complete.
+    partial: bool
+    #: ``steps``, ``credits_set``, ``no_credits`` or ``actions``.
+    partial_reason: str
+
+
+class _AgentTaskQuestionRequired(TypedDict):
+    profile_id: str
+    question_id: str
+    #: ``question`` or ``approval``.
+    kind: str
+    text: str
+    #: ``you``, or ``person`` when only the person in the app can approve.
+    answered_by: str
+
+
+class AgentTaskQuestion(_AgentTaskQuestionRequired, total=False):
+    #: What the action does: ``post``, ``message``, ``payment``, ``delete``...
+    effect: str
+    #: The whole text that goes out.
+    content: str
+    #: The name of the button, and the site.
+    control: str
+    host: str
+
+
+class _AgentTaskRequired(TypedDict):
+    task_id: str
+    #: ``running``, ``waiting``, ``paused`` or ``finished``.
+    state: str
+    summary: str
+    credits_used: int
+    profiles: List[AgentTaskRow]
+    note: str
+
+
+class AgentTask(_AgentTaskRequired, total=False):
+    most_credits: int
+    waiting: List[AgentTaskQuestion]
+    next: str
+    next_cursor: str
+
+
+class _AgentTaskSummaryRequired(TypedDict):
+    task_id: str
+    task: str
+    state: str
+    summary: str
+    started_at: Optional[str]
+
+
+class AgentTaskSummary(_AgentTaskSummaryRequired, total=False):
+    given_by: str
+
+
+class AgentTaskList(TypedDict):
+    tasks: List[AgentTaskSummary]
+
+
+class AgentTaskAnswered(TypedDict):
+    task_id: str
+    profile_id: str
+    answered: bool
+
+
+class AgentTaskStopped(TypedDict):
+    task_id: str
+    state: str
+    next: str

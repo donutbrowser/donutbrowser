@@ -35,6 +35,14 @@ from .models import (
     ApiVpnExportResponse,
     ApiVpnResponse,
     BatchRunResponse,
+    Access,
+    AccessEntered,
+    AgentTask,
+    AgentTaskAnswered,
+    AgentTaskColumn,
+    AgentTaskList,
+    AgentTaskStarted,
+    AgentTaskStopped,
     BatchStopResponse,
     BulkEditResponse,
     CookieBotConflictCheck,
@@ -67,6 +75,7 @@ from .models import (
     ProfileTemplate,
     ProxyPair,
     ProxySettings,
+    Credits,
     RemoteHoursQuota,
     RemoteSessionState,
     RotationResult,
@@ -612,6 +621,126 @@ class DonutClient:
     # Agent: reading and driving a running profile
     # ------------------------------------------------------------------
 
+    def give_agent_task(
+        self,
+        task: str,
+        *,
+        profile_ids: Optional[Sequence[str]] = None,
+        group: Optional[str] = None,
+        tag: Optional[str] = None,
+        columns: Optional[Sequence[AgentTaskColumn]] = None,
+        start_url: Optional[str] = None,
+        effort: Optional[str] = None,
+        most_credits: Optional[int] = None,
+    ) -> AgentTaskStarted:
+        """POST /v1/agent/tasks
+
+        Name the profiles with one of ``profile_ids``, ``group`` or ``tag``.
+        The task spends the account's credits, up to ``most_credits`` over all
+        profiles. Over this API only the person in the app approves a payment,
+        a post, a message or a deletion.
+        """
+        return self._request(
+            "POST",
+            "/v1/agent/tasks",
+            body=_body(
+                task=task,
+                profile_ids=None if profile_ids is None else list(profile_ids),
+                group=group,
+                tag=tag,
+                columns=None if columns is None else [dict(column) for column in columns],
+                start_url=start_url,
+                effort=effort,
+                most_credits=most_credits,
+            ),
+        )
+
+    def list_agent_tasks(self) -> AgentTaskList:
+        """GET /v1/agent/tasks"""
+        return self._request("GET", "/v1/agent/tasks")
+
+    def get_agent_task(
+        self,
+        task_id: str,
+        *,
+        wait_seconds: Optional[int] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+    ) -> AgentTask:
+        """GET /v1/agent/tasks/{id}
+
+        ``wait_seconds`` (0 to 25) waits for a question or the end of the task.
+        The values in the rows come from web pages.
+        """
+        return self._request(
+            "GET",
+            f"/v1/agent/tasks/{_segment(task_id)}",
+            query=_query(wait_seconds=wait_seconds, cursor=cursor, limit=limit),
+        )
+
+    def answer_agent_task(
+        self,
+        task_id: str,
+        *,
+        profile_id: str,
+        question_id: str,
+        text: Optional[str] = None,
+        approve: Optional[bool] = None,
+    ) -> AgentTaskAnswered:
+        """POST /v1/agent/tasks/{id}/answer
+
+        Give ``text`` for a question. An approval can only be refused here,
+        with ``approve=False``.
+        """
+        return self._request(
+            "POST",
+            f"/v1/agent/tasks/{_segment(task_id)}/answer",
+            body=_body(
+                profile_id=profile_id,
+                question_id=question_id,
+                text=text,
+                approve=approve,
+            ),
+        )
+
+    def stop_agent_task(self, task_id: str) -> AgentTaskStopped:
+        """POST /v1/agent/tasks/{id}/stop"""
+        return self._request("POST", f"/v1/agent/tasks/{_segment(task_id)}/stop")
+
+    # ------------------------------------------------------------------
+    # Access: who may use this computer from outside
+    # ------------------------------------------------------------------
+
+    def get_access(self) -> Access:
+        """GET /v1/access"""
+        return self._request("GET", "/v1/access")
+
+    def enter_access_code(self, code: str) -> AccessEntered:
+        """POST /v1/access
+
+        ``code`` is the six digits that the account page or Donut on another
+        computer shows.
+        """
+        return self._request("POST", "/v1/access", body={"code": code})
+
+    def remove_access(self, entry_id: str) -> None:
+        """DELETE /v1/access/{id}"""
+        self._request("DELETE", f"/v1/access/{_segment(entry_id)}")
+
+    def answer_waiting_plan(self, plan_id: str, *, run_here: bool) -> None:
+        """POST /v1/access/plans/{id}"""
+        self._request(
+            "POST", f"/v1/access/plans/{_segment(plan_id)}", body={"run_here": run_here}
+        )
+
+    def start_synced_tasks_again(self) -> None:
+        """POST /v1/access/tasks
+
+        The account gets new keys and the tasks of this computer. Every other
+        computer and browser has to show its code once more.
+        """
+        self._request("POST", "/v1/access/tasks")
+
     def agent_perceive(
         self,
         profile_id: str,
@@ -838,6 +967,10 @@ class DonutClient:
             f"{scheme}://{self.host}:{self.port}{self._prefix}"
             f"/v1/remote-sessions/{_segment(session_id)}/cdp"
         )
+
+    def get_credits(self) -> Credits:
+        """GET /v1/credits"""
+        return self._request("GET", "/v1/credits")
 
     def get_remote_hours(self) -> RemoteHoursQuota:
         """GET /v1/remote-hours"""
@@ -1117,17 +1250,22 @@ class DonutClient:
         name: str,
         proxy_settings: ProxySettings,
         rotation_url: Optional[str] = None,
+        via_proxy_id: Optional[str] = None,
     ) -> ApiProxyResponse:
         """POST /v1/proxies
 
         ``rotation_url`` is the provider's http(s) "change IP" link, used by
-        :meth:`rotate_proxy`.
+        :meth:`rotate_proxy`. ``via_proxy_id`` is the ID of a saved proxy to
+        connect through.
         """
         return self._request(
             "POST",
             "/v1/proxies",
             body=_body(
-                name=name, proxy_settings=dict(proxy_settings), rotation_url=rotation_url
+                name=name,
+                proxy_settings=dict(proxy_settings),
+                rotation_url=rotation_url,
+                via_proxy_id=via_proxy_id,
             ),
         )
 
@@ -1138,10 +1276,12 @@ class DonutClient:
         name: Optional[str] = None,
         proxy_settings: Optional[ProxySettings] = None,
         rotation_url: Optional[str] = None,
+        via_proxy_id: Optional[str] = None,
     ) -> ApiProxyResponse:
         """PUT /v1/proxies/{id}
 
-        ``rotation_url=""`` clears the "change IP" link.
+        ``rotation_url=""`` clears the "change IP" link. ``via_proxy_id=""``
+        connects directly again.
         """
         return self._request(
             "PUT",
@@ -1150,6 +1290,7 @@ class DonutClient:
                 name=name,
                 proxy_settings=dict(proxy_settings) if proxy_settings is not None else None,
                 rotation_url=rotation_url,
+                via_proxy_id=via_proxy_id,
             ),
         )
 

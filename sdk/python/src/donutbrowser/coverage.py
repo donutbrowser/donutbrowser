@@ -23,6 +23,16 @@ Operation = Tuple[str, str]
 #: ``(method, path template)`` to the name of the :class:`~donutbrowser.DonutClient`
 #: method that calls it.
 OPERATIONS: Dict[Operation, str] = {
+    ("GET", "/v1/access"): "get_access",
+    ("POST", "/v1/access"): "enter_access_code",
+    ("DELETE", "/v1/access/{id}"): "remove_access",
+    ("POST", "/v1/access/plans/{id}"): "answer_waiting_plan",
+    ("POST", "/v1/access/tasks"): "start_synced_tasks_again",
+    ("POST", "/v1/agent/tasks"): "give_agent_task",
+    ("GET", "/v1/agent/tasks"): "list_agent_tasks",
+    ("GET", "/v1/agent/tasks/{id}"): "get_agent_task",
+    ("POST", "/v1/agent/tasks/{id}/answer"): "answer_agent_task",
+    ("POST", "/v1/agent/tasks/{id}/stop"): "stop_agent_task",
     ("POST", "/v1/browsers/download"): "download_browser",
     ("GET", "/v1/browsers/{browser}/versions"): "list_browser_versions",
     ("GET", "/v1/browsers/{browser}/versions/{version}/downloaded"): "is_browser_downloaded",
@@ -93,6 +103,7 @@ OPERATIONS: Dict[Operation, str] = {
     ("PUT", "/v1/proxies/{id}"): "update_proxy",
     ("POST", "/v1/proxies/{id}/rotate"): "rotate_proxy",
     ("GET", "/v1/remote-hours"): "get_remote_hours",
+    ("GET", "/v1/credits"): "get_credits",
     ("GET", "/v1/remote-sessions"): "list_remote_sessions",
     ("DELETE", "/v1/remote-sessions/{id}"): "stop_remote_session",
     ("GET", "/v1/remote-sessions/{id}"): "get_remote_session",

@@ -13,6 +13,13 @@ import type {
   AgentClick,
   AgentDialogAnswer,
   AgentHold,
+  Access,
+  AccessEntered,
+  AgentTask,
+  AgentTaskAnswered,
+  AgentTaskStarted,
+  AgentTaskStopped,
+  AgentTaskSummary,
   AgentTyping,
   ApiBulkCreateResponse,
   ApiGroupResponse,
@@ -37,6 +44,7 @@ import type {
   CookieBotScheduleList,
   CookieBotScheduleSaved,
   CookieBotUsage,
+  Credits,
   DetectedProfilesResponse,
   DistributeProxiesResponse,
   DownloadBrowserResponse,
@@ -606,6 +614,123 @@ export class DonutClient {
   }
 
   // ------------------------------------------------------------------
+  // Agent tasks: whole jobs for Donut's own agent
+  // ------------------------------------------------------------------
+
+  /**
+   * POST /v1/agent/tasks
+   *
+   * Name the profiles with one of `profile_ids`, `group` or `tag`. The task
+   * spends the account's credits, up to `most_credits` over all profiles. Over
+   * this API only the person in the app approves a payment, a post, a message
+   * or a deletion.
+   */
+  giveAgentTask(request: {
+    task: string;
+    profile_ids?: string[];
+    group?: string;
+    tag?: string;
+    columns?: { name: string; type?: "text" | "number" | "bool" | "url" }[];
+    start_url?: string;
+    effort?: "fast" | "standard" | "thorough";
+    most_credits?: number;
+  }): Promise<AgentTaskStarted> {
+    return this.#request("POST", "/v1/agent/tasks", request);
+  }
+
+  /** GET /v1/agent/tasks */
+  listAgentTasks(): Promise<{ tasks: AgentTaskSummary[] }> {
+    return this.#request("GET", "/v1/agent/tasks");
+  }
+
+  /**
+   * GET /v1/agent/tasks/{id}
+   *
+   * `wait_seconds` (0 to 25) waits for a question or the end of the task. The
+   * values in the rows come from web pages.
+   */
+  getAgentTask(
+    taskId: string,
+    options: { wait_seconds?: number; cursor?: string; limit?: number } = {},
+  ): Promise<AgentTask> {
+    return this.#request(
+      "GET",
+      `/v1/agent/tasks/${segment(taskId)}`,
+      undefined,
+      query({ ...options }),
+    );
+  }
+
+  /**
+   * POST /v1/agent/tasks/{id}/answer
+   *
+   * Give `text` for a question. An approval can only be refused here, with
+   * `approve: false`.
+   */
+  answerAgentTask(
+    taskId: string,
+    answer: {
+      profile_id: string;
+      question_id: string;
+      text?: string;
+      approve?: boolean;
+    },
+  ): Promise<AgentTaskAnswered> {
+    return this.#request(
+      "POST",
+      `/v1/agent/tasks/${segment(taskId)}/answer`,
+      answer,
+    );
+  }
+
+  /** POST /v1/agent/tasks/{id}/stop */
+  stopAgentTask(taskId: string): Promise<AgentTaskStopped> {
+    return this.#request("POST", `/v1/agent/tasks/${segment(taskId)}/stop`);
+  }
+
+  // ------------------------------------------------------------------
+  // Access: who may use this computer from outside
+  // ------------------------------------------------------------------
+
+  /** GET /v1/access */
+  getAccess(): Promise<Access> {
+    return this.#request("GET", "/v1/access");
+  }
+
+  /**
+   * POST /v1/access
+   *
+   * `code` is the six digits that the account page or Donut on another
+   * computer shows.
+   */
+  enterAccessCode(code: string): Promise<AccessEntered> {
+    return this.#request("POST", "/v1/access", { code });
+  }
+
+  /** DELETE /v1/access/{id} */
+  removeAccess(entryId: string): Promise<void> {
+    return this.#request("DELETE", `/v1/access/${segment(entryId)}`);
+  }
+
+  /** POST /v1/access/plans/{id} */
+  answerWaitingPlan(
+    planId: string,
+    answer: { run_here: boolean },
+  ): Promise<void> {
+    return this.#request("POST", `/v1/access/plans/${segment(planId)}`, answer);
+  }
+
+  /**
+   * POST /v1/access/tasks
+   *
+   * The account gets new keys and the tasks of this computer. Every other
+   * computer and browser has to show its code once more.
+   */
+  startSyncedTasksAgain(): Promise<void> {
+    return this.#request("POST", "/v1/access/tasks");
+  }
+
+  // ------------------------------------------------------------------
   // Agent: reading and driving a running profile
   // ------------------------------------------------------------------
 
@@ -829,6 +954,11 @@ export class DonutClient {
     return `${scheme}://${this.host}:${this.port}${this.#prefix}/v1/remote-sessions/${segment(
       sessionId,
     )}/cdp`;
+  }
+
+  /** GET /v1/credits */
+  getCredits(): Promise<Credits> {
+    return this.#request("GET", "/v1/credits");
   }
 
   /** GET /v1/remote-hours */
@@ -1143,6 +1273,8 @@ export class DonutClient {
     proxy_settings: ProxySettings;
     /** The provider's http(s) "change IP" link, used by {@link rotateProxy}. */
     rotation_url?: string;
+    /** The ID of a saved proxy to connect through. */
+    via_proxy_id?: string;
   }): Promise<ApiProxyResponse> {
     return this.#request("POST", "/v1/proxies", body({ ...request }));
   }
@@ -1155,6 +1287,8 @@ export class DonutClient {
       proxy_settings?: ProxySettings;
       /** `""` clears the "change IP" link. */
       rotation_url?: string;
+      /** The ID of a saved proxy to connect through; `""` connects directly. */
+      via_proxy_id?: string;
     },
   ): Promise<ApiProxyResponse> {
     return this.#request(
