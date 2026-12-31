@@ -362,3 +362,29 @@ async fn the_shared_token_and_an_account_have_their_own_indexes() {
   wrote(&index, "proxies/a.json").await;
   assert_eq!((root.all().seq, account.all().seq), (0, 1));
 }
+
+#[tokio::test]
+async fn a_missing_manifest_does_not_bring_an_old_group_back() {
+  let store = Arc::new(MemoryStore::default());
+  let metadata = "profiles/p1/metadata.json";
+  let key = scoped(metadata);
+  let grouped = |group: &str| {
+    let group = vec![("group-id".to_string(), group.to_string())];
+    store.insert(&key, b"1".to_vec(), group, None);
+  };
+  grouped("g1");
+  let index = index_on(&store);
+  let space = index.space(PREFIX).await.unwrap();
+  assert_eq!(index.groups.get(&key), Some(Group::from_id(Some("g1"))));
+
+  index.watch([&key]);
+  grouped("g2");
+  assert!(index.read_key(&space, "profiles/p1/manifest.json").await);
+  assert_eq!(index.groups.get(&key), None, "the next check asks storage");
+
+  // A profile that is deleted keeps its group for those who hear of it.
+  assert!(index.read_key(&space, metadata).await);
+  store.delete_object(&key).await.unwrap();
+  wrote(&index, metadata).await;
+  assert_eq!(index.groups.get(&key), Some(Group::from_id(Some("g2"))));
+}

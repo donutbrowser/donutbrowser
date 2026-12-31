@@ -442,6 +442,36 @@ async fn a_member_is_held_to_the_rules_and_the_backend_can_ask() {
 }
 
 #[tokio::test]
+async fn a_profile_that_changed_its_group_follows_the_new_rules_at_once() {
+  let run = uuid::Uuid::new_v4().simple().to_string()[..8].to_string();
+  let (server, _backend) = start(&run).await;
+  let client = http();
+  let owner = sync_token(&format!("owner-{run}"), 0);
+  let user = format!("ruled-{run}");
+  let ruled = sync_token(&user, 0);
+  let key = "profiles/p1/metadata.json";
+  for (group, allowed) in [("g2", true), ("g1", false), ("g2", true), ("g1", false)] {
+    let moved = put(&client, &server, &owner, key, json!({ "group-id": group })).await;
+    assert_eq!(moved.0, 200);
+    let answer = client
+      .post(format!("{}/v1/internal/team-right", server.url))
+      .header("x-internal-key", INTERNAL_KEY)
+      .json(&json!({ "userId": user, "profileId": "p1", "right": "start" }))
+      .send()
+      .await
+      .unwrap()
+      .json::<Value>()
+      .await
+      .unwrap();
+    assert_eq!(answer, json!({ "allowed": allowed }), "{group}");
+    let url = format!("{}/v1/objects/presign-download", server.url);
+    let file = json!({ "key": "profiles/p1/files/Default/Cookies" });
+    let status = post(&client, &url, Some(&ruled), file).await.0;
+    assert_eq!(status == 200, allowed, "{group} {status}");
+  }
+}
+
+#[tokio::test]
 async fn the_backend_trims_an_account_to_its_plan() {
   let run = uuid::Uuid::new_v4().simple().to_string()[..8].to_string();
   let (server, backend) = start(&run).await;

@@ -194,7 +194,14 @@ impl Built {
 
   /// Tells the access checks a profile's group. A deleted profile keeps its
   /// last one for a moment, so a member limited to it hears of the delete.
-  fn teach_group(&self, groups: &GroupCache, prefix: &str, key: &str, entry: Option<&Entry>) {
+  fn teach_group(
+    &self,
+    groups: &GroupCache,
+    prefix: &str,
+    key: &str,
+    entry: Option<&Entry>,
+    began: Instant,
+  ) {
     let metadata_key = match key.rsplit_once('/') {
       Some((root, name))
         if PROFILE_OBJECTS.contains(&name) && without_team(key).starts_with(PROFILES) =>
@@ -203,18 +210,20 @@ impl Built {
       }
       _ => return,
     };
-    let metadata = match entry {
-      Some(_) if metadata_key != key => return,
-      Some(entry) => entry,
-      None => match self.entries.get(metadata_key.as_str()) {
-        Some(last) => last,
-        None => return,
-      },
-    };
-    groups.insert(
-      format!("{prefix}{metadata_key}"),
-      Group::from_id(metadata.group_id.as_deref()),
-    );
+    let scoped = format!("{prefix}{metadata_key}");
+    let group = |metadata: &Entry| Group::from_id(metadata.group_id.as_deref());
+    match entry {
+      Some(_) if metadata_key != key => {}
+      Some(entry) => groups.insert(scoped, group(entry), began),
+      // Only an object that was here is a deleted one. A profile without a
+      // manifest is read as "none" again and again.
+      None if self.entries.contains_key(key) => {
+        if let Some(last) = self.entries.get(metadata_key.as_str()) {
+          groups.keep_last(scoped, group(last));
+        }
+      }
+      None => {}
+    }
   }
 
   /// `None` when the log no longer goes back to `seq`.
@@ -371,14 +380,14 @@ impl Space {
 
   /// Notes that `key` is about to be read. `None` while the index is being
   /// built: the key is read once it is.
-  fn begin_read(&self, key: &str) -> Option<u64> {
+  fn begin_read(&self, key: &str) -> Option<(u64, Instant)> {
     let mut inner = self.inner.lock().unwrap();
     if inner.built.is_none() {
       inner.dirty.insert(key.to_string());
       return None;
     }
     inner.reading.entry(key.to_string()).or_default().running += 1;
-    Some(inner.ticket())
+    Some((inner.ticket(), Instant::now()))
   }
 
   /// Notes the answer to a read; `Err` when there was none.
@@ -386,7 +395,7 @@ impl Space {
     &self,
     groups: &GroupCache,
     key: &str,
-    ticket: u64,
+    (ticket, began): (u64, Instant),
     outcome: Result<Option<Entry>, ()>,
   ) {
     let mut inner = self.inner.lock().unwrap();
@@ -405,7 +414,7 @@ impl Space {
       return;
     };
     // Before anyone hears of the change: who may hear of it depends on it.
-    built.teach_group(groups, &self.prefix, key, entry.as_ref());
+    built.teach_group(groups, &self.prefix, key, entry.as_ref(), began);
     if built.record(key, entry) {
       let seq = built.seq;
       self.signal.send_modify(|signal| {
@@ -574,6 +583,13 @@ impl Index {
 
   /// Looks for writes of these scoped keys that go straight to storage.
   pub fn watch<K: AsRef<str>>(self: &Arc<Self>, keys: impl IntoIterator<Item = K>) {
+    let keys: Vec<K> = keys.into_iter().collect();
+    // Also without an index: the access checks keep what they read themselves.
+    for key in &keys {
+      if key.as_ref().ends_with("/metadata.json") {
+        self.groups.expect_write(key.as_ref());
+      }
+    }
     for (space, keys) in self.by_space(keys) {
       for key in keys {
         self.watch_key(&space, key);
@@ -711,7 +727,7 @@ impl Index {
     let dirty = {
       let built = Built::new(entries);
       for (key, entry) in &built.entries {
-        built.teach_group(&self.groups, &space.prefix, key, Some(entry));
+        built.teach_group(&self.groups, &space.prefix, key, Some(entry), started);
       }
       let mut inner = space.inner.lock().unwrap();
       inner.built = Some(built);
@@ -851,16 +867,16 @@ impl Index {
 
   /// Whether the read answered, or is left to the build under way.
   async fn read_key(&self, space: &Space, key: &str) -> bool {
-    let Some(ticket) = space.begin_read(key) else {
+    let Some(began) = space.begin_read(key) else {
       return true;
     };
     match self.read(&space.prefix, key).await {
       Ok(entry) => {
-        space.end_read(&self.groups, key, ticket, Ok(entry));
+        space.end_read(&self.groups, key, began, Ok(entry));
         true
       }
       Err(e) => {
-        space.end_read(&self.groups, key, ticket, Err(()));
+        space.end_read(&self.groups, key, began, Err(()));
         log::warn(CONTEXT, &format!("Changed object not read err=\"{e}\""));
         false
       }

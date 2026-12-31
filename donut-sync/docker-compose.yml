@@ -14,6 +14,8 @@ services:
     # rclone, not MinIO: MinIO withdrew its community images (quay.io now
     # answers 401 and Docker Hub denies the pull) as well as its binaries.
     # `rclone serve s3` is what scripts/sync-test-harness.mjs uses too.
+    # Without --vfs-cache-mode: with a write cache, an object loses its metadata
+    # for good when a HEAD of it runs beside its PUT, which no real S3 does.
     image: rclone/rclone:latest
     ports:
       - "8987:9000"
@@ -26,8 +28,6 @@ services:
       - --auth-key
       - minioadmin,minioadmin
       - --force-path-style
-      - --vfs-cache-mode
-      - writes
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "9000"]
       interval: 2s

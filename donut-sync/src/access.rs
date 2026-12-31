@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 use futures_util::{StreamExt, TryStreamExt};
 use regex_lite::Regex;
 use serde_json::json;
+use tokio::time::Instant;
 
 use super::{GROUP_KEY, PROFILE_KEY, SyncService, group_denied, spans_group_data, store_error};
 use crate::auth::UserContext;
@@ -170,12 +171,13 @@ impl SyncService {
     if let Some(group) = self.groups.get(&key) {
       return Ok(group);
     }
+    let began = Instant::now();
     let group = match self.store.head_object(&key).await {
       Ok(head) => Group::from_id(head.metadata_value("group-id")),
       Err(StoreError::NotFound) => Group::Missing,
       Err(e) => return Err(store_error(e)),
     };
-    self.groups.insert(key, group.clone());
+    self.groups.insert(key, group.clone(), began);
     Ok(group)
   }
 
