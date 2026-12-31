@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds a release's Flatpak bundle to the signed OSTree repository served at
+# Adds a release's Flatpak bundles (x64 and ARM64) to the signed OSTree repository served at
 # https://repo.donutbrowser.com/flatpak/ (R2), and publishes the .flatpakref
 # and .flatpakrepo that point to it. Linux only: CI runs it after each stable
 # release (publish-repos.yml); on macOS run it in Docker.
@@ -16,7 +16,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$REPO_ROOT/scripts/r2-env.sh"
 
 APP_ID="com.donutbrowser.DonutBrowser"
-REF="app/$APP_ID/x86_64/master"
+ARCHES=(x86_64 aarch64)
 BASE_URL="https://repo.donutbrowser.com/flatpak"
 DEST="s3://${R2_BUCKET_NAME}/flatpak"
 PUBLIC_KEY="$REPO_ROOT/packaging/flatpak/repo-signing-key.asc"
@@ -58,9 +58,18 @@ expected="$(gpg --batch --with-colons --show-keys "$PUBLIC_KEY" | awk -F: '/^fpr
 gpg --batch --export "$KEY_ID" >"$WORK_DIR/key.gpg"
 SIGN=(--gpg-sign="$KEY_ID" --gpg-homedir="$GNUPGHOME")
 
-echo "==> Downloading Donut_${VERSION}_x86_64.flatpak"
-curl -fsSL --retry 5 -o "$WORK_DIR/bundle.flatpak" \
-  "https://github.com/donutbrowser/donutbrowser/releases/download/$TAG/Donut_${VERSION}_x86_64.flatpak"
+# A release can lack the bundle of one CPU. The other one is still published.
+PUBLISH=()
+for arch in "${ARCHES[@]}"; do
+  echo "==> Downloading Donut_${VERSION}_$arch.flatpak"
+  if curl -fsSL --retry 5 -o "$WORK_DIR/$arch.flatpak" \
+    "https://github.com/donutbrowser/donutbrowser/releases/download/$TAG/Donut_${VERSION}_$arch.flatpak"; then
+    PUBLISH+=("$arch")
+  else
+    echo "::warning::$TAG has no $arch Flatpak."
+  fi
+done
+[[ ${#PUBLISH[@]} -gt 0 ]] || die "$TAG has no Flatpak."
 
 echo "==> Downloading the repository"
 REPO="$WORK_DIR/repo"
@@ -70,27 +79,28 @@ ostree init --repo="$REPO" --mode=archive-z2
 # R2 keeps no empty directories, and ostree needs these.
 mkdir -p "$REPO"/refs/{heads,mirrors,remotes} "$REPO"/{extensions,objects,state,tmp}
 
-if ostree rev-parse --repo="$REPO" "$REF" >/dev/null 2>&1; then
-  metainfo="$(ostree cat --repo="$REPO" "$REF" "/files/share/metainfo/$APP_ID.metainfo.xml")"
-  published="$(sed -n '/<release version=/{s/.*<release version="\([^"]*\)".*/\1/p;q;}' <<<"$metainfo")"
-  echo "  The repository has $published."
-  if [[ "$(printf '%s\n%s\n' "$published" "$VERSION" | sort -V | head -n 1)" != "$published" ]]; then
-    die "$VERSION is older than the published $published."
-  fi
-fi
-
 echo "==> Committing $VERSION"
 ostree init --repo="$WORK_DIR/bundle-repo" --mode=archive-z2
-flatpak build-import-bundle --no-update-summary "$WORK_DIR/bundle-repo" "$WORK_DIR/bundle.flatpak"
-# A new signed commit whose parent is the published one, so clients get a
-# delta from the previous release. Same content as the published commit: no
-# new commit.
-flatpak build-commit-from "${SIGN[@]}" --no-update-summary \
-  --src-repo="$WORK_DIR/bundle-repo" --subject="Donut Browser $VERSION" "$REPO" "$REF"
+for arch in "${PUBLISH[@]}"; do
+  ref="app/$APP_ID/$arch/master"
+  if ostree rev-parse --repo="$REPO" "$ref" >/dev/null 2>&1; then
+    metainfo="$(ostree cat --repo="$REPO" "$ref" "/files/share/metainfo/$APP_ID.metainfo.xml")"
+    published="$(sed -n '/<release version=/{s/.*<release version="\([^"]*\)".*/\1/p;q;}' <<<"$metainfo")"
+    echo "  The repository has $published for $arch."
+    if [[ "$(printf '%s\n%s\n' "$published" "$VERSION" | sort -V | head -n 1)" != "$published" ]]; then
+      die "$VERSION is older than the published $published."
+    fi
+  fi
+  flatpak build-import-bundle --no-update-summary "$WORK_DIR/bundle-repo" "$WORK_DIR/$arch.flatpak"
+  # A new signed commit whose parent is the published one, so clients get a
+  # delta from the previous release. Same content as the published commit: no
+  # new commit.
+  flatpak build-commit-from "${SIGN[@]}" --no-update-summary \
+    --src-repo="$WORK_DIR/bundle-repo" --subject="Donut Browser $VERSION" "$REPO" "$ref"
+done
 flatpak build-update-repo "${SIGN[@]}" --gpg-import="$WORK_DIR/key.gpg" \
   --title="Donut Browser" --homepage="https://donutbrowser.com" --default-branch=master \
   --generate-static-deltas --prune --prune-depth="$KEEP_PARENTS" "$REPO"
-HEAD="$(ostree rev-parse --repo="$REPO" "$REF")"
 
 GPG_KEY="$(base64 -w0 "$WORK_DIR/key.gpg")"
 cat >"$WORK_DIR/$APP_ID.flatpakref" <<EOF
@@ -133,9 +143,12 @@ s3 cp "$WORK_DIR/donut.flatpakrepo" "$DEST/donut.flatpakrepo" \
 echo "==> Checking what clients see"
 export FLATPAK_USER_DIR="$WORK_DIR/flatpak-user"
 flatpak remote-add --user --from donut "$BASE_URL/donut.flatpakrepo"
-served="$(flatpak remote-info --user --arch=x86_64 --show-commit donut "$APP_ID")"
-[[ "$served" == "$HEAD" ]] || die "$BASE_URL serves commit $served, not $HEAD."
-flatpak remote-info --user --arch=x86_64 donut "$APP_ID"
+for arch in "${PUBLISH[@]}"; do
+  head="$(ostree rev-parse --repo="$REPO" "app/$APP_ID/$arch/master")"
+  served="$(flatpak remote-info --user --arch="$arch" --show-commit donut "$APP_ID")"
+  [[ "$served" == "$head" ]] || die "$BASE_URL serves commit $served for $arch, not $head."
+  flatpak remote-info --user --arch="$arch" donut "$APP_ID"
+done
 echo "Repository size: $(du -sh "$REPO" | cut -f1)"
 
 echo ""

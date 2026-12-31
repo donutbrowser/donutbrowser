@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Vectors that another implementation must reproduce byte for byte, and the key that signs the tokens of the sync server's own tests. They are made up or from an RFC draft, and open nothing."
+paths = [
+  '''^(.*/)?src-tauri/src/access/(code|cpace|pairing)-vector\.json$''',
+  '''^(.*/)?src-tauri/src/agent_tasks/(web|chat_sync)/test-vector\.json$''',
+  '''^(.*/)?donut-sync/tests/fixtures/test-jwt-private\.pem$''',
+  # The public key that gives the extension its fixed id.
+  '''^(.*/)?src-tauri/translate-extension/manifest\.json$''',
+  # Build output and packages, which git ignores.
+  '''^(.*/)?(target|node_modules|dist)/''',
+]

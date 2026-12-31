@@ -5,7 +5,7 @@
 # WebKitGTK, GTK, libayatana-appindicator and NSS come from the gnome-46-2404
 # content snap through the gnome extension, not from the build host.
 #
-# Build it locally on Ubuntu 24.04 (x86_64) after `pnpm tauri build --bundles deb`:
+# Build it locally on Ubuntu 24.04 (x64 or ARM64) after `pnpm tauri build --bundles deb`:
 #   cp src-tauri/target/release/bundle/deb/*.deb packaging/donut.deb
 #   sudo snapcraft pack --destructive-mode
 name: donutbrowser
@@ -18,9 +18,12 @@ confinement: strict
 compression: lzo
 icon: src-tauri/icons/icon.png
 contact: mailto:contact@donutbrowser.com
+website: https://donutbrowser.com
+source-code: https://github.com/donutbrowser/donutbrowser
 
 platforms:
   amd64:
+  arm64:
 
 slots:
   # tauri-plugin-single-instance owns this session bus name so that a second

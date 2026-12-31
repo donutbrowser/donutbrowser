@@ -66,9 +66,34 @@ jobs:
     permissions:
       contents: read
 
-  release:
+  # A pre-release until every system has its files: `releases/latest`, the
+  # website and the install scripts stay on the release before it.
+  create-release:
     if: github.repository == 'donutbrowser/donutbrowser'
     needs: [security-scan, lint-js, lint-rust, codeql, spellcheck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      id: ${{ steps.create.outputs.id }}
+    steps:
+      - name: Create the release
+        id: create
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+              --title "Donut Browser $TAG" --notes "The builds of this release are not done yet."
+          fi
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  release:
+    if: github.repository == 'donutbrowser/donutbrowser'
+    needs: [create-release]
     permissions:
       contents: write
     strategy:
@@ -242,11 +267,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: ./src-tauri
-          tagName: ${{ github.ref_name }}
-          releaseName: "Donut Browser ${{ github.ref_name }}"
-          releaseBody: "See the assets to download this version and install."
-          releaseDraft: false
-          prerelease: false
+          releaseId: ${{ needs.create-release.outputs.id }}
           args: ${{ matrix.args }}
 
       - name: Upload the AppImage's .zsync file
@@ -363,8 +384,31 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" || true
           rm -f "$RUNNER_TEMP/build_certificate.p12" || true
 
-  # The Flatpak and the Snap, repackaged from this release's .deb and attached
-  # to it; checksums-with-packages then adds them to SHA256SUMS.txt.
+  # A system without a build keeps the release a pre-release and names itself on
+  # the release page. retry-builds.yml runs a job again that got no runner. The
+  # jobs below then finish the release.
+  incomplete:
+    if: ${{ !cancelled() && needs.create-release.result == 'success' && needs.release.result != 'success' }}
+    needs: [create-release, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the missing systems
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          node .github/scripts/release-files.mjs "$TAG" --notes "$RUNNER_TEMP/notes.md"
+          echo "This version is a pre-release until every system has its files." >> "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
+
+  # The Flatpak and the Snap, repackaged from this release's .deb files and
+  # attached to it; checksums-with-packages then adds them to SHA256SUMS.txt.
   linux-packages:
     if: github.repository == 'donutbrowser/donutbrowser'
     needs: [release]
@@ -389,11 +433,42 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           persist-credentials: false
+      - name: Check that every system has its files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: node .github/scripts/release-files.mjs "$TAG" --strict
       - name: Generate and upload SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: bash .github/scripts/release-checksums.sh "$TAG"
+      - name: Make it the latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release edit "$TAG" --prerelease=false --latest --repo "$GITHUB_REPOSITORY"
+
+  # The files for a pull request to microsoft/winget-pkgs and for a Scoop
+  # bucket. A person sends them.
+  windows-manifests:
+    if: github.repository == 'donutbrowser/donutbrowser'
+    needs: [checksums]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write the winget and Scoop manifests
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node packaging/windows/manifests.mjs "$TAG" manifests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+        with:
+          name: windows-manifests
+          path: manifests
+          if-no-files-found: error
 
   # The same sums again, now with whatever Linux packages were attached. A
   # failed Flatpak or Snap never holds them back.
@@ -427,7 +502,7 @@ jobs:
   # Waits for the Linux packages, so the README links every file of the
   # release. A failed Flatpak or Snap only leaves its link out.
   changelog:
-    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.release.result == 'success' }}
+    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.checksums.result == 'success' }}
     needs: [release, checksums, linux-packages]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -439,6 +514,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Generate changelog
         env:
@@ -540,6 +616,7 @@ jobs:
             echo "No changes to commit"
           else
             git commit -m "docs: update CHANGELOG.md and README.md for ${TAG} [skip ci]"
+            gh auth setup-git
             git push origin "$BRANCH"
             gh pr create \
               --title "docs: release notes for ${TAG}" \
@@ -621,7 +698,9 @@ jobs:
             --arg changes "$CHANGES" \
             --arg dl_mac_arm "${DL}_aarch64.dmg" \
             --arg dl_win "${DL}_x64-setup.exe" \
+            --arg dl_win_arm "${DL}_arm64-setup.exe" \
             --arg dl_linux "${DL}_amd64.AppImage" \
+            --arg dl_linux_arm "${DL}_aarch64.AppImage" \
             '{
               embeds: [{
                 title: $title,
@@ -629,7 +708,7 @@ jobs:
                 description: $changes,
                 color: 5814783,
                 fields: [
-                  { name: "Download", value: ("[macOS (Apple Silicon)](" + $dl_mac_arm + ") · [Windows x64](" + $dl_win + ") · [Linux x64](" + $dl_linux + ")"), inline: false }
+                  { name: "Download", value: ("[macOS (Apple Silicon)](" + $dl_mac_arm + ") · [Windows x64](" + $dl_win + ") · [Windows ARM64](" + $dl_win_arm + ") · [Linux x64](" + $dl_linux + ") · [Linux ARM64](" + $dl_linux_arm + ")"), inline: false }
                 ],
                 footer: { text: "donutbrowser.com" }
               }]
@@ -637,9 +716,10 @@ jobs:
 
           curl -fsSL -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL"
 
+  # Waits for the Linux packages, so the download section lists them.
   deploy-website:
-    if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release]
+    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.checksums.result == 'success' }}
+    needs: [checksums, linux-packages]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {}
@@ -651,7 +731,7 @@ jobs:
 
   docker:
     if: github.repository == 'donutbrowser/donutbrowser'
-    needs: [release]
+    needs: [checksums]
     uses: ./.github/workflows/docker-sync.yml
     with:
       tag: ${{ github.ref_name }}
@@ -671,6 +751,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           ref: main
+          persist-credentials: false
 
       - name: Compute AppImage hashes
         env:
@@ -733,6 +814,7 @@ jobs:
             exit 0
           fi
           git commit -m "chore: update flake.nix for v${VERSION} [skip ci]"
+          gh auth setup-git
           git push origin "$BRANCH"
           gh pr create \
             --title "chore: update flake.nix for v${VERSION}" \

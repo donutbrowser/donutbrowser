@@ -49,15 +49,15 @@ jobs:
           fi
           printf 'tag=%s\n' "$TAG" >> "$GITHUB_OUTPUT"
 
-      # The Release workflow attaches the snap only when its smoke test passed,
+      # The Release workflow attaches a snap only when its smoke test passed,
       # so a missing asset fails here instead of publishing an untested build.
-      - name: Download the release's snap
+      - name: Download the release's snaps
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.tag.outputs.tag }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          gh release download "$TAG" --repo "$REPOSITORY" --pattern 'Donut_*_amd64.snap' --dir snap-package
+          gh release download "$TAG" --repo "$REPOSITORY" --pattern 'Donut_*.snap' --dir snap-package
           ls -l snap-package
 
       # The Snap Store times out now and then.
@@ -76,11 +76,19 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           # A rerun for a version that stable already has does nothing.
-          stable="$(curl -sS --retry 3 -H 'Snap-Device-Series: 16' \
-            'https://api.snapcraft.io/v2/snaps/info/donutbrowser?fields=version' |
-            jq -r '[.["channel-map"][]? | select(.channel.name == "stable" and .channel.architecture == "amd64") | .version][0] // empty')"
-          if [[ "$stable" == "${TAG#v}" ]]; then
-            echo "Stable already has $stable"
-            exit 0
-          fi
-          snapcraft upload --release stable snap-package/Donut_*_amd64.snap
+          info="$(curl -sS --retry 3 -H 'Snap-Device-Series: 16' \
+            'https://api.snapcraft.io/v2/snaps/info/donutbrowser?fields=version')"
+          for arch in amd64 arm64; do
+            file="snap-package/Donut_${TAG#v}_$arch.snap"
+            if [[ ! -f "$file" ]]; then
+              echo "::warning::$TAG has no $arch snap"
+              continue
+            fi
+            stable="$(jq -r --arg arch "$arch" \
+              '[.["channel-map"][]? | select(.channel.name == "stable" and .channel.architecture == $arch) | .version][0] // empty' <<<"$info")"
+            if [[ "$stable" == "${TAG#v}" ]]; then
+              echo "Stable already has $stable for $arch"
+              continue
+            fi
+            snapcraft upload --release stable "$file"
+          done

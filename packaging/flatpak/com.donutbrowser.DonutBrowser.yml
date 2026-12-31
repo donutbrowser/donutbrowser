@@ -6,7 +6,7 @@
 # GTK and OpenSSL of the GNOME runtime. Nothing from the build host's /usr/lib
 # is copied: those libraries would shadow the runtime's and break it.
 #
-# Build it locally (x86_64) after `pnpm tauri build --bundles deb`:
+# Build it locally (x64 or ARM64) after `pnpm tauri build --bundles deb`:
 #   cp src-tauri/target/release/bundle/deb/*.deb packaging/donut.deb
 #   flatpak-builder --user --install --install-deps-from=flathub --force-clean \
 #     build-dir packaging/flatpak/com.donutbrowser.DonutBrowser.yml

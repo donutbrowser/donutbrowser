@@ -265,7 +265,7 @@ jobs:
             blob_file=$(mktemp)
             if gh api "/repos/$HEAD_REPOSITORY/git/blobs/$blob_sha" --jq .content \
               | tr -d '\n' | base64 --decode > "$blob_file" 2>/dev/null \
-              && file --mime "$blob_file" | grep -q "text/"; then
+              && grep -q "text/" <<< "$(file --mime "$blob_file")"; then
               {
                 echo "=== $filepath (head revision) ==="
                 cat "$blob_file"

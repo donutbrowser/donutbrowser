@@ -6,7 +6,7 @@
   <project_license>AGPL-3.0-only</project_license>
 
   <name>Donut Browser</name>
-  <summary>Open source anti-detect browser</summary>
+  <summary>The most private anti-detect browser</summary>
   <developer id="com.donutbrowser">
     <name>Donut Browser</name>
   </developer>
@@ -22,6 +22,7 @@
       <li>Per-profile DNS blocklists for ads and trackers</li>
       <li>Profile import from Chrome, Edge, Brave and other Chromium browsers</li>
       <li>Cookie and extension management</li>
+      <li>An AI agent, with a Donut account, that does one task in many profiles at the same time</li>
       <li>A local REST API and a Model Context Protocol server for automation</li>
       <li>Optional end-to-end encrypted sync to Donut cloud or a self-hosted server</li>
     </ul>
@@ -40,7 +41,11 @@
   <screenshots>
     <screenshot type="default">
       <image>https://raw.githubusercontent.com/donutbrowser/donutbrowser/main/assets/donut-preview.png</image>
-      <caption>The profile list</caption>
+      <caption>Five profiles, each with its own place, proxy and system</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/donutbrowser/donutbrowser/main/assets/donut-agent.png</image>
+      <caption>The agent answers messages in three profiles at the same time</caption>
     </screenshot>
   </screenshots>
 

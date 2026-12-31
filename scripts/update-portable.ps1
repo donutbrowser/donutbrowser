@@ -93,6 +93,19 @@ function Get-Releases {
   return @()
 }
 
+# The CPU in the program's PE header.
+function Test-Arm64Program([string]$File) {
+  $stream = [IO.File]::Open($File, 'Open', 'Read', 'ReadWrite')
+  try {
+    $reader = New-Object IO.BinaryReader $stream
+    $stream.Position = 0x3c
+    $stream.Position = $reader.ReadInt32() + 4
+    return $reader.ReadUInt16() -eq 0xAA64
+  } finally {
+    $stream.Dispose()
+  }
+}
+
 function ConvertTo-Version([string]$Tag) {
   $parsed = $null
   if ([version]::TryParse(($Tag -replace '^v', '' -replace '[-+].*$', ''), [ref]$parsed)) { return $parsed }
@@ -151,10 +164,28 @@ function Update-PortableFolder {
   Write-Host "Folder:    $folder"
   Write-Host "Installed: $display ($Channel)"
 
+  # Windows on ARM also runs the x64 files, so a release without an ARM64 file
+  # still updates an x64 copy, but never turns an ARM64 copy into an x64 one.
+  # The registry has the CPU of the computer, the environment only that of this
+  # PowerShell.
+  $suffixes = @('_x64-portable.zip')
+  $machine = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').PROCESSOR_ARCHITECTURE
+  if ($machine -eq 'ARM64') {
+    $suffixes = @('_arm64-portable.zip')
+    if (-not (Test-Arm64Program $exe)) { $suffixes += '_x64-portable.zip' }
+  }
+  function Get-PortableAsset($Release) {
+    foreach ($suffix in $suffixes) {
+      $found = $Release.assets | Where-Object { $_.name -like "*$suffix" } | Select-Object -First 1
+      if ($found) { return $found }
+    }
+    return $null
+  }
+
   $pattern = '^v\d'
   if ($Channel -eq 'nightly') { $pattern = '^nightly-\d' }
   $release = Get-Releases |
-    Where-Object { $_.tag_name -match $pattern -and ($_.assets | Where-Object { $_.name -like '*_x64-portable.zip' }) } |
+    Where-Object { $_.tag_name -match $pattern -and (Get-PortableAsset $_) } |
     Sort-Object { if ($_.published_at) { [datetime]$_.published_at } else { [datetime]::MinValue } } -Descending |
     Select-Object -First 1
   if (-not $release) { Fail "No $Channel release with a portable ZIP was found. Try again later." }
@@ -175,7 +206,7 @@ function Update-PortableFolder {
     }
   }
 
-  $zipAsset = $release.assets | Where-Object { $_.name -like '*_x64-portable.zip' } | Select-Object -First 1
+  $zipAsset = Get-PortableAsset $release
   $sumsAsset = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' } | Select-Object -First 1
   if (-not $sumsAsset) { Fail "$latest has no SHA256SUMS.txt yet. Try again in a few minutes." }
 

@@ -1,5 +1,5 @@
 {
-  description = "Donut Browser development environment and quick-start commands";
+  description = "Donut Browser, the most private anti-detect browser: development environment and quick-start commands";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";

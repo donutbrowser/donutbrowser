@@ -1,0 +1,52 @@
+name: Retry Builds
+
+# GitHub sometimes gives a job no runner. It then cancels the job after 15
+# minutes, and one such job holds back a whole release. This starts those jobs
+# again. A job that ran and failed is left for a person.
+on:
+  # Checks out nothing, and reads the run only through the API.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: ["Release", "Rolling Release"]
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  retry:
+    # A run that a person cancelled ends as "cancelled", not as "failure".
+    if: >
+      github.repository == 'donutbrowser/donutbrowser' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Run the jobs again that got no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+        run: |
+          jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "cancelled" or .conclusion == "failure")
+              | {name, no_runner: ((.runner_name // "") == "" and (.steps | length) == 0)}')"
+          echo "$jobs"
+          if ! jq -es 'any(.no_runner)' <<<"$jobs" > /dev/null; then
+            echo "Each failed job had a runner. Nothing to retry."
+            exit 0
+          fi
+          # A newer push builds every system again by itself.
+          if [ "$WORKFLOW_NAME" = "Rolling Release" ]; then
+            newest="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_ID/runs?per_page=1" --jq '.workflow_runs[0].id')"
+            if [ "$newest" != "$RUN_ID" ]; then
+              echo "Run $newest is newer. Nothing to retry."
+              exit 0
+            fi
+          fi
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
+          echo "Started attempt $((ATTEMPT + 1)) of run $RUN_ID." >> "$GITHUB_STEP_SUMMARY"

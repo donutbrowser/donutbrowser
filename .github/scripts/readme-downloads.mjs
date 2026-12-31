@@ -69,8 +69,20 @@ const TABLES = {
         ARM64: `Donut_${version}_aarch64.AppImage`,
       },
     ],
-    ["Flatpak", { x64: `Donut_${version}_x86_64.flatpak` }],
-    ["Snap", { x64: `Donut_${version}_amd64.snap` }],
+    [
+      "Flatpak",
+      {
+        x64: `Donut_${version}_x86_64.flatpak`,
+        ARM64: `Donut_${version}_aarch64.flatpak`,
+      },
+    ],
+    [
+      "Snap",
+      {
+        x64: `Donut_${version}_amd64.snap`,
+        ARM64: `Donut_${version}_arm64.snap`,
+      },
+    ],
   ],
 };
 

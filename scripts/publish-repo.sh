@@ -1,14 +1,40 @@
 #!/usr/bin/env bash
+# Adds a release to the APT and RPM repositories at https://repo.donutbrowser.com
+# (R2) and signs both. Linux only: CI runs it after each stable release
+# (publish-repos.yml); on macOS run it in Docker.
+#
+#   publish-repo.sh [tag] [--no-upload DIR]
+#
+# --no-upload builds and signs the repositories in DIR from the packages in
+# DIR/packages, and touches neither GitHub nor R2.
+#
+# Needs FLATPAK_GPG_PRIVATE_KEY, the key that signs every Donut repository:
+# base64 of the armored secret key of packaging/flatpak/repo-signing-key.asc.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK_DIR="$(mktemp -d)"
-trap 'rm -rf "$WORK_DIR"' EXIT
+export GNUPGHOME="$WORK_DIR/gnupg"
+cleanup() {
+  gpgconf --kill gpg-agent 2>/dev/null || true
+  rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT
 
 GITHUB_REPO="donutbrowser/donutbrowser"
+PUBLIC_KEY="$REPO_ROOT/packaging/flatpak/repo-signing-key.asc"
 
-# shellcheck source=scripts/r2-env.sh
-source "$REPO_ROOT/scripts/r2-env.sh"
+LOCAL_DIR=""
+if [[ "${2:-}" == "--no-upload" ]]; then
+  LOCAL_DIR="$(cd "${3:?--no-upload needs a folder}" && pwd)"
+else
+  # shellcheck source=scripts/r2-env.sh
+  source "$REPO_ROOT/scripts/r2-env.sh"
+fi
+[[ -n "${FLATPAK_GPG_PRIVATE_KEY:-}" ]] || {
+  echo "Error: FLATPAK_GPG_PRIVATE_KEY is not set." >&2
+  exit 1
+}
 
 # Determine version tag
 if [[ $# -ge 1 ]]; then
@@ -23,12 +49,15 @@ VERSION="${TAG#v}"
 echo "Publishing repositories for version $VERSION"
 
 # Check required tools
-for cmd in aws gh dpkg-scanpackages gzip createrepo_c; do
+required=(dpkg-scanpackages gzip createrepo_c gpg rpmsign)
+[[ -n "$LOCAL_DIR" ]] || required+=(aws gh)
+for cmd in "${required[@]}"; do
   if ! command -v "$cmd" &>/dev/null; then
     echo "Error: $cmd is not installed."
     case "$cmd" in
       dpkg-scanpackages) echo "  Install with: sudo apt-get install dpkg-dev" ;;
       createrepo_c) echo "  Install with: sudo apt-get install createrepo-c" ;;
+      rpmsign) echo "  Install with: sudo apt-get install rpm" ;;
       aws) echo "  Install with: pip install awscli" ;;
       gh) echo "  Install with: https://cli.github.com/" ;;
     esac
@@ -36,23 +65,29 @@ for cmd in aws gh dpkg-scanpackages gzip createrepo_c; do
   fi
 done
 
-PACKAGES_DIR="$WORK_DIR/packages"
-REPO_DIR="$WORK_DIR/repo"
+PACKAGES_DIR="${LOCAL_DIR:-$WORK_DIR}/packages"
+REPO_DIR="${LOCAL_DIR:-$WORK_DIR}/repo"
 mkdir -p "$PACKAGES_DIR" "$REPO_DIR"
+
+echo "==> Loading the signing key"
+mkdir -m 700 "$GNUPGHOME"
+printf '%s' "$FLATPAK_GPG_PRIVATE_KEY" | base64 -d | gpg --batch --quiet --import
+fingerprint() { awk -F: '/^fpr/ && !found { print $10; found = 1 }'; }
+KEY_ID="$(gpg --batch --with-colons --list-secret-keys | fingerprint)"
+if [[ -z "$LOCAL_DIR" && "$KEY_ID" != "$(gpg --batch --with-colons --show-keys "$PUBLIC_KEY" | fingerprint)" ]]; then
+  echo "Error: FLATPAK_GPG_PRIVATE_KEY is not the key in packaging/flatpak/repo-signing-key.asc." >&2
+  exit 1
+fi
+gpg --batch --armor --export "$KEY_ID" > "$REPO_DIR/donut.asc"
 
 # ---------------------------------------------------------------------------
 # Download .deb and .rpm from GitHub release
 # ---------------------------------------------------------------------------
 echo ""
-echo "==> Downloading packages from GitHub release $TAG..."
-gh release download "$TAG" \
-  --repo "$GITHUB_REPO" \
-  --pattern "*.deb" \
-  --dir "$PACKAGES_DIR"
-gh release download "$TAG" \
-  --repo "$GITHUB_REPO" \
-  --pattern "*.rpm" \
-  --dir "$PACKAGES_DIR"
+if [[ -z "$LOCAL_DIR" ]]; then
+  echo "==> Downloading packages from GitHub release $TAG..."
+  gh release download "$TAG" --repo "$GITHUB_REPO" --pattern "*.deb" --pattern "*.rpm" --dir "$PACKAGES_DIR"
+fi
 
 echo "Downloaded:"
 ls -lh "$PACKAGES_DIR/"
@@ -69,9 +104,11 @@ mkdir -p "$DEB_DIR/dists/stable/main/binary-amd64"
 mkdir -p "$DEB_DIR/dists/stable/main/binary-arm64"
 
 # Pull existing pool from R2 (incremental)
-echo "  Syncing existing DEB pool from R2..."
-aws s3 sync "s3://${R2_BUCKET_NAME}/deb/pool" "$DEB_DIR/pool" \
-  --endpoint-url "$R2_ENDPOINT" 2>/dev/null || true
+if [[ -z "$LOCAL_DIR" ]]; then
+  echo "  Syncing existing DEB pool from R2..."
+  aws s3 sync "s3://${R2_BUCKET_NAME}/deb/pool" "$DEB_DIR/pool" \
+    --endpoint-url "$R2_ENDPOINT" 2>/dev/null || true
+fi
 
 # Copy new .deb files into pool
 for deb in "$PACKAGES_DIR"/*.deb; do
@@ -131,7 +168,9 @@ echo "  Generating Release file..."
   done
 } > "$DEB_DIR/dists/stable/Release"
 
-echo "  DEB Release file created."
+gpg --batch --yes --local-user "$KEY_ID" --clearsign --output "$DEB_DIR/dists/stable/InRelease" "$DEB_DIR/dists/stable/Release"
+gpg --batch --yes --local-user "$KEY_ID" --armor --detach-sign --output "$DEB_DIR/dists/stable/Release.gpg" "$DEB_DIR/dists/stable/Release"
+echo "  DEB Release file created and signed."
 
 # ---------------------------------------------------------------------------
 # RPM repository
@@ -144,11 +183,13 @@ mkdir -p "$RPM_DIR/x86_64"
 mkdir -p "$RPM_DIR/aarch64"
 
 # Pull existing RPMs from R2 (incremental)
-echo "  Syncing existing RPM packages from R2..."
-aws s3 sync "s3://${R2_BUCKET_NAME}/rpm/x86_64" "$RPM_DIR/x86_64" \
-  --endpoint-url "$R2_ENDPOINT" --exclude "repodata/*" 2>/dev/null || true
-aws s3 sync "s3://${R2_BUCKET_NAME}/rpm/aarch64" "$RPM_DIR/aarch64" \
-  --endpoint-url "$R2_ENDPOINT" --exclude "repodata/*" 2>/dev/null || true
+if [[ -z "$LOCAL_DIR" ]]; then
+  echo "  Syncing existing RPM packages from R2..."
+  aws s3 sync "s3://${R2_BUCKET_NAME}/rpm/x86_64" "$RPM_DIR/x86_64" \
+    --endpoint-url "$R2_ENDPOINT" --exclude "repodata/*" 2>/dev/null || true
+  aws s3 sync "s3://${R2_BUCKET_NAME}/rpm/aarch64" "$RPM_DIR/aarch64" \
+    --endpoint-url "$R2_ENDPOINT" --exclude "repodata/*" 2>/dev/null || true
+fi
 
 # Copy new .rpm files into arch directories
 for rpm in "$PACKAGES_DIR"/*.rpm; do
@@ -161,22 +202,46 @@ for rpm in "$PACKAGES_DIR"/*.rpm; do
   fi
 done
 
+# Sign every package that has no signature yet, also those of older releases.
+# A signed file differs from the one on GitHub, so SHA256SUMS.txt does not list
+# it. The repository metadata does.
+echo "  Signing RPM packages..."
+for rpm in "$RPM_DIR"/*/*.rpm; do
+  [[ -f "$rpm" ]] || continue
+  if [[ "$(rpm -qp --nosignature --qf '%{RSAHEADER}%{DSAHEADER}' "$rpm" 2>/dev/null)" == "(none)(none)" ]]; then
+    # Debian's rpm looks for gpg in another place than Debian's gnupg puts it.
+    rpmsign --define "_gpg_name $KEY_ID" --define "__gpg $(command -v gpg)" --addsign "$rpm" > /dev/null
+  fi
+done
+
 # Generate repodata using createrepo_c
 # We point createrepo_c at the top-level rpm dir so it indexes all subdirs
 echo "  Generating RPM repodata..."
 createrepo_c --update "$RPM_DIR"
+gpg --batch --yes --local-user "$KEY_ID" --armor --detach-sign --output "$RPM_DIR/repodata/repomd.xml.asc" "$RPM_DIR/repodata/repomd.xml"
+cp "$REPO_DIR/donut.asc" "$RPM_DIR/repodata/repomd.xml.key"
 
-echo "  RPM repodata created."
+echo "  RPM repodata created and signed."
+
+if [[ -n "$LOCAL_DIR" ]]; then
+  echo "The repositories are in $REPO_DIR. Nothing was uploaded."
+  exit 0
+fi
 
 # ---------------------------------------------------------------------------
 # Upload to R2
 # ---------------------------------------------------------------------------
 echo ""
+echo "==> Uploading the public key to R2..."
+aws s3 cp "$REPO_DIR/donut.asc" "s3://${R2_BUCKET_NAME}/donut.asc" \
+  --endpoint-url "$R2_ENDPOINT" --content-type application/pgp-keys --cache-control no-cache
+
+# The index names its packages, so the packages go up first.
 echo "==> Uploading DEB repository to R2..."
-aws s3 sync "$DEB_DIR/dists" "s3://${R2_BUCKET_NAME}/deb/dists" \
-  --endpoint-url "$R2_ENDPOINT" --delete
 aws s3 sync "$DEB_DIR/pool" "s3://${R2_BUCKET_NAME}/deb/pool" \
   --endpoint-url "$R2_ENDPOINT"
+aws s3 sync "$DEB_DIR/dists" "s3://${R2_BUCKET_NAME}/deb/dists" \
+  --endpoint-url "$R2_ENDPOINT" --delete
 
 echo "==> Uploading RPM repository to R2..."
 aws s3 sync "$RPM_DIR" "s3://${R2_BUCKET_NAME}/rpm" \
@@ -200,16 +265,4 @@ aws s3 ls "s3://${R2_BUCKET_NAME}/rpm/repodata/" \
 echo ""
 echo "Done! Repository published for $TAG"
 echo ""
-echo "Users can add the DEB repo with:"
-echo "  echo 'deb [trusted=yes] https://repo.donutbrowser.com/deb stable main' | sudo tee /etc/apt/sources.list.d/donutbrowser.list"
-echo "  sudo apt update && sudo apt install donut"
-echo ""
-echo "Users can add the RPM repo with:"
-echo "  sudo tee /etc/yum.repos.d/donutbrowser.repo << 'EOF'"
-echo "  [donutbrowser]"
-echo "  name=Donut Browser"
-echo "  baseurl=https://repo.donutbrowser.com/rpm"
-echo "  enabled=1"
-echo "  gpgcheck=0"
-echo "  EOF"
-echo "  sudo dnf install Donut"
+echo "Users install it with: curl -fsSL https://donutbrowser.com/install.sh | sh"

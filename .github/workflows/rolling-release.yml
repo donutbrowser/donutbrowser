@@ -277,6 +277,15 @@ jobs:
           prerelease: true
           args: ${{ matrix.args }}
 
+      # A second attempt adds files to a release that has checksums. Without
+      # them the app waits, instead of finding a file that they do not list.
+      - name: Take the old checksums away
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: "nightly-${{ steps.timestamp.outputs.timestamp }}"
+        run: gh release delete-asset "$TAG" SHA256SUMS.txt --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+
       # Tauri's DMG has no layout in CI: its Finder script needs a desktop
       # session. Rebuild the DMG from the notarized app with a layout written
       # directly, sign it, and replace the asset that tauri-action uploaded.
@@ -346,9 +355,11 @@ jobs:
           rm -f "$RUNNER_TEMP/build_certificate.p12" || true
 
   # The Flatpak and the Snap, repackaged from this build's .deb and attached to
-  # its release before the nightly is assembled from it.
+  # its release before the nightly is assembled from it. One system without a
+  # build does not hold back the others: the nightly names it, and
+  # retry-builds.yml starts a job again that got no runner.
   nightly-tag:
-    if: github.repository == 'donutbrowser/donutbrowser'
+    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.rolling-release.result != 'skipped' }}
     needs: [rolling-release]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -364,6 +375,7 @@ jobs:
         run: echo "tag=nightly-$(git show -s --format=%cs HEAD)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
   linux-packages:
+    if: ${{ !cancelled() && needs.nightly-tag.result == 'success' }}
     needs: [nightly-tag]
     uses: ./.github/workflows/linux-packages.yml
     permissions:
@@ -374,14 +386,18 @@ jobs:
   update-nightly-release:
     # A failed Flatpak or Snap never holds back the nightly; it only goes out
     # without them.
-    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.rolling-release.result == 'success' }}
-    needs: [rolling-release, linux-packages]
+    if: ${{ !cancelled() && github.repository == 'donutbrowser/donutbrowser' && needs.nightly-tag.result == 'success' }}
+    needs: [rolling-release, nightly-tag, linux-packages]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          # The notes list the commits since the last stable tag.
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Generate nightly tag
         id: tag
@@ -391,6 +407,12 @@ jobs:
           TIMESTAMP=$(git show -s --format=%cs HEAD)
           COMMIT_HASH=$(echo "${GITHUB_SHA}" | cut -c1-7)
           echo "nightly_tag=nightly-${TIMESTAMP}-${COMMIT_HASH}" >> "$GITHUB_OUTPUT"
+
+      - name: Find what is missing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NIGHTLY_TAG: ${{ steps.tag.outputs.nightly_tag }}
+        run: node .github/scripts/release-files.mjs "$NIGHTLY_TAG" --notes /tmp/nightly-missing.md
 
       - name: Generate nightly changelog
         id: nightly-changelog
@@ -404,6 +426,7 @@ jobs:
           fi
 
           {
+            cat /tmp/nightly-missing.md
             echo "**Nightly build from main branch**"
             echo ""
             echo "Commit: ${GITHUB_SHA}"
@@ -462,6 +485,15 @@ jobs:
           sha256sum Donut* > SHA256SUMS.txt
           gh release upload "$NIGHTLY_TAG" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
 
+          # A late second attempt completes its own release above, but never
+          # puts an older build in place of a newer nightly.
+          current="$(gh release view nightly --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null | tr -d '\r' | sed -n 's/^Commit: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)"
+          if [ -n "$current" ] && [ "$current" != "$GITHUB_SHA" ] &&
+            git -C "$GITHUB_WORKSPACE" merge-base --is-ancestor "$GITHUB_SHA" "$current"; then
+            echo "The nightly is at $current, which is newer. It stays."
+            exit 0
+          fi
+
           # Rename versioned filenames to stable nightly names
           for f in Donut_*_aarch64.dmg; do [ -f "$f" ] && mv "$f" Donut_nightly_aarch64.dmg; done
           for f in Donut_*_x64-setup.exe; do [ -f "$f" ] && mv "$f" Donut_nightly_x64-setup.exe; done
@@ -474,21 +506,26 @@ jobs:
           for f in Donut-*.aarch64.rpm; do [ -f "$f" ] && mv "$f" Donut_nightly_aarch64.rpm; done
           for f in Donut_*_aarch64.app.tar.gz; do [ -f "$f" ] && mv "$f" Donut_aarch64.app.tar.gz; done
           for f in Donut_*_x86_64.flatpak; do [ -f "$f" ] && mv "$f" Donut_nightly_x86_64.flatpak; done
+          for f in Donut_*_aarch64.flatpak; do [ -f "$f" ] && mv "$f" Donut_nightly_aarch64.flatpak; done
           for f in Donut_*_amd64.snap; do [ -f "$f" ] && mv "$f" Donut_nightly_amd64.snap; done
+          for f in Donut_*_arm64.snap; do [ -f "$f" ] && mv "$f" Donut_nightly_arm64.snap; done
+          for f in Donut_x64-portable.zip Donut_arm64-portable.zip; do [ -f "$f" ] && mv "$f" "${f/Donut_/Donut_nightly_}"; done
 
           # Checksums for the rolling release (renamed filenames), restricted
           # to exactly the assets uploaded below.
-          sha256sum Donut_nightly_* Donut_aarch64.app.tar.gz > SHA256SUMS.txt
+          shopt -s nullglob
+          files=(Donut_nightly_* Donut_aarch64.app.tar.gz*)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
           cd "$GITHUB_WORKSPACE"
 
           # Delete existing rolling nightly release and tag
           gh release delete nightly --yes 2>/dev/null || true
+          gh auth setup-git
           git push --delete origin nightly 2>/dev/null || true
 
           # Create new rolling nightly release with all assets
           gh release create nightly \
-            "$ASSETS_DIR"/Donut_nightly_* \
-            "$ASSETS_DIR"/Donut_aarch64.app.tar.gz \
+            "${files[@]/#/$ASSETS_DIR/}" \
             "$ASSETS_DIR"/SHA256SUMS.txt \
             --title "Donut Browser Nightly" \
             --notes-file /tmp/nightly-notes.md \

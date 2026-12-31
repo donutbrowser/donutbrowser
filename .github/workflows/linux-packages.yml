@@ -2,8 +2,9 @@
 # starts each package headless to check that it runs inside its sandbox.
 #
 # The release workflows call it with `release-tag`: it then repackages the
-# amd64 .deb already attached to that release instead of building one, and
-# uploads the Flatpak and the Snap that passed their tests to the release.
+# .deb files (x64 and ARM64) already attached to that release instead of
+# building one, and uploads the Flatpaks and Snaps that passed their tests to
+# the release. A pull request tests x64 only.
 #
 # Pushes to main reach this through rolling-release.yml, which tests the
 # packages of each nightly. A push trigger of its own built a second .deb and
@@ -23,7 +24,7 @@ on:
   workflow_call:
     inputs:
       release-tag:
-        description: "Release whose amd64 .deb is repackaged; the packages are uploaded to it"
+        description: "Release whose .deb files are repackaged; the packages are uploaded to it"
         type: string
         required: true
   workflow_dispatch:
@@ -109,40 +110,55 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         with:
-          name: donut-deb
+          name: donut-deb-amd64
           path: linux-deb/*.deb
           if-no-files-found: error
           retention-days: 7
 
   deb-from-release:
-    name: Take the .deb from the release
+    name: Take the .deb from the release (${{ matrix.deb }})
     if: ${{ inputs.release-tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        deb: [amd64, arm64]
     steps:
-      - name: Download the amd64 .deb
+      - name: Download the .deb
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release-tag }}
+          DEB: ${{ matrix.deb }}
         run: |
           mkdir -p linux-deb
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Donut_*_amd64.deb' --dir linux-deb
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "Donut_*_$DEB.deb" --dir linux-deb
           ls -l linux-deb
           test "$(find linux-deb -name '*.deb' | wc -l)" -eq 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         with:
-          name: donut-deb
+          name: donut-deb-${{ matrix.deb }}
           path: linux-deb/*.deb
           if-no-files-found: error
           retention-days: 7
 
   flatpak:
-    name: Build Flatpak
+    name: Build Flatpak (${{ matrix.deb }})
     needs: [deb, deb-from-release]
-    # Exactly one of the two .deb jobs runs; the other is skipped.
-    if: ${{ !cancelled() && (needs.deb.result == 'success' || needs.deb-from-release.result == 'success') }}
-    runs-on: ubuntu-24.04
+    # Exactly one of the two .deb jobs runs; the other is skipped. When a
+    # release has only one of its two .deb files, that one is still packaged.
+    if: ${{ !cancelled() && (needs.deb.result == 'success' || inputs.release-tag) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        deb: ${{ fromJSON(inputs.release-tag && '["amd64", "arm64"]' || '["amd64"]') }}
+    runs-on: ${{ matrix.deb == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    env:
+      DEB_ARCH: ${{ matrix.deb }}
+      FLATPAK_ARCH: ${{ matrix.deb == 'arm64' && 'aarch64' || 'x86_64' }}
+      LOADER: ${{ matrix.deb == 'arm64' && '/lib/ld-linux-aarch64.so.1' || '/lib64/ld-linux-x86-64.so.2' }}
+      WAYFERN_KEY: ${{ matrix.deb == 'arm64' && 'linux-arm64' || 'linux-x64' }}
     timeout-minutes: 45
     container:
       # flatpak, flatpak-builder, flatpak-builder-lint and appstreamcli, with
@@ -156,7 +172,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
-          name: donut-deb
+          name: donut-deb-${{ matrix.deb }}
           path: linux-deb
 
       - name: Put the .deb where the manifest expects it
@@ -175,8 +191,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           path: .flatpak-builder
-          key: flatpak-builder-${{ hashFiles('packaging/flatpak/**') }}
-          restore-keys: flatpak-builder-
+          key: flatpak-builder-${{ matrix.deb }}-${{ hashFiles('packaging/flatpak/**') }}
+          restore-keys: flatpak-builder-${{ matrix.deb }}-
 
       # No --install-deps-from: the image already has the runtime and the SDK,
       # and updating a runtime in place fails on the container's overlay
@@ -197,17 +213,26 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         with:
-          name: donut-flatpak-x86_64
+          name: donut-flatpak-${{ matrix.deb }}
           path: Donut.flatpak
           if-no-files-found: error
 
   flatpak-smoke:
-    name: Test Flatpak
+    name: Test Flatpak (${{ matrix.deb }})
     needs: flatpak
     # Stated, not implied: without it the job inherits the skip of whichever
     # .deb job did not run, and a release would go out without the Flatpak.
-    if: ${{ !cancelled() && needs.flatpak.result == 'success' }}
-    runs-on: ubuntu-24.04
+    if: ${{ !cancelled() && needs.flatpak.result != 'skipped' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        deb: ${{ fromJSON(inputs.release-tag && '["amd64", "arm64"]' || '["amd64"]') }}
+    runs-on: ${{ matrix.deb == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    env:
+      DEB_ARCH: ${{ matrix.deb }}
+      FLATPAK_ARCH: ${{ matrix.deb == 'arm64' && 'aarch64' || 'x86_64' }}
+      LOADER: ${{ matrix.deb == 'arm64' && '/lib/ld-linux-aarch64.so.1' || '/lib64/ld-linux-x86-64.so.2' }}
+      WAYFERN_KEY: ${{ matrix.deb == 'arm64' && 'linux-arm64' || 'linux-x64' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
@@ -216,7 +241,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
-          name: donut-flatpak-x86_64
+          name: donut-flatpak-${{ matrix.deb }}
           path: flatpak-bundle
 
       - name: Install Flatpak and the test tools
@@ -245,10 +270,10 @@ jobs:
       - name: Check that every library resolves inside the sandbox
         run: |
           # shellcheck disable=SC2016 # expanded by the shell inside the sandbox
-          dbus-run-session -- flatpak run --command=sh "$APP_ID" -c '
+          dbus-run-session -- flatpak run --env=LOADER="$LOADER" --command=sh "$APP_ID" -c '
             for f in /app/bin/donutbrowser /app/bin/donut-proxy /app/lib/libayatana-appindicator3.so.1; do
               echo "== $f"
-              /lib64/ld-linux-x86-64.so.2 --list "$f"
+              "$LOADER" --list "$f"
             done' 2>&1 | tee libraries.txt
           if grep "not found" libraries.txt || ! grep -q "=>" libraries.txt; then
             echo "::error::A library does not resolve inside the Flatpak sandbox."
@@ -263,13 +288,13 @@ jobs:
         run: |
           flatpak kill "$APP_ID" 2>/dev/null || true
           mkdir -p smoke
-          cp -r "$HOME/.var/app/$APP_ID/data/com.donutbrowser/logs" smoke/app-logs 2>/dev/null || true
+          cp -R "$HOME/.var/app/$APP_ID/data/com.donutbrowser/logs" smoke/app-logs 2>/dev/null || true
           cp libraries.txt smoke/ 2>/dev/null || true
 
       - name: Download Wayfern
         if: ${{ inputs.check-wayfern }}
         run: |
-          url="$(curl -fsSL https://donutbrowser.com/wayfern.json | jq -r '.downloads["linux-x64"]')"
+          url="$(curl -fsSL https://donutbrowser.com/wayfern.json | jq -r --arg key "$WAYFERN_KEY" '.downloads[$key]')"
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/wayfern.tar.xz" "$url"
 
       - name: Start Wayfern inside the sandbox
@@ -279,16 +304,40 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         if: always()
         with:
-          name: flatpak-smoke-test
+          name: flatpak-smoke-test-${{ matrix.deb }}
           path: smoke
           if-no-files-found: ignore
           retention-days: 14
 
+      # Named like the other assets (Donut_<version>_<arch>.<ext>), so the
+      # nightly job renames it the same way it renames the rest. Reached only
+      # when the tests above passed.
+      - name: Name the tested package
+        run: |
+          version="$(jq -er .version src-tauri/tauri.conf.json)"
+          mkdir -p tested
+          cp flatpak-bundle/Donut.flatpak "tested/Donut_${version}_${FLATPAK_ARCH}.flatpak"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+        with:
+          name: tested-flatpak-${{ matrix.deb }}
+          path: tested/*
+          if-no-files-found: error
+
   snap:
-    name: Build and test Snap
+    name: Build and test Snap (${{ matrix.deb }})
     needs: [deb, deb-from-release]
-    if: ${{ !cancelled() && (needs.deb.result == 'success' || needs.deb-from-release.result == 'success') }}
-    runs-on: ubuntu-24.04
+    if: ${{ !cancelled() && (needs.deb.result == 'success' || inputs.release-tag) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        deb: ${{ fromJSON(inputs.release-tag && '["amd64", "arm64"]' || '["amd64"]') }}
+    runs-on: ${{ matrix.deb == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    env:
+      DEB_ARCH: ${{ matrix.deb }}
+      FLATPAK_ARCH: ${{ matrix.deb == 'arm64' && 'aarch64' || 'x86_64' }}
+      LOADER: ${{ matrix.deb == 'arm64' && '/lib/ld-linux-aarch64.so.1' || '/lib64/ld-linux-x86-64.so.2' }}
+      WAYFERN_KEY: ${{ matrix.deb == 'arm64' && 'linux-arm64' || 'linux-x64' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
@@ -297,7 +346,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
-          name: donut-deb
+          name: donut-deb-${{ matrix.deb }}
           path: linux-deb
 
       - name: Put the .deb where snapcraft.yaml expects it
@@ -325,7 +374,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         with:
-          name: donut-snap-amd64
+          name: donut-snap-${{ matrix.deb }}
           path: ${{ env.SNAP_FILE }}
           if-no-files-found: error
 
@@ -367,7 +416,7 @@ jobs:
           snap run --shell donutbrowser -c '
             for f in "$SNAP/usr/bin/donutbrowser" "$SNAP/usr/bin/donut-proxy"; do
               echo "== $f"
-              /lib64/ld-linux-x86-64.so.2 --list "$f"
+              "$LOADER" --list "$f"
             done' 2>&1 | tee libraries.txt
           if grep "not found" libraries.txt || ! grep -q "=>" libraries.txt; then
             echo "::error::A library does not resolve inside the snap."
@@ -382,7 +431,7 @@ jobs:
         run: |
           pkill -f /snap/donutbrowser/ 2>/dev/null || true
           mkdir -p smoke
-          cp -r "$HOME/snap/donutbrowser/current/.local/share/com.donutbrowser/logs" smoke/app-logs 2>/dev/null || true
+          cp -R "$HOME/snap/donutbrowser/current/.local/share/com.donutbrowser/logs" smoke/app-logs 2>/dev/null || true
           cp libraries.txt smoke/ 2>/dev/null || true
           sudo journalctl --no-pager -k --grep 'apparmor="DENIED"' 2>/dev/null | grep donutbrowser > smoke/apparmor-denials.txt || true
           echo "AppArmor denials: $(wc -l < smoke/apparmor-denials.txt)"
@@ -390,7 +439,7 @@ jobs:
       - name: Download Wayfern
         if: ${{ inputs.check-wayfern }}
         run: |
-          url="$(curl -fsSL https://donutbrowser.com/wayfern.json | jq -r '.downloads["linux-x64"]')"
+          url="$(curl -fsSL https://donutbrowser.com/wayfern.json | jq -r --arg key "$WAYFERN_KEY" '.downloads[$key]')"
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/wayfern.tar.xz" "$url"
 
       - name: Start Wayfern inside the snap
@@ -400,17 +449,32 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         if: always()
         with:
-          name: snap-smoke-test
+          name: snap-smoke-test-${{ matrix.deb }}
           path: smoke
           if-no-files-found: ignore
           retention-days: 14
+
+      # Named like the other assets (Donut_<version>_<arch>.<ext>), so the
+      # nightly job renames it the same way it renames the rest. Reached only
+      # when the tests above passed.
+      - name: Name the tested package
+        run: |
+          version="$(jq -er .version src-tauri/tauri.conf.json)"
+          mkdir -p tested
+          cp "$SNAP_FILE" "tested/Donut_${version}_${DEB_ARCH}.snap"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+        with:
+          name: tested-snap-${{ matrix.deb }}
+          path: tested/*
+          if-no-files-found: error
 
   publish:
     name: Attach the packages to the release
     needs: [flatpak-smoke, snap]
     # Each package goes up only when its own test passed, so a Snap failure
-    # does not hold back a working Flatpak.
-    if: ${{ !cancelled() && inputs.release-tag && (needs.flatpak-smoke.result == 'success' || needs.snap.result == 'success') }}
+    # does not hold back a working Flatpak, and one CPU not the other.
+    if: ${{ !cancelled() && inputs.release-tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -418,40 +482,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
-          name: donut-deb
-          path: linux-deb
+          pattern: tested-*
+          path: tested
+          merge-multiple: true
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
-        if: ${{ needs.flatpak-smoke.result == 'success' }}
-        with:
-          name: donut-flatpak-x86_64
-          path: flatpak-bundle
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
-        if: ${{ needs.snap.result == 'success' }}
-        with:
-          name: donut-snap-amd64
-          path: snap-package
-
-      # Named like the other assets (Donut_<version>_<arch>.<ext>), so the
-      # nightly job renames them the same way it renames the rest.
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release-tag }}
         run: |
-          deb="$(find linux-deb -name 'Donut_*_amd64.deb' | head -n 1)"
-          version="$(basename "$deb" | sed -E 's/^Donut_(.+)_amd64\.deb$/\1/')"
-          test -n "$version"
-          files=()
-          if [ -f flatpak-bundle/Donut.flatpak ]; then
-            cp flatpak-bundle/Donut.flatpak "Donut_${version}_x86_64.flatpak"
-            files+=("Donut_${version}_x86_64.flatpak")
-          fi
-          snap="$(find snap-package -name '*.snap' 2>/dev/null | head -n 1)"
-          if [ -n "$snap" ]; then
-            cp "$snap" "Donut_${version}_amd64.snap"
-            files+=("Donut_${version}_amd64.snap")
-          fi
-          ls -l "${files[@]}"
-          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          ls -l tested
+          gh release upload "$TAG" tested/* --clobber --repo "$GITHUB_REPOSITORY"

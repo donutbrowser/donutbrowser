@@ -52,7 +52,11 @@ if [ -z "$chrome" ]; then
 fi
 echo "Wayfern executable: $chrome"
 
-in_sandbox "/lib64/ld-linux-x86-64.so.2 --list '$chrome'" >"$out/wayfern-libraries.txt" 2>&1 || true
+case "$(uname -m)" in
+  aarch64) loader=/lib/ld-linux-aarch64.so.1 ;;
+  *) loader=/lib64/ld-linux-x86-64.so.2 ;;
+esac
+in_sandbox "$loader --list '$chrome'" >"$out/wayfern-libraries.txt" 2>&1 || true
 if grep "not found" "$out/wayfern-libraries.txt" || ! grep -q "=>" "$out/wayfern-libraries.txt"; then
   echo "::error::Wayfern's libraries do not all resolve inside the sandbox."
   cat "$out/wayfern-libraries.txt"

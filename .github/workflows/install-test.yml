@@ -1,0 +1,154 @@
+name: Install Test
+
+# Installs Donut with the commands from the install guide, on each system and
+# CPU, then installs again and removes it. It runs after each release, against
+# the release and the scripts that people get.
+on:
+  workflow_dispatch: {}
+  # Checks out nothing and uses no secret.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: ["Release"]
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  windows:
+    name: Windows (${{ matrix.arch }})
+    if: &released >
+      github.repository == 'donutbrowser/donutbrowser' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.workflow_run.conclusion == 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            arch: x64
+            machine: "8664"
+          - runner: windows-11-arm
+            arch: arm64
+            machine: "AA64"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        # Windows PowerShell 5.1, which every Windows has.
+        shell: powershell
+    env:
+      MACHINE: ${{ matrix.machine }}
+    steps:
+      - name: Install with the documented command
+        run: irm https://donutbrowser.com/install.ps1 | iex
+
+      - name: Check the CPU of the app and that it stays up
+        run: |
+          $folder = (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Donut).InstallLocation.Trim('"')
+          foreach ($name in 'donutbrowser.exe', 'donut-proxy.exe', 'xray.exe') {
+            $bytes = [IO.File]::ReadAllBytes((Join-Path $folder $name))
+            $machine = '{0:X4}' -f [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4)
+            Write-Host "$name $machine"
+            if ($machine -ne $env:MACHINE) { throw "$name is for $machine, not for $env:MACHINE" }
+          }
+          Start-Sleep -Seconds 20
+          if (-not (Get-Process donutbrowser -ErrorAction SilentlyContinue)) { throw 'Donut stopped after its start' }
+          Get-Process donutbrowser | Stop-Process -Force
+          Start-Sleep -Seconds 3
+
+      - name: Install again, make a portable copy, uninstall
+        run: |
+          $install = [scriptblock]::Create((irm https://donutbrowser.com/install.ps1))
+          & $install -Quiet -Force
+          & $install -Portable -Path "$env:RUNNER_TEMP\Donut-Portable" -NoStart
+          if (-not (Test-Path "$env:RUNNER_TEMP\Donut-Portable\Donut.exe")) { throw 'No portable copy' }
+          & $install -Uninstall
+          if (Test-Path "$env:LOCALAPPDATA\Donut\donutbrowser.exe") { throw 'Donut is still installed' }
+
+  macos:
+    name: macOS (${{ matrix.way }})
+    if: *released
+    strategy:
+      fail-fast: false
+      matrix:
+        way: [homebrew, dmg]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      WAY: ${{ matrix.way }}
+    steps:
+      # --version makes the script take the DMG, also when Homebrew is there.
+      - name: Install with the documented command
+        run: |
+          version=""
+          if [ "$WAY" = dmg ]; then
+            tag="$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/donutbrowser/donutbrowser/releases/latest)"
+            version="--version ${tag##*/v}"
+          fi
+          # shellcheck disable=SC2086 # two words, or none
+          curl -fsSL https://donutbrowser.com/install.sh | sh -s -- --yes $version
+
+      - name: Check the signature and that the app stays up
+        run: |
+          codesign --verify --deep --strict /Applications/Donut.app
+          spctl --assess --type execute -v /Applications/Donut.app
+          lipo -archs /Applications/Donut.app/Contents/MacOS/donutbrowser | grep -x arm64
+          open -g /Applications/Donut.app
+          sleep 20
+          pid="$(pgrep -f '^/Applications/Donut.app/Contents/MacOS/donutbrowser')"
+          kill "$pid"
+          sleep 3
+
+      - name: Uninstall
+        run: |
+          curl -fsSL https://donutbrowser.com/install.sh | sh -s -- --yes --uninstall
+          test ! -e /Applications/Donut.app
+
+  linux:
+    name: Linux (${{ matrix.image }}, ${{ matrix.arch }})
+    if: *released
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+        image:
+          - debian:13
+          - ubuntu:24.04
+          - ubuntu:26.04
+          - fedora:latest
+          - opensuse/tumbleweed
+          - archlinux:latest
+        exclude:
+          # Arch Linux has no ARM64 image.
+          - arch: arm64
+            image: archlinux:latest
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - name: Install, check, install again, uninstall
+        run: |
+          cat > "$RUNNER_TEMP/test.sh" <<'EOF'
+          set -eu
+          command -v curl >/dev/null || {
+            if command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y -qq curl ca-certificates
+            elif command -v dnf >/dev/null; then dnf install -y -q curl
+            elif command -v zypper >/dev/null; then zypper -n install curl
+            else pacman -Sy --noconfirm curl; fi
+          } > /dev/null
+          curl -fsSL https://donutbrowser.com/install.sh | sh -s -- --yes
+          if [ -x /usr/bin/donutbrowser ]; then
+            ldd /usr/bin/donutbrowser /usr/bin/donut-proxy | tee /tmp/libraries
+            ! grep 'not found' /tmp/libraries
+          else
+            test -x "$HOME/.local/bin/donutbrowser"
+            cd /tmp && "$HOME/.local/share/donutbrowser/Donut.AppImage" --appimage-extract > /dev/null
+            test -x /tmp/squashfs-root/usr/bin/donutbrowser
+          fi
+          curl -fsSL https://donutbrowser.com/install.sh | sh -s -- --yes
+          curl -fsSL https://donutbrowser.com/install.sh | sh -s -- --yes --uninstall
+          test ! -e /usr/bin/donutbrowser
+          test ! -e "$HOME/.local/bin/donutbrowser"
+          EOF
+          docker run --rm -v "$RUNNER_TEMP/test.sh:/test.sh:ro" "$IMAGE" sh /test.sh
