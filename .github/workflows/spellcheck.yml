@@ -23,7 +23,8 @@ on:
 concurrency:
   # A called workflow sees its caller's `github.workflow`, so the literal
   # prefix keeps this group apart from the caller's own.
-  group: spellcheck-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Each run on main has its own group, so a newer push never cancels it.
+  group: spellcheck-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

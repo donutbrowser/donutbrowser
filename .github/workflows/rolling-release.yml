@@ -17,7 +17,9 @@ on:
 # a checksums file describing another run's assets). Queue instead of cancel so
 # an in-flight delete/create is never aborted halfway.
 concurrency:
+  # Each run waits for its turn. A newer push cancels no run on main.
   group: rolling-release
+  queue: max
   cancel-in-progress: false
 
 # Each job names what it needs above this.

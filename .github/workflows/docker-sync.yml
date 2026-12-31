@@ -28,7 +28,9 @@ permissions:
 
 # Two pushes of the same tag never race for `latest` or `nightly`.
 concurrency:
+  # Each run waits for its turn. A newer push cancels no run on main.
   group: docker-sync-${{ inputs.tag || github.ref }}
+  queue: max
   cancel-in-progress: false
 
 env:

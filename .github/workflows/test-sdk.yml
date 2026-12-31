@@ -14,7 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: test-sdk-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Each run on main has its own group, so a newer push never cancels it.
+  group: test-sdk-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:

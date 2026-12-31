@@ -53,7 +53,9 @@ on:
 concurrency:
   # Two overlapping runs would race on the same object keys and the loser's
   # bytes could win, leaving the bucket serving a build nobody recorded.
+  # Each run waits for its turn. A newer push cancels no run on main.
   group: publish-sidecars
+  queue: max
   cancel-in-progress: false
 
 permissions:

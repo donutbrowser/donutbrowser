@@ -18,7 +18,9 @@ permissions:
 # Each publish reads the repositories from R2, adds a release and writes them
 # back; two at once would lose one release.
 concurrency:
+  # Each run waits for its turn. A newer push cancels no run on main.
   group: publish-repos
+  queue: max
   cancel-in-progress: false
 
 jobs:
