@@ -65,6 +65,7 @@ export class PhonePlay {
       el("div", "ph-fan", ...this.windows.map((one) => one.root)),
     );
     phone.setAttribute("aria-hidden", "true");
+    phone.inert = true;
     root.append(style, phone);
     area.append(this.host);
     this.watcher = new IntersectionObserver(([entry]) => {
