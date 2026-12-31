@@ -508,6 +508,7 @@ async fn drive_form(target: CdpTarget) {
   };
   let caller = McpCaller {
     session: Some("fleet-form"),
+    credential: None,
     toolsets: None,
   };
 

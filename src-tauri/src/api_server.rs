@@ -1253,7 +1253,7 @@ async fn e2e_mcp_message(headers: HeaderMap, body: axum::body::Bytes) -> Respons
     .get("mcp-session-id")
     .and_then(|value| value.to_str().ok());
   match McpServer::instance()
-    .handle_message_with(session, &body, None)
+    .handle_message_with(session, None, &body, None)
     .await
   {
     McpOutcome::Body {

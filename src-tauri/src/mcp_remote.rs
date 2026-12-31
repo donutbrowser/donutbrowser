@@ -1062,6 +1062,10 @@ fn dispatch(
       let call = Relayed {
         cid,
         session_id,
+        credential: caller
+          .as_ref()
+          .and_then(Caller::credential)
+          .map(str::to_string),
         toolsets,
         payload,
       };
@@ -1086,6 +1090,7 @@ fn dispatch(
 struct Relayed {
   cid: String,
   session_id: Option<String>,
+  credential: Option<String>,
   toolsets: Option<String>,
   payload: Vec<u8>,
 }
@@ -1105,6 +1110,7 @@ fn work(call: Relayed, tx: &mpsc::Sender<Message>, permits: &Arc<Semaphore>) {
     let outcome = McpServer::instance()
       .handle_message_with(
         call.session_id.as_deref(),
+        call.credential.as_deref(),
         &call.payload,
         call.toolsets.as_deref(),
       )

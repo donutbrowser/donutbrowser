@@ -22,6 +22,8 @@ const OPEN_REPLY_TIMEOUT: Duration = Duration::from_secs(15);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 /// A leg that moves no byte for this long is abandoned.
 const STALL_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a file an agent sent stays here.
+const RECEIVED_KEPT: Duration = Duration::from_secs(60 * 60);
 const CHUNK_BYTES: usize = 64 * 1024;
 const FILE_REF_PREFIX: &str = "file_";
 
@@ -34,7 +36,7 @@ pub enum TransferError {
   BadRequest,
   /// The relay did not answer the offer in time.
   Timeout,
-  /// No such reference in this session.
+  /// This holder has no such reference.
   NotFound,
   /// The reference names an upload that has not arrived yet.
   NotReceived,
@@ -74,7 +76,7 @@ pub enum Outgoing {
     path: PathBuf,
     delete_after: bool,
   },
-  /// A secret this session holds, read when the agent fetches it.
+  /// A held secret, read when the agent fetches it.
   Secret {
     reference: String,
   },
@@ -116,7 +118,7 @@ enum Side {
 }
 
 struct Open {
-  session: String,
+  holder: String,
   side: Side,
   /// The relay forgets an unused URL at this time without saying so.
   expires_at_ms: u64,
@@ -128,8 +130,10 @@ enum Arrival {
 }
 
 struct Received {
-  session: String,
+  holder: String,
   arrival: Arrival,
+  /// When the file came. It is deleted `RECEIVED_KEPT` later.
+  came_at_ms: Option<u64>,
 }
 
 #[derive(Default)]
@@ -159,7 +163,8 @@ fn now_ms() -> u64 {
     .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
-/// Forgets offers past their expiry, and uploads that never came.
+/// Forgets offers past their expiry, uploads that never came, and files that
+/// nobody needs any more.
 fn drop_expired(state: &mut State, now: u64) {
   let expired: Vec<String> = state
     .open
@@ -180,6 +185,25 @@ fn drop_expired(state: &mut State, now: u64) {
         state.received.remove(&reference);
       }
     }
+  }
+  state.received.retain(|_, received| {
+    let old = received
+      .came_at_ms
+      .is_some_and(|came| came.saturating_add(RECEIVED_KEPT.as_millis() as u64) <= now);
+    if old {
+      delete_received(&received.arrival);
+    }
+    !old
+  });
+}
+
+fn delete_received(arrival: &Arrival) {
+  let Arrival::File(file) = arrival else {
+    return;
+  };
+  let _ = std::fs::remove_file(&file.path);
+  if let Some(dir) = file.path.parent() {
+    let _ = std::fs::remove_dir(dir);
   }
 }
 
@@ -213,9 +237,9 @@ fn create_private_dir(dir: &std::path::Path) -> std::io::Result<()> {
   Ok(())
 }
 
-/// Offers `outgoing` (`bytes` long) to the agent of `session`.
+/// Offers `outgoing` (`bytes` long) to the agent of `holder`.
 pub async fn offer_out(
-  session: &str,
+  holder: &str,
   outgoing: Outgoing,
   bytes: u64,
 ) -> Result<Offer, TransferError> {
@@ -226,12 +250,12 @@ pub async fn offer_out(
     return Err(TransferError::TooLarge);
   }
   let tid = uuid::Uuid::new_v4().to_string();
-  let offer = open(&tid, session, "out", Some(bytes)).await?;
+  let offer = open(&tid, holder, "out", Some(bytes)).await?;
   with_state(|state| {
     state.open.insert(
       tid.clone(),
       Open {
-        session: session.to_string(),
+        holder: holder.to_string(),
         side: Side::Out { outgoing, bytes },
         expires_at_ms: offer.expires_at_ms,
       },
@@ -241,9 +265,9 @@ pub async fn offer_out(
   Ok(offer)
 }
 
-/// Offers an upload URL to the agent of `session`; what arrives is kept under
+/// Offers an upload URL to the agent of `holder`; what arrives is kept under
 /// `reference`.
-pub async fn offer_in(session: &str, kind: Incoming) -> Result<(Offer, String), TransferError> {
+pub async fn offer_in(holder: &str, kind: Incoming) -> Result<(Offer, String), TransferError> {
   crate::mcp_policy::current()
     .transfer
     .ok_or(TransferError::Unavailable)?;
@@ -251,7 +275,7 @@ pub async fn offer_in(session: &str, kind: Incoming) -> Result<(Offer, String), 
     return Err(TransferError::Unavailable);
   }
   let tid = uuid::Uuid::new_v4().to_string();
-  let offer = open(&tid, session, "in", None).await?;
+  let offer = open(&tid, holder, "in", None).await?;
   let reference = match kind {
     Incoming::Secret => crate::mcp_secrets::reserve_ref(),
     Incoming::File { .. } => {
@@ -264,15 +288,16 @@ pub async fn offer_in(session: &str, kind: Incoming) -> Result<(Offer, String), 
       state.received.insert(
         reference.clone(),
         Received {
-          session: session.to_string(),
+          holder: holder.to_string(),
           arrival: Arrival::Pending,
+          came_at_ms: None,
         },
       );
     }
     state.open.insert(
       tid.clone(),
       Open {
-        session: session.to_string(),
+        holder: holder.to_string(),
         side: Side::In {
           reference: reference.clone(),
           kind,
@@ -289,7 +314,7 @@ pub async fn offer_in(session: &str, kind: Incoming) -> Result<(Offer, String), 
 /// Asks the relay for a URL for transfer `tid`.
 async fn open(
   tid: &str,
-  session: &str,
+  holder: &str,
   direction: &str,
   bytes: Option<u64>,
 ) -> Result<Offer, TransferError> {
@@ -298,7 +323,7 @@ async fn open(
   let mut frame = json!({
     "t": "transferOpen",
     "tid": tid,
-    "sessionId": session,
+    "sessionId": holder,
     "direction": direction,
   });
   if let Some(bytes) = bytes {
@@ -417,7 +442,7 @@ pub fn session_ended(session: &str) {
     let cancelled: Vec<String> = state
       .open
       .iter()
-      .filter(|(_, open)| open.session == session)
+      .filter(|(_, open)| open.holder == session)
       .map(|(tid, _)| tid.clone())
       .collect();
     for tid in &cancelled {
@@ -426,7 +451,7 @@ pub fn session_ended(session: &str) {
     let references: Vec<String> = state
       .received
       .iter()
-      .filter(|(_, received)| received.session == session)
+      .filter(|(_, received)| received.holder == session)
       .map(|(reference, _)| reference.clone())
       .collect();
     let files: Vec<PathBuf> = references
@@ -456,10 +481,10 @@ pub fn session_ended(session: &str) {
   }
 }
 
-/// The file an agent uploaded under `reference` in `session`.
-pub fn received_file(session: &str, reference: &str) -> Result<ReceivedFile, TransferError> {
+/// The file that an agent of `holder` uploaded under `reference`.
+pub fn received_file(holder: &str, reference: &str) -> Result<ReceivedFile, TransferError> {
   with_state(|state| match state.received.get(reference) {
-    Some(received) if received.session == session => match &received.arrival {
+    Some(received) if received.holder == holder => match &received.arrival {
       Arrival::File(file) => Ok(file.clone()),
       Arrival::Pending => Err(TransferError::NotReceived),
     },
@@ -518,14 +543,14 @@ fn bearer() -> Result<String, TransferError> {
 async fn run_leg(tid: String, open: Open) {
   let started = std::time::Instant::now();
   let (direction, outcome) = match open.side {
-    Side::Out { outgoing, bytes } => ("out", push(&tid, &open.session, outgoing, bytes).await),
+    Side::Out { outgoing, bytes } => ("out", push(&tid, &open.holder, outgoing, bytes).await),
     Side::In {
       reference,
       kind,
       max_bytes,
     } => (
       "in",
-      pull(&tid, &open.session, &reference, kind, max_bytes).await,
+      pull(&tid, &open.holder, &reference, kind, max_bytes).await,
     ),
   };
   match outcome {
@@ -544,14 +569,14 @@ async fn run_leg(tid: String, open: Open) {
 /// Sends an out transfer's bytes up the relay.
 async fn push(
   tid: &str,
-  session: &str,
+  holder: &str,
   outgoing: Outgoing,
   bytes: u64,
 ) -> Result<u64, TransferError> {
   let (body, delete_after) = match outgoing {
     Outgoing::Bytes(data) => (reqwest::Body::from(data), None),
     Outgoing::Secret { reference } => {
-      let data = crate::mcp_secrets::with_value(session, &reference, <[u8]>::to_vec)
+      let data = crate::mcp_secrets::with_value(holder, &reference, <[u8]>::to_vec)
         .map_err(|_| TransferError::NotFound)?;
       (reqwest::Body::from(data), None)
     }
@@ -606,7 +631,7 @@ fn file_chunks(
 /// Reads an in transfer's bytes down the relay and keeps them.
 async fn pull(
   tid: &str,
-  session: &str,
+  holder: &str,
   reference: &str,
   kind: Incoming,
   max_bytes: u64,
@@ -662,7 +687,7 @@ async fn pull(
     let sha256 = hex(&hasher.finalize());
     match kind {
       Incoming::Secret => {
-        crate::mcp_secrets::store_as(session, reference, std::mem::take(&mut memory))
+        crate::mcp_secrets::store_as(holder, reference, std::mem::take(&mut memory))
           .map_err(|_| TransferError::TooLarge)?;
       }
       Incoming::File { name } => {
@@ -672,6 +697,7 @@ async fn pull(
         let path = path.clone().ok_or(TransferError::Io)?;
         with_state(|state| {
           if let Some(received) = state.received.get_mut(reference) {
+            received.came_at_ms = Some(now_ms());
             received.arrival = Arrival::File(ReceivedFile {
               path,
               name,
@@ -679,6 +705,10 @@ async fn pull(
               sha256,
             });
           }
+        });
+        tokio::spawn(async {
+          tokio::time::sleep(RECEIVED_KEPT).await;
+          with_state(|_| ());
         });
       }
     }
@@ -854,14 +884,15 @@ mod tests {
     state.received.insert(
       "file_ab".to_string(),
       Received {
-        session: "s".to_string(),
+        holder: "s".to_string(),
         arrival: Arrival::Pending,
+        came_at_ms: None,
       },
     );
     state.open.insert(
       "t".to_string(),
       Open {
-        session: "s".to_string(),
+        holder: "s".to_string(),
         side: Side::In {
           reference: "file_ab".to_string(),
           kind: Incoming::File { name: None },
@@ -878,14 +909,42 @@ mod tests {
   }
 
   #[test]
-  fn a_received_file_is_this_sessions_only() {
+  fn a_received_file_goes_an_hour_after_it_came() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("file_kept").join("data");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, b"abc").unwrap();
+    let mut state = State::default();
+    state.received.insert(
+      "file_kept".to_string(),
+      Received {
+        holder: "a".to_string(),
+        arrival: Arrival::File(ReceivedFile {
+          path: path.clone(),
+          name: None,
+          bytes: 3,
+          sha256: String::new(),
+        }),
+        came_at_ms: Some(1_000),
+      },
+    );
+    let hour = RECEIVED_KEPT.as_millis() as u64;
+    drop_expired(&mut state, hour);
+    assert!(state.received.contains_key("file_kept") && path.exists());
+    drop_expired(&mut state, hour + 1_000);
+    assert!(state.received.is_empty() && !path.exists());
+  }
+
+  #[test]
+  fn a_received_file_is_its_holders_only() {
     let reference = "file_00112233aabbccdd";
     with_state(|state| {
       state.received.insert(
         reference.to_string(),
         Received {
-          session: "a".to_string(),
+          holder: "a".to_string(),
           arrival: Arrival::Pending,
+          came_at_ms: None,
         },
       );
     });

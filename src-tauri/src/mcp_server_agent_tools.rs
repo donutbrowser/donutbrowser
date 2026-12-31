@@ -15,7 +15,7 @@ const SECRET_ASSIGN_FN: &str = "function (name, value) { globalThis[name] = valu
 /// One saved screenshot: its reference, bytes and format.
 type Shot = (String, Vec<u8>, String);
 
-/// Screenshots a session saved, by session, newest last.
+/// Screenshots saved for each holder, newest last.
 static SCREENSHOTS: Mutex<Option<HashMap<String, Vec<Shot>>>> = Mutex::new(None);
 
 fn element_properties() -> Value {
@@ -96,7 +96,7 @@ pub(super) fn tools() -> Vec<McpTool> {
     ),
     tool(
       "save_screenshot",
-      "Take a screenshot as a file: answers a one-time URL for `curl -fsS -o <path> '<url>'` and a ref that transfer_out offers again while this session lasts. The image never passes through a tool call.",
+      "Take a screenshot as a file: answers a one-time URL for `curl -fsS -o <path> '<url>'` and a ref that transfer_out offers again, for the newest screenshots. The image never passes through a tool call.",
       json!({
         "type": "object",
         "properties": {
@@ -105,14 +105,14 @@ pub(super) fn tools() -> Vec<McpTool> {
           "format": { "type": "string", "enum": ["png", "jpeg", "webp"], "description": "Default: png" },
           "quality": { "type": "integer", "description": "jpeg and webp quality, 0 to 100" },
           "max_width": { "type": "integer", "description": "The widest the image may be, in pixels (default: 1280, and up to 2000 for a page wider than 1970)" },
-          "redact": { "type": "boolean", "description": "Black out password fields and text that matches the patterns of things that should stay private or a secret this session holds (default: false)" }
+          "redact": { "type": "boolean", "description": "Black out password fields and text that matches the patterns of things that should stay private or a secret you hold (default: false)" }
         },
         "required": ["profile_id"]
       }),
     ),
     tool(
       "secret_from_page",
-      "Read a secret (a password, token or one-time code) from the page and hold it in Donut for this session. Answers only a secret_ref and its length; the value never appears in any answer, error or log. Use the ref with secret_to_page or transfer_out.",
+      "Read a secret (a password, token or one-time code) from the page and hold it in Donut for a limited time. Answers only a secret_ref and its length; the value never appears in any answer, error or log. Use the ref with secret_to_page or transfer_out.",
       json!({ "type": "object", "properties": from_page, "required": ["profile_id"] }),
     ),
     tool(
@@ -205,7 +205,7 @@ pub(super) fn tools() -> Vec<McpTool> {
           "method": { "type": "string", "description": "Default: GET" },
           "headers": { "type": "object", "description": "Request headers by name", "additionalProperties": { "type": "string" } },
           "body": { "type": "string", "description": "The request body" },
-          "scratch_id": { "type": "string", "description": "A temporary cloud browser of this session to use" },
+          "scratch_id": { "type": "string", "description": "The temporary cloud browser to use, as open_scratch_browser or fetch_page named it" },
           "os": { "type": "string", "enum": ["windows", "macos", "linux"], "description": "For a new temporary browser" },
           "proxy_id": { "type": "string", "description": "For a new temporary browser" },
           "max_chars": { "type": "integer", "description": "The most characters of content answered (default: 20000)" }
@@ -215,7 +215,7 @@ pub(super) fn tools() -> Vec<McpTool> {
     ),
     tool(
       "forget_secret",
-      "Drop a held secret now instead of at the end of the session.",
+      "Drop a held secret now instead of when its time is up.",
       json!({
         "type": "object",
         "properties": { "secret_ref": { "type": "string" } },
@@ -241,8 +241,19 @@ fn secret_failed(error: crate::mcp_secrets::SecretError) -> McpError {
   failed(error.code())
 }
 
-fn require_session<'a>(caller: McpCaller<'a>) -> Result<&'a str, McpError> {
-  caller.session.ok_or_else(|| failed("MCP_SESSION_REQUIRED"))
+impl<'a> McpCaller<'a> {
+  /// Who may use what an earlier call was given a reference to: a secret, a
+  /// file, a script that runs. That is the credential, because some clients open
+  /// a session for each call. Without one it is the session.
+  pub(super) fn holder(&self) -> Option<&'a str> {
+    self.credential.or(self.session)
+  }
+}
+
+fn require_holder<'a>(caller: McpCaller<'a>) -> Result<&'a str, McpError> {
+  caller
+    .holder()
+    .ok_or_else(|| failed("MCP_SESSION_REQUIRED"))
 }
 
 fn expires_at(ms: u64) -> String {
@@ -264,7 +275,7 @@ fn out_answer(offer: &crate::mcp_transfer::Offer, bytes: u64, sha256: Option<Str
   answer
 }
 
-fn keep_screenshot(session: &str, bytes: Vec<u8>, format: &str) -> String {
+fn keep_screenshot(holder: &str, bytes: Vec<u8>, format: &str) -> String {
   let random: [u8; 8] = rand::random();
   let reference = format!(
     "screenshot_{}",
@@ -281,7 +292,7 @@ fn keep_screenshot(session: &str, bytes: Vec<u8>, format: &str) -> String {
     .unwrap_or_else(std::sync::PoisonError::into_inner);
   let kept = guard
     .get_or_insert_with(HashMap::new)
-    .entry(session.to_string())
+    .entry(holder.to_string())
     .or_default();
   kept.push((reference.clone(), bytes, format.to_string()));
   while kept.len() > keep {
@@ -290,12 +301,12 @@ fn keep_screenshot(session: &str, bytes: Vec<u8>, format: &str) -> String {
   reference
 }
 
-fn kept_screenshot(session: &str, reference: &str) -> Option<Vec<u8>> {
+fn kept_screenshot(holder: &str, reference: &str) -> Option<Vec<u8>> {
   SCREENSHOTS
     .lock()
     .unwrap_or_else(std::sync::PoisonError::into_inner)
     .as_ref()?
-    .get(session)?
+    .get(holder)?
     .iter()
     .find(|(kept, _, _)| kept == reference)
     .map(|(_, bytes, _)| bytes.clone())
@@ -377,10 +388,10 @@ impl McpServer {
       "secret_to_page" => self.handle_secret_to_page(caller, arguments).await,
       "evaluate_start" => self.handle_evaluate_start(caller, arguments).await,
       "open_scratch_browser" | "get_scratch_browser" | "close_scratch_browser" | "fetch_page" => {
-        match require_session(caller) {
-          Ok(session) => {
+        match require_holder(caller) {
+          Ok(holder) => {
             McpServer::instance()
-              .handle_scratch_tool(session, name, arguments)
+              .handle_scratch_tool(caller.session.unwrap_or(holder), holder, name, arguments)
               .await
           }
           Err(error) => Err(error),
@@ -389,7 +400,7 @@ impl McpServer {
       "get_exit_info" => self.handle_get_exit_info(arguments).await,
       "evaluate_result" => {
         async {
-          let session = require_session(caller)?;
+          let holder = require_holder(caller)?;
           let job_id = Self::require_str(arguments, "job_id")?;
           let budget = crate::mcp_policy::call_budget().unwrap_or_default();
           let wait = arguments
@@ -397,7 +408,7 @@ impl McpServer {
             .and_then(Value::as_u64)
             .map_or(std::time::Duration::ZERO, std::time::Duration::from_millis)
             .min(budget);
-          let answer = crate::mcp_jobs::result(session, job_id, wait)
+          let answer = crate::mcp_jobs::result(holder, job_id, wait)
             .await
             .map_err(|e| failed(e.code()))?;
           Self::json_content(&answer)
@@ -405,16 +416,16 @@ impl McpServer {
         .await
       }
       "evaluate_cancel" => (|| {
-        let session = require_session(caller)?;
+        let holder = require_holder(caller)?;
         let job_id = Self::require_str(arguments, "job_id")?;
-        crate::mcp_jobs::cancel(session, job_id).map_err(|e| failed(e.code()))?;
+        crate::mcp_jobs::cancel(holder, job_id).map_err(|e| failed(e.code()))?;
         Self::json_content(&json!({ "cancelled": job_id }))
       })(),
       "forget_secret" => (|| {
-        let session = require_session(caller)?;
+        let holder = require_holder(caller)?;
         let reference = Self::require_str(arguments, "secret_ref")?;
         Self::json_content(&json!({
-          "forgotten": crate::mcp_secrets::forget(session, reference)
+          "forgotten": crate::mcp_secrets::forget(holder, reference)
         }))
       })(),
       _ => return None,
@@ -469,12 +480,12 @@ impl McpServer {
     caller: McpCaller<'_>,
     arguments: &Value,
   ) -> Result<Value, McpError> {
-    let session = require_session(caller)?;
+    let holder = require_holder(caller)?;
     let profile_id = Self::require_str(arguments, "profile_id")?;
     let script = Self::require_str(arguments, "script")?;
     let target = self.resolve_cdp_target(profile_id).await?;
     let job_id = crate::mcp_jobs::start(
-      session,
+      holder,
       profile_id,
       crate::mcp_tab_scope::used_tab(),
       target,
@@ -489,7 +500,7 @@ impl McpServer {
     caller: McpCaller<'_>,
     arguments: &Value,
   ) -> Result<Value, McpError> {
-    let session = require_session(caller)?;
+    let holder = require_holder(caller)?;
     let kind = match Self::require_str(arguments, "kind")? {
       "file" => Incoming::File {
         name: arguments
@@ -500,7 +511,7 @@ impl McpServer {
       "secret" => Incoming::Secret,
       _ => return Err(failed("TRANSFER_BAD_REQUEST")),
     };
-    let (offer, reference) = crate::mcp_transfer::offer_in(session, kind)
+    let (offer, reference) = crate::mcp_transfer::offer_in(holder, kind)
       .await
       .map_err(transfer_failed)?;
     Self::json_content(&json!({
@@ -518,7 +529,7 @@ impl McpServer {
     arguments: &Value,
     fetch_download: bool,
   ) -> Result<Value, McpError> {
-    let session = require_session(caller)?;
+    let holder = require_holder(caller)?;
     let (kind, reference) = if fetch_download {
       ("download", Self::require_str(arguments, "id")?)
     } else {
@@ -529,7 +540,7 @@ impl McpServer {
     };
     let (outgoing, bytes, sha256) = match kind {
       "secret" => {
-        let bytes = crate::mcp_secrets::length(session, reference).map_err(secret_failed)? as u64;
+        let bytes = crate::mcp_secrets::length(holder, reference).map_err(secret_failed)? as u64;
         (
           Outgoing::Secret {
             reference: reference.to_string(),
@@ -540,7 +551,7 @@ impl McpServer {
       }
       "file" => {
         let received =
-          crate::mcp_transfer::received_file(session, reference).map_err(transfer_failed)?;
+          crate::mcp_transfer::received_file(holder, reference).map_err(transfer_failed)?;
         (
           Outgoing::File {
             path: received.path,
@@ -551,7 +562,7 @@ impl McpServer {
         )
       }
       "screenshot" => {
-        let bytes = kept_screenshot(session, reference)
+        let bytes = kept_screenshot(holder, reference)
           .ok_or_else(|| transfer_failed(TransferError::NotFound))?;
         let sha256 = crate::mcp_transfer::sha256_hex(&bytes);
         let length = bytes.len() as u64;
@@ -576,7 +587,7 @@ impl McpServer {
       }
       _ => return Err(failed("TRANSFER_BAD_REQUEST")),
     };
-    let offer = crate::mcp_transfer::offer_out(session, outgoing, bytes)
+    let offer = crate::mcp_transfer::offer_out(holder, outgoing, bytes)
       .await
       .map_err(transfer_failed)?;
     Self::json_content(&out_answer(&offer, bytes, sha256))
@@ -588,15 +599,15 @@ impl McpServer {
     arguments: &Value,
   ) -> Result<Value, McpError> {
     use base64::{engine::general_purpose, Engine as _};
-    let session = require_session(caller)?;
+    let holder = require_holder(caller)?;
     let (data, format) = self.capture_screenshot(arguments, "png").await?;
     let bytes = general_purpose::STANDARD
       .decode(data.as_bytes())
       .map_err(|_| failed("SCREENSHOT_FAILED"))?;
     let sha256 = crate::mcp_transfer::sha256_hex(&bytes);
     let length = bytes.len() as u64;
-    let reference = keep_screenshot(session, bytes.clone(), &format);
-    let offer = crate::mcp_transfer::offer_out(session, Outgoing::Bytes(bytes), length)
+    let reference = keep_screenshot(holder, bytes.clone(), &format);
+    let offer = crate::mcp_transfer::offer_out(holder, Outgoing::Bytes(bytes), length)
       .await
       .map_err(transfer_failed)?;
     let mut answer = out_answer(&offer, length, Some(sha256));
@@ -629,7 +640,7 @@ impl McpServer {
     caller: McpCaller<'_>,
     arguments: &Value,
   ) -> Result<Value, McpError> {
-    let session = require_session(caller)?;
+    let holder = require_holder(caller)?;
     let profile_id = Self::require_str(arguments, "profile_id")?;
     let expression = arguments
       .get("expression")
@@ -692,8 +703,7 @@ impl McpServer {
     page.close().await;
     let value = outcome.map_err(super::AgentError::into_mcp)?;
     let length = value.chars().count();
-    let reference =
-      crate::mcp_secrets::store(session, value.into_bytes()).map_err(secret_failed)?;
+    let reference = crate::mcp_secrets::store(holder, value.into_bytes()).map_err(secret_failed)?;
     Self::json_content(&json!({ "secret_ref": reference, "length": length }))
   }
 
@@ -702,14 +712,13 @@ impl McpServer {
     caller: McpCaller<'_>,
     arguments: &Value,
   ) -> Result<Value, McpError> {
-    let session = require_session(caller)?;
+    let holder = require_holder(caller)?;
     let profile_id = Self::require_str(arguments, "profile_id")?;
     let reference = Self::require_str(arguments, "secret_ref")?;
-    let value = crate::mcp_secrets::with_value(session, reference, |bytes| {
-      String::from_utf8(bytes.to_vec())
-    })
-    .map_err(secret_failed)?
-    .map_err(|_| failed("SECRET_NOT_TEXT"))?;
+    let value =
+      crate::mcp_secrets::with_value(holder, reference, |bytes| String::from_utf8(bytes.to_vec()))
+        .map_err(secret_failed)?
+        .map_err(|_| failed("SECRET_NOT_TEXT"))?;
     let variable = arguments
       .get("js_variable")
       .and_then(Value::as_str)
@@ -807,8 +816,35 @@ mod tests {
     assert_eq!(finished_download(&reply, "4"), Err("DOWNLOAD_NOT_FOUND"));
   }
 
+  #[tokio::test]
+  async fn a_client_with_a_session_for_each_call_finds_its_secret_again() {
+    let mine = uuid::Uuid::new_v4().to_string();
+    let reference = crate::mcp_secrets::hold_for_test(&mine, b"a secret of this test");
+    let arguments = json!({ "secret_ref": reference });
+    let forget = async |session: &str, credential: Option<&str>| {
+      let caller = McpCaller {
+        session: Some(session),
+        credential,
+        toolsets: None,
+      };
+      let answer = McpServer::instance()
+        .dispatch_agent_tool(caller, "forget_secret", &arguments)
+        .await
+        .unwrap()
+        .unwrap();
+      answer["structuredContent"]["forgotten"].as_bool()
+    };
+    super::super::forget_session_state("first call");
+    assert_eq!(
+      forget("next call", Some("another credential")).await,
+      Some(false)
+    );
+    assert_eq!(forget("next call", None).await, Some(false));
+    assert_eq!(forget("next call", Some(&mine)).await, Some(true));
+  }
+
   #[test]
-  fn a_session_keeps_its_own_newest_screenshots() {
+  fn a_holder_keeps_its_own_newest_screenshots() {
     crate::mcp_policy::set_for_test(None);
     let first = keep_screenshot("s-shots", vec![1], "png");
     let second = keep_screenshot("s-shots", vec![2], "png");

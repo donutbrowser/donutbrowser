@@ -12,6 +12,8 @@ use std::sync::Mutex;
 /// What the running tool call asked for.
 pub struct CallScope {
   pub session: Option<String>,
+  /// Who holds the secrets this call may use.
+  pub holder: Option<String>,
   /// The tab the call named.
   pub requested: Option<String>,
   /// Whether the tool acts on one page. Browser-wide tools (downloads, tab
@@ -37,12 +39,14 @@ fn with_tabs<T>(f: impl FnOnce(&mut HashMap<(String, String), String>) -> T) -> 
 /// Runs `call` with its tab choice, and answers the tab it acted on.
 pub async fn run<F: Future>(
   session: Option<&str>,
+  holder: Option<&str>,
   requested: Option<&str>,
   page_tool: bool,
   call: F,
 ) -> (F::Output, Option<String>) {
   let scope = CallScope {
     session: session.map(str::to_string),
+    holder: holder.map(str::to_string),
     requested: requested
       .map(str::trim)
       .filter(|id| !id.is_empty())
@@ -140,6 +144,11 @@ pub fn session() -> Option<String> {
   CALL.try_with(|scope| scope.session.clone()).ok().flatten()
 }
 
+/// Who holds the secrets the running call may use.
+pub fn holder() -> Option<String> {
+  CALL.try_with(|scope| scope.holder.clone()).ok().flatten()
+}
+
 /// The profiles a session has acted on.
 pub fn session_profiles(session: &str) -> Vec<String> {
   let mut profiles: Vec<String> = with_tabs(|tabs| {
@@ -170,7 +179,7 @@ mod tests {
   async fn a_session_keeps_its_tab_and_a_named_tab_wins() {
     let session = uuid::Uuid::new_v4().to_string();
     let profile = "p-scope";
-    let (first, used) = run(Some(&session), None, true, async {
+    let (first, used) = run(Some(&session), None, None, true, async {
       let wanted = wanted(profile);
       note_used(profile, "T1");
       wanted
@@ -179,20 +188,26 @@ mod tests {
     assert_eq!(first, Wanted::Any);
     assert_eq!(used.as_deref(), Some("T1"));
 
-    let (again, _) = run(Some(&session), None, true, async { wanted(profile) }).await;
+    let (again, _) = run(Some(&session), None, None, true, async { wanted(profile) }).await;
     assert_eq!(again, Wanted::Tab("T1".to_string()));
 
-    let (named, _) = run(Some(&session), Some("T2"), true, async { wanted(profile) }).await;
+    let (named, _) = run(Some(&session), None, Some("T2"), true, async {
+      wanted(profile)
+    })
+    .await;
     assert_eq!(named, Wanted::Tab("T2".to_string()));
 
-    let (browser_wide, _) = run(Some(&session), None, false, async { wanted(profile) }).await;
+    let (browser_wide, _) = run(Some(&session), None, None, false, async { wanted(profile) }).await;
     assert_eq!(browser_wide, Wanted::Any);
 
-    let (other_session, _) = run(Some("someone-else"), None, true, async { wanted(profile) }).await;
+    let (other_session, _) = run(Some("someone-else"), None, None, true, async {
+      wanted(profile)
+    })
+    .await;
     assert_eq!(other_session, Wanted::Any);
 
     session_ended(&session);
-    let (after_end, _) = run(Some(&session), None, true, async { wanted(profile) }).await;
+    let (after_end, _) = run(Some(&session), None, None, true, async { wanted(profile) }).await;
     assert_eq!(after_end, Wanted::Any);
   }
 

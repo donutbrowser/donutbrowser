@@ -46,7 +46,10 @@ impl Stage {
 }
 
 struct Scratch {
-  owner: String,
+  /// The session it was opened in. It closes with that session.
+  session: String,
+  /// Who may use it by its id.
+  holder: String,
   stage: Stage,
   profile_id: Option<String>,
   remote_session: Option<String>,
@@ -123,12 +126,15 @@ fn snapshot(id: &str) -> Option<Value> {
   })
 }
 
-fn live_profile_of(owner: &str, id: Option<&str>) -> Option<(String, String)> {
+/// The live browser `holder` names, or without an id the newest one of
+/// `session`: agents that share a credential never get each other's page.
+fn live_profile_of(session: &str, holder: &str, id: Option<&str>) -> Option<(String, String)> {
   with_scratch(|all| {
     all
       .iter()
-      .filter(|(scratch_id, scratch)| {
-        scratch.owner == owner && id.is_none_or(|wanted| wanted == scratch_id.as_str())
+      .filter(|(scratch_id, scratch)| match id {
+        Some(wanted) => scratch.holder == holder && wanted == scratch_id.as_str(),
+        None => scratch.session == session,
       })
       .filter(|(_, scratch)| !matches!(scratch.stage, Stage::Failed(_) | Stage::Closed))
       .max_by_key(|(_, scratch)| scratch.opened)
@@ -175,22 +181,23 @@ fn ended(state: &Value) -> McpError {
   }
 }
 
-/// A scratch browser of `owner` that failed or was closed, as `snapshot`
+/// A scratch browser of `holder` that failed or was closed, as `snapshot`
 /// answers it.
-fn ended_of(owner: &str, id: &str) -> Option<Value> {
+fn ended_of(holder: &str, id: &str) -> Option<Value> {
   let owned = with_scratch(|all| {
     all.get(id).is_some_and(|scratch| {
-      scratch.owner == owner && matches!(scratch.stage, Stage::Failed(_) | Stage::Closed)
+      scratch.holder == holder && matches!(scratch.stage, Stage::Failed(_) | Stage::Closed)
     })
   });
   owned.then(|| snapshot(id)).flatten()
 }
 
 impl McpServer {
-  /// Opens a scratch browser for `owner` and waits up to `budget` for it.
+  /// Opens a scratch browser for `holder` and waits up to `budget` for it.
   pub(super) async fn open_scratch(
     &'static self,
-    owner: &str,
+    session: &str,
+    holder: &str,
     os: Option<&str>,
     proxy_id: Option<&str>,
     budget: Duration,
@@ -203,7 +210,8 @@ impl McpServer {
       all.insert(
         id.clone(),
         Scratch {
-          owner: owner.to_string(),
+          session: session.to_string(),
+          holder: holder.to_string(),
           stage: Stage::Creating,
           profile_id: None,
           remote_session: None,
@@ -368,11 +376,11 @@ impl McpServer {
   }
 
   /// Closes every scratch browser of an ended MCP session.
-  pub(super) fn scratch_session_ended(&'static self, owner: &str) {
+  pub(super) fn scratch_session_ended(&'static self, session: &str) {
     let ids: Vec<String> = with_scratch(|all| {
       all
         .iter()
-        .filter(|(_, scratch)| scratch.owner == owner)
+        .filter(|(_, scratch)| scratch.session == session)
         .map(|(id, _)| id.clone())
         .collect()
     });
@@ -400,7 +408,8 @@ impl McpServer {
 
   pub(super) async fn handle_scratch_tool(
     &'static self,
-    owner: &str,
+    session: &str,
+    holder: &str,
     name: &str,
     arguments: &Value,
   ) -> Result<Value, McpError> {
@@ -409,7 +418,8 @@ impl McpServer {
       "open_scratch_browser" => {
         let answer = self
           .open_scratch(
-            owner,
+            session,
+            holder,
             arguments.get("os").and_then(Value::as_str),
             arguments.get("proxy_id").and_then(Value::as_str),
             budget,
@@ -427,7 +437,7 @@ impl McpServer {
       }
       "close_scratch_browser" => {
         let id = Self::require_str(arguments, "scratch_id")?;
-        let owned = with_scratch(|all| all.get(id).is_some_and(|scratch| scratch.owner == owner));
+        let owned = with_scratch(|all| all.get(id).is_some_and(|scratch| scratch.holder == holder));
         if !owned {
           return Err(failed("SCRATCH_NOT_FOUND"));
         }
@@ -435,14 +445,19 @@ impl McpServer {
         with_scratch(|all| all.remove(id));
         Self::json_content(&json!({ "closed": id }))
       }
-      "fetch_page" => self.handle_fetch_page(owner, arguments, budget).await,
+      "fetch_page" => {
+        self
+          .handle_fetch_page(session, holder, arguments, budget)
+          .await
+      }
       _ => Err(failed("SCRATCH_NOT_FOUND")),
     }
   }
 
   async fn handle_fetch_page(
     &'static self,
-    owner: &str,
+    session: &str,
+    holder: &str,
     arguments: &Value,
     budget: Duration,
   ) -> Result<Value, McpError> {
@@ -456,19 +471,20 @@ impl McpServer {
     }
     let started = Instant::now();
     let wanted = arguments.get("scratch_id").and_then(Value::as_str);
-    let (scratch_id, profile_id) = match live_profile_of(owner, wanted) {
+    let (scratch_id, profile_id) = match live_profile_of(session, holder, wanted) {
       Some(found) => found,
       None if wanted.is_some() => {
         return Err(
           wanted
-            .and_then(|id| ended_of(owner, id))
+            .and_then(|id| ended_of(holder, id))
             .map_or_else(|| failed("SCRATCH_NOT_FOUND"), |state| ended(&state)),
         )
       }
       None => {
         let opened = self
           .open_scratch(
-            owner,
+            session,
+            holder,
             arguments.get("os").and_then(Value::as_str),
             arguments.get("proxy_id").and_then(Value::as_str),
             budget,
@@ -557,14 +573,14 @@ mod tests {
   use super::*;
 
   fn forget(owner: &str) {
-    with_scratch(|all| all.retain(|_, scratch| scratch.owner != owner));
+    with_scratch(|all| all.retain(|_, scratch| scratch.holder != owner));
   }
 
   #[tokio::test]
   async fn a_scratch_browser_asks_for_a_profile_create_profile_accepts() {
     let owner = "scratch-test-create";
     let opened = McpServer::instance()
-      .open_scratch(owner, None, None, Duration::from_secs(20))
+      .open_scratch(owner, owner, None, None, Duration::from_secs(20))
       .await
       .unwrap();
     forget(owner);
@@ -583,7 +599,8 @@ mod tests {
       all.insert(
         id.to_string(),
         Scratch {
-          owner: owner.to_string(),
+          session: "scratch-test-first-call".to_string(),
+          holder: owner.to_string(),
           stage: Stage::Failed("SCRATCH_SYNC_TIMEOUT".to_string()),
           profile_id: None,
           remote_session: None,
@@ -594,11 +611,16 @@ mod tests {
     let args = json!({ "url": "https://example.com/", "scratch_id": id });
     let server = McpServer::instance();
     let refused = server
-      .handle_scratch_tool(owner, "fetch_page", &args)
+      .handle_scratch_tool("scratch-test-next-call", owner, "fetch_page", &args)
       .await
       .unwrap_err();
     let other = server
-      .handle_scratch_tool("scratch-test-other", "fetch_page", &args)
+      .handle_scratch_tool(
+        "scratch-test-first-call",
+        "scratch-test-other",
+        "fetch_page",
+        &args,
+      )
       .await
       .unwrap_err();
     forget(owner);
@@ -611,7 +633,7 @@ mod tests {
     assert_eq!(
       other.data.unwrap()["code"],
       "SCRATCH_NOT_FOUND",
-      "another session's scratch browser stays unknown"
+      "another credential's scratch browser stays unknown"
     );
   }
 }

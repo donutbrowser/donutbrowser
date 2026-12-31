@@ -121,7 +121,7 @@ async fn read(profile: &BrowserProfile) -> Result<Option<Value>, String> {
     "params": {"name": "get_profile_fingerprint", "arguments": {"profile_id": id}}
   });
   let crate::mcp_server::McpOutcome::Body { body, .. } = crate::mcp_server::McpServer::instance()
-    .handle_message_with(None, call.to_string().as_bytes(), None)
+    .handle_message_with(None, None, call.to_string().as_bytes(), None)
     .await
   else {
     panic!("MCP did not answer");

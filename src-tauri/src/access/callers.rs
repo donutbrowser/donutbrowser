@@ -69,6 +69,15 @@ impl Caller {
     proof: None,
   };
 
+  /// The credential that stays the same over the sessions of one client. An
+  /// account's browser and the cloud have none.
+  pub fn credential(&self) -> Option<&str> {
+    match self {
+      Self::Credential { id, .. } | Self::Service { id } => Some(id),
+      Self::Account { .. } | Self::Cloud => None,
+    }
+  }
+
   /// The `caller` of a frame. A kind of a newer cloud reads as a stranger.
   pub fn of(frame: &Value) -> Option<Self> {
     let caller = frame.get("caller")?;

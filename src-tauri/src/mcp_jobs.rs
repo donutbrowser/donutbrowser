@@ -18,7 +18,7 @@ pub enum JobState {
 }
 
 struct Job {
-  session: String,
+  holder: String,
   profile_id: String,
   tab_id: Option<String>,
   started: Instant,
@@ -87,9 +87,9 @@ fn outcome(reply: Result<Value, CdpError>) -> JobState {
   }
 }
 
-/// Starts `script` on `target` for `session`, and answers the job's id.
+/// Starts `script` on `target` for `holder`, and answers the job's id.
 pub fn start(
-  session: &str,
+  holder: &str,
   profile_id: &str,
   tab_id: Option<String>,
   target: CdpTarget,
@@ -101,7 +101,7 @@ pub fn start(
   let running = with_jobs(|jobs| {
     jobs
       .values()
-      .filter(|job| job.session == session && *job.state.borrow() == JobState::Running)
+      .filter(|job| job.holder == holder && *job.state.borrow() == JobState::Running)
       .count()
   });
   if running >= policy.max_running {
@@ -144,7 +144,7 @@ pub fn start(
     jobs.insert(
       id.clone(),
       Job {
-        session: session.to_string(),
+        holder: holder.to_string(),
         profile_id: profile_id.to_string(),
         tab_id,
         started: Instant::now(),
@@ -158,9 +158,9 @@ pub fn start(
 }
 
 /// The job's state after waiting up to `wait` for it to end.
-pub async fn result(session: &str, id: &str, wait: Duration) -> Result<Value, JobError> {
+pub async fn result(holder: &str, id: &str, wait: Duration) -> Result<Value, JobError> {
   let (mut state, profile_id, tab_id, started) = with_jobs(|jobs| match jobs.get(id) {
-    Some(job) if job.session == session => Ok((
+    Some(job) if job.holder == holder => Ok((
       job.state.clone(),
       job.profile_id.clone(),
       job.tab_id.clone(),
@@ -194,9 +194,9 @@ pub async fn result(session: &str, id: &str, wait: Duration) -> Result<Value, Jo
   Ok(answer)
 }
 
-pub fn cancel(session: &str, id: &str) -> Result<(), JobError> {
+pub fn cancel(holder: &str, id: &str) -> Result<(), JobError> {
   with_jobs(|jobs| match jobs.get(id) {
-    Some(job) if job.session == session => {
+    Some(job) if job.holder == holder => {
       job.task.abort();
       jobs.remove(id);
       Ok(())
@@ -208,7 +208,7 @@ pub fn cancel(session: &str, id: &str) -> Result<(), JobError> {
 pub fn session_ended(session: &str) {
   with_jobs(|jobs| {
     jobs.retain(|_, job| {
-      if job.session == session {
+      if job.holder == session {
         job.task.abort();
         false
       } else {

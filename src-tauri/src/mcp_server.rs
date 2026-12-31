@@ -685,7 +685,7 @@ fn bind_session_tab(arguments: &serde_json::Value, tab_id: &str) {
 }
 
 /// Drops what a session held outside the engine: its tabs, secrets and
-/// transfers.
+/// transfers. What a credential holds ends by its own time.
 fn forget_session_state(session_id: &str) {
   agent_tools::session_ended(session_id);
   McpServer::instance().scratch_session_ended(session_id);
@@ -1051,6 +1051,8 @@ pub struct McpServer {
 pub(crate) struct McpCaller<'a> {
   /// The session id echoed back by the caller, when it opened one at all.
   session: Option<&'a str>,
+  /// The credential behind the call, when the cloud named one.
+  credential: Option<&'a str>,
   /// The toolsets the caller connected with; `None` is every tool.
   toolsets: Option<&'a crate::mcp_toolsets::Selection>,
 }
@@ -4724,10 +4726,10 @@ fn upload_files(
   let mut total = 0usize;
   for file in listed {
     if let Some(reference) = file.get("ref").and_then(|v| v.as_str()) {
-      let received = crate::mcp_tab_scope::session()
+      let received = crate::mcp_tab_scope::holder()
         .ok_or_else(|| AgentError::InvalidArgument("ref needs an MCP session".into()))
-        .and_then(|session| {
-          crate::mcp_transfer::received_file(&session, reference)
+        .and_then(|holder| {
+          crate::mcp_transfer::received_file(&holder, reference)
             .map_err(|e| AgentError::InvalidArgument(e.code().to_string()))
         })?;
       let named = file
@@ -5742,7 +5744,7 @@ impl McpServer {
   /// notifications, validate the session, meter the automation tools, dispatch.
   #[cfg(test)]
   pub(crate) async fn handle_message(&self, session_id: Option<&str>, body: &[u8]) -> McpOutcome {
-    self.handle_message_with(session_id, body, None).await
+    self.handle_message_with(session_id, None, body, None).await
   }
 
   /// `handle_message` for a caller that connected with toolsets
@@ -5750,6 +5752,7 @@ impl McpServer {
   pub(crate) async fn handle_message_with(
     &self,
     session_id: Option<&str>,
+    credential: Option<&str>,
     body: &[u8],
     toolsets: Option<&str>,
   ) -> McpOutcome {
@@ -5840,6 +5843,7 @@ impl McpServer {
       .handle_request(
         McpCaller {
           session: session_id,
+          credential,
           toolsets: toolsets.as_ref(),
         },
         request,
@@ -8743,15 +8747,20 @@ impl McpServer {
       .get("tab_id")
       .and_then(|v| v.as_str())
       .filter(|_| page_tool);
-    let (mut result, used_tab) =
-      crate::mcp_tab_scope::run(caller.session, requested_tab, page_tool, async {
+    let (mut result, used_tab) = crate::mcp_tab_scope::run(
+      caller.session,
+      caller.holder(),
+      requested_tab,
+      page_tool,
+      async {
         // Boxed: the dispatch future is large, and the scope around it would
         // otherwise put both on the caller's stack.
         Box::pin(self.dispatch_tool_call(caller, tool_name, &arguments))
           .await
           .map_err(|error| explain_engine_refusal(error, CLOUD_AUTH.wayfern_device_refusal()))
-      })
-      .await;
+      },
+    )
+    .await;
     if let Some(profile) = acting_on {
       crate::human_activity::agent_finished(profile);
     }
@@ -13147,8 +13156,8 @@ impl McpServer {
       .get("executionContextId")
       .and_then(|v| v.as_i64())
       .ok_or_else(redaction_failed)?;
-    let secrets = crate::mcp_tab_scope::session()
-      .map(|session| crate::mcp_secrets::values_of(&session))
+    let secrets = crate::mcp_tab_scope::holder()
+      .map(|holder| crate::mcp_secrets::values_of(&holder))
       .unwrap_or_default();
     let expression = format!(
       "({})({}, {})",
@@ -16644,10 +16653,12 @@ mod tests {
     let server = McpServer::new();
     let sessionless = McpCaller {
       session: None,
+      credential: None,
       toolsets: None,
     };
     let with_session = McpCaller {
       session: Some("11111111-2222-3333-4444-555555555555"),
+      credential: None,
       toolsets: None,
     };
     // Deliberately complete arguments: the refusal must be about the missing
@@ -16818,7 +16829,7 @@ mod tests {
 
     let flattened: String = production.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-      flattened.contains("McpCaller { session: session_id"),
+      flattened.contains("McpCaller { session: session_id, credential,"),
       "handle_message must pass the caller's session on to the dispatcher, or \
        every caller is refused the index tools it is entitled to"
     );
@@ -19672,6 +19683,7 @@ mod tests {
     let server = McpServer::new();
     let caller = McpCaller {
       session: Some("s"),
+      credential: None,
       toolsets: None,
     };
     for arguments in [

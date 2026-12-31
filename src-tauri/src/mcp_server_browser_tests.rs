@@ -575,6 +575,7 @@ fn pinned(version: &str, browser: &LiveBrowser) -> (McpServer, String) {
 
 const CALLER: McpCaller<'static> = McpCaller {
   session: Some("browser-test"),
+  credential: None,
   toolsets: None,
 };
 

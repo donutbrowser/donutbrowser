@@ -1,4 +1,4 @@
-//! Secrets an MCP session holds without the model ever seeing them: passwords,
+//! Secrets an MCP client holds without the model ever seeing them: passwords,
 //! tokens and one-time codes read from a page or received through a transfer,
 //! kept in memory under a reference, typed or sent onward by that reference.
 //!
@@ -22,7 +22,8 @@ impl Drop for Value {
 }
 
 struct Held {
-  session: String,
+  /// A credential, or a session that came without one.
+  holder: String,
   value: Value,
   expires: Instant,
 }
@@ -82,20 +83,20 @@ pub fn reserve_ref() -> String {
   new_ref()
 }
 
-/// Holds `value` for `session` and answers its reference.
-pub fn store(session: &str, value: Vec<u8>) -> Result<String, SecretError> {
+/// Holds `value` for `holder` and answers its reference.
+pub fn store(holder: &str, value: Vec<u8>) -> Result<String, SecretError> {
   let reference = new_ref();
-  store_as(session, &reference, value)?;
+  store_as(holder, &reference, value)?;
   Ok(reference)
 }
 
-/// Holds `value` for `session` under `reference`.
-pub fn store_as(session: &str, reference: &str, value: Vec<u8>) -> Result<(), SecretError> {
+/// Holds `value` for `holder` under `reference`.
+pub fn store_as(holder: &str, reference: &str, value: Vec<u8>) -> Result<(), SecretError> {
   let policy = crate::mcp_policy::current()
     .secrets
     .ok_or(SecretError::Unavailable)?;
   store_with(
-    session,
+    holder,
     reference,
     value,
     policy.max_bytes,
@@ -105,7 +106,7 @@ pub fn store_as(session: &str, reference: &str, value: Vec<u8>) -> Result<(), Se
 }
 
 fn store_with(
-  session: &str,
+  holder: &str,
   reference: &str,
   value: Vec<u8>,
   max_bytes: usize,
@@ -120,7 +121,7 @@ fn store_with(
     return Err(SecretError::TooLarge { max_bytes });
   }
   with_held(|held| {
-    let count = held.values().filter(|s| s.session == session).count();
+    let count = held.values().filter(|s| s.holder == holder).count();
     if count >= max_per_session {
       return Err(SecretError::LimitReached {
         max: max_per_session,
@@ -129,7 +130,7 @@ fn store_with(
     held.insert(
       reference.to_string(),
       Held {
-        session: session.to_string(),
+        holder: holder.to_string(),
         value,
         expires: Instant::now() + ttl,
       },
@@ -138,27 +139,44 @@ fn store_with(
   })
 }
 
-/// Runs `f` on the value of `reference`, held for `session`.
+/// Holds `value` for a test, whatever the policy says.
+#[cfg(test)]
+pub fn hold_for_test(holder: &str, value: &[u8]) -> String {
+  let reference = new_ref();
+  let kept = Duration::from_secs(60);
+  store_with(
+    holder,
+    &reference,
+    value.to_vec(),
+    value.len(),
+    usize::MAX,
+    kept,
+  )
+  .expect("a value that is not empty is held");
+  reference
+}
+
+/// Runs `f` on the value of `reference`, held for `holder`.
 pub fn with_value<T>(
-  session: &str,
+  holder: &str,
   reference: &str,
   f: impl FnOnce(&[u8]) -> T,
 ) -> Result<T, SecretError> {
   with_held(|held| match held.get(reference) {
-    Some(secret) if secret.session == session => Ok(f(&secret.value.0)),
+    Some(secret) if secret.holder == holder => Ok(f(&secret.value.0)),
     _ => Err(SecretError::NotFound),
   })
 }
 
-pub fn length(session: &str, reference: &str) -> Result<usize, SecretError> {
-  with_value(session, reference, <[u8]>::len)
+pub fn length(holder: &str, reference: &str) -> Result<usize, SecretError> {
+  with_value(holder, reference, <[u8]>::len)
 }
 
-pub fn forget(session: &str, reference: &str) -> bool {
+pub fn forget(holder: &str, reference: &str) -> bool {
   with_held(|held| {
     if held
       .get(reference)
-      .is_some_and(|secret| secret.session == session)
+      .is_some_and(|secret| secret.holder == holder)
     {
       held.remove(reference);
       true
@@ -169,7 +187,7 @@ pub fn forget(session: &str, reference: &str) -> bool {
 }
 
 pub fn session_ended(session: &str) {
-  with_held(|held| held.retain(|_, secret| secret.session != session));
+  with_held(|held| held.retain(|_, secret| secret.holder != session));
 }
 
 /// The held values as text, longest first so a value that contains another
@@ -239,12 +257,12 @@ fn scrub_json_with(value: &mut serde_json::Value, pairs: &[(String, String)]) {
   }
 }
 
-/// The values `session` holds, as text, to find them on a page.
-pub fn values_of(session: &str) -> Vec<String> {
+/// The values `holder` holds, as text, to find them on a page.
+pub fn values_of(holder: &str) -> Vec<String> {
   with_held(|held| {
     held
       .values()
-      .filter(|secret| secret.session == session)
+      .filter(|secret| secret.holder == holder)
       .filter_map(|secret| {
         std::str::from_utf8(&secret.value.0)
           .ok()
