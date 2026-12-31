@@ -20,8 +20,10 @@ import {
   WAYFERN_DOWNLOAD_TIMEOUT_MS,
 } from "./limits.mjs";
 
-/** A Wayfern version new enough for the app, for profiles that never launch. */
-export const TEST_BROWSER_VERSION = "158.0.7871.100";
+/** A Wayfern version new enough for the app and its agent, for profiles that never launch. */
+export const TEST_BROWSER_VERSION = "160.0.8200.10";
+/** One that starts, but not the agent. */
+export const NO_AGENT_BROWSER_VERSION = "159.0.8154.64";
 
 /**
  * An identity for profiles that never launch. Creating a Wayfern profile
@@ -170,11 +172,13 @@ async function publishedWayfernVersion() {
     `Could not read ${WAYFERN_RELEASE_URL}: HTTP ${response.status}`,
   );
   const manifest = await response.json();
+  // It names files and folders, so nothing but four numbers may come through.
+  const numbers = String(manifest.version).split(".").map(Number);
   assert.ok(
-    typeof manifest.version === "string" && manifest.version,
+    numbers.length === 4 && numbers.every(Number.isSafeInteger),
     `No Wayfern version published at ${WAYFERN_RELEASE_URL}`,
   );
-  return manifest.version;
+  return numbers.join(".");
 }
 
 async function downloadWayfern(app, version) {
@@ -337,7 +341,7 @@ setTimeout(() => process.exit(0), 600_000);
 /**
  * Puts the stand-in Wayfern into `installDir`, for suites that never launch a
  * browser but meet the terms gate, which asks the browser. Windows runs a real
- * executable only, so there the cached Wayfern fixture stands in when present.
+ * executable only, so there it is a program built with the e2e app.
  * With `runs` it also stays open as a stand-in browser when a profile launches.
  */
 export async function installWayfernStatusStub(
@@ -346,10 +350,21 @@ export async function installWayfernStatusStub(
   { runs = false } = {},
 ) {
   if (process.platform === "win32") {
-    const fixture = defaultWayfernPath(projectRoot);
-    if (existsSync(fixture)) {
-      await cp(fixture, installDir, { recursive: true });
+    await copyFile(
+      path.join(projectRoot, "e2e/app/target/debug/wayfern-stub.exe"),
+      path.join(installDir, "wayfern.exe"),
+    );
+    // The app takes an executable without a library beside it for a broken
+    // install.
+    await writeFile(path.join(installDir, "stub.dll"), "");
+    if (runs) {
+      await writeFile(
+        path.join(installDir, "stand-in-browser.mjs"),
+        WAYFERN_BROWSER_STUB,
+      );
     }
+    await mkdir(path.join(installDir, "wayfern_fonts"), { recursive: true });
+    await writeFile(path.join(installDir, "wayfern_fonts", "stub"), "");
     return;
   }
   const executable =

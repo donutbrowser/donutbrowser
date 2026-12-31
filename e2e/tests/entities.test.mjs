@@ -44,6 +44,45 @@ async function createProfile(app, name = "Entity Profile") {
   });
 }
 
+test("profiles without a group are suggested for the group they fit", async () => {
+  await withApp("entities-group-suggestions", async (app) => {
+    const group = await app.invoke("create_profile_group", { name: "Ads" });
+    const ids = {};
+    for (const name of ["Ads CA", "Ads US", "Ads FR", "Ads ES", "Ads AU"]) {
+      ids[name] = (await createProfile(app, name)).id;
+    }
+    for (const name of ["Banking", "Harbor", "Olga"]) {
+      await createProfile(app, name);
+    }
+    await app.invoke("assign_profiles_to_group", {
+      profileIds: [ids["Ads CA"], ids["Ads US"], ids["Ads FR"]],
+      groupId: group.id,
+    });
+    const suggested = await app.invoke("suggest_groups");
+    assert.deepEqual(
+      suggested.map((one) => [one.group_id, one.profile_ids.toSorted()]),
+      [[group.id, [ids["Ads ES"], ids["Ads AU"]].toSorted()]],
+    );
+    assert.deepEqual(suggested[0].reason, {
+      kind: "names_start",
+      value: "Ads",
+    });
+    await app.invoke("assign_profiles_to_group", {
+      profileIds: suggested[0].profile_ids,
+      groupId: group.id,
+    });
+    assert.deepEqual(await app.invoke("suggest_groups"), []);
+
+    // The search in the template library reads the same word table.
+    const tableBytes = await app.session.executeAsync(`
+      const done = arguments[arguments.length - 1];
+      window.__TAURI_INTERNALS__.invoke("get_word_table")
+        .then((table) => done(table.byteLength), (error) => done(String(error)));
+    `);
+    assert.ok(tableBytes > 1_000_000, String(tableBytes));
+  });
+});
+
 test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", async () => {
   // Profile import derives its browser version from the downloaded-browsers
   // registry, so without an entry every import fails with
@@ -131,6 +170,60 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         rotationUrl: "",
       });
       assert.equal(unlinked.rotation_url, null);
+
+      // A proxy that connects through another one.
+      const settings = { proxy_type: "http", host: "127.0.0.1", port: 9 };
+      const firstHop = await app.invoke("create_stored_proxy", {
+        name: "First Hop",
+        proxySettings: settings,
+      });
+      const chained = await app.invoke("create_stored_proxy", {
+        name: "Chained Proxy",
+        proxySettings: settings,
+        viaProxyId: firstHop.id,
+      });
+      assert.equal(chained.via_proxy_id, firstHop.id);
+      assert.equal("via" in chained.proxy_settings, false);
+      assert.match(
+        await app.invokeError("update_stored_proxy", {
+          proxyId: firstHop.id,
+          viaProxyId: chained.id,
+        }),
+        /PROXY_CHAIN_LOOP/,
+      );
+      assert.match(
+        await app.invokeError("delete_stored_proxy", { proxyId: firstHop.id }),
+        /PROXY_CHAIN_IN_USE.*Chained Proxy/,
+      );
+      assert.match(
+        await app.invokeError("trash_entity", {
+          kind: "proxy",
+          id: firstHop.id,
+        }),
+        /PROXY_CHAIN_IN_USE/,
+      );
+      const renamedChain = await app.invoke("update_stored_proxy", {
+        proxyId: chained.id,
+        name: "Chained",
+      });
+      assert.equal(renamedChain.via_proxy_id, firstHop.id, "a rename keeps it");
+      const exportedChain = JSON.parse(
+        await app.invoke("export_proxies", { format: "json" }),
+      ).proxies.find((entry) => entry.name === "Chained");
+      assert.equal(exportedChain.connect_through, "First Hop");
+      const checkedChain = await app.invokeError("check_proxy_validity", {
+        proxyId: chained.id,
+        proxySettings: null,
+      });
+      assert.match(checkedChain, /PROXY_CHAIN_HOP_FAILED.*First Hop/);
+      const unchained = await app.invoke("update_stored_proxy", {
+        proxyId: chained.id,
+        viaProxyId: "",
+      });
+      assert.equal(unchained.via_proxy_id, null);
+      for (const id of [chained.id, firstHop.id]) {
+        await app.invoke("delete_stored_proxy", { proxyId: id });
+      }
 
       const parsed = await app.invoke("parse_txt_proxies", {
         content: [
@@ -2411,208 +2504,220 @@ test("a table becomes profiles, and a second import of it makes none twice", asy
 });
 
 test("deleted profiles land in the trash and come back intact on restore", async () => {
-  await withApp("entities-trash", async (app) => {
-    assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
+  await withApp(
+    "entities-trash",
+    async (app) => {
+      assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
 
-    const group = await app.invoke("create_profile_group", {
-      name: "Trash Group",
-    });
-    const created = await app.invoke("create_browser_profile_new", {
-      name: "Recoverable",
-      browserStr: "wayfern",
-      version: TEST_BROWSER_VERSION,
-      releaseType: "stable",
-      proxyId: null,
-      vpnId: null,
-      wayfernConfig: {
-        identity_id: "identity-e2e",
-        identity_overrides: JSON.stringify({ userAgent: "Custom UA" }),
-        location: JSON.stringify({
-          timezone: "Europe/Berlin",
-          language: "de-DE",
-        }),
-      },
-      groupId: group.id,
-      ephemeral: false,
-      dnsBlocklist: null,
-      launchHook: null,
-    });
-    await app.invoke("update_profile_tags", {
-      profileId: created.id,
-      tags: ["shop", "eu"],
-    });
-    const before = (await app.invoke("list_browser_profiles")).find(
-      (item) => item.id === created.id,
-    );
-    assert.equal(before.wayfern_config.identity_id, "identity-e2e");
-    assert.deepEqual(before.tags, ["shop", "eu"]);
-    assert.equal(before.group_id, group.id);
-
-    // Real files to carry through the move, plus a cache the trash must drop.
-    const profilesDir = path.join(app.dataRoot, "data", "profiles");
-    const dataDir = path.join(profilesDir, created.id, "profile");
-    await mkdir(path.join(dataDir, "Default"), { recursive: true });
-    await writeFile(path.join(dataDir, "Default", "Cookies"), "cookie-db");
-    await mkdir(path.join(dataDir, "Cache"), { recursive: true });
-    await writeFile(path.join(dataDir, "Cache", "blob"), "cache-bytes");
-
-    await app.invoke("delete_profile", { profileId: created.id });
-    assert.equal(
-      (await app.invoke("list_browser_profiles")).some(
+      const group = await app.invoke("create_profile_group", {
+        name: "Trash Group",
+      });
+      const created = await app.invoke("create_browser_profile_new", {
+        name: "Recoverable",
+        browserStr: "wayfern",
+        version: TEST_BROWSER_VERSION,
+        releaseType: "stable",
+        proxyId: null,
+        vpnId: null,
+        wayfernConfig: {
+          identity_id: "identity-e2e",
+          identity_overrides: JSON.stringify({ userAgent: "Custom UA" }),
+          location: JSON.stringify({
+            timezone: "Europe/Berlin",
+            language: "de-DE",
+          }),
+        },
+        groupId: group.id,
+        ephemeral: false,
+        dnsBlocklist: null,
+        launchHook: null,
+      });
+      await app.invoke("update_profile_tags", {
+        profileId: created.id,
+        tags: ["shop", "eu"],
+      });
+      const before = (await app.invoke("list_browser_profiles")).find(
         (item) => item.id === created.id,
-      ),
-      false,
-    );
-    const trashed = await app.invoke("list_trashed_profiles");
-    assert.equal(trashed.length, 1);
-    assert.equal(trashed[0].id, created.id);
-    assert.equal(trashed[0].name, "Recoverable");
-    assert.equal(trashed[0].browser, "wayfern");
-    assert.equal(trashed[0].version, TEST_BROWSER_VERSION);
-    assert.equal(trashed[0].group_id, group.id);
-    assert.equal(trashed[0].password_protected, false);
-    assert.equal(trashed[0].sync_enabled, false);
-    assert.equal(
-      trashed[0].expires_at - trashed[0].deleted_at,
-      30 * 24 * 60 * 60,
-    );
-    assert.ok(trashed[0].size_bytes > 0);
-    const trashDir = path.join(app.dataRoot, "data", "trash");
-    const entryDir = path.join(trashDir, created.id);
-    assert.ok(existsSync(path.join(entryDir, "profile.json")));
-    assert.ok(existsSync(path.join(entryDir, "manifest.json")));
-    assert.equal(
-      await readFile(
-        path.join(entryDir, "profile", "Default", "Cookies"),
-        "utf8",
-      ),
-      "cookie-db",
-    );
-    assert.equal(
-      existsSync(path.join(entryDir, "profile", "Cache")),
-      false,
-      "caches are pruned before the move",
-    );
-    assert.equal(existsSync(path.join(profilesDir, created.id)), false);
+      );
+      assert.equal(before.wayfern_config.identity_id, "identity-e2e");
+      assert.deepEqual(before.tags, ["shop", "eu"]);
+      assert.equal(before.group_id, group.id);
 
-    // A live profile carrying the same name pushes the restored one to a suffix.
-    const namesake = await createProfile(app, "Recoverable");
-    const restored = await app.invoke("restore_trashed_profile", {
-      profileId: created.id,
-    });
-    assert.equal(restored.id, created.id);
-    assert.equal(restored.name, "Recoverable (restored)");
-    assert.deepEqual(restored.wayfern_config, before.wayfern_config);
-    assert.deepEqual(restored.tags, before.tags);
-    assert.equal(restored.group_id, group.id);
-    assert.ok(restored.updated_at >= (before.updated_at ?? 0));
-    const live = (await app.invoke("list_browser_profiles")).find(
-      (item) => item.id === created.id,
-    );
-    assert.deepEqual(live.wayfern_config, before.wayfern_config);
-    assert.deepEqual(live.tags, before.tags);
-    assert.equal(
-      await readFile(
-        path.join(profilesDir, created.id, "profile", "Default", "Cookies"),
-        "utf8",
-      ),
-      "cookie-db",
-    );
-    assert.equal(existsSync(entryDir), false);
-    assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
-    assert.match(
-      await app.invokeError("restore_trashed_profile", {
+      // Real files to carry through the move, plus a cache the trash must drop.
+      const profilesDir = path.join(app.dataRoot, "data", "profiles");
+      const dataDir = path.join(profilesDir, created.id, "profile");
+      await mkdir(path.join(dataDir, "Default"), { recursive: true });
+      await writeFile(path.join(dataDir, "Default", "Cookies"), "cookie-db");
+      await mkdir(path.join(dataDir, "Cache"), { recursive: true });
+      await writeFile(path.join(dataDir, "Cache", "blob"), "cache-bytes");
+
+      await app.invoke("delete_profile", { profileId: created.id });
+      assert.equal(
+        (await app.invoke("list_browser_profiles")).some(
+          (item) => item.id === created.id,
+        ),
+        false,
+      );
+      const trashed = await app.invoke("list_trashed_profiles");
+      assert.equal(trashed.length, 1);
+      assert.equal(trashed[0].id, created.id);
+      assert.equal(trashed[0].name, "Recoverable");
+      assert.equal(trashed[0].browser, "wayfern");
+      assert.equal(trashed[0].version, TEST_BROWSER_VERSION);
+      assert.equal(trashed[0].group_id, group.id);
+      assert.equal(trashed[0].password_protected, false);
+      assert.equal(trashed[0].sync_enabled, false);
+      assert.equal(
+        trashed[0].expires_at - trashed[0].deleted_at,
+        30 * 24 * 60 * 60,
+      );
+      assert.ok(trashed[0].size_bytes > 0);
+      const trashDir = path.join(app.dataRoot, "data", "trash");
+      const entryDir = path.join(trashDir, created.id);
+      assert.ok(existsSync(path.join(entryDir, "profile.json")));
+      assert.ok(existsSync(path.join(entryDir, "manifest.json")));
+      assert.equal(
+        await readFile(
+          path.join(entryDir, "profile", "Default", "Cookies"),
+          "utf8",
+        ),
+        "cookie-db",
+      );
+      assert.equal(
+        existsSync(path.join(entryDir, "profile", "Cache")),
+        false,
+        "caches are pruned before the move",
+      );
+      assert.equal(existsSync(path.join(profilesDir, created.id)), false);
+
+      // A live profile carrying the same name pushes the restored one to a suffix.
+      const namesake = await createProfile(app, "Recoverable");
+      const restored = await app.invoke("restore_trashed_profile", {
         profileId: created.id,
-      }),
-      /TRASH_ENTRY_NOT_FOUND/,
-    );
+      });
+      assert.equal(restored.id, created.id);
+      assert.equal(restored.name, "Recoverable (restored)");
+      assert.deepEqual(restored.wayfern_config, before.wayfern_config);
+      assert.deepEqual(restored.tags, before.tags);
+      assert.equal(restored.group_id, group.id);
+      assert.ok(restored.updated_at >= (before.updated_at ?? 0));
+      const live = (await app.invoke("list_browser_profiles")).find(
+        (item) => item.id === created.id,
+      );
+      assert.deepEqual(live.wayfern_config, before.wayfern_config);
+      assert.deepEqual(live.tags, before.tags);
+      assert.equal(
+        await readFile(
+          path.join(profilesDir, created.id, "profile", "Default", "Cookies"),
+          "utf8",
+        ),
+        "cookie-db",
+      );
+      assert.equal(existsSync(entryDir), false);
+      assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
+      assert.match(
+        await app.invokeError("restore_trashed_profile", {
+          profileId: created.id,
+        }),
+        /TRASH_ENTRY_NOT_FOUND/,
+      );
 
-    // A group deleted for good while the profile sat in the trash is not
-    // resurrected.
-    await app.invoke("delete_profile", { profileId: created.id });
-    await app.invoke("trash_entity", { kind: "group", id: group.id });
-    await app.invoke("purge_trashed_entity", { kind: "group", id: group.id });
-    const restoredWithoutGroup = await app.invoke("restore_trashed_profile", {
-      profileId: created.id,
-    });
-    assert.equal(restoredWithoutGroup.id, created.id);
-    assert.equal(restoredWithoutGroup.group_id, null);
-    assert.deepEqual(
-      restoredWithoutGroup.wayfern_config,
-      before.wayfern_config,
-    );
-
-    // Delete again, then purge: gone for good.
-    await app.invoke("delete_profile", { profileId: created.id });
-    assert.equal((await app.invoke("list_trashed_profiles")).length, 1);
-    await app.invoke("purge_trashed_profile", { profileId: created.id });
-    assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
-    assert.equal(existsSync(entryDir), false);
-    assert.equal(existsSync(path.join(profilesDir, created.id)), false);
-    assert.match(
-      await app.invokeError("purge_trashed_profile", {
+      // A group deleted for good while the profile sat in the trash is not
+      // resurrected.
+      await app.invoke("delete_profile", { profileId: created.id });
+      await app.invoke("trash_entity", { kind: "group", id: group.id });
+      await app.invoke("purge_trashed_entity", { kind: "group", id: group.id });
+      // The browser version that it had is gone by now, so it gets the newest one.
+      const archived = path.join(entryDir, "profile.json");
+      const old = JSON.parse(await readFile(archived, "utf8"));
+      await writeFile(
+        archived,
+        JSON.stringify({ ...old, version: "120.0.0.1" }),
+      );
+      const restoredWithoutGroup = await app.invoke("restore_trashed_profile", {
         profileId: created.id,
-      }),
-      /TRASH_ENTRY_NOT_FOUND/,
-    );
+      });
+      assert.equal(restoredWithoutGroup.id, created.id);
+      assert.equal(restoredWithoutGroup.version, TEST_BROWSER_VERSION);
+      assert.equal(restoredWithoutGroup.group_id, null);
+      assert.deepEqual(
+        restoredWithoutGroup.wayfern_config,
+        before.wayfern_config,
+      );
 
-    // An explicit permanent delete never lands in the trash.
-    const doomed = await createProfile(app, "Doomed");
-    await app.invoke("delete_profile", {
-      profileId: doomed.id,
-      permanent: true,
-    });
-    assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
-    assert.equal(existsSync(path.join(trashDir, doomed.id)), false);
-    assert.equal(existsSync(path.join(profilesDir, doomed.id)), false);
+      // Delete again, then purge: gone for good.
+      await app.invoke("delete_profile", { profileId: created.id });
+      assert.equal((await app.invoke("list_trashed_profiles")).length, 1);
+      await app.invoke("purge_trashed_profile", { profileId: created.id });
+      assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
+      assert.equal(existsSync(entryDir), false);
+      assert.equal(existsSync(path.join(profilesDir, created.id)), false);
+      assert.match(
+        await app.invokeError("purge_trashed_profile", {
+          profileId: created.id,
+        }),
+        /TRASH_ENTRY_NOT_FOUND/,
+      );
 
-    // A bulk delete trashes every profile; emptying the trash clears them all.
-    const bulkA = await createProfile(app, "Bulk A");
-    const bulkB = await createProfile(app, "Bulk B");
-    await app.invoke("delete_selected_profiles", {
-      profileIds: [bulkA.id, bulkB.id],
-    });
-    assert.deepEqual(
-      (await app.invoke("list_trashed_profiles"))
-        .map((entry) => entry.name)
-        .sort(),
-      ["Bulk A", "Bulk B"],
-    );
-    assert.equal(await app.invoke("empty_trash"), 2);
-    assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
-    assert.equal(existsSync(path.join(trashDir, bulkA.id)), false);
+      // An explicit permanent delete never lands in the trash.
+      const doomed = await createProfile(app, "Doomed");
+      await app.invoke("delete_profile", {
+        profileId: doomed.id,
+        permanent: true,
+      });
+      assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
+      assert.equal(existsSync(path.join(trashDir, doomed.id)), false);
+      assert.equal(existsSync(path.join(profilesDir, doomed.id)), false);
 
-    // Restore refuses an entry whose id a live profile already carries.
-    const conflictDir = path.join(trashDir, namesake.id);
-    await mkdir(conflictDir, { recursive: true });
-    await writeFile(
-      path.join(conflictDir, "profile.json"),
-      JSON.stringify(namesake),
-    );
-    await writeFile(
-      path.join(conflictDir, "manifest.json"),
-      JSON.stringify({
-        deleted_at: 1,
-        expires_at: 4_102_444_800,
-        size_bytes: 0,
-        original_name: namesake.name,
-      }),
-    );
-    assert.match(
-      await app.invokeError("restore_trashed_profile", {
+      // A bulk delete trashes every profile; emptying the trash clears them all.
+      const bulkA = await createProfile(app, "Bulk A");
+      const bulkB = await createProfile(app, "Bulk B");
+      await app.invoke("delete_selected_profiles", {
+        profileIds: [bulkA.id, bulkB.id],
+      });
+      assert.deepEqual(
+        (await app.invoke("list_trashed_profiles"))
+          .map((entry) => entry.name)
+          .sort(),
+        ["Bulk A", "Bulk B"],
+      );
+      assert.equal(await app.invoke("empty_trash"), 2);
+      assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
+      assert.equal(existsSync(path.join(trashDir, bulkA.id)), false);
+
+      // Restore refuses an entry whose id a live profile already carries.
+      const conflictDir = path.join(trashDir, namesake.id);
+      await mkdir(conflictDir, { recursive: true });
+      await writeFile(
+        path.join(conflictDir, "profile.json"),
+        JSON.stringify(namesake),
+      );
+      await writeFile(
+        path.join(conflictDir, "manifest.json"),
+        JSON.stringify({
+          deleted_at: 1,
+          expires_at: 4_102_444_800,
+          size_bytes: 0,
+          original_name: namesake.name,
+        }),
+      );
+      assert.match(
+        await app.invokeError("restore_trashed_profile", {
+          profileId: namesake.id,
+        }),
+        /TRASH_RESTORE_CONFLICT/,
+      );
+      await app.invoke("purge_trashed_profile", { profileId: namesake.id });
+      assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
+
+      await app.invoke("delete_profile", {
         profileId: namesake.id,
-      }),
-      /TRASH_RESTORE_CONFLICT/,
-    );
-    await app.invoke("purge_trashed_profile", { profileId: namesake.id });
-    assert.deepEqual(await app.invoke("list_trashed_profiles"), []);
-
-    await app.invoke("delete_profile", {
-      profileId: namesake.id,
-      permanent: true,
-    });
-    assert.deepEqual(await app.invoke("list_browser_profiles"), []);
-  });
+        permanent: true,
+      });
+      assert.deepEqual(await app.invoke("list_browser_profiles"), []);
+    },
+    { seedDownloadedBrowser: true },
+  );
 });
 
 test("proxies, VPNs, groups and templates go to the trash and come back as they were", async () => {

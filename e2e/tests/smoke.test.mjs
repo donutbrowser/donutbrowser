@@ -110,13 +110,20 @@ test("fresh app renders, completes onboarding, persists settings, and never touc
     "smoke-fresh",
     async (app) => {
       assert.equal(typeof (await app.session.title()), "string");
-      assert.match(await app.bodyText(), /New/);
       await app.waitForText("No profiles yet");
+      assert.match(await app.bodyText(), /New/);
 
       const initial = await app.invoke("get_app_settings");
       assert.equal(typeof initial.onboarding_completed, "boolean");
+      assert.deepEqual(await app.invoke("get_profiles_view"), {
+        view: "grid",
+        tileSize: 150,
+        undecided: false,
+      });
       await app.invoke("complete_onboarding");
       assert.equal(await app.invoke("get_onboarding_completed"), true);
+      await app.invoke("set_profiles_view", { view: "table" });
+      await app.invoke("set_profiles_tile_size", { size: 4000 });
       await app.invoke("dismiss_window_resize_warning");
       assert.equal(
         await app.invoke("get_window_resize_warning_dismissed"),
@@ -295,6 +302,11 @@ test("fresh app renders, completes onboarding, persists settings, and never touc
       assert.deepEqual(afterRestart.tips_seen, ["proxyCheck", "dnsBlocklist"]);
       assert.deepEqual(afterRestart.tips_used, ["commandPalette"]);
       assert.equal(afterRestart.tips_auto_show, false);
+      assert.deepEqual(
+        await app.invoke("get_profiles_view"),
+        { view: "table", tileSize: 300, undecided: false },
+        "the view stays through saves of the other settings",
+      );
       assert.equal(
         afterRestart.tips_next_auto_show_at,
         marked.next_auto_show_at,

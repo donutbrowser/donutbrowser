@@ -62,10 +62,20 @@ const donutLockfile = path.join(projectRoot, "src-tauri", "Cargo.lock");
 
 const suiteFiles = {
   smoke: ["diagnostics.test.mjs", "smoke.test.mjs", "coverage.test.mjs"],
-  ui: ["ui.test.mjs", "motion.test.mjs", "team-rules.test.mjs"],
+  ui: [
+    "ui.test.mjs",
+    "motion.test.mjs",
+    "grid.test.mjs",
+    "team-rules.test.mjs",
+  ],
   entities: ["entities.test.mjs"],
   network: ["network.test.mjs"],
-  integrations: ["integrations.test.mjs", "team-rules.test.mjs"],
+  integrations: [
+    "integrations.test.mjs",
+    "team-rules.test.mjs",
+    "web-tasks.test.mjs",
+  ],
+  "web-tasks": ["web-tasks.test.mjs"],
   sync: ["sync.test.mjs"],
   browser: ["browser.test.mjs"],
   full: [
@@ -74,10 +84,12 @@ const suiteFiles = {
     "smoke.test.mjs",
     "ui.test.mjs",
     "motion.test.mjs",
+    "grid.test.mjs",
     "entities.test.mjs",
     "network.test.mjs",
     "integrations.test.mjs",
     "team-rules.test.mjs",
+    "web-tasks.test.mjs",
     "sync.test.mjs",
     "browser.test.mjs",
   ],
@@ -268,6 +280,79 @@ async function startPrivateDisplay(runRoot, records) {
       if (written.includes("\n")) {
         clearTimeout(timer);
         resolve(`:${written.trim()}`);
+      }
+    });
+  });
+}
+
+// The import tests open the secret service, and a locked keyring on the
+// person's own session asks for its password. Linux runs get a session bus of
+// their own. It names no folder of services, so nothing starts on it either:
+// no keyring, no prompt. Returns the bus address.
+async function startPrivateBus(runRoot, records) {
+  const configPath = path.join(runRoot, "session-bus.conf");
+  await writeFile(
+    configPath,
+    `<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+`,
+  );
+  const logPath = path.join(runRoot, "logs", "session-bus.log");
+  const stream = createWriteStream(logPath, { flags: "a" });
+  // The bus lives as long as the command it runs.
+  const child = spawn(
+    "dbus-run-session",
+    [
+      `--config-file=${configPath}`,
+      "--",
+      "sh",
+      "-c",
+      'echo "$DBUS_SESSION_BUS_ADDRESS"; exec sleep infinity',
+    ],
+    { detached: true, stdio: ["ignore", "pipe", "pipe"] },
+  );
+  child.stderr.pipe(stream, { end: false });
+  records.push({ name: "session-bus", process: child, stream, logPath });
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () =>
+        reject(new Error(`The session bus gave no address; see ${logPath}`)),
+      15_000,
+    );
+    child.once("error", (error) => {
+      clearTimeout(timer);
+      reject(
+        error.code === "ENOENT"
+          ? new Error(
+              "Linux runs need dbus-run-session (package dbus-daemon or dbus), so that no test asks for the keyring of this desktop",
+            )
+          : error,
+      );
+    });
+    child.once("exit", (code, signal) => {
+      clearTimeout(timer);
+      reject(
+        new Error(
+          `The session bus ended with ${code ?? signal}; see ${logPath}`,
+        ),
+      );
+    });
+    let written = "";
+    child.stdout.on("data", (chunk) => {
+      written += chunk;
+      if (written.includes("\n")) {
+        clearTimeout(timer);
+        resolve(written.trim());
       }
     });
   });
@@ -895,7 +980,14 @@ async function startXrayInfrastructure(runRoot, options, records) {
         },
       },
     ],
-    outbounds: [{ tag: "direct", protocol: "freedom" }],
+    // An Xray server refuses private addresses by default, and the fixtures are on loopback.
+    outbounds: [
+      {
+        tag: "direct",
+        protocol: "freedom",
+        settings: { finalRules: [{ action: "allow" }] },
+      },
+    ],
   };
   await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, {
     mode: 0o600,
@@ -1144,6 +1236,11 @@ async function main() {
       appEnv.GDK_BACKEND = "x11";
       delete appEnv.WAYLAND_DISPLAY;
       log(`Private display ${privateDisplay}`);
+    }
+
+    if (process.platform === "linux") {
+      appEnv.DBUS_SESSION_BUS_ADDRESS = await startPrivateBus(runRoot, records);
+      log(`Private session bus ${appEnv.DBUS_SESSION_BUS_ADDRESS}`);
     }
 
     const driverPort = await freePort();

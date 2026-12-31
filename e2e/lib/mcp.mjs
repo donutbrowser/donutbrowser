@@ -33,6 +33,9 @@ export async function mcpClient(base, token, profileId) {
       name,
       arguments: { profile_id: profileId, ...args },
     });
+  /** A tool that takes no `profile_id`: its arguments as they are. */
+  const callPlain = (name, args = {}) =>
+    post("tools/call", { name, arguments: args });
   const tool = async (name, args = {}) => {
     const body = await call(name, args);
     assert.equal(body.error, undefined, JSON.stringify(body));
@@ -51,9 +54,18 @@ export async function mcpClient(base, token, profileId) {
     assert.ok(body.error, JSON.stringify(body));
     return body.error;
   };
-  await mcp("initialize", {
+  const opened = await mcp("initialize", {
     protocolVersion: "2025-06-18",
     clientInfo: { name: "Donut E2E", version: "1" },
   });
-  return { mcp, call, tool, toolJson, toolError };
+  return {
+    mcp,
+    call,
+    callPlain,
+    tool,
+    toolJson,
+    toolError,
+    session,
+    instructions: opened.instructions,
+  };
 }

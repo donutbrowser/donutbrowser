@@ -10,6 +10,7 @@ import {
   TEST_BROWSER_VERSION,
   TEST_IDENTITY_ID,
 } from "../lib/fixtures.mjs";
+import { stubCommand } from "../lib/stubs.mjs";
 
 const slot = (name) => `[data-slot="${name}"]`;
 const profileRow = (id) => `tr[data-profile-id="${id}"]`;
@@ -61,7 +62,8 @@ async function resize(app, width, height) {
   await app.waitFor(
     () =>
       app.execute(
-        "return innerWidth === arguments[0] && innerHeight === arguments[1];",
+        // A scaled display rounds the size by a pixel or two.
+        "return Math.abs(innerWidth - arguments[0]) <= 2 && Math.abs(innerHeight - arguments[1]) <= 2;",
         [contentWidth, contentHeight],
       ),
     { description: `WebView resized to ${contentWidth} by ${contentHeight}` },
@@ -740,11 +742,96 @@ async function resumeAnimations(app) {
   `);
 }
 
+test("the offer to sort profiles waits until it gets in nobody's way", async () => {
+  await withApp("motion-group-offer", async (app) => {
+    await resize(app, 1280, 860);
+    const ids = [];
+    for (let index = 1; index <= 8; index += 1) {
+      ids.push((await createProfile(app, `Harbor ${index}`)).id);
+    }
+    await stubCommand(app, "suggest_groups", [
+      {
+        group_id: null,
+        name: { kind: "text", value: "Harbor" },
+        reason: { kind: "names_start", value: "Harbor" },
+        profile_ids: ids.slice(0, 6),
+      },
+    ]);
+    const line = slot("group-suggestions");
+    const isOpen = () =>
+      app.execute(
+        `return document.querySelector(arguments[0])?.dataset.open === "true";`,
+        [line],
+      );
+    const asked = () =>
+      app.execute(
+        `return window.__donutStubbedCalls.some((call) => call.command === "suggest_groups");`,
+      );
+    const top = () =>
+      app.execute(
+        `return document.querySelector(arguments[0]).getBoundingClientRect().top;`,
+        [slot("profile-workspace")],
+      );
+    const moveTo = (x, y) =>
+      pointerActions(app, [{ type: "pointerMove", x, y, origin: "viewport" }]);
+    const over = await app.execute(
+      `
+      const box = document.querySelector(arguments[0]).getBoundingClientRect();
+      return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + 60) };
+    `,
+      [slot("profile-workspace")],
+    );
+    await moveTo(over.x, over.y);
+    await app.waitFor(asked, { description: "the suggestions are asked for" });
+    const before = await top();
+    // The answer is there, and the pointer is over the profiles.
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    assert.equal(await isOpen(), false);
+    assert.equal(await top(), before);
+
+    await moveTo(over.x, 6);
+    await app.waitFor(isOpen, { description: "the line comes" });
+    assert.ok((await top()) > before);
+
+    // A group that goes takes two of its profiles out of the line, which would
+    // change it: not while one is selected.
+    const text = () =>
+      app.execute(`return document.querySelector(arguments[0]).innerText;`, [
+        line,
+      ]);
+    const said = await text();
+    const row = '[data-slot="profile-workspace"] [role="checkbox"]';
+    await app.execute(
+      `[...document.querySelectorAll(arguments[0])].at(-1).click();`,
+      [row],
+    );
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return Boolean(document.querySelector('[data-slot="profile-workspace"] [aria-checked="true"]'));`,
+        ),
+      { description: "a selected profile" },
+    );
+    await app.invoke("delete_profile", { profileId: ids[0] });
+    await new Promise((resolve) => setTimeout(resolve, 4500));
+    assert.equal(await text(), said);
+    await app.execute(
+      `for (const one of document.querySelectorAll('[data-slot="profile-workspace"] [role="checkbox"][aria-checked="true"]')) one.click();`,
+    );
+    await app.waitFor(async () => (await text()) !== said, {
+      description: "the line tells the new number",
+    });
+  });
+});
+
 test("profile inspector, group gestures, and remote handoff preserve context", async () => {
   await withApp(
     "motion-workspace",
     async (app) => {
       await resize(app, 1480, 900);
+      // Profiles with such names get the offer to sort them into groups. Its line
+      // comes in when the page is quiet, and moves the rows under the pointer.
+      await stubCommand(app, "suggest_groups", []);
 
       const group = await app.invoke("create_profile_group", {
         name: "Motion research group",
@@ -1121,10 +1208,17 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
       await toggleProfile(app, moveSecond);
       try {
         await beginDrag(app, moveFirst);
-        const target = await pointIn(
-          app,
-          `[data-profile-group-drop="${group.id}"]`,
+        const groupTab = `[data-profile-group-drop="${group.id}"]`;
+        // The "No group" target opens beside the tabs, and they glide aside.
+        await app.waitFor(
+          () =>
+            app.execute(
+              `return getComputedStyle(document.querySelector(arguments[0])).transform === "none";`,
+              [groupTab],
+            ),
+          { description: "the group tab at rest" },
         );
+        const target = await pointIn(app, groupTab);
         await pointerActions(app, [
           {
             type: "pointerMove",
@@ -1134,10 +1228,7 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
             origin: "viewport",
           },
         ]);
-        await waitForSelector(
-          app,
-          `[data-profile-group-drop="${group.id}"][data-drop-state="target"]`,
-        );
+        await waitForSelector(app, `${groupTab}[data-drop-state="target"]`);
         await app.capture("profile-group-drag");
         await pointerActions(app, [{ type: "pointerUp", button: 0 }]);
         await app.waitFor(
@@ -1701,6 +1792,7 @@ test("a new enrolment starts at a random time that the dice can change", async (
     await app.clickText(
       en.cookieBot.picker.continue_one.replace("{{count}}", "1"),
     );
+    await app.clickSelector(`${slot("cookie-bot-times-setting")} button`);
     await waitForSelector(app, slot("cookie-bot-slot-time"));
     const minutesOf = (value) => {
       const [hours, minutes] = value.split(":").map(Number);
@@ -1746,6 +1838,107 @@ test("a new enrolment starts at a random time that the dice can change", async (
     const [one, two] = (await times()).map(minutesOf);
     assert.ok(apart(one, two) >= 60, "an added time keeps an hour clear");
     await app.capture("cookie-bot-random-time");
+    await restoreSynchronizerFixture(app);
+  });
+});
+
+test("Cookie Bot asks for a plan and says its price before the start", async () => {
+  await withApp("motion-cookie-bot-plan", async (app) => {
+    await resize(app, 1200, 800);
+    const profiles = [];
+    for (const name of ["Shop one", "Shop two"])
+      profiles.push({
+        ...(await createProfile(app, name)),
+        sync_mode: "Regular",
+        host_os: "linux",
+        proxy_id: "motion-fixture-proxy",
+      });
+    await app.execute(
+      `
+      const profiles = arguments[0];
+      const previous = window.fetch;
+      window.__donutSaved = [];
+      const response = value => Promise.resolve(new Response(JSON.stringify(value), { status: 200, headers: { "content-type": "application/json", "Tauri-Response": "ok" } }));
+      const run = { id: "run-1", profile_id: profiles[0].id, profile_name: "Shop one", trigger: "schedule", status: "succeeded", scheduled_for: "2026-12-28T02:00:00Z", started_at: "2026-12-28T02:01:00Z", ended_at: "2026-12-28T02:22:00Z", max_minutes: 60, chunks_total: 1, chunk_index: 1, sites_total: 32, sites_visited: 12, sites_failed: 0, consent_dismissed: 3, billed_seconds: 1260, brought: { cookies_gained: 214, pages_read: 38, sites_new: 1, seconds_in_session: 1260 } };
+      const weeks = Array.from({ length: 12 }, (_, index) => ({ week: new Date(Date.UTC(2026, 9, 5 + index * 7)).toISOString().slice(0, 10), visits: index ? 5 : 0, minutes: 74, cookies_gained: index * 100, pages_read: 141, sites_new: 9 }));
+      window.fetch = function(input, init) {
+        let command = "", args = null;
+        try { const url = new URL(typeof input === "string" ? input : input.url); if (url.hostname === "localhost" && url.protocol === "ipc:" || url.hostname === "ipc.localhost") command = decodeURIComponent(url.pathname.split("/").pop() || ""); args = JSON.parse(init.body); } catch {}
+        if (command === "list_browser_profiles") return response(profiles);
+        if (command === "get_cookie_bot_schedules") return response({ schedules: window.__donutSaved.map(({ profileId, schedule }) => ({ ...schedule, profile_id: profileId, jitter_seconds: 0, warmup: schedule.warmup_days ? { days: schedule.warmup_days, day: 3, state: "active", plan: [] } : null })) });
+        if (command === "get_cookie_bot_runs") return response({ runs: [run], next_before: null });
+        if (command === "get_cookie_bot_progress") return response({ weeks });
+        if (command === "get_cookie_bot_user_templates") return response([]);
+        if (command === "check_cookie_bot_conflicts") return response([]);
+        if (command === "get_cookie_bot_presets") return response({ presets: [{ id: "balanced", typical_minutes: 35, recommended: true }], default_preset: "balanced", templates: [{ id: "shopping", site_count: 32, name: "Shopping" }], limits: { min_minutes: 5, max_minutes: 480, min_sites: 1, max_sites: 200, max_slots: 14 }, lengths: [{ id: "short", minutes: 20, credits: 10 }, { id: "standard", minutes: 60, credits: 30 }, { id: "long", minutes: 180, credits: 90 }], warmups: [7, 14, 30] });
+        if (command === "estimate_cookie_bot") { const { max_minutes, warmup_days } = args.schedule; return response(warmup_days ? { warmup_credits: warmup_days * 10 } : { credits_per_visit: max_minutes / 2, visits_per_month: 26, credits_per_month: max_minutes * 13 }); }
+        if (command === "save_cookie_bot_schedule") { window.__donutSaved.push(args); return response({ schedule: { ...args.schedule, profile_id: args.profileId }, conflicts: [] }); }
+        if (command === "get_credits") return response({ plan: "pro", unlimited: false, monthly: { granted: 12000, used: 0, left: 1500, resetsAt: null }, extra: 0, left: 1500, rates: { cloudBrowserHour: 30 }, canBuy: true });
+        return previous.apply(window, arguments);
+      };
+    `,
+      [profiles],
+    );
+    await emit(app, "profiles-changed", null);
+    await installSynchronizerFixture(app);
+    await app.pressShortcut({ ...modifier, key: "b" });
+    await app.clickText(en.cookieBot.empty.cta);
+    for (const { id } of profiles)
+      await app.clickSelector(`#cookie-bot-pick-${id}`);
+    await app.clickText(
+      en.cookieBot.picker.continue_other.replace("{{count}}", "2"),
+    );
+    // Everything is set at once: a list of sites, a time and a length.
+    const price = () =>
+      app.execute(
+        `return document.querySelector('[data-slot="cookie-bot-price"]')?.innerText ?? "";`,
+      );
+    await app.waitFor(async () => /1,560 credits a month/.test(await price()), {
+      description: "an hour a visit, for both profiles",
+    });
+    assert.match(await price(), /1,500 credits left/);
+    await app.capture("cookie-bot-plan");
+    await app.clickSelector(`${slot("cookie-bot-length")} [data-value="20"]`);
+    await app.waitFor(async () => /520 credits a month/.test(await price()), {
+      description: "the price of a shorter visit",
+    });
+    await app.clickSelector(`${slot("cookie-bot-plan")} [data-value="14"]`);
+    await app.waitFor(
+      async () => /280 credits for the plan/.test(await price()),
+      { description: "the price of the whole plan" },
+    );
+    await app.capture("cookie-bot-warmup");
+    await app.clickText(en.cookieBot.plan.start);
+    await app.waitFor(
+      async () =>
+        (await app.execute("return window.__donutSaved.length;")) === 2,
+      { description: "both profiles saved" },
+    );
+    const saved = await app.execute("return window.__donutSaved;");
+    for (const { schedule } of saved) {
+      assert.equal(schedule.warmup_days, 14);
+      assert.equal(schedule.max_minutes, 20);
+      assert.equal(schedule.template_id, "shopping");
+      assert.ok(!("preset" in schedule), "the length says it all");
+    }
+    // What came out of it: the weeks as a line, and the plan on its row.
+    await app.waitForText(
+      en.cookieBot.plan.warmupDay
+        .replace("{{day}}", "3")
+        .replace("{{days}}", "14"),
+    );
+    await waitForSelector(app, slot("cookie-bot-progress"));
+    assert.match(
+      await app.execute(
+        `return document.querySelector('[data-slot="cookie-bot-progress-week"]').innerText;`,
+      ),
+      /1,100 cookies, 141 pages, 5 visits/,
+    );
+    await app.capture("cookie-bot-progress");
+    await app.clickText(en.cookieBot.tabs.activity, { roles: ["tab"] });
+    await app.clickSelector(slot("run-details-toggle"));
+    await app.waitForText("214 cookies, 38 pages, 1 new site");
+    await app.capture("cookie-bot-brought");
     await restoreSynchronizerFixture(app);
   });
 });

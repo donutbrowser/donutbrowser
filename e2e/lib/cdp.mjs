@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** `value` as text for a script that runs in a page. */
+export function scriptLiteral(value) {
+  return JSON.stringify(value).replace(
+    /[<>\u2028\u2029]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
 export class CdpClient {
   constructor(socket) {
     this.socket = socket;

@@ -39,6 +39,10 @@ pnpm e2e:sync
 pnpm e2e:browser
 ```
 
+`node e2e/run.mjs --suite=web-tasks` runs only the tasks from the account page and the codes that let
+a browser, an agent or another computer in. They are part of `pnpm e2e:integrations`: a stand-in for
+the cloud and for the page (`e2e/lib/account-page.mjs`) talks to the real app.
+
 Run everything with `pnpm e2e`. A normal run builds the Next frontend, `donut-proxy`, and the
 harness in `e2e/app`, then installs the `tauri-wd` CLI into the ignored `e2e/.driver` root when the
 version or commit pinned by `e2e/app/Cargo.toml` is not already there. The harness enables Donut's `e2e`
@@ -46,12 +50,14 @@ feature and injects the WebDriver plugin so the production crate never depends o
 plugin and the CLI come from the same pin, so they cannot drift apart. Bump
 the pin in `e2e/app/Cargo.toml` to move to a newer driver. Every suite keeps the Donut window off
 your screen, so a run never pops a window or steals focus: on macOS the window is transparent,
-click-through and never focused, and on Windows it is hidden. On Linux the runner starts a private
+click-through and never focused, and on Windows it is hidden, and
+`e2e/app/src/page_focus.rs` tells its page that it has focus. On Linux the runner starts a private
 Xvfb screen (install the `xvfb` package) and shows the window and every Wayfern window there,
 because GTK gives a hidden window no size and its page would have a 0x0 viewport. Set
 `DONUT_E2E_HEADED=1` to watch the window on your display while debugging a failure; Wayfern
 browsers launched by a test are separate processes and show their own windows unless the test
-asks for a headless launch.
+asks for a headless launch. Each Linux run also needs `dbus-run-session` (package `dbus-daemon` or
+`dbus`): it gets a session bus of its own, so no test opens the keyring of your desktop.
 Add `--no-build` to
 `node e2e/run.mjs --suite=<name>` only when all four outputs are current.
 `DONUT_E2E_KEEP_ARTIFACTS=1` retains successful local runs; failed runs are always retained and

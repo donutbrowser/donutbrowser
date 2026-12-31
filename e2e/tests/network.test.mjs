@@ -321,9 +321,12 @@ async function columnTrigger(app, profileName, header) {
       const index = headers.indexOf(arguments[1]);
       if (index < 0) return "MISSING_COLUMN:" + headers.join(" | ");
       return (
-        row.children[index]?.querySelector(
-          '[aria-haspopup="dialog"], button',
-        ) ?? null
+        // The last one: a proxy's flag before its name opens the check.
+        [
+          ...(row.children[index]?.querySelectorAll(
+            '[aria-haspopup="dialog"], button',
+          ) ?? []),
+        ].at(-1) ?? null
       );
     `,
     [profileName, header],
@@ -871,7 +874,7 @@ test("a profile DNS server resolves through the proxy, which sees addresses only
       { timeoutMs: 15_000, description: "DoH query in the Xray access log" },
     );
     assert.equal(
-      lines.some((line) => line.includes("icanhazip.com")),
+      lines.some((line) => /icanhazip/.test(line)),
       false,
       `the proxy was given the name: ${lines.join("\n")}`,
     );
@@ -926,8 +929,8 @@ test("a profile DNS server resolves through the proxy, which sees addresses only
       )
     ).join("\n");
     assert.match(workerLogs, /Worker started kind=proxy .*dns=https /);
-    assert.equal(workerLogs.includes("dns.quad9.net"), false);
-    assert.equal(workerLogs.includes("icanhazip.com"), false);
+    assert.doesNotMatch(workerLogs, /quad9/);
+    assert.doesNotMatch(workerLogs, /icanhazip/);
     await assertProxyWorkerLogsRedacted(app, [residentialSettings]);
   } catch (error) {
     await app.capture("failure");
@@ -983,6 +986,11 @@ test("visible UI creates and assigns profiles, groups, proxies, VPNs, extensions
       await app.invoke("accept_wayfern_terms");
       await app.restart();
     }
+    // Wide enough for the columns that are still empty: they leave first.
+    await app.session.command("POST", "/window/rect", {
+      width: 1600,
+      height: 800,
+    });
     assert.equal(
       await app.visibleTextIncludes("Welcome to Donut Browser"),
       false,

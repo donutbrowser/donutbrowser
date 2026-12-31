@@ -44,12 +44,28 @@ function cloudUser(name, role, rules) {
  * Stands in for Donut cloud and its sync server: sign-in (the code is the
  * member's name), and the live profile locks and asks of one team. Uploads
  * wait until `finishUploads()`, then fail, which ends them too. Everyone is a
- * member, but for the roles in `roles`, by name.
+ * member, but for the roles in `roles`, by name. `credits` maps a path of
+ * the credit routes to its answer, or to a function of the method and the body
+ * that gives the status and the answer; without it the cloud has no such routes.
+ * `extra` answers further routes and says whether it did, `upgrade` takes a
+ * WebSocket, and `entitlements` add to those of each member.
  */
-export async function teamCloud({ roles = {} } = {}) {
+export async function teamCloud({
+  roles = {},
+  credits = null,
+  entitlements = {},
+  extra = null,
+  upgrade = null,
+} = {}) {
   const roleOf = (name) => roles[name] ?? "member";
   const rules = new Map();
-  const userOf = (name) => cloudUser(name, roleOf(name), rules.get(name));
+  const userOf = (name) => {
+    const user = cloudUser(name, roleOf(name), rules.get(name));
+    return {
+      ...user,
+      entitlements: { ...user.entitlements, ...entitlements },
+    };
+  };
   const locks = new Map();
   const requests = new Map();
   const streams = new Set();
@@ -255,7 +271,7 @@ export async function teamCloud({ roles = {} } = {}) {
       const url = new URL(request.url, "http://cloud");
       const reply = (status, value) => {
         response.writeHead(status, { "content-type": "application/json" });
-        response.end(JSON.stringify(value));
+        response.end(value === null ? undefined : JSON.stringify(value));
       };
       let body = null;
       try {
@@ -272,10 +288,15 @@ export async function teamCloud({ roles = {} } = {}) {
       }
       calls.push({ method: request.method, path: url.pathname, user, body });
       const name = (user ?? "").slice("user-".length);
+      const answers = new Map(Object.entries(credits ?? {}));
+      const route = url.pathname + url.search;
       if (url.pathname.startsWith("/sync/")) {
         // An upload in progress: it ends when the test says so.
         const fail = () => reply(400, { message: "E2E sync server" });
         if (url.pathname.startsWith("/sync/v1/locks/")) reply(404, {});
+        // Nothing is stored here, so the mark of an old delete is gone.
+        else if (url.pathname === "/sync/v1/objects/delete")
+          reply(200, { deleted: false, tombstoneCreated: false });
         else if (holdUploads) uploads.push(fail);
         else fail();
       } else if (url.pathname === "/api/auth/device-code/challenge") {
@@ -299,12 +320,28 @@ export async function teamCloud({ roles = {} } = {}) {
           body,
           reply,
         );
+      } else if (user && extra?.(request, url, body, reply)) {
+        // Answered.
+      } else if (user && answers.has(route)) {
+        const answer = answers.get(route);
+        if (typeof answer === "function")
+          reply(...answer(request.method, body));
+        else reply(200, answer);
+      } else if (answers.has(route)) {
+        // As the cloud does: the route is there, and wants an account.
+        reply(401, { message: "Unauthorized" });
       } else if (url.pathname.startsWith("/api/teams/team-1/members")) {
         memberRoute(request, url.pathname.split("/").slice(5), body, reply);
       } else {
         reply(404, { message: "Not in this stand-in" });
       }
     });
+  });
+  const upgraded = new Set();
+  server.on("upgrade", (request, socket) => {
+    upgraded.add(socket);
+    if (upgrade) upgrade(request, socket);
+    else socket.destroy();
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${server.address().port}`;
@@ -327,6 +364,7 @@ export async function teamCloud({ roles = {} } = {}) {
       new Promise((resolve) => {
         server.close(resolve);
         server.closeAllConnections();
+        for (const socket of upgraded) socket.destroy();
       }),
   };
 }

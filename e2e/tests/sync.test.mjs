@@ -59,12 +59,12 @@ async function downloadRemote(key) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function configureSync(app) {
+async function configureSync(app, url = syncUrl) {
   const saved = await app.invoke("save_sync_settings", {
-    syncServerUrl: syncUrl,
+    syncServerUrl: url,
     syncToken,
   });
-  assert.equal(saved.sync_server_url, syncUrl);
+  assert.equal(saved.sync_server_url, url);
   assert.equal(saved.sync_token, syncToken);
   assert.deepEqual(await app.invoke("get_sync_settings"), saved);
   await app.invoke("restart_sync_service");
@@ -1333,6 +1333,495 @@ test("a synced profile restored from the trash keeps its sync, and a delete made
   }
 });
 
+test("a profile deleted or taken out of sync during its upload leaves nothing in the cloud", async () => {
+  assert.ok(syncUrl && syncToken, "Sync infrastructure was not started");
+  const app = appFromEnvironment("sync-delete-upload");
+  try {
+    await app.start();
+    await configureSync(app);
+    const stored = async (id) => [
+      ...(await listRemote(`profiles/${id}/`)),
+      ...(await listRemote(`snapshots/profiles/${id}/`)),
+    ];
+    const mark = async (id) =>
+      (await listRemote(`tombstones/profiles/${id}.json`)).length === 1;
+    const folder = (id) =>
+      path.join(
+        app.dataRoot,
+        "data",
+        "profiles",
+        id,
+        "profile",
+        "Default",
+        "Local Storage",
+      );
+    // Files too large to share a request, so an upload has many open ones.
+    const fill = async (id, letter) => {
+      await mkdir(folder(id), { recursive: true });
+      for (let n = 0; n < 24; n += 1)
+        await writeFile(
+          path.join(folder(id), `data-${n}.bin`),
+          Buffer.alloc(3_000_000, `${letter}${n}`),
+        );
+    };
+    const synced = async (name) => {
+      const profile = await createProfile(app, name);
+      await app.invoke("set_profile_sync_mode", {
+        profileId: profile.id,
+        syncMode: "Regular",
+      });
+      await waitFor(
+        app,
+        async () =>
+          (await listRemote(`profiles/${profile.id}/manifest.json`)).length ===
+          1,
+        `${name} uploaded`,
+      );
+      return profile;
+    };
+    const uploading = async (id, letter) => {
+      const before = (await stored(id)).length;
+      await fill(id, letter);
+      await app.invoke("request_profile_sync", { profileId: id });
+      await app.waitFor(async () => (await stored(id)).length > before, {
+        description: "files going up",
+        timeoutMs: 45_000,
+        intervalMs: 20,
+      });
+    };
+    const staysEmpty = async (id) => {
+      // The mark of a delete is there before its files are gone.
+      await waitFor(
+        app,
+        async () => (await stored(id)).length === 0,
+        "the cloud copy removed",
+      );
+      // Longer than any request of the upload could still take.
+      for (let n = 0; n < 6; n += 1) {
+        assert.deepEqual(
+          (await stored(id)).map((object) => object.key),
+          [],
+        );
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    };
+
+    const trashed = await synced("Deleted While Uploading");
+    await uploading(trashed.id, "a");
+    await app.invoke("delete_profile", { profileId: trashed.id });
+    await waitFor(app, () => mark(trashed.id), "the delete in the cloud");
+    await staysEmpty(trashed.id);
+
+    // Sync off takes the restore points along, and the profile stays here.
+    const kept = await synced("Taken Out Of Sync");
+    await app.invoke("create_restore_point", { profileId: kept.id });
+    assert.ok(
+      (await listRemote(`snapshots/profiles/${kept.id}/`)).length > 0,
+      "the restore point is in the cloud",
+    );
+    await uploading(kept.id, "b");
+    await app.invoke("set_profile_sync_mode", {
+      profileId: kept.id,
+      syncMode: "Disabled",
+    });
+    await staysEmpty(kept.id);
+    // The storage has profiles of other tests, which come down here too.
+    const here = async () =>
+      (await app.invoke("list_browser_profiles")).find(
+        (profile) => profile.id === kept.id,
+      );
+    const local = await here();
+    assert.equal(local.sync_mode ?? "Disabled", "Disabled");
+    assert.equal((await readdir(folder(kept.id))).length, 24);
+
+    // On again: the mark of the delete goes first, or nothing could go up.
+    await app.invoke("set_profile_sync_mode", {
+      profileId: kept.id,
+      syncMode: "Regular",
+    });
+    await waitFor(
+      app,
+      async () =>
+        (await listRemote(`profiles/${kept.id}/manifest.json`)).length === 1,
+      "the profile is stored again",
+    );
+    assert.equal(await mark(kept.id), false);
+
+    // Another device deletes it while this one sends: that is a delete, not a
+    // failed sync.
+    await uploading(kept.id, "c");
+    await syncRequest("delete-prefix", {
+      prefix: `profiles/${kept.id}/`,
+      tombstoneKey: `tombstones/profiles/${kept.id}.json`,
+      deletedAt: new Date().toISOString(),
+    });
+    await waitFor(
+      app,
+      async () => !(await here()),
+      "the profile deleted elsewhere leaves this device",
+    );
+    // A direct upload that was open can still land: the server clears it later.
+    const logDir = path.join(app.dataRoot, "logs");
+    for (const name of await readdir(logDir)) {
+      if (!name.endsWith(".log")) continue;
+      const text = await readFile(path.join(logDir, name), "utf8");
+      assert.doesNotMatch(
+        text,
+        // A sync that meets the test still writing its files is another case.
+        new RegExp(
+          `Sync failed profile=(${trashed.id}|${kept.id}) err="(?!Conflict error: .* changed during the sync)`,
+        ),
+        "a delete is no failed sync",
+      );
+    }
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    await app.close();
+  }
+});
+
+/** Writes an object as a device with an older app would. */
+async function putRemote(key, data, contentType = "application/octet-stream") {
+  const presigned = await syncRequest("presign-upload", {
+    key,
+    contentType,
+    expiresIn: 300,
+  });
+  const response = await fetch(presigned.url, {
+    method: "PUT",
+    headers: { "content-type": contentType },
+    body: data,
+  });
+  assert.ok(response.ok, `Could not store ${key}: ${response.status}`);
+}
+
+const OPEN_MARKER = "OPEN-PROFILE-MARKER";
+
+/** The keys of a profile, restore points too, whose content anyone can read. */
+async function openObjects(id) {
+  const listed = [
+    ...(await listRemote(`profiles/${id}/`)),
+    ...(await listRemote(`snapshots/profiles/${id}/`)),
+  ].filter((object) => !object.key.endsWith("/snapshot.json"));
+  const open = [];
+  for (let n = 0; n < listed.length; n += 8) {
+    await Promise.all(
+      listed.slice(n, n + 8).map(async ({ key }) => {
+        // Deleted since the list: nothing to read.
+        const data = await downloadRemote(key).catch(() => null);
+        if (!data) return;
+        const text = data.toString("latin1");
+        const isOpenJson =
+          /(manifest|metadata)\.json$/.test(key) && /"(files|name)"/.test(text);
+        if (text.includes(OPEN_MARKER) || isOpenJson) open.push(key);
+      }),
+    );
+  }
+  return open;
+}
+
+/** A synced profile with enough data that its upload takes a while. */
+async function openProfile(app, name, files = 24) {
+  await app.invoke("set_e2e_password", { password: "one shared password" });
+  const profile = await createProfile(app, name);
+  const folder = path.join(
+    app.dataRoot,
+    "data",
+    "profiles",
+    profile.id,
+    "profile",
+    "Default",
+    "Local Storage",
+  );
+  const fill = async (letter) => {
+    await mkdir(folder, { recursive: true });
+    for (let n = 0; n < files; n += 1)
+      await writeFile(
+        path.join(folder, `data-${n}.bin`),
+        Buffer.alloc(3_000_000, `${OPEN_MARKER}-${letter}${n}-`),
+      );
+  };
+  await fill("a");
+  await app.invoke("set_profile_sync_mode", {
+    profileId: profile.id,
+    syncMode: "Regular",
+  });
+  const synced = async () =>
+    (await app.invoke("list_browser_profiles")).find(
+      (item) => item.id === profile.id,
+    )?.last_sync;
+  await waitFor(app, async () => (await synced()) > 0, `${name} uploaded`);
+  return { id: profile.id, folder, fill };
+}
+
+const nothingOpen = (app, id) =>
+  waitFor(
+    app,
+    async () => (await openObjects(id)).length === 0,
+    "nothing open left in the cloud",
+    60_000,
+  );
+
+test("a switch to end-to-end encryption during an upload leaves nothing open, also when an older app stores the profile again", async () => {
+  const app = appFromEnvironment("sync-encrypt-upload");
+  try {
+    await app.start();
+    await configureSync(app);
+    const profile = await openProfile(app, "Switched While Uploading");
+    await app.invoke("create_restore_point", { profileId: profile.id });
+    const manifestKey = `profiles/${profile.id}/manifest.json`;
+
+    const before = (await listRemote(`profiles/${profile.id}/`)).length;
+    await profile.fill("b");
+    await app.invoke("request_profile_sync", { profileId: profile.id });
+    await app.waitFor(
+      async () => (await listRemote(`profiles/${profile.id}/`)).length > before,
+      { description: "files going up", timeoutMs: 45_000, intervalMs: 20 },
+    );
+    await app.invoke("set_profile_sync_mode", {
+      profileId: profile.id,
+      syncMode: "Encrypted",
+    });
+    await nothingOpen(app, profile.id);
+    assert.deepEqual(
+      await app.invoke("list_restore_points", { profileId: profile.id }),
+      [],
+      "the restore points from before are gone",
+    );
+
+    // An older app that still has the profile as Regular stores its copy.
+    const sealed = await downloadRemote(manifestKey);
+    const names = (await listRemote(`profiles/${profile.id}/files/profile/`))
+      .map((object) => object.key)
+      .filter((key) => key.endsWith(".bin"));
+    assert.equal(names.length, 24);
+    const second = appFromEnvironment("sync-encrypt-plain-manifest");
+    let plain;
+    try {
+      // The same files from a profile that is Regular give the open manifest.
+      await second.start();
+      await configureSync(second);
+      const twin = await openProfile(second, "Twin");
+      const twinKey = `profiles/${twin.id}/manifest.json`;
+      const stored = async () =>
+        JSON.parse((await downloadRemote(twinKey)).toString("utf8"));
+      const old = new Set((await stored()).files.map((file) => file.hash));
+      await twin.fill("b");
+      await second.invoke("request_profile_sync", { profileId: twin.id });
+      // A sync that runs while the files are written stores some of them.
+      await waitFor(
+        second,
+        async () => {
+          plain = await stored();
+          const data = plain.files.filter((file) => file.path.endsWith(".bin"));
+          return data.length === 24 && !data.some((file) => old.has(file.hash));
+        },
+        "each file of the twin uploaded again",
+      );
+    } finally {
+      await second.close();
+    }
+    plain.files = plain.files
+      .filter((file) => file.path.endsWith(".bin"))
+      .map(({ object: _object, ...file }) => file);
+    plain.profileId = profile.id;
+    plain.updatedAt = new Date().toISOString();
+    for (const file of plain.files)
+      await putRemote(
+        `profiles/${profile.id}/files/${file.path}`,
+        await readFile(path.join(profile.folder, path.basename(file.path))),
+      );
+    await putRemote(
+      manifestKey,
+      Buffer.from(JSON.stringify(plain)),
+      "application/json",
+    );
+    assert.notDeepEqual(await openObjects(profile.id), []);
+    await app.invoke("request_profile_sync", { profileId: profile.id });
+    await nothingOpen(app, profile.id);
+    assert.notDeepEqual(await downloadRemote(manifestKey), sealed);
+    assert.equal((await readdir(profile.folder)).length, 24);
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    await app.close();
+  }
+});
+
+test("a profile an older version left open in the cloud is encrypted after the update, also when the app quits halfway", async () => {
+  const app = appFromEnvironment("sync-encrypt-repair");
+  // The sync server, which can refuse to switch a profile to its new files.
+  // That is the last step of an upload, so the app always quits before it.
+  let refuses = false;
+  const refused = Promise.withResolvers();
+  const server = createServer(async (request, response) => {
+    try {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      if (request.url.includes("/subscribe")) {
+        response.writeHead(503).end();
+        return;
+      }
+      if (refuses && request.url === "/v1/objects/publish-profile") {
+        response.writeHead(503).end("{}");
+        refused.resolve();
+        return;
+      }
+      const {
+        host: _host,
+        "content-length": _length,
+        ...headers
+      } = request.headers;
+      const upstream = await fetch(`${syncUrl}${request.url}`, {
+        method: request.method,
+        headers,
+        ...(chunks.length > 0 ? { body: Buffer.concat(chunks) } : {}),
+        signal: AbortSignal.timeout(30_000),
+      });
+      const type = upstream.headers.get("content-type");
+      response.writeHead(upstream.status, type ? { "content-type": type } : {});
+      response.end(Buffer.from(await upstream.arrayBuffer()));
+    } catch {
+      response.writeHead(502).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    await app.start();
+    await configureSync(app, `http://127.0.0.1:${server.address().port}`);
+    const profile = await openProfile(app, "Left Open", 60);
+    const point = await app.invoke("create_restore_point", {
+      profileId: profile.id,
+    });
+    await app.close();
+
+    // The state the fault left: encrypted here, open in the cloud, and both
+    // sides equal.
+    const metadata = path.join(
+      app.dataRoot,
+      "data",
+      "profiles",
+      profile.id,
+      "metadata.json",
+    );
+    const stored = JSON.parse(await readFile(metadata, "utf8"));
+    stored.sync_mode = "Encrypted";
+    stored.encryption_salt = Buffer.alloc(16, 3).toString("base64");
+    stored.updated_at = Math.floor(Date.now() / 1000) + 1;
+    await writeFile(metadata, JSON.stringify(stored));
+    const checks = path.join(app.dataRoot, "data", "encryption_checks.json");
+    await rm(checks, { force: true });
+
+    refuses = true;
+    const started = (await listRemote(`profiles/${profile.id}/`)).length;
+    await app.start();
+    await Promise.race([
+      refused.promise,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("The repair sent nothing")), 60_000),
+      ),
+    ]);
+    await app.close();
+    refuses = false;
+    assert.ok(
+      (await listRemote(`profiles/${profile.id}/`)).length > started,
+      "some of the sealed files are in the cloud",
+    );
+    assert.notDeepEqual(
+      (await openObjects(profile.id)).filter((key) =>
+        key.startsWith("profiles/"),
+      ),
+      [],
+      "the repair stopped halfway",
+    );
+
+    await app.start();
+    await waitFor(
+      app,
+      async () =>
+        !(await openObjects(profile.id)).some((key) =>
+          key.startsWith("profiles/"),
+        ),
+      "the repair finished",
+      60_000,
+    );
+    // Nobody was asked about the restore point: it stays, and is marked.
+    const points = () =>
+      app.invoke("list_restore_points", { profileId: profile.id });
+    await waitFor(
+      app,
+      async () =>
+        (await points()).some((item) => item.id === point.id && item.open),
+      "the restore point is shown as not encrypted",
+    );
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    await app.close();
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("settings stored before the sync password are encrypted without an edit", async () => {
+  const app = appFromEnvironment("sync-encrypt-settings");
+  try {
+    await app.start();
+    await configureSync(app);
+    const proxy = await app.invoke("create_stored_proxy", {
+      name: OPEN_MARKER,
+      proxySettings: {
+        proxy_type: "http",
+        host: "open-proxy.invalid",
+        port: 8080,
+        username: null,
+        password: null,
+      },
+    });
+    await app.invoke("set_proxy_sync_enabled", {
+      proxyId: proxy.id,
+      enabled: true,
+    });
+    const group = await app.invoke("create_profile_group", {
+      name: OPEN_MARKER,
+    });
+    await app.invoke("set_group_sync_enabled", {
+      groupId: group.id,
+      enabled: true,
+    });
+    const keys = [`proxies/${proxy.id}.json`, `groups/${group.id}.json`];
+    const isOpen = async (key) =>
+      (await downloadRemote(key)).toString("utf8").includes(OPEN_MARKER);
+    await waitFor(
+      app,
+      async () => {
+        const listed = (await listRemote("")).map((object) => object.key);
+        return keys.every((key) => listed.includes(key));
+      },
+      "the settings are in the cloud",
+    );
+    assert.deepEqual(await Promise.all(keys.map(isOpen)), [true, true]);
+    // The re-encryption that follows a new password never ran, as when a
+    // profile was open.
+    await app.invoke("set_e2e_password", { password: "one shared password" });
+    await waitFor(
+      app,
+      async () => !(await Promise.all(keys.map(isOpen))).includes(true),
+      "the settings are encrypted",
+      60_000,
+    );
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    await app.close();
+  }
+});
+
 test("a synced group and proxy sent to the trash leave the cloud, and a restore brings them back synced", async () => {
   assert.ok(syncUrl && syncToken, "Sync infrastructure was not started");
   const app = appFromEnvironment("sync-entity-trash");
@@ -1845,9 +2334,7 @@ test("a proxy set while the profile syncs stays set, and the launch that waits f
 test("a launch stops an upload of the profile and its changes go up afterwards", async () => {
   assert.ok(syncUrl && syncToken, "Sync infrastructure was not started");
   const app = appFromEnvironment("sync-launch-over-upload");
-  let profileId = null;
   let holdUpload = false;
-  let manifestUploads = 0;
   const held = Promise.withResolvers();
   const release = Promise.withResolvers();
   const leaseAsked = Promise.withResolvers();
@@ -1864,17 +2351,10 @@ test("a launch stops an upload of the profile and its changes go up afterwards",
         response.writeHead(503).end();
         return;
       }
-      const input = body ? JSON.parse(body) : {};
       if (holdUpload && request.url === "/v1/objects/presign-upload-batch") {
         holdUpload = false;
         held.resolve();
         await release.promise;
-      }
-      if (
-        request.url === "/v1/objects/presign-upload" &&
-        input.key === `profiles/${profileId}/manifest.json`
-      ) {
-        manifestUploads += 1;
       }
       if (request.url === "/v1/locks/acquire") leaseAsked.resolve();
       const upstream = await fetch(`${syncUrl}${request.url}`, {
@@ -1922,7 +2402,6 @@ test("a launch stops an upload of the profile and its changes go up afterwards",
     });
 
     const profile = await createProfile(app, "Launched Over Upload");
-    profileId = profile.id;
     const data = path.join(
       app.dataRoot,
       "data",
@@ -1956,7 +2435,6 @@ test("a launch stops an upload of the profile and its changes go up afterwards",
     holdUpload = true;
     await app.invoke("request_profile_sync", { profileId: profile.id });
     await held.promise;
-    const manifestsBefore = manifestUploads;
 
     const launch = app.invokeError("launch_browser_profile", {
       profile: await stored(),
@@ -1976,9 +2454,10 @@ test("a launch stops an upload of the profile and its changes go up afterwards",
     release.resolve();
     const launched = backendCode(await launch);
     assert.equal(launched.code, "PROFILE_ROUTE_REQUIRED", launched.text);
-    assert.equal(
-      manifestUploads,
-      manifestsBefore,
+    assert.ok(
+      await logged(
+        new RegExp(`Profile sync cancelled profile=${profile.id} stage=upload`),
+      ),
       "the launch went on without finishing the upload",
     );
     assert.ok(

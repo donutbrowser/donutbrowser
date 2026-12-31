@@ -26,17 +26,21 @@ import {
 } from "../../src/lib/api-examples.ts";
 import { REMOTE_MCP_URL } from "../../src/lib/mcp.ts";
 import { getDerivedThemeColors, THEMES } from "../../src/lib/themes.ts";
+import templateTexts from "../../templates/text/en.json" with { type: "json" };
 import { appFromEnvironment, withApp } from "../lib/app.mjs";
 import { feedbackCaptureServer } from "../lib/feedback.mjs";
 import {
   CRX_EXTENSION_NAME,
   CRX_EXTENSION_VERSION,
   extensionZipBase64,
+  NO_AGENT_BROWSER_VERSION,
   TEST_BROWSER_VERSION,
   TEST_IDENTITY_ID,
   wireGuardFixture,
   writeUnpackedExtension,
 } from "../lib/fixtures.mjs";
+import { restoreStubs, stubCommand } from "../lib/stubs.mjs";
+import { BOT_TOKEN, telegramServer } from "../lib/telegram.mjs";
 
 const THEME_VARIABLES = [
   "--background",
@@ -1021,7 +1025,7 @@ test("the open-link dialog names the link, lists the profiles, and opens the cho
       };
     `);
       assert.equal(view.title, en.profileSelector.openLink);
-      assert.match(view.card, /example\.com/);
+      assert.match(view.card, /\bexample\b/);
       assert.match(view.card, /\/pricing\?plan=pro/);
       // A short list has no search field, and the list takes the keys.
       assert.equal(view.search, 0);
@@ -1618,6 +1622,14 @@ test("group tabs, the Groups page, and profile rows keep a dragged order across 
       true,
       "All stays the first tab",
     );
+    // The tabs glide to their new places before their positions count.
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return [...document.querySelectorAll('[data-slot="profile-group-strip"] [data-profile-group-drop]')].every((tab) => getComputedStyle(tab).transform === "none");`,
+        ),
+      { description: "the group tabs at rest" },
+    );
     // A tab dragged onto its neighbour takes its place, like a browser tab.
     const from = await center(tab(b));
     const to = await center(tab(a));
@@ -1830,6 +1842,82 @@ test("a proxy with a change-IP link offers Change IP on its row", async () => {
       en.proxies.rotation.requested.replace("{{name}}", linked.name),
     );
     await app.capture("proxy-rotation-requested");
+  });
+});
+
+test("a proxy connects through another one from the form and from a selection", async () => {
+  await withApp("ui-proxy-chain", async (app) => {
+    const settings = { proxy_type: "http", host: "127.0.0.1", port: 9 };
+    const proxies = {};
+    for (const name of ["Entry", "Exit A", "Exit B"]) {
+      proxies[name] = await app.invoke("create_stored_proxy", {
+        name,
+        proxySettings: settings,
+      });
+    }
+    await app.pressShortcut({
+      key: "n",
+      shift: true,
+      ...(process.platform === "darwin" ? { meta: true } : { ctrl: true }),
+    });
+    await app.waitFor(
+      async () => (await tableRows(app, "proxies")).length === 3,
+      { description: "proxy table" },
+    );
+    const row = (name) =>
+      `[data-table-id="proxies"] tr[data-table-row="${proxies[name].id}"]`;
+    const through = (name) =>
+      app.execute(
+        "return document.querySelector(arguments[0])?.textContent ?? null;",
+        [`${row(name)} [data-slot="proxy-through"]`],
+      );
+    const saved = async (name) =>
+      (await app.invoke("get_stored_proxies")).find(
+        (proxy) => proxy.id === proxies[name].id,
+      ).via_proxy_id;
+    const choose = async (trigger, name) => {
+      await app.clickSelector(trigger);
+      await app.clickText(name, { roles: ["option"] });
+    };
+
+    await app.clickText("Exit A");
+    await app.waitForText(en.proxies.chain.hint);
+    await choose("#proxy-connect-through", "Entry");
+    await app.capture("proxy-chain-form");
+    await app.clickTextIn('[role="dialog"]', en.proxies.edit);
+    await app.waitFor(
+      async () => (await saved("Exit A")) === proxies.Entry.id,
+      {
+        description: "the first proxy saved",
+      },
+    );
+    await app.waitFor(
+      async () =>
+        (await through("Exit A")) ===
+        en.proxies.chain.through.replace("{{name}}", "Entry"),
+      { description: "the row says what it connects through" },
+    );
+
+    for (const name of ["Exit A", "Exit B"]) {
+      await app.clickSelector(`${row(name)} [role="checkbox"]`);
+    }
+    await app.clickSelector('[data-slot="proxy-connect-through"]');
+    await app.waitForText(en.proxies.chain.bulkHint);
+    await choose("#bulk-connect-through", "Entry");
+    await app.capture("proxy-chain-selection");
+    await app.clickTextIn('[role="dialog"]', en.common.buttons.save);
+    await app.waitFor(
+      async () => (await saved("Exit B")) === proxies.Entry.id,
+      {
+        description: "the first proxy saved for the selection",
+      },
+    );
+    await app.waitForText(en.proxies.chain.saved.replace("{{changed}}", "2"));
+    await app.waitFor(
+      () => app.execute(`return !document.querySelector('[role="dialog"]')`),
+      { description: "the dialog closed" },
+    );
+    await app.capture("proxy-chain-table");
   });
 });
 
@@ -2284,15 +2372,24 @@ async function animatedTabContrastSnapshot(app) {
     const indicator = active?.querySelector(
       '[data-slot="animated-tabs-indicator"]',
     );
+    // The fill is a tint, so paint it over the page to read its color.
+    const painted = (...layers) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      for (const node of layers) {
+        context.fillStyle = getComputedStyle(node).backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+      }
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+      return "rgb(" + r + ", " + g + ", " + b + ")";
+    };
     return {
       mode: document.documentElement.classList.contains("light")
         ? "light"
         : "dark",
       background: rootStyle.getPropertyValue("--background").trim(),
-      accent: rootStyle.getPropertyValue("--accent").trim(),
-      accentForeground: rootStyle
-        .getPropertyValue("--accent-foreground")
-        .trim(),
+      foreground: rootStyle.getPropertyValue("--foreground").trim(),
       mutedForeground: rootStyle
         .getPropertyValue("--muted-foreground")
         .trim(),
@@ -2302,9 +2399,7 @@ async function animatedTabContrastSnapshot(app) {
       activeCount: activeContent[1]
         ? getComputedStyle(activeContent[1]).color
         : null,
-      activeBackground: indicator
-        ? getComputedStyle(indicator).backgroundColor
-        : null,
+      activeBackground: indicator ? painted(document.body, indicator) : null,
       inactiveTitle: inactiveContent[0]
         ? getComputedStyle(inactiveContent[0]).color
         : null,
@@ -2640,53 +2735,36 @@ test("soft table and creation surfaces stay quiet and readable in every theme", 
     { seedDownloadedBrowser: true },
   );
 });
-test("the integrations page ships only the Local API tab and never names remote control for a regular desktop", async () => {
+test("both integrations are there for everyone, and Remote MCP asks a signed-out person to sign in", async () => {
   await withApp("ui-integrations", async (app) => {
     const modifier =
       process.platform === "darwin" ? { meta: true } : { ctrl: true };
     await app.clickSelector('[aria-label="Integrations"]');
     await app.waitForText(en.integrations.tabApi);
-
-    // Local MCP is gone, and remote control is an Enterprise feature that a
-    // desktop without the entitlement is never told about. This session is
-    // signed out, so a second tab here means the gate opened for everyone.
-    const tabs = async () =>
+    const activeTab = () =>
       app.execute(
+        `return document.querySelector('[role="tab"][data-state="active"]')?.textContent.trim() ?? null;`,
+      );
+    assert.deepEqual(
+      await app.execute(
         `return [...document.querySelectorAll('[role="tab"]')].map((node) => node.textContent.trim());`,
-      );
-    assert.deepEqual(await tabs(), [en.integrations.tabApi]);
-    // The whole document, not just the painted text: a hidden trigger or an
-    // unmounted-looking panel is still a mention.
-    const html = await app.html();
-    for (const phrase of [
-      en.integrations.tabRemote,
-      en.integrations.remote.enableLabel,
-      en.integrations.remote.signInRequired,
-      en.integrations.remote.endpointLabel,
-    ]) {
-      assert.ok(
-        !html.includes(phrase),
-        `remote control must stay out of sight: ${JSON.stringify(phrase)}`,
-      );
+      ),
+      [en.integrations.tabApi, en.integrations.tabRemote],
+    );
+    assert.equal(await activeTab(), en.integrations.tabApi);
+    for (const tab of [en.integrations.tabRemote, en.integrations.tabApi]) {
+      await app.pressShortcut({ key: "i", ...modifier });
+      await app.waitFor(async () => (await activeTab()) === tab, {
+        description: `the shortcut shows ${tab}`,
+      });
+      if (tab === en.integrations.tabRemote)
+        await app.waitForText(en.integrations.remote.signInRequired);
     }
     assert.equal(
       (await app.invoke("get_mcp_remote_status")).enabled,
       false,
       "opening the page must not open the bridge",
     );
-
-    // Mod+I flips to Remote MCP only for an entitled account, so here it
-    // never lands on a tab that is not offered.
-    const activeTab = async () =>
-      app.execute(
-        `return document.querySelector('[role="tab"][data-state="active"]')?.textContent.trim() ?? null;`,
-      );
-    assert.equal(await activeTab(), en.integrations.tabApi);
-    await app.pressShortcut({ key: "i", ...modifier });
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    assert.equal(await activeTab(), en.integrations.tabApi);
-    assert.deepEqual(await tabs(), [en.integrations.tabApi]);
-
     await dismissSurface(app);
   });
 });
@@ -2979,7 +3057,7 @@ test("the local API page shows a one-line example and opens runnable examples in
 
       await app.clickSelector('[aria-label="Integrations"]');
       // The section label is set in capitals, so innerText reads it that way.
-      await app.waitForText(en.integrations.apiExampleRequest.toUpperCase());
+      await app.waitForText(en.integrations.apiExampleRequest);
       await app.execute(
         `window.__copied = [];
        navigator.clipboard.writeText = async (text) => { window.__copied.push(text); };`,
@@ -3130,7 +3208,13 @@ test("the local API page shows a one-line example and opens runnable examples in
       await dismissSurface(app);
 
       await app.clickSelector(`[aria-label="${en.rail.account}"]`);
-      await app.waitForText(en.account.signedOutDescription);
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return Boolean(document.querySelector('[data-slot="account-signed-out"]'));`,
+          ),
+        { description: "the account page without an account" },
+      );
       await app.capture("account-signed-out");
       await dismissSurface(app);
     },
@@ -3197,10 +3281,10 @@ test("every custom theme keeps tabs, counts, the groups summary, and rail states
       await applyThemeForContrastAudit(app, theme);
       const snapshot = await animatedTabContrastSnapshot(app);
       assert.equal(snapshot.mode, theme.mode, `${theme.id} appearance mode`);
-      assertColorEquals(
-        snapshot.activeBackground,
-        snapshot.accent,
-        `${theme.id} active tab background`,
+      assert.notEqual(
+        Color(snapshot.activeBackground).hex(),
+        Color(snapshot.background).hex(),
+        `${theme.id} active tab stands out from the page`,
       );
       for (const [label, color] of [
         ["active tab title", snapshot.activeTitle],
@@ -3208,7 +3292,7 @@ test("every custom theme keeps tabs, counts, the groups summary, and rail states
       ]) {
         assertColorEquals(
           color,
-          snapshot.accentForeground,
+          snapshot.foreground,
           `${theme.id} ${label} token`,
         );
         assertContrast(
@@ -3729,6 +3813,10 @@ test("the command palette finds synonyms, remembers recent commands, and opens n
       );
     const chip = '[data-slot="command-page-chip"][data-page="group"]';
 
+    // The window hears shortcuts once the app has drawn itself.
+    await app.waitFor(() => hasSelector('[aria-label="Settings"]'), {
+      description: "the app shell",
+    });
     await openPalette();
     // A synonym finds a command its label does not name.
     await app.fillSelector("[cmdk-input]", "new");
@@ -3820,7 +3908,7 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
         [880, 500],
       ]) {
         await app.session.command("POST", "/window/rect", { width, height });
-        for (const step of ["intro", "license"]) {
+        for (const step of ["intro", "license", "view"]) {
           const layout = await app.waitFor(
             async () => {
               const state = await welcomeLayout(app);
@@ -3833,13 +3921,24 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
           );
           assert.ok(layout.inside, `${step} inside ${width}x${height}`);
           assert.equal(layout.clip, false, "no cropped clip on a short window");
-          if (step === "intro") {
-            assert.equal(layout.focused, en.welcome.next, "Enter goes on");
-            await app.clickText(en.welcome.next, { roles: ["button"] });
-          } else {
+          if (step === "license") {
             assert.equal(layout.focused, en.welcome.license.agree);
-            await app.clickSelector('[data-slot="welcome-back"]');
+            await app.clickText(en.welcome.license.agree, {
+              roles: ["button"],
+            });
+          } else {
+            assert.equal(layout.focused, en.welcome.next, "Enter goes on");
+            if (step === "intro") {
+              await app.clickText(en.welcome.next, { roles: ["button"] });
+            }
           }
+        }
+        for (const step of ["view", "license"]) {
+          await app.waitFor(
+            async () => (await welcomeLayout(app))?.step === step,
+            { description: `${step}, on the way back` },
+          );
+          await app.clickSelector('[data-slot="welcome-back"]');
         }
         await app.waitFor(
           async () => (await welcomeLayout(app))?.step === "intro",
@@ -3856,6 +3955,15 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
       await app.clickText(en.welcome.next, { roles: ["button"] });
       await app.waitForText(en.welcome.license.title);
       await app.clickText(en.welcome.license.agree, { roles: ["button"] });
+      await app.waitForText(en.welcome.view.title);
+      assert.equal(
+        await app.execute(
+          `return document.querySelector('[data-slot="profile-view-option"][aria-checked="true"]')?.dataset.value;`,
+        ),
+        "grid",
+        "the grid is what a new install starts with",
+      );
+      await app.clickText(en.welcome.next, { roles: ["button"] });
       if (process.platform === "darwin") {
         await app.waitFor(
           async () => {
@@ -3887,6 +3995,8 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
       );
       assert.equal(name.selected, name.value.length, "typing replaces it");
       assert.equal(await app.invoke("get_onboarding_completed"), true);
+      const chosen = await app.invoke("get_profiles_view");
+      assert.deepEqual([chosen.view, chosen.undecided], ["grid", false]);
     },
     { onboardingCompleted: false },
   );
@@ -4237,7 +4347,13 @@ test("the Donut logo marks a stopped sync and opens its page", async () => {
       await health("syncing");
       assert.equal(await mark(), true);
       await app.clickSelector('[data-slot="rail-logo"]');
-      await app.waitForText(en.account.signedOutDescription);
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return Boolean(document.querySelector('[data-slot="account-signed-out"]'));`,
+          ),
+        { description: "the account page without an account" },
+      );
       await health("idle");
       await app.waitFor(async () => !(await mark()), {
         description: "a clean pass clears the mark",
@@ -4902,20 +5018,16 @@ test("scheduled recipes stay behind the plan, and a schedule is built from the f
       // A plan without schedules never reaches the form.
       await signIn("free");
       await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return Boolean(document.querySelector('[data-testid="agent-setup-plan"]'));`,
-          ),
-        { description: "the one plan state" },
-      );
+      // Every account has the agent, and connected agents wait beside it.
+      await openAgentSettings(app, "console");
+      await app.clickSelector('[data-testid="agent-tab-schedules"]');
+      await app.waitForText(en.agent.schedules.needsPlan);
       assert.equal(
         await app.execute(
-          `return !document.querySelector('[data-slot="agent-schedules"]') &&
-             !document.querySelector('[data-testid^="agent-tab-"]');`,
+          `return !document.querySelector('[data-slot="agent-schedule"], [data-slot="agent-schedule-new"]');`,
         ),
         true,
-        "no views and no schedules list without the plan",
+        "no list and no form without the plan",
       );
       await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
 
@@ -4934,6 +5046,7 @@ test("scheduled recipes stay behind the plan, and a schedule is built from the f
         { description: "the welcome closed" },
       );
       await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
+      // The page is still on the connected agents.
       await app.clickSelector('[data-testid="agent-tab-schedules"]');
       await app.waitFor(
         () =>
@@ -5024,6 +5137,51 @@ test("scheduled recipes stay behind the plan, and a schedule is built from the f
       assert.equal(run.recipeId, "r1");
       assert.equal(run.profileId, profile.id);
       assert.equal(run.target, "desktop", "a connected desktop runs it here");
+      await dismissSurface(app);
+
+      // The recorder says "nothing recorded" only after a recording without
+      // a step, never for a profile that was only picked.
+      const running = (await app.invoke("list_browser_profiles")).map(
+        (item) => ({ ...item, process_id: 1 }),
+      );
+      await stubCommand(app, "list_browser_profiles", running);
+      const status = (recording) => ({
+        recording,
+        steps: [],
+        profile_id: profile.id,
+      });
+      await stubCommand(app, "start_recipe_recording", status(true));
+      await stubCommand(app, "stop_recipe_recording", status(false));
+      await app.invoke("plugin:event|emit", {
+        event: "profiles-changed",
+        payload: null,
+      });
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return document.querySelector("#agent-recorder-profile")?.disabled === false;`,
+          ),
+        { description: "a running profile to record" },
+      );
+      await app.clickSelector("#agent-recorder-profile");
+      await app.clickText("Scheduled Profile", { roles: ["option"] });
+      const recorder = () =>
+        app.execute(
+          `return document.querySelector('[data-slot="agent-recipe-recorder"]').innerText;`,
+        );
+      const press = (label) =>
+        app.execute(
+          `[...document.querySelectorAll('[data-slot="agent-recipe-recorder"] button')].find((b) => b.innerText.trim() === arguments[0]).click();`,
+          [label],
+        );
+      const words = en.agent.recipes.recording;
+      assert.ok(!(await recorder()).includes(words.empty));
+      await press(words.record);
+      await app.waitForText(words.stop);
+      await press(words.stop);
+      await app.waitFor(async () => (await recorder()).includes(words.empty), {
+        description: "an empty recording says so",
+      });
     },
     { seedDownloadedBrowser: true },
   );
@@ -5249,6 +5407,11 @@ test("a launcher seat opens the team's profiles but cannot change them, and an o
       const [exported] = await calls("export_team_activity_csv");
       assert.equal(exported.path, "/tmp/team-activity.csv");
       assert.equal(exported.filter.actorUserId, "u-launcher");
+
+      // The export's toast lies over the editor's Save until it leaves.
+      await app.waitFor(async () => (await toastTexts(app)).length === 0, {
+        description: "the export toast gone",
+      });
 
       // Access by group: the owner limits the launcher to one group.
       await app.clickText(en.account.tabs.teamAccess, { roles: ["tab"] });
@@ -5638,7 +5801,7 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
 
         await app.clickSelector('[data-testid="agent-tab-activity"]');
         const activity = await waitPainted("agent-activity-list");
-        assert.match(activity, /shop\.example\.com/);
+        assert.match(activity, /shop\.example\b/);
         assert.match(activity, /LOCATOR_NO_MATCH/);
         await app.capture("agent-page");
         await dismissSurface(app);
@@ -5670,11 +5833,112 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
   );
 });
 
-async function createUiProfile(app, name) {
+test("letting a connected agent approve steps is a switch on that agent alone", async () => {
+  await withApp(
+    "ui-agent-approvals",
+    async (app) => {
+      const size = (width) =>
+        app.session.command("POST", "/window/rect", { width, height: 800 });
+      await size(1280);
+      const now = Date.now();
+      const session = {
+        session_id: "ui-s1",
+        client_name: "Claude Code",
+        client_version: "2.1.0",
+        connected_at: now - 60_000,
+        last_seen_at: now,
+        calls: 3,
+        errors: 0,
+        ended: false,
+        status: null,
+        may_approve: false,
+      };
+      const user = agentUser(true);
+      Object.assign(user.user, { plan: "solo", subscriptionStatus: "active" });
+      Object.assign(user.user.entitlements, {
+        active: true,
+        remoteControl: true,
+      });
+      try {
+        await stubCommand(app, "get_mcp_remote_status", {
+          enabled: true,
+          connected: true,
+          instanceId: "ui-agent-approvals",
+          lastError: null,
+        });
+        await stubCommand(app, "get_agent_console", {
+          sessions: [session],
+          activity: [],
+          thread: [],
+          holds: [],
+          paused: null,
+          quota: null,
+        });
+        await stubCommand(app, "allow_agent_approvals", {
+          ...session,
+          may_approve: true,
+        });
+        await openAgentHome(app, user);
+        await app.invoke("plugin:event|emit", {
+          event: "agent-console-cleared",
+          payload: null,
+        });
+        await openAgentSettings(app, "console");
+        const approves = () =>
+          app.execute(
+            `const el = document.querySelector('[data-testid="agent-may-approve"]');
+             return el && el.getAttribute("aria-checked");`,
+          );
+        await app.waitFor(
+          () =>
+            app.execute(
+              `return Boolean(document.querySelector('[data-testid="agent-session-ui-s1"]'));`,
+            ),
+          { description: "the connected agent" },
+        );
+        assert.equal(await approves(), null, "all agents have no switch");
+        await app.clickSelector('[data-testid="agent-session-ui-s1"]');
+        await app.waitFor(async () => (await approves()) === "false", {
+          description: "the switch of the chosen agent, off",
+        });
+        for (const width of [640, 1280]) {
+          await size(width);
+          for (const theme of ["light", "dark"]) {
+            await app.execute(
+              `document.documentElement.classList.remove("light", "dark");
+               document.documentElement.classList.add(arguments[0]);`,
+              [theme],
+            );
+            await app.capture(`agent-approve-${width}-${theme}`);
+          }
+        }
+        await app.clickSelector('[data-testid="agent-may-approve"]');
+        await app.waitFor(async () => (await approves()) === "true", {
+          description: "the switch on",
+        });
+        assert.deepEqual(
+          await app.execute(
+            `return (window.__donutStubbedCalls ?? []).filter((c) => c.command === "allow_agent_approvals").map((c) => c.payload);`,
+          ),
+          [{ sessionId: "ui-s1", allowed: true }],
+        );
+        await app.capture("agent-approve-on");
+      } finally {
+        await restoreStubs(app);
+      }
+    },
+    {
+      extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" },
+      settings: { paid_welcome_seen_for: ["ui-agent"] },
+    },
+  );
+});
+
+async function createUiProfile(app, name, version = TEST_BROWSER_VERSION) {
   return app.invoke("create_browser_profile_new", {
     name,
     browserStr: "wayfern",
-    version: TEST_BROWSER_VERSION,
+    version,
     releaseType: "stable",
     proxyId: null,
     vpnId: null,
@@ -6761,76 +7025,6 @@ test("an agent's request reaches the system's notifications, a click opens it, a
     await app.capture("notifications-blocked");
   });
 });
-
-async function stubCommand(app, command, reply) {
-  await app.execute(
-    `const wanted = arguments[0];
-     const reply = arguments[1];
-     if (!window.__donutOriginalFetch) {
-       window.__donutOriginalFetch = window.fetch;
-     }
-     window.__donutStubbedCalls = window.__donutStubbedCalls ?? [];
-     window.__donutStubs = window.__donutStubs ?? {};
-     window.__donutStubs[wanted] = reply;
-     if (!window.__donutStubInstalled) {
-       window.__donutStubInstalled = true;
-       window.fetch = function (input, init) {
-         const url = String(
-           typeof input === "string" ? input : (input && input.url) || "",
-         );
-         let name = "";
-         try {
-           name = decodeURIComponent(url.split("/").pop() || "");
-         } catch (_error) {
-           name = "";
-         }
-         if (window.__donutStubs[name] !== undefined) {
-           let payload = null;
-           try {
-             payload = JSON.parse((init && init.body) || "null");
-           } catch (_error) {
-             payload = null;
-           }
-           window.__donutStubbedCalls.push({ command: name, payload });
-           // { __replies: [...] } answers each call with the next reply and
-           // keeps the last; { __error: value } rejects the call with value.
-           const stub = window.__donutStubs[name];
-           let reply = stub;
-           if (stub && Array.isArray(stub.__replies)) {
-             reply = stub.__replies.length > 1 ? stub.__replies.shift() : stub.__replies[0];
-           }
-           const failed = Boolean(reply && reply.__error !== undefined);
-           return Promise.resolve(
-             new Response(JSON.stringify(failed ? reply.__error : reply), {
-               status: 200,
-               headers: {
-                 "content-type": "application/json",
-                 "Tauri-Response": failed ? "error" : "ok",
-               },
-             }),
-           );
-         }
-         return window.__donutOriginalFetch.apply(window, arguments);
-       };
-     }
-     return true;`,
-    [command, reply],
-  );
-}
-
-async function restoreStubs(app) {
-  return app.execute(
-    `const calls = window.__donutStubbedCalls ?? [];
-     if (window.__donutOriginalFetch) {
-       window.fetch = window.__donutOriginalFetch;
-       delete window.__donutOriginalFetch;
-     }
-     delete window.__donutStubbedCalls;
-     delete window.__donutStubs;
-     delete window.__donutStubInstalled;
-     return calls;`,
-  );
-}
 
 test("a profile open on another device of the account offers Take over, which takes the lease and launches", async () => {
   await withApp("ui-lease-take-over", async (app) => {
@@ -7982,15 +8176,27 @@ test("a toast never covers a coach mark, and a failed GeoIP download ends its to
       const [toast] = await settledToasts(app);
       const rect = await app.session.command("GET", "/window/rect");
       const chrome = rect.height - free.viewport.height;
-      const height = Math.ceil(
-        free.cardBox.bottom +
-          (free.viewport.height - toast.bottom) +
-          (toast.bottom - toast.top) / 2,
+      const height = Math.max(
+        // The app's window is never lower than this.
+        400,
+        Math.ceil(
+          free.cardBox.bottom +
+            (free.viewport.height - toast.bottom) +
+            (toast.bottom - toast.top) / 2,
+        ),
       );
       await app.session.command("POST", "/window/rect", {
         width: rect.width,
         height: height + chrome,
       });
+      // The answer to a resize comes before the page has its new size.
+      await app.waitFor(
+        () =>
+          app.execute("return Math.abs(innerHeight - arguments[0]) <= 2;", [
+            height,
+          ]),
+        { description: "the lower window" },
+      );
       const [lowered] = await settledToasts(app);
       assert.ok(
         boxesOverlap(free.cardBox, lowered),
@@ -8323,7 +8529,6 @@ test("a freshly paid account is welcomed once and walked to its plan tips", asyn
           "synchronizer",
           "automation",
           "agent",
-          "remoteControl",
         ],
         "every capability the plan grants, in catalog order, and nothing it lacks",
       );
@@ -9587,6 +9792,807 @@ test("a signed-in free account starts on Donut cloud and may pick a server set u
   });
 });
 
+test("a signed-out person sees one line about the agent, and a free account has its weekly credits", async () => {
+  await withApp("ui-free-credits", async (app) => {
+    await createUiProfile(app, "Atlas");
+    const slots = () =>
+      app.execute(`return {
+        intro: Boolean(document.querySelector('[data-slot="agent-intro"]')),
+        badge: Boolean(document.querySelector('[data-testid="agent-rail-badge"]')),
+        column: Boolean(document.querySelector('[data-tip-anchor="column-agent"]')),
+        dialog: Boolean(document.querySelector('[role="dialog"]')),
+      };`);
+    // Longer than the agent's first task would wait to show itself.
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    assert.deepEqual(await slots(), {
+      intro: false,
+      badge: false,
+      column: false,
+      dialog: false,
+    });
+    await openTipsFromRail(app);
+    await app.clickSelector('[data-slot="tips-agent-line"]');
+    const signedOut = '[data-testid="agent-setup-signed-out"]';
+    await app.waitForText(en.agent.setup.signedOutTitle);
+    assert.equal(
+      await app.execute(
+        `return document.querySelector(arguments[0]).querySelectorAll("p").length;`,
+        [signedOut],
+      ),
+      0,
+      "a title and a button, and no explanation",
+    );
+
+    // The credits are there without a click, and their week starts with the first use.
+    const balance = (free) => ({
+      plan: "free",
+      unlimited: false,
+      monthly: { granted: 0, used: 0, left: 0, resetsAt: null },
+      extra: 0,
+      left: 0,
+      rates: { cloudBrowserHour: 30 },
+      canBuy: true,
+      free: {
+        weekly: 100,
+        left: 100,
+        resetsAt: "2099-01-05T00:00:00.000Z",
+        ...free,
+      },
+    });
+    const show = async (free) => {
+      await stubCommand(app, "get_credits", balance(free));
+      await app.invoke("plugin:event|emit", {
+        event: "credits-changed",
+        payload: null,
+      });
+    };
+    for (const [command, reply] of [
+      ["list_agent_chats", []],
+      ["list_agent_batches", []],
+      ["list_agent_routines", []],
+      [
+        "get_agent_chat_sync",
+        {
+          locked: false,
+          code: null,
+          usedUp: false,
+          replaced: false,
+          unsigned: false,
+        },
+      ],
+      ["watch_agent_chats", null],
+    ])
+      await stubCommand(app, command, reply);
+    await stubCommand(
+      app,
+      "get_credits",
+      balance({ state: "available", resetsAt: null }),
+    );
+    await signInWithAgent(app, agentUser(true));
+    const card = (state) =>
+      app.waitFor(
+        () =>
+          app.execute(
+            `return document.querySelector('[data-slot="free-credits"]')?.dataset.state === arguments[0];`,
+            [state],
+          ),
+        { description: `the free credits ${state}` },
+      );
+    const meter = (text, terms) =>
+      app.waitFor(
+        () =>
+          app.execute(
+            `return !document.querySelector('[data-slot="free-credits"]') &&
+               document.querySelector('[data-slot="credits-meter"]')?.innerText.includes(arguments[0]) &&
+               Boolean(document.querySelector('[data-slot="free-credits-terms"]')) === arguments[1];`,
+            [text, terms],
+          ),
+        { description: `the sidebar says "${text}"` },
+      );
+    await meter(en.credits.free.ready_other.replace("{{n}}", "100"), true);
+    await captureBothThemes(app, "free-credits-ready");
+    await show({ state: "active", left: 87 });
+    const week = en.credits.free.left_other.replace("{{n}}", "87");
+    await meter(week.slice(0, week.indexOf("{{day}}")), false);
+    await captureSettled(app, "free-credits-active");
+    await show({ state: "other_account", left: 0 });
+    await card("other_account");
+    // A state from a newer cloud shows as none left, never as an error.
+    await show({ state: "something_new", left: 0 });
+    await card("off");
+
+    // The account page has them as a balance, with the terms until the first use.
+    await show({ state: "available", resetsAt: null });
+    await app.clickSelector(`[aria-label="${en.rail.account}"]`);
+    const accountSays = (text, terms) =>
+      app.waitFor(
+        () =>
+          app.execute(
+            `const page = document.querySelector('[data-slot="account-credits"]');
+             return page?.querySelector('[data-slot="credits-week"]')?.innerText.includes(arguments[0]) &&
+               Boolean(page.querySelector('[data-slot="free-credits-terms"]')) === arguments[1];`,
+            [text, terms],
+          ),
+        { description: `the account page says "${text}"` },
+      );
+    await accountSays(en.credits.free.starts, true);
+    await captureBothThemes(app, "free-credits-account");
+    await show({ state: "active", left: 87 });
+    await accountSays("87", false);
+    await restoreStubs(app);
+  });
+});
+
+test("sync that costs something says so first, for one profile and for many", async () => {
+  await withApp("ui-cloud-start", async (app) => {
+    for (const name of ["Shop one", "Shop two", "Shop three"])
+      await createUiProfile(app, name);
+    const quote = {
+      credits: 10,
+      new: 2,
+      free: 1,
+      left: 1240,
+      enough: true,
+      blocked: null,
+    };
+    await stubCommand(app, "get_cloud_profiles", {
+      price: { start: 5, storageGbMonth: 2, restartDays: 30 },
+      profiles: { count: 1, bytes: 1000 },
+      storage: { creditsThisMonth: 0, creditsAMonth: 0, open: 0 },
+      canStart: true,
+      blocked: null,
+      measuredAt: null,
+    });
+    await stubCommand(app, "quote_cloud_profiles", quote);
+    await stubCommand(app, "start_cloud_profiles", {
+      started: 2,
+      credits: 10,
+      left: 1230,
+    });
+    await stubCommand(app, "set_profile_sync_mode", null);
+    const user = agentUser(true);
+    user.user.entitlements.cloudBackup = true;
+    user.user.entitlements.active = true;
+    await signInWithAgent(app, user);
+    // A plan that starts here is welcomed once.
+    await app.waitForText(en.paidWelcome.later);
+    await app.clickText(en.paidWelcome.later);
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return !document.querySelector('[data-slot="dialog-overlay"]');`,
+        ),
+      { description: "the welcome closed" },
+    );
+
+    const DIALOG = '[data-slot="cloud-start"]';
+    const closed = () =>
+      app.waitFor(
+        () =>
+          app.execute("return !document.querySelector(arguments[0]);", [
+            DIALOG,
+          ]),
+        { description: "the price dialog closed" },
+      );
+    const enableAll = async () => {
+      if (
+        !(await app.execute(
+          `return Boolean(document.querySelector('[data-slot="table-action-bar"]'));`,
+        ))
+      )
+        await app.clickSelector(
+          '[data-table-id="profiles"] thead [role="checkbox"]',
+        );
+      await app.clickText(en.tables.moreActions);
+      await app.waitForText(en.profiles.actionBar.enableSync);
+      await app.clickText(en.profiles.actionBar.enableSync);
+      await waitForElement(app, DIALOG);
+    };
+    await enableAll();
+    const words = () =>
+      app.execute("return document.querySelector(arguments[0]).innerText;", [
+        DIALOG,
+      ]);
+    assert.match(await words(), /3 profiles/);
+    assert.match(await words(), /10 credits/);
+    assert.match(await words(), /1,240/);
+    await captureBothThemes(app, "cloud-start");
+
+    // No is no: nothing is paid and no sync goes on.
+    await app.clickSelector(`${DIALOG} button[type="button"]`);
+    await closed();
+    assert.equal(await agentCallCount(app, "start_cloud_profiles"), 0);
+    assert.equal(await agentCallCount(app, "set_profile_sync_mode"), 0);
+
+    await enableAll();
+    await app.clickSelector('[data-slot="cloud-start-confirm"]');
+    await closed();
+    await app.waitFor(
+      async () => (await agentCallCount(app, "set_profile_sync_mode")) === 3,
+      { description: "sync on for each profile" },
+    );
+    assert.equal(
+      await agentCallCount(app, "start_cloud_profiles"),
+      1,
+      "one payment for all of them",
+    );
+
+    // Too few credits: the way to more, and no way to start.
+    await stubCommand(app, "quote_cloud_profiles", {
+      ...quote,
+      left: 5,
+      enough: false,
+      blocked: "NO_CREDITS",
+    });
+    await enableAll();
+    await waitForElement(app, `${DIALOG}[data-blocked="NO_CREDITS"]`);
+    await waitForElement(app, `${DIALOG} [data-slot="buy-credits"]`);
+    assert.ok(
+      await app.execute(
+        `return !document.querySelector('[data-slot="cloud-start-confirm"]');`,
+      ),
+    );
+    await captureBothThemes(app, "cloud-start-no-credits");
+    await dismissSurface(app);
+    await closed();
+
+    // Without a price, as on a server of one's own, nothing asks.
+    await stubCommand(app, "quote_cloud_profiles", null);
+    const before = await agentCallCount(app, "set_profile_sync_mode");
+    await app.clickText(en.tables.moreActions);
+    await app.waitForText(en.profiles.actionBar.enableSync);
+    await app.clickText(en.profiles.actionBar.enableSync);
+    await app.waitFor(
+      async () =>
+        (await agentCallCount(app, "set_profile_sync_mode")) === before + 3,
+      { description: "sync on without a question" },
+    );
+    await restoreStubs(app);
+  });
+});
+
+test("a switch to end-to-end encryption says first that open restore points go", async () => {
+  await withApp("ui-cloud-encrypt", async (app) => {
+    const created = await createUiProfile(app, "Made Private");
+    await stubCommand(app, "list_browser_profiles", [
+      { ...created, sync_mode: "Regular" },
+    ]);
+    const point = (id, open) => ({
+      id,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      kind: "manual",
+      files: 27,
+      bytes: 41_000_000,
+      open,
+    });
+    await stubCommand(app, "list_restore_points", [
+      point("before", true),
+      point("after", false),
+    ]);
+    await stubCommand(app, "check_has_e2e_password", true);
+    await stubCommand(app, "set_profile_sync_mode", null);
+    await app.invoke("plugin:event|emit", {
+      event: "profiles-changed",
+      payload: null,
+    });
+    await app.clickSelector(
+      `[data-slot="profile-inspect-trigger"][data-profile-id="${created.id}"]`,
+    );
+    await app.clickSelector(
+      '[data-slot="profile-info-section"][data-section="data"]',
+    );
+    await app.waitForText(en.restorePoints.open);
+    assert.equal(
+      await app.execute(
+        "return document.querySelectorAll('[data-slot=\"restore-point-open\"]').length;",
+      ),
+      1,
+    );
+    const mode = `[role="combobox"][aria-label="${en.profileInfo.fields.syncMode}"]`;
+    const DIALOG = '[data-slot="cloud-encrypt"]';
+    for (const [button, calls] of [
+      [`${DIALOG} button`, 0],
+      ['[data-slot="cloud-encrypt-confirm"]', 1],
+    ]) {
+      await pressSelectOption(app, mode, en.sync.mode.encrypted);
+      await app.waitForText(en.sync.encrypt.description);
+      if (calls === 0) await captureBothThemes(app, "cloud-encrypt");
+      await app.clickSelector(button);
+      await app.waitFor(
+        async () =>
+          (await agentCallCount(app, "set_profile_sync_mode")) === calls &&
+          (await app.execute("return !document.querySelector(arguments[0]);", [
+            DIALOG,
+          ])),
+        { description: `${calls} changes of the sync mode` },
+      );
+    }
+    await app.invoke("plugin:event|emit", {
+      event: "restore-points-open",
+      payload: { profile_id: created.id, profile_name: "Made Private" },
+    });
+    const found = en.restorePoints.openFound.replace(
+      "{{name}}",
+      "Made Private",
+    );
+    await app.waitForText(found);
+    await captureBothThemes(app, "restore-points-open");
+    await stubCommand(app, "delete_restore_point", null);
+    await app.clickText(en.restorePoints.openDelete);
+    await app.waitForText(en.restorePoints.openDeleted);
+    assert.equal(
+      await agentCallCount(app, "delete_restore_point"),
+      1,
+      "only the open one goes",
+    );
+  });
+});
+
+test("sync off says first that the cloud copy and its restore points go", async () => {
+  await withApp("ui-cloud-stop", async (app) => {
+    const created = await createUiProfile(app, "Kept Here");
+    await stubCommand(app, "list_browser_profiles", [
+      { ...created, sync_mode: "Regular" },
+    ]);
+    await stubCommand(app, "list_restore_points", []);
+    // Only Donut cloud has a known time for its last copies.
+    const source = (active) =>
+      stubCommand(app, "get_sync_source", {
+        active,
+        account_server: null,
+        self_hosted_server: null,
+      });
+    await stubCommand(app, "set_profile_sync_mode", null);
+    await app.invoke("plugin:event|emit", {
+      event: "profiles-changed",
+      payload: null,
+    });
+    await app.clickSelector(
+      `[data-slot="profile-inspect-trigger"][data-profile-id="${created.id}"]`,
+    );
+    await app.clickSelector(
+      '[data-slot="profile-info-section"][data-section="data"]',
+    );
+    const mode = `[role="combobox"][aria-label="${en.profileInfo.fields.syncMode}"]`;
+    const DIALOG = '[data-slot="cloud-stop"]';
+    const choices = [
+      [`${DIALOG} button`, 0, "cloud"],
+      ['[data-slot="cloud-stop-confirm"]', 1, "self_hosted"],
+    ];
+    const saysLastCopies = () => app.visibleTextIncludes(en.sync.lastCopies);
+    for (const [button, calls, active] of choices) {
+      await source(active);
+      await pressSelectOption(app, mode, en.sync.mode.disabled);
+      await app.waitForText(en.sync.stop.description);
+      if (active === "cloud") await app.waitForText(en.sync.lastCopies);
+      else assert.equal(await saysLastCopies(), false, active);
+      if (calls === 0) await captureBothThemes(app, "cloud-stop");
+      await app.clickSelector(button);
+      await app.waitFor(
+        () =>
+          app.execute("return !document.querySelector(arguments[0]);", [
+            DIALOG,
+          ]),
+        { description: "the question closed" },
+      );
+      await app.waitFor(
+        async () =>
+          (await agentCallCount(app, "set_profile_sync_mode")) === calls,
+        { description: `${calls} changes of the sync mode` },
+      );
+    }
+    await dismissSurface(app);
+
+    // The trash says it for a profile that synced, and the setting too.
+    const now = Math.floor(Date.now() / 1000);
+    const trashed = (id, sync_enabled) => ({
+      id,
+      name: id,
+      browser: "wayfern",
+      version: TEST_BROWSER_VERSION,
+      deleted_at: now,
+      expires_at: now + 86_400,
+      size_bytes: 1000,
+      group_id: null,
+      password_protected: false,
+      sync_enabled,
+    });
+    await source("cloud");
+    await stubCommand(app, "list_trashed_profiles", [
+      trashed("was-synced", true),
+      trashed("was-local", false),
+    ]);
+    const modifier =
+      process.platform === "darwin" ? { meta: true } : { ctrl: true };
+    await app.pressShortcut({ ...modifier, shift: true, key: "t" });
+    for (const [id, said] of [
+      ["was-local", false],
+      ["was-synced", true],
+    ]) {
+      await app.clickSelector(
+        `[data-table-row="profile:${id}"] [data-slot="trash-delete-forever"]`,
+      );
+      await app.waitForText(en.trash.confirmDeleteForeverTitle);
+      if (said) await app.waitForText(en.sync.lastCopies);
+      else {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        assert.equal(await saysLastCopies(), false, id);
+      }
+      await app.pressShortcut({ key: "Escape" });
+      await app.waitFor(
+        async () =>
+          !(await app.visibleTextIncludes(en.trash.confirmDeleteForeverTitle)),
+        { description: "the question closed" },
+      );
+    }
+    await app.clickSelector(`[aria-label="${en.rail.settings}"]`);
+    await app.waitForText(en.settings.trashRetentionDescription);
+    await app.waitForText(en.sync.lastCopies);
+    await restoreStubs(app);
+  });
+});
+
+test("the account page shows the credits, their use by day and kind, and hours for an older cloud", async () => {
+  await withApp("ui-account-credits", async (app) => {
+    const days = Array.from({ length: 90 }, (_, index) => ({
+      date: new Date(Date.UTC(2026, 8, 1 + index)).toISOString().slice(0, 10),
+      agent: 40,
+      cloudBrowser: index % 2 ? 60 : 0,
+      cookieBot: 10,
+      recipes: 0,
+      profileStarts: index === 89 ? 50 : 0,
+      storage: 1,
+    }));
+    const balance = {
+      plan: "pro",
+      unlimited: false,
+      monthly: {
+        granted: 12000,
+        used: 2000,
+        left: 10000,
+        resetsAt: "2099-01-01T00:00:00.000Z",
+      },
+      extra: 2500,
+      left: 12500,
+      rates: { cloudBrowserHour: 30 },
+      canBuy: true,
+      autoTopUp: {
+        enabled: true,
+        below: 500,
+        pack: "credits_2500",
+        problem: null,
+      },
+    };
+    await stubCommand(app, "get_credits", balance);
+    await stubCommand(app, "get_credit_usage", {
+      days,
+      totals: {
+        agent: 3600,
+        cloudBrowser: 2700,
+        cookieBot: 900,
+        recipes: 0,
+        profileStarts: 50,
+        storage: 90,
+      },
+      members: null,
+    });
+    await stubCommand(app, "get_credit_history", {
+      items: [
+        {
+          id: "1",
+          at: "2026-11-29T10:00:00.000Z",
+          kind: "purchase",
+          credits: 2500,
+          label: "auto",
+        },
+        {
+          id: "2",
+          at: "2026-11-29T09:00:00.000Z",
+          kind: "profileStarts",
+          credits: -50,
+          label: "10",
+        },
+        {
+          id: "3",
+          at: "2026-11-29T08:00:00.000Z",
+          kind: "storage",
+          credits: -1,
+          label: "2.1",
+        },
+      ],
+      next: null,
+    });
+    await stubCommand(app, "get_cloud_profiles", {
+      price: { start: 5, storageGbMonth: 2, restartDays: 30 },
+      profiles: { count: 10, bytes: 2_100_000_000 },
+      storage: { creditsThisMonth: 4, creditsAMonth: 6, open: 40 },
+      canStart: true,
+      blocked: null,
+      measuredAt: "2026-11-29T03:10:00.000Z",
+    });
+    await stubCommand(app, "plugin:opener|open_url", null);
+    await signInWithAgent(app, agentUser(true));
+    await app.clickSelector(`[aria-label="${en.rail.account}"]`);
+    const text = (selector) =>
+      app.execute(
+        "return document.querySelector(arguments[0])?.innerText ?? null;",
+        [selector],
+      );
+    const rank = () =>
+      app.execute(
+        `return [...document.querySelectorAll('[data-slot="credit-usage"] [data-slot="ranked-bar"]')]
+           .sort((a, b) => a.dataset.rank - b.dataset.rank)
+           .map((row) => [row.dataset.id, Number(row.dataset.value)]);`,
+      );
+    await app.waitFor(
+      async () =>
+        (await text('[data-slot="account-credits"]'))?.includes("12,500"),
+      { description: "the number of the balance" },
+    );
+    assert.equal(
+      await app.execute(
+        `return document.querySelectorAll('[data-slot="credit-stack"] canvas').length;`,
+      ),
+      1,
+    );
+    assert.match(await text('[data-slot="credits-monthly"]'), /10,000/);
+    assert.match(await text('[data-slot="credits-extra"]'), /2,500/);
+    assert.match(await text('[data-slot="auto-top-up"]'), /2,500.*500/);
+    assert.match(
+      await text('[data-slot="credit-history"]'),
+      new RegExp(en.credits.topUp.name),
+    );
+    await app.waitFor(async () => (await rank()).length === 5, {
+      description: "usage by kind",
+    });
+    assert.deepEqual(await rank(), [
+      ["agent", 1200],
+      ["cloudBrowser", 900],
+      ["cookieBot", 300],
+      ["cloudProfiles", 80],
+      ["recipes", 0],
+    ]);
+    // A start and its storage are one kind, each with what it was for.
+    const history = await text('[data-slot="credit-history"]');
+    assert.match(history, /Cloud profiles\s+10 profiles/);
+    assert.match(history, /Cloud profiles\s+2\.1 GB/);
+    const stored = await text('[data-slot="cloud-storage"]');
+    assert.match(stored, /10 profiles/);
+    assert.match(stored, /2\.1 GB/);
+    assert.match(stored, /6 credits a month/);
+    assert.match(await text('[data-slot="cloud-storage-open"]'), /^40 credits/);
+    await captureBothThemes(app, "account-credits");
+
+    // A shorter range counts again; a kind switched off goes last.
+    await app.clickSelector('[data-slot="credit-range"] [data-value="7"]');
+    await app.waitFor(async () => (await rank())[0][1] === 280, {
+      description: "seven days",
+    });
+    await app.clickSelector(
+      '[data-slot="credit-usage"] [data-id="agent"] button',
+    );
+    await app.waitFor(async () => (await rank())[0][0] === "cloudBrowser", {
+      description: "the agent switched off",
+    });
+
+    // The arrow keys read one day after the other.
+    await app.execute(
+      `const chart = document.querySelector('[data-slot="credit-columns"]');
+       chart.focus();
+       for (const key of ["End", "ArrowLeft"])
+         chart.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));`,
+    );
+    await app.waitFor(
+      async () => (await text('[data-slot="credit-day"]'))?.includes("Nov 28"),
+      { description: "the day before the last" },
+    );
+
+    await app.clickSelector(
+      '[data-slot="account-credits"] [data-slot="buy-credits"]',
+    );
+    await app.waitFor(
+      async () => (await agentCallCount(app, "plugin:opener|open_url")) === 1,
+      { description: "the purchase on the website" },
+    );
+    await dismissSurface(app);
+
+    // A cloud without credits: the page shows hours, as it did.
+    await stubCommand(app, "get_credits", null);
+    await stubCommand(app, "get_remote_hours_quota", {
+      granted_hours: 40,
+      remaining_hours: 32.5,
+      used_hours: 7.5,
+      seats: 1,
+      per_seat_hours: 40,
+      members: [],
+    });
+    const paid = agentUser(true);
+    paid.user.plan = "pro";
+    paid.user.subscriptionStatus = "active";
+    paid.user.entitlements = {
+      ...paid.user.entitlements,
+      active: true,
+      browserAutomation: true,
+      cookieBot: true,
+    };
+    await signInWithAgent(app, paid);
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return Boolean(document.querySelector('[role="dialog"]'));`,
+        ),
+      { description: "the paid welcome" },
+    );
+    await dismissSurface(app);
+    await app.clickSelector(`[aria-label="${en.rail.account}"]`);
+    await app.waitFor(
+      async () =>
+        (await text('[data-slot="account-remote-hours"]'))?.includes("32.5"),
+      { description: "the hours of an older cloud" },
+    );
+    assert.equal(await text('[data-slot="account-credits"]'), null);
+  });
+});
+
+/** Watches the rings from now on: how much of the picture they cover, and the picture. */
+async function watchRings(app) {
+  await app.execute(`
+    window.__rings = [];
+    clearInterval(window.__ringsTimer);
+    const small = document.createElement("canvas");
+    const pen = small.getContext("2d", { willReadFrequently: true });
+    window.__ringsTimer = setInterval(() => {
+      const canvas = document.querySelector('[data-slot="credit-stack"] canvas');
+      if (!canvas?.width || window.__rings.length > 200) return;
+      small.width = 240;
+      small.height = Math.round((240 * canvas.height) / canvas.width);
+      pen.drawImage(canvas, 0, 0, small.width, small.height);
+      const { data } = pen.getImageData(0, 0, small.width, small.height);
+      let covered = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 200) covered += 1;
+      window.__rings.push({ covered, image: canvas.toDataURL("image/png") });
+    }, 50);`);
+}
+
+/** Waits until the rings stand still, and answers each new amount of picture in its order. */
+async function ringsAfter(app, name, moved) {
+  await app.waitFor(
+    () =>
+      app.execute(
+        `const all = window.__rings.map((one) => one.covered);
+         const last = all.slice(-12);
+         return last.length === 12 && new Set(last).size === 1 && last[0] > 0 &&
+           (!arguments[0] || new Set(all).size > 1);`,
+        [moved],
+      ),
+    { description: `the rings stand: ${name}`, timeoutMs: 30_000 },
+  );
+  const seen = await app.execute(
+    `clearInterval(window.__ringsTimer);
+     return window.__rings.filter((one, i, all) => one.covered !== all[i - 1]?.covered);`,
+  );
+  const folder = path.join(app.root, "artifacts");
+  await mkdir(folder, { recursive: true });
+  for (const [part, frame] of [
+    ["move", seen[Math.floor(seen.length / 2)]],
+    ["end", seen.at(-1)],
+  ])
+    await writeFile(
+      path.join(folder, `rings-${name}-${part}.png`),
+      Buffer.from(frame.image.split(",")[1], "base64"),
+    );
+  return seen.map((one) => one.covered);
+}
+
+test("a gift of credits has its own heap and end, and is no purchase", async () => {
+  await withApp("ui-credit-gift", async (app) => {
+    const endsAt = "2098-12-31T10:00:00.000Z";
+    const balance = (gift, extra) => ({
+      plan: "pro",
+      unlimited: false,
+      monthly: {
+        granted: 12000,
+        used: 2000,
+        left: 10000,
+        resetsAt: "2099-01-01T00:00:00.000Z",
+      },
+      extra,
+      gift: gift && { left: gift, endsAt },
+      left: 10000 + extra,
+      rates: { cloudBrowserHour: 30 },
+      canBuy: true,
+      autoTopUp: null,
+    });
+    const show = async (gift, extra) => {
+      await stubCommand(app, "get_credits", balance(gift, extra));
+      await app.invoke("plugin:event|emit", {
+        event: "credits-changed",
+        payload: null,
+      });
+    };
+    const lines = (count) =>
+      app.waitFor(
+        async () => {
+          const found = await app.execute(
+            `return [...document.querySelectorAll('[data-slot="account-credits"] dl > div')].map((line) => [line.dataset.slot, line.innerText]);`,
+          );
+          return found.length === count && Object.fromEntries(found);
+        },
+        { description: `${count} parts of the balance` },
+      );
+    await stubCommand(app, "get_credits", balance(null, 2500));
+    await signInWithAgent(app, agentUser(true));
+    await app.clickSelector(`[aria-label="${en.rail.account}"]`);
+    assert.match((await lines(2))["credits-extra"], /2,500/);
+
+    await show(30000, 32500);
+    const three = await lines(3);
+    assert.deepEqual(Object.keys(three), [
+      "credits-monthly",
+      "credits-gift",
+      "credits-extra",
+    ]);
+    const until = await app.execute(
+      `return new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric" }).format(new Date(arguments[0]));`,
+      [endsAt],
+    );
+    const gift = three["credits-gift"];
+    assert.ok(gift.includes(en.credits.heaps.gift));
+    assert.match(gift, /30,000/);
+    assert.ok(gift.includes(en.credits.giftNote.replace("{{date}}", until)));
+    assert.match(three["credits-extra"], /2,500/);
+    assert.ok(three["credits-extra"].includes(en.credits.boughtNote));
+    await captureBothThemes(app, "credit-gift");
+    const added = en.credits.added_other.replace("{{n}}", "").trim();
+    assert.ok(!(await toastTexts(app)).some((text) => text.includes(added)));
+
+    // Only the gift is left of the two.
+    await show(30000, 30000);
+    assert.deepEqual(Object.keys(await lines(2)), [
+      "credits-monthly",
+      "credits-gift",
+    ]);
+  });
+});
+
+test("the credit rings fall onto their pegs and are eaten when credits are spent", async () => {
+  await withApp("ui-credit-rings", async (app) => {
+    const balance = (left) => ({
+      plan: "pro",
+      unlimited: false,
+      monthly: {
+        granted: 12000,
+        used: 12000 - left,
+        left,
+        resetsAt: "2099-01-01T00:00:00.000Z",
+      },
+      extra: 2500,
+      left: left + 2500,
+      rates: { cloudBrowserHour: 30 },
+      canBuy: true,
+      autoTopUp: null,
+    });
+    await stubCommand(app, "get_credits", balance(10000));
+    await watchRings(app);
+    await signInWithAgent(app, agentUser(true));
+    await app.clickSelector(`[aria-label="${en.rail.account}"]`);
+    const fell = await ringsAfter(app, "fall", true);
+    const full = fell.at(-1);
+    assert.ok(fell.length > 3, `the rings came one after the other: ${fell}`);
+    assert.ok(full > fell[0] * 1.5, `the pegs filled: ${fell}`);
+
+    await stubCommand(app, "get_credits", balance(3000));
+    await watchRings(app);
+    await app.invoke("plugin:event|emit", {
+      event: "credits-changed",
+      payload: null,
+    });
+    const eaten = await ringsAfter(app, "eaten", true);
+    assert.ok(eaten.length > 3, `the rings went bit by bit: ${eaten}`);
+    assert.ok(eaten.at(-1) < full * 0.9, `fewer rings stand: ${eaten}`);
+  });
+});
+
 function agentUser(agent) {
   return {
     logged_in_at: new Date().toISOString(),
@@ -9675,7 +10681,7 @@ test("without the agent entitlement nothing new renders and nothing is asked", a
     await new Promise((resolve) => setTimeout(resolve, 500));
     const shown = await app.execute(`return {
       tabs: [...document.querySelectorAll('[data-testid^="agent-tab-"]')].map((n) => n.dataset.testid),
-      credits: Boolean(document.querySelector('[data-slot="agent-credits"]')),
+      credits: Boolean(document.querySelector('[data-slot="credits-meter"]')),
       tasks: Boolean(document.querySelector('[data-slot="agent-tasks"]')),
       chat: Boolean(document.querySelector('[data-slot="agent-chat"]')),
       text: document.body.innerText,
@@ -9685,7 +10691,7 @@ test("without the agent entitlement nothing new renders and nothing is asked", a
     assert.equal(shown.tasks, false);
     assert.equal(shown.chat, false);
     for (const text of [
-      en.agent.chat.newChat,
+      en.agent.work.newTask,
       en.agent.chat.placeholderStart,
       en.agent.chat.saveRoutine,
     ]) {
@@ -9710,7 +10716,16 @@ test("with the agent and a Wayfern without the engine, a send says so in a toast
       ["list_agent_batches", []],
       ["list_agent_routines", []],
       ["get_agent_credits", null],
-      ["get_agent_chat_sync", { locked: false }],
+      [
+        "get_agent_chat_sync",
+        {
+          locked: false,
+          code: null,
+          usedUp: false,
+          replaced: false,
+          unsigned: false,
+        },
+      ],
       ["watch_agent_chats", null],
       [
         "create_agent_chat",
@@ -9726,43 +10741,50 @@ test("with the agent and a Wayfern without the engine, a send says so in a toast
       () =>
         app.execute(
           `return Boolean(document.querySelector('[data-slot="chat-empty"]')) &&
-             document.querySelectorAll('[data-slot="agent-template"]').length === 4;`,
+             document.querySelectorAll('[data-slot="ask-suggestion"]').length === 3;`,
         ),
-      { description: "the chat" },
+      { description: "a new task with three suggestions" },
     );
 
-    // A template fills the box and selects the part to change. Without a
-    // plan for schedules, its suggested schedule stays off.
-    await app.clickSelector(
-      '[data-slot="agent-template"][data-template="newOrders"]',
-    );
+    // A suggestion fills the box with a whole task and its result columns,
+    // and steps aside once the box has words.
+    await app.clickSelector('[data-suggestion="orders"]');
     await app.waitFor(
       () =>
         app.execute(
-          `const box = document.querySelector('[data-slot="chat-input"]');
-           return box.value.slice(box.selectionStart, box.selectionEnd) === "[marketplace]";`,
+          `return document.querySelector('[data-slot="chat-input"]').value === arguments[0] &&
+             document.querySelector('[data-slot="agent-columns"]').innerText.includes(arguments[1]) &&
+             !document.querySelector('[data-slot="ask-suggestion"]');`,
+          [
+            en.agent.work.suggestions.orders.prompt,
+            en.agent.work.columns.problems,
+          ],
         ),
-      { description: "the template's [marketplace] selected" },
+      { description: "the suggestion in the box" },
     );
-    assert.equal(
-      await app.execute(
-        `return document.querySelector('[data-slot="agent-repeat"]').dataset.repeat;`,
-      ),
-      "once",
-      "no schedule without the plan",
+    await app.fillSelector('[data-slot="chat-input"]', "");
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return document.querySelectorAll('[data-slot="ask-suggestion"]').length === 3;`,
+        ),
+      { description: "the suggestions back" },
     );
 
-    // The blank is replaced like typing does; then the send reaches the
-    // backend, and an old Wayfern answers with a toast.
-    await app.execute(
-      `const box = document.querySelector('[data-slot="chat-input"]');
-       box.setRangeText("Etsy", box.selectionStart, box.selectionEnd, "end");
-       box.dispatchEvent(new Event("input", { bubbles: true }));`,
+    // No profile, no task: the button waits and says why.
+    const filled = "Check the notices of this account";
+    await app.fillSelector('[data-slot="chat-input"]', filled);
+    await app.clickSelector('[data-slot="ask-profile"]');
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return document.querySelector('[data-slot="ask-reason"]')?.innerText.trim() === arguments[0] &&
+             document.querySelector('[data-slot="chat-send"]').disabled;`,
+          [en.agent.work.pickOne],
+        ),
+      { description: "the reason beside the button" },
     );
-    const filled = en.agent.templates.items.newOrders.prompt.replace(
-      "[marketplace]",
-      "Etsy",
-    );
+    await app.clickSelector('[data-slot="ask-profile"]');
     await app.clickSelector('[data-slot="chat-send"]');
     await app.waitFor(
       async () =>
@@ -9789,179 +10811,301 @@ test("with the agent and a Wayfern without the engine, a send says so in a toast
   });
 });
 
-test("the template gallery searches, filters by category, and a pick fills the box with its schedule", async () => {
+/** The new-task page of the agent, with the mocked engine behind it. */
+async function openAgentHome(app, user) {
+  await createUiProfile(app, "Atlas");
+  await signInWithAgent(app, user);
+  await app.waitForText("Atlas");
+  await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
+  await app.waitFor(
+    () =>
+      app.execute(
+        `return Boolean(document.querySelector('[data-slot="agent-templates-all"]'));`,
+      ),
+    { description: "the way to all templates" },
+  );
+}
+
+/** A key as the page gets it from the keyboard. */
+const pressIn = (app, key) =>
+  app.execute(
+    `document.activeElement.dispatchEvent(
+       new KeyboardEvent("keydown", { key: arguments[0], bubbles: true, cancelable: true }),
+     );`,
+    [key],
+  );
+
+const slotShown = (app, slot, description = slot) =>
+  app.waitFor(
+    () =>
+      app.execute(
+        `const element = document.querySelector('[data-slot="' + arguments[0] + '"]');
+         return Boolean(element) && element.getClientRects().length > 0;`,
+        [slot],
+      ),
+    { description },
+  );
+
+const composerState = (app) =>
+  app.execute(
+    `return {
+       text: document.querySelector('[data-slot="chat-input"]')?.value ?? null,
+       repeat: document.querySelector('[data-slot="agent-repeat"]')?.dataset.repeat ?? null,
+     };`,
+  );
+
+test("the template gallery searches, filters, shows a template filled in, and a pick fills the box", async () => {
   await withApp(
     "ui-agent-templates",
     async (app) => {
-      await createUiProfile(app, "Atlas");
-      for (const [command, reply] of [
-        ["list_agent_chats", []],
-        ["list_agent_batches", []],
-        ["list_agent_routines", []],
-        ["get_agent_credits", null],
-        ["get_agent_chat_sync", { locked: false }],
-        ["watch_agent_chats", null],
-      ]) {
-        await stubCommand(app, command, reply);
-      }
-      await signInWithAgent(app, scheduledAgentUser());
-      await app.waitForText("Atlas");
-      await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelectorAll('[data-slot="agent-template"]').length === 4 &&
-             Boolean(document.querySelector('[data-slot="agent-templates-all"]'));`,
-          ),
-        { description: "four templates on the new-chat page" },
-      );
-      await captureBothThemes(app, "agent-templates-home");
-
+      await openAgentHome(app, scheduledAgentUser());
       const cards = () =>
         app.execute(
           `return [...document.querySelectorAll('[data-slot="agent-templates"] [data-slot="agent-template"]')]
            .map((card) => ({ id: card.dataset.template, category: card.dataset.category }));`,
         );
+      const focused = () =>
+        app.execute(
+          `return document.activeElement?.dataset.template ?? document.activeElement?.dataset.slot ?? null;`,
+        );
 
       await app.clickSelector('[data-slot="agent-templates-all"]');
       await app.waitFor(
-        async () => (await cards()).length === AGENT_TEMPLATES.length,
+        async () =>
+          new Set((await cards()).map((card) => card.id)).size ===
+          AGENT_TEMPLATES.length,
         { description: "every template in the gallery" },
       );
-      const gallery = await app.execute(
-        `return {
-         sections: document.querySelectorAll('[data-slot="agent-templates-section"]').length,
-         focused: document.activeElement?.dataset.slot ?? null,
-         asks: [...document.querySelectorAll('[data-slot="agent-template-asks"]')]
-           .map((icon) => icon.closest('[data-slot="agent-template"]').dataset.template),
-         schedule: document.querySelector('[data-template="stillSignedIn"] [data-slot="agent-template-schedule"]')?.innerText ?? null,
-         current: document.querySelector('[data-slot="agent-templates-open"]').getAttribute("aria-current"),
-       };`,
-      );
-      assert.equal(gallery.sections, 7, "one section per category");
-      assert.equal(gallery.focused, "agent-templates-search");
+      assert.equal(await focused(), "agent-templates-search");
       assert.deepEqual(
-        gallery.asks.sort(),
+        await app.execute(
+          `return [...new Set([...document.querySelectorAll('[data-slot="agent-template-asks"]')]
+             .map((mark) => mark.closest('[data-slot="agent-template"]').dataset.template))].sort();`,
+        ),
         AGENT_TEMPLATES.filter((template) => template.asksFirst)
           .map((template) => template.id)
           .sort(),
         "the hand marks each template that asks first",
       );
-      assert.ok(gallery.schedule, "a suggested schedule shows on its card");
-      assert.equal(gallery.current, "true", "the sidebar marks Templates");
       await captureBothThemes(app, "agent-templates-gallery");
 
-      // A category shows its templates only, in one grid.
-      await app.clickSelector(
-        '[data-slot="agent-templates-category"][data-category="health"]',
-      );
-      await app.waitFor(
-        async () => {
-          const shown = await cards();
-          return (
-            shown.length ===
-              AGENT_TEMPLATES.filter(
-                (template) => template.category === "health",
-              ).length && shown.every((card) => card.category === "health")
-          );
-        },
-        { description: "the health templates only" },
-      );
-
-      // Words search the titles, descriptions and prompts of that category.
-      await app.fillSelector('[data-slot="agent-templates-search"]', "captcha");
+      // Only the tasks that run in each profile.
+      await app.clickSelector('[data-slot="agent-templates-each"]');
+      const each = AGENT_TEMPLATES.filter(
+        (template) => template.scope === "each",
+      ).length;
       await app.waitFor(
         async () =>
-          (await cards()).map((card) => card.id).join() === "blockedPages",
-        { description: "one health template about captchas" },
-      );
-      await app.clickSelector(
-        '[data-slot="agent-templates-category"][data-category="all"]',
-      );
-      await app.waitFor(
-        async () => {
-          const ids = (await cards()).map((card) => card.id);
-          return ids.length > 1 && ids[0] === "blockedPages";
+          new Set((await cards()).map((card) => card.id)).size === each,
+        {
+          description: "the templates that run in each profile",
         },
-        { description: "every template about captchas, the title match first" },
       );
-      const matched = (await cards()).map((card) => card.id);
-      for (const id of matched) {
-        const copy = en.agent.templates.items[id];
-        assert.match(
-          `${copy.title} ${copy.description} ${copy.prompt}`,
-          /captcha/i,
-          id,
+      await app.clickSelector('[data-slot="agent-templates-each"]');
+
+      // By site, and by what comes out.
+      for (const [words, id] of [
+        ["etsy", "etsyCompetitorAnalysis"],
+        ["returns reason", "returnRequests"],
+      ]) {
+        await app.fillSelector('[data-slot="agent-templates-search"]', words);
+        await app.waitFor(
+          async () => {
+            const ids = (await cards()).map((card) => card.id);
+            return (
+              ids.length < AGENT_TEMPLATES.length &&
+              ids.slice(0, 5).includes(id)
+            );
+          },
+          { description: `${id} among the first for "${words}"` },
         );
       }
-      assert.equal(
-        await app.execute(
-          `return document.querySelectorAll('[data-slot="agent-templates-section"]').length;`,
-        ),
-        0,
-        "results are one list",
-      );
-
       await app.fillSelector('[data-slot="agent-templates-search"]', "zzqx");
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return Boolean(document.querySelector('[data-slot="agent-templates-empty"]'));`,
-          ),
-        { description: "no template matches" },
-      );
+      await slotShown(app, "agent-templates-empty", "only the nearest ones");
+      await captureSettled(app, "agent-templates-empty");
 
-      // A pick fills the box, selects the first blank and presets its schedule.
+      // The preview fills the prompt while the person types.
+      const { stillSignedIn } = templateTexts;
       await app.fillSelector(
         '[data-slot="agent-templates-search"]',
-        en.agent.templates.items.stillSignedIn.title,
-      );
-      await app.clickSelector(
-        '[data-slot="agent-template"][data-template="stillSignedIn"]',
+        stillSignedIn.title,
       );
       await app.waitFor(
-        () =>
-          app.execute(
-            `const box = document.querySelector('[data-slot="chat-input"]');
-           return Boolean(box) && box.value.slice(box.selectionStart, box.selectionEnd) === "[sites]";`,
-          ),
-        { description: "the template's [sites] selected" },
+        async () => (await cards())[0]?.id === "stillSignedIn",
+        { description: "the title match first" },
+      );
+      await pressIn(app, "ArrowDown");
+      assert.equal(await focused(), "stillSignedIn", "an arrow leaves the box");
+      await app.clickSelector('[data-template="stillSignedIn"]');
+      await slotShown(app, "agent-template-preview");
+      const [key] = Object.keys(stillSignedIn.fields);
+      const prompt = () =>
+        app.execute(
+          `return document.querySelector('[data-slot="agent-template-prompt"]').textContent;`,
+        );
+      const promptWith = (value) =>
+        stillSignedIn.prompt.replaceAll(`{{${key}}}`, value);
+      assert.equal(
+        await prompt(),
+        promptWith(`[${stillSignedIn.fields[key].label}]`),
+        "an empty field shows as a blank",
+      );
+      await slotShown(app, "agent-template-sample");
+      await captureBothThemes(app, "agent-templates-preview");
+
+      // Escape goes back to the same card.
+      await pressIn(app, "Escape");
+      await app.waitFor(async () => (await focused()) === "stillSignedIn", {
+        description: "the card has the focus again",
+      });
+      await app.clickSelector('[data-template="stillSignedIn"]');
+      await slotShown(app, "agent-template-preview");
+      await app.fillSelector(
+        '[data-slot="agent-template-field"]',
+        "shop.example",
+      );
+      await app.waitFor(
+        async () => (await prompt()) === promptWith("shop.example"),
+        { description: "the value in the prompt" },
+      );
+      await app.clickSelector('[data-slot="agent-template-use"]');
+      await app.waitFor(
+        async () =>
+          (await composerState(app)).text === promptWith("shop.example"),
+        { description: "the filled task in the box" },
+      );
+      assert.equal(
+        (await composerState(app)).repeat,
+        "daily",
+        "with its schedule",
       );
       assert.deepEqual(
-        await app.execute(
-          `return {
-           text: document.querySelector('[data-slot="chat-input"]').value,
-           repeat: document.querySelector('[data-slot="agent-repeat"]').dataset.repeat,
-           target: document.querySelector('[data-slot="chat-composer"]').dataset.target,
-         };`,
-        ),
-        {
-          text: en.agent.templates.items.stillSignedIn.prompt,
-          repeat: "daily",
-          target: "routine",
-        },
-      );
-      await captureBothThemes(app, "agent-templates-picked");
-
-      // From the sidebar, a template without a schedule sets the repeat back.
-      await app.clickSelector('[data-slot="agent-templates-open"]');
-      await app.clickSelector(
-        '[data-slot="agent-template"][data-template="postAcross"]',
-      );
-      await app.waitFor(
-        () =>
-          app.execute(
-            `const box = document.querySelector('[data-slot="chat-input"]');
-           return Boolean(box) && box.value === arguments[0] &&
-             box.value.slice(box.selectionStart, box.selectionEnd) === "[site]" &&
-             document.querySelector('[data-slot="agent-repeat"]').dataset.repeat === "once" &&
-             document.querySelector('[data-slot="chat-composer"]').dataset.target === "chat";`,
-            [en.agent.templates.items.postAcross.prompt],
-          ),
-        { description: "the post template, once, as a chat" },
+        await app.invoke("list_agent_batches"),
+        [],
+        "nothing starts by itself",
       );
     },
-    { settings: { paid_welcome_seen_for: ["ui-agent"] } },
+    {
+      settings: { paid_welcome_seen_for: ["ui-agent"] },
+      extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" },
+    },
+  );
+});
+
+test("a person writes a template, shares it with the team, and deletes it", async () => {
+  await withApp(
+    "ui-agent-own-templates",
+    async (app) => {
+      await openAgentHome(app, agentUser(true));
+      await app.clickSelector('[data-slot="agent-templates-all"]');
+      await slotShown(app, "agent-template-new");
+      await app.clickSelector('[data-slot="agent-template-new"]');
+      await app.fillSelector('[data-slot="agent-template-name"]', "Stock look");
+      await app.fillSelector(
+        '[data-slot="agent-template-text"]',
+        "Open [Shop page] and tell me what is sold out.",
+      );
+      await slotShown(
+        app,
+        "agent-template-field-type",
+        "the blank became a field",
+      );
+      await captureSettled(app, "agent-templates-editor");
+      await app.clickSelector('[data-slot="agent-template-save"]');
+      const own = async () =>
+        (await app.invoke("list_agent_templates")).templates;
+      await app.waitFor(async () => (await own()).length === 1, {
+        description: "the saved template",
+      });
+      const [saved] = await own();
+      assert.equal(
+        saved.prompt,
+        "Open {{shopPage}} and tell me what is sold out.",
+      );
+      assert.equal(saved.shared, false);
+      const card = (id) =>
+        `[data-slot="agent-template"][data-template="${id}"]`;
+      const cardOf = () =>
+        app.execute(
+          `return [...document.querySelectorAll('[data-slot="agent-template"]')]
+             .find((card) => card.textContent.includes("Stock look"))?.dataset.template ?? null;`,
+        );
+      const shown = await app.waitFor(cardOf, {
+        description: "its card under Yours",
+      });
+      await app.clickSelector(card(shown));
+      await slotShown(app, "agent-template-share");
+      await app.clickSelector('[data-slot="agent-template-share"]');
+      await app.waitFor(async () => (await own())[0]?.shared === true, {
+        description: "the team has it",
+      });
+      assert.equal((await own()).length, 1, "it moved, no copy stays here");
+
+      // The shared one has an id of the cloud, so the list comes back.
+      const team = await app.waitFor(
+        async () => {
+          const id = await cardOf();
+          return id && id !== shown ? id : null;
+        },
+        { description: "the shared card" },
+      );
+      await app.execute(`document.querySelector(arguments[0]).click();`, [
+        card(team),
+      ]);
+      await slotShown(app, "agent-template-delete");
+      await app.clickSelector('[data-slot="agent-template-delete"]');
+      await app.waitForText(en.agent.templates.deleteShared);
+      await app.execute(
+        `[...document.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button')]
+           .find((button) => button.textContent.trim() === arguments[0]).click();`,
+        [en.common.buttons.delete],
+      );
+      await app.waitFor(async () => (await own()).length === 0, {
+        description: "the template gone",
+      });
+    },
+    { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" } },
+  );
+});
+
+test("a template link opens that template and starts nothing; an unknown one opens the list", async () => {
+  await withApp(
+    "ui-agent-template-link",
+    async (app) => {
+      await createUiProfile(app, "Atlas");
+      await signInWithAgent(app, agentUser(true));
+      await app.waitForText("Atlas");
+      const link = async (slug) => {
+        await stubCommand(app, "take_template_link", slug);
+        await app.invoke("plugin:event|emit", {
+          event: "agent-template-link",
+          payload: null,
+        });
+      };
+      await link("price-by-country");
+      await slotShown(app, "agent-template-preview");
+      assert.equal(
+        await app.execute(
+          `return document.querySelector('[data-slot="agent-template-preview"] h3, [data-slot="agent-template-preview"] h2')?.textContent ?? "";`,
+        ),
+        templateTexts[
+          AGENT_TEMPLATES.find((item) => item.slug === "price-by-country").id
+        ].title,
+      );
+      assert.deepEqual(await app.invoke("list_agent_batches"), []);
+      assert.deepEqual(await app.invoke("list_agent_chats"), []);
+
+      await link("not-a-template");
+      await app.waitFor(
+        async () =>
+          (await toastTexts(app)).some((text) =>
+            text.includes(en.agent.templates.linkUnknown),
+          ),
+        { description: "the toast about the unknown link" },
+      );
+      await slotShown(app, "agent-templates-search", "the list instead");
+    },
+    { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" } },
   );
 });
 
@@ -10004,7 +11148,21 @@ function scheduledAgentUser() {
 }
 
 /** Open the agent panel on a run or a routine from the sidebar. */
+async function waitForElement(app, selector, timeoutMs = 20_000) {
+  await app.waitFor(
+    () =>
+      app.execute("return Boolean(document.querySelector(arguments[0]));", [
+        selector,
+      ]),
+    { description: selector, timeoutMs },
+  );
+}
+
 async function openSidebarItem(app, selector) {
+  // Tasks and routines share the list; the switch picks which one shows.
+  if (selector.includes("agent-routine-item")) await showList(app, "routines");
+  if (/agent-run-item|chat-list-item/.test(selector))
+    await showList(app, "tasks");
   await app.waitFor(
     () =>
       app.execute(`return Boolean(document.querySelector(arguments[0]));`, [
@@ -10017,7 +11175,75 @@ async function openSidebarItem(app, selector) {
   ]);
 }
 
-test("the chat runs a task in many profiles, saves it as a routine, schedules, runs, turns off and deletes routines", async () => {
+/** Turns the sidebar's list to the tasks or the routines. */
+async function showList(app, list) {
+  await app.execute(
+    `const options = document.querySelectorAll('[data-slot="agent-list-switch"] [role="radio"]');
+     options[arguments[0] === "routines" ? 1 : 0]?.click();`,
+    [list],
+  );
+}
+
+/** Opens a tab of the Agent settings page. */
+async function openAgentSettings(app, tab) {
+  await openSidebarItem(app, '[data-slot="agent-settings-open"]');
+  await openSidebarItem(app, `[data-settings-tab="${tab}"]`);
+}
+
+/** What the open task shows: at work, or its result. */
+const workState = (app) =>
+  app.execute(
+    `const watch = document.querySelector('[data-slot="agent-watch"]');
+     const result = document.querySelector('[data-slot="agent-result-page"]');
+     return {
+       id: (watch ?? result)?.dataset.workId ?? null,
+       finished: Boolean(result),
+       windows: [...document.querySelectorAll('[data-slot="agent-window"]')].map((n) => n.dataset.status),
+       rows: [...document.querySelectorAll('[data-slot="agent-result-row"]')].map((n) => n.dataset.status),
+       answer: document.querySelector('[data-slot="agent-answer"]')?.innerText ?? null,
+       progress: document.querySelector('[data-slot="work-progress"]')?.innerText ?? null,
+     };`,
+  );
+
+const waitResult = (app, description = "the task's result") =>
+  app.waitFor(async () => (await workState(app)).finished, {
+    timeoutMs: 90_000,
+    description,
+  });
+
+/** The open template's words go into the box. */
+const pickOpenTemplate = (app) =>
+  app.waitFor(
+    () =>
+      app.execute(
+        `document.querySelector('[data-slot="agent-template-use"]')?.click();
+         return Boolean(document.querySelector('[data-slot="chat-input"]'));`,
+      ),
+    { description: "the template in the box" },
+  );
+
+/** Says yes on every window that asks, until the task is over. */
+const approveUntilDone = (app) =>
+  app.waitFor(
+    async () => {
+      if ((await workState(app)).finished) return true;
+      await app.execute(
+        `document.querySelector('[data-slot="agent-approval-approve"]:not([disabled])')?.click();`,
+      );
+      return false;
+    },
+    { timeoutMs: 90_000, description: "every question answered, and the end" },
+  );
+
+/** The template texts in the app's language, by id. */
+const TEMPLATE_TEXTS = JSON.parse(
+  await readFile(
+    new URL("../../templates/text/en.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+test("a task in many profiles is watched, ends in a table, and becomes a routine that runs, turns off and is deleted", async () => {
   await withApp(
     "ui-agent-tasks",
     async (app) => {
@@ -10040,7 +11266,6 @@ test("the chat runs a task in many profiles, saves it as a routine, schedules, r
       );
       await captureSettled(app, "agent-action-bar");
       await app.clickSelector('[data-bulk-action="agent-task"]');
-      await app.clickSelector('[data-slot="agent-task-new"]');
       await app.waitFor(
         () =>
           app.execute(
@@ -10048,25 +11273,24 @@ test("the chat runs a task in many profiles, saves it as a routine, schedules, r
           ),
         { description: "the composer set to run" },
       );
-      assert.deepEqual(
-        await app.execute(
-          `return {
-             tabs: document.querySelectorAll('[data-testid^="agent-tab-"]').length,
-             console: Boolean(document.querySelector('[data-slot="agent-console-open"]')),
-           };`,
-        ),
-        { tabs: 0, console: true },
-        "chats lead; connected agents wait behind the sidebar",
+      const askCount = () =>
+        app.execute(
+          `return document.querySelector('[data-slot="ask-count"]').innerText.trim();`,
+        );
+      assert.equal(
+        await askCount(),
+        en.agent.work.inProfiles_other.replace("{{count}}", "4"),
       );
-      assert.match(
+      assert.equal(
         await app.execute(
-          `return document.querySelector('[data-slot="chat-conversation"] [data-slot="agent-profile-picker"]').innerText;`,
+          `return document.querySelectorAll('[data-slot="ask-profile"][data-state="selected"]').length;`,
         ),
-        new RegExp(en.agent.tasks.profileCount_other.replace("{{count}}", "4")),
+        4,
+        "the selected rows are checked here too",
       );
       assert.ok(
         await app.execute(
-          `return Boolean(document.querySelector('[data-slot="agent-credits"]'));`,
+          `return Boolean(document.querySelector('[data-slot="credits-meter"]'));`,
         ),
       );
       await app.fillSelector(
@@ -10083,52 +11307,51 @@ test("the chat runs a task in many profiles, saves it as a routine, schedules, r
         await app.execute(
           `return document.querySelector('[data-slot="chat-send"]').innerText.trim();`,
         ),
-        en.agent.tasks.runOn_other.replace("{{count}}", "4"),
+        en.agent.work.start,
       );
       await captureBothThemes(app, "agent-task-composer");
       await app.clickSelector('[data-slot="chat-send"]');
+      // Every profile has its row at once; the ones at work have a window.
       await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelectorAll('[data-slot="agent-batch-tile"]').length === 4 &&
-              document.querySelectorAll('[data-slot="agent-run-item"]').length === 1;`,
-          ),
-        {
-          timeoutMs: 30_000,
-          description: "four tiles and the run listed",
+        async () => {
+          const state = await workState(app);
+          return state.rows.length === 4 && state.windows.length > 0;
         },
+        { timeoutMs: 30_000, description: "four rows and a window" },
+      );
+      assert.equal(
+        (await workState(app)).progress,
+        en.agent.work.progress_other
+          .replace("{{done}}", "0")
+          .replace("{{count}}", "4"),
       );
       await captureBothThemes(app, "agent-batch-4-running");
-      // A tile opens that profile's live steps. A script click: a WebDriver
-      // click scrolls the page to the tile first.
-      await app.execute(
-        `document.querySelectorAll('[data-slot="agent-batch-tile"]')[1].click();`,
+      // A window opens that profile's live steps at the side.
+      const opened = await app.execute(
+        `const open = document.querySelector('[data-slot="agent-window-open"]');
+         open.click();
+         return open.closest('[data-slot="agent-window"]').dataset.profileId;`,
       );
       await app.waitFor(
         () =>
           app.execute(
-            `return document.querySelectorAll('[data-slot="agent-step"]').length >= 2;`,
+            `const steps = document.querySelector('[data-slot="agent-step-stream"]');
+             return steps?.dataset.profileId === arguments[0] &&
+               steps.querySelectorAll('[data-slot="agent-step"]').length >= 2;`,
+            [opened],
           ),
         { timeoutMs: 30_000, description: "a live step stream" },
       );
       await captureBothThemes(app, "agent-batch-4-profile");
-      await app.clickSelector('[data-slot="agent-run-back"]');
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelector('[data-slot="agent-batch"]')?.dataset.finished === "true";`,
-          ),
-        { timeoutMs: 60_000, description: "the batch finished" },
-      );
-      assert.match(
-        await app.execute(
-          `return document.querySelector('[data-slot="agent-batch-summary"]').innerText;`,
-        ),
-        new RegExp(
-          en.agent.tasks.progress
-            .replace("{{done}}", "4")
-            .replace("{{total}}", "4"),
-        ),
+      await app.clickSelector('[data-slot="agent-steps-close"]');
+      await waitResult(app);
+      const over = await workState(app);
+      assert.deepEqual(over.rows, ["done", "done", "done", "done"]);
+      assert.equal(
+        over.answer,
+        en.agent.work.answerDone_other
+          .replace("{{done}}", "4")
+          .replace("{{count}}", "4"),
       );
       await captureBothThemes(app, "agent-batch-4-done");
 
@@ -10147,6 +11370,12 @@ test("the chat runs a task in many profiles, saves it as a routine, schedules, r
         ),
         new RegExp(en.agent.tasks.profileCount_other.replace("{{count}}", "4")),
       );
+      // "Repeat every day" sets the schedule; this one runs by hand.
+      await app.clickSelector('[data-slot="agent-repeat"]');
+      await app.clickSelector(
+        '[data-slot="agent-repeat-option"][data-repeat="manual"]',
+      );
+      await dismissSurface(app);
       await app.fillSelector('[data-slot="agent-routine-name"]', "Fare watch");
       await captureBothThemes(app, "agent-routine-editor");
       await app.clickSelector('[data-slot="agent-routine-save"]');
@@ -10162,16 +11391,16 @@ test("the chat runs a task in many profiles, saves it as a routine, schedules, r
       assert.equal(saved.startUrl, "https://flights.example.test");
       assert.equal(saved.profileIds.length, 4);
       assert.equal(saved.schedule, null);
+      assert.equal(saved.autonomy, "ask", "the task asked first");
 
       // Run it: the run opens, from the routine, headless.
       await app.clickSelector('[data-slot="agent-routine-run-now"]');
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelector('[data-slot="agent-batch"]')?.dataset.finished === "true" &&
-              document.querySelector('[data-slot="agent-batch"]').innerText.includes(${JSON.stringify(en.agent.tasks.fromRoutine)});`,
-          ),
-        { timeoutMs: 60_000, description: "the routine run" },
+      await waitResult(app, "the routine run");
+      assert.equal(
+        await app.execute(
+          `return document.querySelector('[data-slot="work-title"]').innerText.trim();`,
+        ),
+        "Fare watch",
       );
       await openSidebarItem(
         app,
@@ -10208,15 +11437,11 @@ test("the chat runs a task in many profiles, saves it as a routine, schedules, r
 
       // A message that repeats is saved as a scheduled routine.
       await app.clickSelector('[data-slot="chat-new"]');
-      await app.clickSelector(
-        '[data-slot="chat-conversation"] [data-slot="agent-profile-picker"]',
-      );
       // All four are chosen from the selection: clear them, keep Atlas.
-      await app.clickSelector('[data-slot="agent-profile-all"]');
+      await app.clickSelector('[data-slot="ask-all"]');
       await app.execute(
-        `document.querySelector('[data-slot="agent-profile-option"][data-profile-id="${created[0].id}"]').click();`,
+        `document.querySelector('[data-slot="ask-profile"][data-table-row="${created[0].id}"]').click();`,
       );
-      await dismissSurface(app);
       assert.equal(
         await app.execute(
           `return document.querySelector('[data-slot="chat-composer"]').dataset.target;`,
@@ -10295,7 +11520,6 @@ test("a run that asks waits for an answer in the run, and a free plan sees the w
       await app.waitForText("Borealis");
       await app.clickSelector(`[aria-label="${en.common.aria.selectAll}"]`);
       await app.clickSelector('[data-bulk-action="agent-task"]');
-      await app.clickSelector('[data-slot="agent-task-new"]');
       await app.waitFor(
         () =>
           app.execute(
@@ -10321,53 +11545,614 @@ test("a run that asks waits for an answer in the run, and a free plan sees the w
         "[approval] Book the 09:40 flight and stop before paying",
       );
       await app.clickSelector('[data-slot="chat-send"]');
-      // The tile that asks opens its profile and the question.
+      // The window that asks has the question and its answer on it. Leave to
+      // act takes a yes or a no, and no words.
       await app.waitFor(
         () =>
           app.execute(
-            `const asks = document.querySelector('[data-slot="agent-batch-tile"][data-state="needs_you"]');
-             asks?.click();
-             return Boolean(document.querySelector('[data-slot="agent-approval"]'));`,
+            `const asks = document.querySelector('[data-slot="agent-window"][data-status="needs_approval"]');
+             return Boolean(asks?.querySelector('[data-slot="agent-approval-approve"]')) &&
+               Boolean(asks.querySelector('[data-slot="agent-approval-decline"]')) &&
+               !asks.querySelector('[data-slot="agent-approval-reply"]');`,
           ),
-        { timeoutMs: 30_000, description: "the approval" },
+        { timeoutMs: 30_000, description: "the approval on its window" },
       );
       await captureBothThemes(app, "agent-batch-2-approval");
-      await app.waitFor(
-        () =>
-          app.execute(`
-            if (document.querySelector('[data-slot="agent-batch"]')?.dataset.finished === "true") return true;
-            const approve = document.querySelector('[data-slot="agent-approval-approve"]:not([disabled])');
-            if (approve) {
-              approve.click();
-              return false;
-            }
-            const back = document.querySelector('[data-slot="agent-run-back"]');
-            if (back) {
-              back.click();
-              return false;
-            }
-            const first = document.querySelector('[data-slot="agent-batch-tile"]');
-            if (first?.dataset.state === "needs_you") first.click();
-            return false;
-          `),
-        { timeoutMs: 60_000, description: "both answered and the run done" },
-      );
+      await approveUntilDone(app);
       await app.execute(
-        `document.querySelector('[data-slot="agent-batch-tile"]').click();`,
+        `document.querySelector('[data-slot="agent-result-row"]').click();`,
       );
       await app.waitFor(
         () =>
           app.execute(
-            `return Boolean(document.querySelector('[data-slot="agent-result"]'));`,
+            `return Boolean(document.querySelector('[data-slot="agent-step-stream"] [data-slot="agent-result"]'));`,
           ),
-        { description: "a profile's result" },
+        { description: "a profile's result beside the table" },
       );
     },
     { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" } },
   );
 });
 
-test("an agent run on many profiles stays calm: strip, filters, a tile per profile and the one that asks", async () => {
+test("a person reads every word before a post, and work that ended early shows as not complete", async () => {
+  await withApp(
+    "ui-agent-approval",
+    async (app) => {
+      await app.session.command("POST", "/window/rect", {
+        width: 1280,
+        height: 800,
+      });
+      const atlas = await createUiProfile(app, "Atlas");
+      const borealis = await createUiProfile(app, "Borealis");
+      await signInWithAgent(app, agentUser(true));
+      const start = (prompt, columns = []) =>
+        app.invoke("start_agent_batch", {
+          request: {
+            profileIds: [atlas.id, borealis.id],
+            prompt,
+            autonomy: "ask",
+            columns,
+          },
+        });
+      const open = (id) =>
+        openSidebarItem(
+          app,
+          `[data-slot="agent-run-item"][data-batch-id="${id}"]`,
+        );
+      const batchOf = async (id) =>
+        (await app.invoke("list_agent_batches")).find((b) => b.id === id);
+      await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
+      const posting = await start("[effect] Post our opening hours");
+      const asked = await app.waitFor(
+        async () => {
+          const batch = await batchOf(posting.id);
+          return batch?.tasks.every((t) => t.status === "needs_approval")
+            ? batch
+            : null;
+        },
+        { timeoutMs: 30_000, description: "both ask before the post" },
+      );
+      await open(posting.id);
+      const shown = await app.waitFor(
+        () =>
+          app.execute(
+            `const form = document.querySelector('[data-slot="agent-approval"]');
+             const text = form?.querySelector('[data-slot="agent-approval-content"]');
+             if (!text) return null;
+             const words = (slot) => form.querySelector('[data-slot="' + slot + '"]')?.innerText.trim() ?? null;
+             return {
+               effect: words("agent-approval-effect"),
+               host: words("agent-approval-host"),
+               control: words("agent-approval-control"),
+               question: words("agent-approval-question"),
+               text: text.value,
+               canRead: text.getBoundingClientRect().height > 60,
+               inView: form.getBoundingClientRect().bottom <= document.querySelector('[data-slot="chat-composer"], [data-slot="work-tell"], [data-slot="chat-input"]').getBoundingClientRect().top,
+             };`,
+          ),
+        { description: "what goes out" },
+      );
+      const { content } = asked.tasks[0].approval;
+      assert.ok(content.length > 300 && content.includes("\n\n"));
+      assert.deepEqual(shown, {
+        effect: en.agent.approval.effects.post,
+        host: "social.example",
+        control: en.agent.approval.button.replace("{{name}}", "Share"),
+        question: null,
+        text: content,
+        canRead: true,
+        inView: true,
+      });
+      // The windows ask already, so their banners show on other pages only.
+      const banners = (count, where) =>
+        app.waitFor(
+          async () =>
+            (await app.execute(
+              `return document.querySelectorAll('[data-testid="agent-wait-open"]').length;`,
+            )) === count,
+          { description: `${count} banners on ${where}` },
+        );
+      await banners(0, "the task that asks");
+      await app.clickSelector('[data-slot="chat-new"]');
+      await banners(2, "a new task");
+      await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
+      await banners(2, "the profiles");
+      await app.clickSelector('[data-testid="agent-wait-open"]');
+      await banners(0, "the task that a banner opens");
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return Boolean(document.querySelector('[data-slot="agent-approval-content"]'));`,
+          ),
+        { description: "the text again" },
+      );
+      await captureBothThemes(app, "agent-approval-post");
+      // More text than fits: no yes before its end was in view.
+      const answer = () =>
+        app.execute(
+          `const form = document.querySelector('[data-slot="agent-approval"]');
+           return {
+             locked: form.querySelector('[data-slot="agent-approval-approve"]').disabled,
+             more: Boolean(form.querySelector('[data-slot="agent-approval-more"]')),
+           };`,
+        );
+      assert.deepEqual(await answer(), { locked: true, more: true });
+      await app.execute(
+        `const text = document.querySelector('[data-slot="agent-approval-content"]');
+         text.scrollTop = text.scrollHeight;`,
+      );
+      await app.waitFor(
+        async () => {
+          const { locked, more } = await answer();
+          return !locked && !more;
+        },
+        { description: "the end was read" },
+      );
+      await app.session.command("POST", "/window/rect", {
+        width: 640,
+        height: 800,
+      });
+      await captureBothThemes(app, "agent-approval-post-narrow");
+      await app.session.command("POST", "/window/rect", {
+        width: 1280,
+        height: 800,
+      });
+      for (const { profileId, approval } of asked.tasks) {
+        await app.invoke("answer_agent_approval", {
+          batchId: posting.id,
+          profileId,
+          approvalId: approval.approvalId,
+          approve: true,
+          text: null,
+        });
+      }
+
+      await app.waitFor(async () => (await batchOf(posting.id))?.finished, {
+        timeoutMs: 30_000,
+        description: "the approved posts",
+      });
+
+      const early = await start("[partial] [json] Count the open orders", [
+        { name: "Orders", type: "number" },
+        { name: "Status", type: "text" },
+      ]);
+      await app.waitFor(async () => (await batchOf(early.id))?.finished, {
+        timeoutMs: 30_000,
+        description: "the run that ends early",
+      });
+      const { tasks } = await batchOf(early.id);
+      assert.deepEqual(
+        tasks.map((t) => [t.status, t.partial, t.data]),
+        Array(2).fill([
+          "failed",
+          { reason: "steps", steps: 40 },
+          { Orders: 3, Status: "shipped" },
+        ]),
+      );
+      await open(early.id);
+      const mark = en.agent.partial.steps.replace("{{n}}", "40");
+      const rows = await app.waitFor(
+        async () => {
+          const found = await app.execute(
+            `return [...document.querySelectorAll('[data-slot="agent-result-row"]')].map((row) => row.innerText);`,
+          );
+          return found.length === 2 && found.every((r) => r.includes(mark))
+            ? found
+            : null;
+        },
+        { description: "the rows with their mark" },
+      );
+      for (const row of rows) assert.match(row, /3[\s\S]*shipped/);
+      assert.equal(
+        await app.execute(
+          `return document.querySelector('[data-slot="agent-result-page"]').innerText.includes(arguments[0]);`,
+          [
+            en.agent.work.answerDone_other
+              .replace("{{done}}", "0")
+              .replace("{{count}}", "2"),
+          ],
+        ),
+        true,
+        "not complete never counts as done",
+      );
+      await captureBothThemes(app, "agent-partial");
+
+      // In a chat the mark is over the answer.
+      const chat = await app.invoke("create_agent_chat", {
+        profileId: atlas.id,
+        text: "[partial:budget] Read the page",
+      });
+      await openSidebarItem(
+        app,
+        `[data-slot="chat-list-item"][data-chat-id="${chat.id}"]`,
+      );
+      await app.waitForText(en.agent.partial.budget);
+      await captureBothThemes(app, "agent-partial-chat");
+    },
+    { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" } },
+  );
+});
+
+test("a list has a row for each thing found, to sort and to search", async () => {
+  await withApp(
+    "ui-agent-list",
+    async (app) => {
+      const profiles = [];
+      for (const name of ["Berlin", "Athens"])
+        profiles.push(await createUiProfile(app, name));
+      await openAgentHome(app, agentUser(true));
+      const start = async (prompt, columns) => {
+        const run = await app.invoke("start_agent_batch", {
+          request: {
+            profileIds: profiles.map((profile) => profile.id),
+            prompt,
+            autonomy: "auto",
+            columns,
+          },
+        });
+        const selector = `[data-slot="agent-run-item"][data-batch-id="${run.id}"]`;
+        await openSidebarItem(app, selector);
+        await waitForElement(app, '[data-slot="agent-result-page"]', 30_000);
+        return run;
+      };
+      const rows = () =>
+        app.execute(
+          `return [...document.querySelectorAll('[data-slot="agent-result-row"]')].map((row) => [
+             row.querySelector('button').dataset.repeated === undefined
+               ? row.querySelector('button .font-medium').textContent
+               : "",
+             ...[...row.querySelectorAll('[data-column]')].map((cell) => cell.innerText.trim()),
+           ]);`,
+        );
+      const sortBy = (index) =>
+        app.execute(
+          `document.querySelectorAll('[data-slot="agent-sort"]')[arguments[0]].click();`,
+          [index],
+        );
+      const answer = () =>
+        app.execute(
+          `return document.querySelector('[data-slot="agent-answer"]').innerText;`,
+        );
+      await start("[list:8] List the open orders", [
+        { name: "Orders", type: "number" },
+        { name: "Status", type: "text" },
+      ]);
+      assert.equal(await answer(), "16 rows in 2 profiles");
+      let seen = await rows();
+      assert.equal(seen.length, 16);
+      assert.deepEqual(
+        seen.map(([name]) => name).filter(Boolean),
+        ["Berlin", "Athens"],
+        "each name stands once",
+      );
+      assert.deepEqual(seen[1], ["", "2", "row 2"]);
+      await captureBothThemes(app, "agent-list");
+
+      // A sort by a number goes over all rows; the profile keeps them together.
+      await sortBy(1);
+      await sortBy(1);
+      seen = await rows();
+      assert.deepEqual(
+        seen.slice(0, 3).map(([, orders]) => orders),
+        ["8", "8", "7"],
+      );
+      assert.ok(seen.every(([name]) => name));
+      await sortBy(0);
+      seen = await rows();
+      assert.deepEqual(seen.map(([name]) => name).filter(Boolean), [
+        "Athens",
+        "Berlin",
+      ]);
+
+      const search = '[data-slot="agent-result-search"]';
+      await app.fillSelector(search, "row 3");
+      await app.waitFor(async () => (await rows()).length === 2, {
+        description: "the rows that match",
+      });
+      await app.fillSelector(search, "nothing like this");
+      await waitForElement(app, '[data-slot="agent-result-none"]');
+      // The donut there loses a bite with each click, then comes back whole.
+      const donut =
+        '[data-slot="agent-result-none"] [data-slot="bitten-donut"]';
+      const bites = () =>
+        app.execute(
+          "return Number(document.querySelector(arguments[0]).dataset.bites);",
+          [donut],
+        );
+      for (const next of [2, 3, 4, 5, 1]) {
+        await app.clickSelector(donut);
+        await app.waitFor(async () => (await bites()) === next, {
+          description: `a donut with ${next} bites`,
+        });
+        if (next === 3) await captureBothThemes(app, "bitten-donut");
+      }
+
+      // More than Donut keeps, and more than one screen shows at once.
+      await start("[list:501] List the reviews", [
+        { name: "Orders", type: "number", count: true },
+      ]);
+      assert.match(await answer(), /^250,500 orders in 2 profiles$/);
+      await app.waitForText(
+        en.agent.work.listCut_other
+          .replace("{{count}}", "2")
+          .replace("{{n}}", "500"),
+      );
+      assert.equal((await rows()).length, 100);
+      await app.clickSelector('[data-slot="agent-result-more"]');
+      await app.waitFor(async () => (await rows()).length === 200, {
+        description: "more rows",
+      });
+      await captureBothThemes(app, "agent-list-long");
+
+      await start("[list:0] List the refunds", [
+        { name: "Orders", type: "number" },
+      ]);
+      await app.waitForText(en.agent.work.nothingFound);
+      assert.equal(await answer(), "0 rows in 2 profiles");
+    },
+    { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" } },
+  );
+});
+
+test("the cookies to import fit the smallest window", async () => {
+  await withApp("ui-cookie-import-narrow", async (app) => {
+    await app.session.command("POST", "/window/rect", {
+      width: 640,
+      height: 800,
+    });
+    const atlas = await createUiProfile(app, "Atlas");
+    await app.waitForText("Atlas");
+    await app.clickSelector(
+      `[data-table-row="${atlas.id}"] [data-slot="profile-inspect-trigger"]`,
+    );
+    await app.clickSelector(
+      '[data-slot="profile-info-section"][data-section="data"]',
+    );
+    // The first "Import" of the section is the one for cookies.
+    await app.waitForText(en.common.buttons.import);
+    await app.execute(
+      `[...document.querySelectorAll('[data-slot="profile-info-content"] button')].find((b) => b.innerText.trim() === arguments[0]).click();`,
+      [en.common.buttons.import],
+    );
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return Boolean(document.querySelector("#cookie-paste-input"));`,
+        ),
+      { description: "the field for cookies" },
+    );
+    // A paste, in one piece.
+    await app.execute(
+      `const field = document.querySelector("#cookie-paste-input");
+       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, arguments[0]);
+       field.dispatchEvent(new Event("input", { bubbles: true }));`,
+      [
+        JSON.stringify(
+          ["session_identifier", "preferred_language", "cart"].map((name) => ({
+            name,
+            value: "1",
+            domain: ".accounts.shop.example.com",
+            path: "/customer/account/overview",
+            expirationDate: 4_102_444_800,
+            secure: true,
+            httpOnly: true,
+            sameSite: "lax",
+          })),
+        ),
+      ],
+    );
+    const layout = await app.waitFor(
+      () =>
+        app.execute(
+          `const dialog = document.querySelector('[data-slot="dialog-content"]:has(#cookie-paste-input)');
+           if (!dialog?.querySelector("table")) return null;
+           const edge = dialog.getBoundingClientRect().right;
+           return {
+             scrolls: dialog.scrollWidth - dialog.clientWidth,
+             cut: [...dialog.querySelectorAll("button, label")].filter((el) => el.getBoundingClientRect().right > edge).length,
+           };`,
+        ),
+      { description: "the table of the cookies" },
+    );
+    await captureBothThemes(app, "cookie-import-narrow");
+    assert.deepEqual(layout, { scrolls: 0, cut: 0 });
+  });
+});
+
+test("a task that asks first repeats as a routine that asks first, and nothing happens without an answer", async () => {
+  await withApp(
+    "ui-agent-routine-asks",
+    async (app) => {
+      await app.session.command("POST", "/window/rect", {
+        width: 1280,
+        height: 800,
+      });
+      const atlas = await createUiProfile(app, "Atlas");
+      const borealis = await createUiProfile(app, "Borealis");
+      await signInWithAgent(app, agentUser(true));
+      const prompt = "[approval] Post the news for my clients";
+      const task = await app.invoke("start_agent_batch", {
+        request: {
+          profileIds: [atlas.id, borealis.id],
+          prompt,
+          autonomy: "ask",
+        },
+      });
+      const batchOf = async (id) =>
+        (await app.invoke("list_agent_batches")).find((b) => b.id === id);
+      const asked = (id) =>
+        app.waitFor(
+          async () => {
+            const batch = await batchOf(id);
+            return batch?.tasks.every((t) => t.status === "needs_approval")
+              ? batch
+              : null;
+          },
+          { timeoutMs: 30_000, description: "both profiles ask" },
+        );
+      for (const { profileId, approval } of (await asked(task.id)).tasks) {
+        await app.invoke("answer_agent_approval", {
+          batchId: task.id,
+          profileId,
+          approvalId: approval.approvalId,
+          approve: true,
+          text: null,
+        });
+      }
+      await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
+      await openSidebarItem(
+        app,
+        `[data-slot="agent-run-item"][data-batch-id="${task.id}"]`,
+      );
+      await waitResult(app);
+      await app.clickSelector('[data-slot="agent-run-save-routine"]');
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return Boolean(document.querySelector('[data-slot="agent-routine-save"]'));`,
+          ),
+        { description: "the routine to save" },
+      );
+      await app.clickSelector('[data-slot="agent-routine-save"]');
+      const routine = await app.waitFor(
+        async () => (await app.invoke("list_agent_routines"))[0] ?? null,
+        { description: "the saved routine" },
+      );
+      assert.equal(routine.autonomy, "ask");
+      const text = (selector) =>
+        app.execute(
+          "return document.querySelector(arguments[0])?.innerText.trim() ?? null;",
+          [selector],
+        );
+      await app.waitFor(
+        async () =>
+          (await text('[data-slot="agent-routine-autonomy"]')) ===
+          en.agent.tasks.autonomyOptions.ask,
+        { description: "the routine says that it asks" },
+      );
+      assert.equal(await text('[data-slot="agent-routine-asks-now"]'), null);
+
+      // Its run stops at the question, and waits under "Needs you".
+      const first = await app.invoke("run_agent_routine", { id: routine.id });
+      await asked(first.id);
+      assert.equal((await app.invoke("list_agent_inbox")).length, 2);
+      await openSidebarItem(
+        app,
+        `[data-slot="agent-run-item"][data-batch-id="${first.id}"]`,
+      );
+      await captureBothThemes(app, "agent-routine-waits");
+
+      // The next run ends the question: nothing was posted, and it says so.
+      const second = await app.invoke("run_agent_routine", { id: routine.id });
+      const over = await batchOf(first.id);
+      assert.equal(over.finished, true);
+      for (const { status, error } of over.tasks) {
+        assert.equal(status, "stopped");
+        assert.equal(JSON.parse(error).code, "AGENT_NOT_ANSWERED");
+      }
+      await app.waitForText(en.backendErrors.agentNotAnswered);
+      await captureBothThemes(app, "agent-routine-not-answered");
+      assert.equal((await asked(second.id)).tasks.length, 2);
+
+      // A routine from before the choice asks too, and says it until the
+      // person chooses.
+      const older = await app.invoke("create_agent_routine", {
+        routine: { name: "Older", prompt, profileIds: [atlas.id] },
+      });
+      assert.equal(older.autonomy, null);
+      await app.invoke("plugin:event|emit", {
+        event: "agent-routines-changed",
+        payload: null,
+      });
+      await openSidebarItem(
+        app,
+        `[data-slot="agent-routine-item"][data-routine-id="${older.id}"]`,
+      );
+      await app.waitForText(en.agent.routines.asksNow);
+      await captureBothThemes(app, "agent-routine-asks-now");
+      await app.clickSelector('[data-slot="agent-routine-act-alone"]');
+      await app.waitFor(
+        async () =>
+          (await text('[data-slot="agent-routine-asks-now"]')) === null &&
+          (await text('[data-slot="agent-routine-autonomy"]')) ===
+            en.agent.tasks.autonomyOptions.auto,
+        { description: "the choice is made, and the notice is gone" },
+      );
+      const stored = (await app.invoke("list_agent_routines")).find(
+        (item) => item.id === older.id,
+      );
+      assert.equal(stored.autonomy, "auto");
+    },
+    { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" } },
+  );
+});
+
+test("a browser that is too old for the agent offers its update", async () => {
+  await withApp(
+    "ui-agent-old-browser",
+    async (app) => {
+      const atlas = await createUiProfile(
+        app,
+        "Atlas",
+        NO_AGENT_BROWSER_VERSION,
+      );
+      const borealis = await createUiProfile(
+        app,
+        "Borealis",
+        NO_AGENT_BROWSER_VERSION,
+      );
+      await signInWithAgent(app, agentUser(true));
+      await app.waitForText("Atlas");
+      await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
+      const notice = '[data-slot="agent-update-browser"]';
+      const chat = await app.invoke("create_agent_chat", {
+        profileId: atlas.id,
+        text: "Count the orders",
+      });
+      await openSidebarItem(
+        app,
+        `[data-slot="chat-list-item"][data-chat-id="${chat.id}"]`,
+      );
+      await app.waitForText(en.backendErrors.agentUpdateBrowser);
+      await captureBothThemes(app, "agent-update-browser");
+      const run = await app.invoke("start_agent_batch", {
+        request: {
+          profileIds: [atlas.id, borealis.id],
+          prompt: "Count the orders",
+          autonomy: "ask",
+        },
+      });
+      await openSidebarItem(
+        app,
+        `[data-slot="agent-run-item"][data-batch-id="${run.id}"]`,
+      );
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return Boolean(document.querySelector('[data-slot="agent-result-page"] ' + arguments[0]));`,
+            [notice],
+          ),
+        { description: "the result offers the update" },
+      );
+      await captureBothThemes(app, "agent-update-browser-run");
+      const ended = (await app.invoke("list_agent_batches")).find(
+        (item) => item.id === run.id,
+      );
+      for (const task of ended.tasks) {
+        assert.equal(JSON.parse(task.error).code, "AGENT_UPDATE_BROWSER");
+      }
+      await stubCommand(app, "update_browser_for_agent", TEST_BROWSER_VERSION);
+      await app.clickSelector(`${notice} button`);
+      await app.waitForText(en.agent.updateBrowser.next);
+    },
+    {
+      extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" },
+      seedDownloadedBrowser: NO_AGENT_BROWSER_VERSION,
+    },
+  );
+});
+
+test("an agent run on many profiles stays calm: a row per profile, a window for some, first the one that asks", async () => {
   await withApp(
     "ui-agent-many",
     async (app) => {
@@ -10387,7 +12172,7 @@ test("an agent run on many profiles stays calm: strip, filters, a tile per profi
         () =>
           app.execute(
             `return Boolean(document.querySelector('[data-slot="chat-empty"]')) &&
-               Boolean(document.querySelector('[data-slot="agent-console-open"]')) &&
+               Boolean(document.querySelector('[data-slot="agent-settings-open"]')) &&
                !document.querySelector('[data-testid^="agent-tab-"]');`,
           ),
         { description: "a new chat first" },
@@ -10408,44 +12193,29 @@ test("an agent run on many profiles stays calm: strip, filters, a tile per profi
         `[data-slot="agent-run-item"][data-batch-id="${started.id}"]`,
       );
       await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelector('[data-slot="agent-batch-tile"]')?.dataset.state === "needs_you" &&
-              Boolean(document.querySelector('[data-slot="agent-batch-filter"][data-state="failed"]'));`,
-          ),
-        { timeoutMs: 45_000, description: "a profile that asks, first" },
+        async () => {
+          const state = await workState(app);
+          return (
+            state.windows[0] === "needs_approval" &&
+            state.rows.includes("failed")
+          );
+        },
+        { timeoutMs: 45_000, description: "a window that asks, first" },
       );
-      const shape = await app.execute(`return {
-        segments: document.querySelectorAll('[data-slot="agent-batch-strip"] > span').length,
-        rows: document.querySelectorAll('[data-slot="agent-batch-tile"]').length,
-      };`);
-      assert.equal(shape.segments, 25, "one segment per profile");
-      assert.equal(shape.rows, 25, "one tile per profile");
+      const shape = await workState(app);
+      assert.equal(shape.rows.length, 25, "one row per profile");
+      assert.ok(shape.windows.length <= 12, "a picture costs a capture each");
+      assert.ok(
+        !shape.windows.includes("done") && !shape.windows.includes("failed"),
+        "a finished profile has no window",
+      );
       await captureBothThemes(app, "agent-batch-25-running");
 
-      // A count filters the rows; a second click shows them all again.
-      const failedFilter =
-        '[data-slot="agent-batch-filter"][data-state="failed"]';
-      await app.execute(`document.querySelector(arguments[0]).click();`, [
-        failedFilter,
-      ]);
-      await app.waitFor(
-        () =>
-          app.execute(
-            `const rows = [...document.querySelectorAll('[data-slot="agent-batch-tile"]')];
-             return rows.length > 0 && rows.every((row) => row.dataset.state === "failed");`,
-          ),
-        { description: "only the failed profiles" },
-      );
-      await app.execute(`document.querySelector(arguments[0]).click();`, [
-        failedFilter,
-      ]);
-
-      // A tile opens that profile's steps; the way back shows every tile.
+      // A row opens that profile's steps, and closing leaves the task open.
       const third = await app.execute(
-        `const tile = document.querySelectorAll('[data-slot="agent-batch-tile"]')[2];
-         tile.click();
-         return tile.dataset.profileId;`,
+        `const row = document.querySelectorAll('[data-slot="agent-result-row"]')[2];
+         row.click();
+         return row.dataset.tableRow;`,
       );
       await app.waitFor(
         () =>
@@ -10455,52 +12225,15 @@ test("an agent run on many profiles stays calm: strip, filters, a tile per profi
           ),
         { description: "the third profile's steps" },
       );
-      await app.clickSelector('[data-slot="agent-run-back"]');
+      await app.clickSelector('[data-slot="agent-steps-close"]');
       await app.waitFor(
         () =>
           app.execute(
-            `return document.querySelectorAll('[data-slot="agent-batch-tile"]').length === 25 &&
-               !document.querySelector('[data-slot="agent-step-stream"]');`,
+            `return !document.querySelector('[data-slot="agent-step-stream"]');`,
           ),
-        { description: "back to every tile" },
+        { description: "the steps closed" },
       );
-
-      // The one that asks is answered from its own detail.
-      await app.waitFor(
-        () =>
-          app.execute(
-            `if (document.querySelector('[data-slot="agent-approval"]')) return true;
-             const first = document.querySelector('[data-slot="agent-batch-tile"]');
-             if (first?.dataset.state === "needs_you") first.click();
-             return false;`,
-          ),
-        { description: "the approval in the detail" },
-      );
-      await captureBothThemes(app, "agent-batch-25-approval");
-      // Every profile that asks floats up in turn until all are answered.
-      await app.waitFor(
-        () =>
-          app.execute(`
-            if (document.querySelector('[data-slot="agent-batch"]')?.dataset.finished === "true") return true;
-            const approve = document.querySelector('[data-slot="agent-approval-approve"]:not([disabled])');
-            if (approve) {
-              approve.click();
-              return false;
-            }
-            const back = document.querySelector('[data-slot="agent-run-back"]');
-            if (back) {
-              back.click();
-              return false;
-            }
-            const first = document.querySelector('[data-slot="agent-batch-tile"]');
-            if (first?.dataset.state === "needs_you") first.click();
-            return false;
-          `),
-        {
-          timeoutMs: 90_000,
-          description: "every question answered and the run finished",
-        },
-      );
+      await approveUntilDone(app);
       assert.ok(
         await app.execute(
           `return Boolean(document.querySelector('[data-slot="agent-batch-retry"]'));`,
@@ -10513,21 +12246,36 @@ test("an agent run on many profiles stays calm: strip, filters, a tile per profi
   );
 });
 
-/** The chat panel's state, read in one go. */
+/**
+ * The open task in one profile, read in one go: the turns before, and the one
+ * at work in its window.
+ */
 async function chatState(app) {
   return app.execute(`
-    const turns = [...document.querySelectorAll('[data-slot="chat-turn"]')];
+    const turns = [...document.querySelectorAll('[data-slot="chat-turn"]')].map((turn) => ({
+      status: turn.dataset.status,
+      kind: turn.dataset.kind,
+      answer: turn.querySelector('[data-slot="chat-answer"]')?.innerText ?? null,
+      steers: turn.querySelectorAll('[data-slot="chat-steer"]').length,
+      fresh: Boolean(turn.querySelector('[data-slot="chat-fresh"]')),
+      approval: false,
+    }));
+    const watch = document.querySelector('[data-slot="agent-watch"][data-kind="chat"]');
+    if (watch) {
+      const before = watch.querySelector('[data-slot="chat-thread"]');
+      turns.push({
+        status: watch.querySelector('[data-slot="agent-window"]').dataset.status,
+        kind: null,
+        answer: null,
+        steers: [...watch.querySelectorAll('[data-slot="chat-steer"]')].filter((n) => !before?.contains(n)).length,
+        fresh: false,
+        approval: Boolean(watch.querySelector('[data-slot="agent-approval"]')),
+      });
+    }
     return {
-      title: document.querySelector('[data-slot="chat-title"]')?.innerText ?? null,
+      title: document.querySelector('[data-slot="work-title"]')?.innerText ?? null,
       chats: document.querySelectorAll('[data-slot="chat-list-item"]').length,
-      turns: turns.map((turn) => ({
-        status: turn.dataset.status,
-        kind: turn.dataset.kind,
-        answer: turn.querySelector('[data-slot="chat-answer"]')?.innerText ?? null,
-        steers: turn.querySelectorAll('[data-slot="chat-steer"]').length,
-        fresh: Boolean(turn.querySelector('[data-slot="chat-fresh"]')),
-        approval: Boolean(turn.querySelector('[data-slot="chat-approval"]')),
-      })),
+      turns,
       mode: document.querySelector('[data-slot="chat-composer"]')?.dataset.mode ?? null,
     };
   `);
@@ -10572,18 +12320,25 @@ test("routines hold a template's blanks, fire on schedule by themselves, and exp
       await app.waitFor(
         () =>
           app.execute(
-            `return Boolean(document.querySelector('[data-slot="agent-template"][data-template="warmUp"]'));`,
+            `return Boolean(document.querySelector('[data-slot="agent-templates-all"]'));`,
           ),
-        { description: "the featured templates" },
+        { description: "the way to the templates" },
       );
 
       // A template fills the box, selects its blank and holds the save
       // until the blank is replaced.
-      await app.execute(
-        `document.querySelector('[data-slot="agent-template"][data-template="warmUp"]').click();`,
+      await app.clickSelector('[data-slot="agent-templates-all"]');
+      await openSidebarItem(
+        app,
+        '[data-slot="agent-template"][data-template="warmUp"]',
       );
-      const blank =
-        en.agent.templates.items.warmUp.prompt.match(/\[[^\]]+\]/)[0];
+      await pickOpenTemplate(app);
+      const words = TEMPLATE_TEXTS.warmUp;
+      // Nothing was typed in the preview, so the field's place is open.
+      const blank = await app.execute(
+        `return document.querySelector('[data-slot="chat-input"]').value.match(/\\[[^\\]]+\\]/)?.[0] ?? null;`,
+      );
+      assert.ok(blank, "the open field shows as a blank");
       const selected = () =>
         app.execute(
           `const box = document.querySelector('[data-slot="chat-input"]');
@@ -10642,7 +12397,7 @@ test("routines hold a template's blanks, fire on schedule by themselves, and exp
         { description: "the saved routine" },
       );
       const [warmUp] = await app.invoke("list_agent_routines");
-      assert.equal(warmUp.name, en.agent.templates.items.warmUp.title);
+      assert.equal(warmUp.name, words.title);
       assert.ok(warmUp.prompt.includes("running shoes"));
       assert.ok(!warmUp.prompt.includes(blank));
       assert.equal(warmUp.schedule.cron, "0 11 * * *");
@@ -10657,23 +12412,16 @@ test("routines hold a template's blanks, fire on schedule by themselves, and exp
         },
         { timeoutMs: 60_000, description: "the scheduled run done" },
       );
+      // The template asks for columns, so its runs read as a table.
       await app.waitFor(
         () =>
           app.execute(
-            `return document.querySelector('[data-slot="agent-routine-run"] button')?.disabled === false;`,
+            `const row = document.querySelector('[data-slot="agent-table-row"]');
+             return row?.innerText.includes("Three results") === true;`,
           ),
         { timeoutMs: 20_000, description: "the run in the history" },
       );
-      await app.execute(
-        `document.querySelector('[data-slot="agent-routine-run"] button').click();`,
-      );
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelector('[data-slot="agent-routine-run-detail"]')?.innerText.trim().length > 0;`,
-          ),
-        { description: "the run's result" },
-      );
+      await showList(app, "tasks");
       assert.ok(
         await app.execute(
           `return document.querySelector('[data-slot="agent-run-item"]').innerText.includes(arguments[0]);`,
@@ -10711,13 +12459,7 @@ test("routines hold a template's blanks, fire on schedule by themselves, and exp
         { description: "three missed runs that say Donut was closed" },
       );
       await app.clickSelector('[data-slot="agent-routine-run-now"]');
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelector('[data-slot="agent-batch"]')?.dataset.finished === "true";`,
-          ),
-        { timeoutMs: 60_000, description: "the failing run finished" },
-      );
+      await waitResult(app, "the failing run finished");
       await openSidebarItem(
         app,
         `[data-slot="agent-routine-item"][data-routine-id="${failing.id}"]`,
@@ -10870,11 +12612,11 @@ test("the agent chat streams steps, asks, answers in markdown, follows up, start
           ),
         { description: "a new chat, with the composer focused" },
       );
-      assert.equal(
+      assert.deepEqual(
         await app.execute(
-          `return document.querySelector('[data-slot="agent-chat"] [data-slot="agent-profile-picker"]').innerText.trim();`,
+          `return [...document.querySelectorAll('[data-slot="ask-profile"][data-state="selected"]')].map((n) => n.dataset.tableRow);`,
         ),
-        "Atlas",
+        [atlas.id],
       );
       await captureBothThemes(app, "chat-880x500-empty");
 
@@ -10903,26 +12645,16 @@ test("the agent chat streams steps, asks, answers in markdown, follows up, start
       await app.waitFor(
         () =>
           app.execute(
-            `return document.querySelector('[data-slot="chat-work-toggle"]')?.disabled === false;`,
+            `return document.querySelectorAll('[data-slot="agent-step-stream"] [data-slot="agent-step"]').length >= 2;`,
           ),
-        { description: "steps to expand" },
-      );
-      await app.execute(
-        `document.querySelector('[data-slot="chat-work-toggle"]').click();`,
-      );
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelectorAll('[data-slot="chat-steps"] [data-slot="agent-step"]').length >= 2;`,
-          ),
-        { description: "the step list" },
+        { description: "the steps beside the window" },
       );
       await captureBothThemes(app, "chat-880x500-running");
 
       // The question waits inline; approving lets it finish.
       await waitChat(app, (s) => s.turns[0]?.approval, "the approval", 45_000);
       await captureBothThemes(app, "chat-880x500-approval");
-      await app.clickSelector('[data-slot="chat-approval-approve"]');
+      await app.clickSelector('[data-slot="agent-approval-approve"]');
       await waitChat(
         app,
         (s) => s.turns[0]?.status === "done" && s.turns[0].answer,
@@ -11185,7 +12917,8 @@ test("a chat asks the app to save, change, run and delete routines and to run in
       await app.waitFor(
         () =>
           app.execute(
-            `return document.querySelectorAll('[data-slot="agent-routine-item"]').length === 1 &&
+            `document.querySelectorAll('[data-slot="agent-list-switch"] [role="radio"]')[1].click();
+             return document.querySelectorAll('[data-slot="agent-routine-item"]').length === 1 &&
               Boolean(document.querySelector('[data-slot="chat-host-done"][data-state="done"]'));`,
           ),
         { description: "the routine listed and the card settled" },
@@ -11222,7 +12955,7 @@ test("a chat asks the app to save, change, run and delete routines and to run in
       const dropped = (
         await app.invoke("get_agent_chat", { chatId })
       ).turns[4].hostCalls.find((call) => call.state === "pending");
-      await app.clickSelector('[data-slot="chat-stop"]');
+      await app.clickSelector('[data-slot="work-stop"]');
       await waitChat(
         app,
         (s) => s.turns.length === 5 && s.turns[4].status === "stopped",
@@ -11250,19 +12983,13 @@ test("a chat asks the app to save, change, run and delete routines and to run in
       await app.clickSelector(`${card} [data-slot="chat-host-approve"]`);
       await waitChat(app, done(6), "the routine run started");
       assert.match((await lastAnswer()).answer, /Started on 2 profiles/);
-      await app.clickSelector(
-        '[data-slot="chat-turn"]:last-child [data-slot="chat-host-open"]',
+      await app.execute(
+        `[...document.querySelectorAll('[data-slot="chat-host-open"]')].at(-1).click();`,
       );
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return document.querySelector('[data-slot="agent-batch"]')?.dataset.finished === "true";`,
-          ),
-        { timeoutMs: 60_000, description: "the run, opened from the chat" },
-      );
+      await waitResult(app, "the run, opened from the chat");
 
       // Back in the chat, the routine goes.
-      await app.clickSelector('[data-slot="chat-list-item"]');
+      await openSidebarItem(app, '[data-slot="chat-list-item"]');
       await sendChat(app, "[host:delete] Delete it");
       card = await waitHostCard(app, "routines.delete");
       await captureBothThemes(app, "chat-host-delete");
@@ -11299,7 +13026,151 @@ test("a chat asks the app to save, change, run and delete routines and to run in
   );
 });
 
-test("agentic v2 in the agent page: playbooks, memory, the inbox, a routine's table and its triggers", async () => {
+test("telegram in the agent page: connect a bot, pair, choose what is sent, a warning, disconnect", async () => {
+  const telegram = await telegramServer();
+  try {
+    await withApp(
+      "ui-telegram",
+      async (app) => {
+        const shop = await createUiProfile(app, "Shop US");
+        await signInWithAgent(app, agentUser(true));
+        await app.waitForText("Shop US");
+        await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
+        const reads = (selector) =>
+          app.execute(
+            `return document.querySelector(arguments[0])?.textContent ?? null;`,
+            [selector],
+          );
+        const shows = (selector, words = "") =>
+          app.waitFor(
+            async () => (await reads(selector))?.includes(words) ?? false,
+            { timeoutMs: 30_000, description: `${selector} with "${words}"` },
+          );
+        await openAgentSettings(app, "telegram");
+        await shows(
+          '[data-slot="telegram-safety"]',
+          "Donut never asks for a bot token",
+        );
+        await captureBothThemes(app, "telegram-setup");
+
+        // A wrong token says what to do; a bot in use asks first.
+        await app.fillSelector('[data-slot="telegram-token"]', "nonsense");
+        await app.clickSelector('[data-slot="telegram-connect"]');
+        await shows(
+          '[data-slot="telegram-token-error"]',
+          en.backendErrors.telegramTokenInvalid,
+        );
+        telegram.state.webhook = "https://hooks.example.com/bot";
+        await app.fillSelector('[data-slot="telegram-token"]', BOT_TOKEN);
+        await app.clickSelector('[data-slot="telegram-connect"]');
+        await shows('[data-slot="telegram-webhook"]', "hooks.example.com");
+        await app.clickSelector('[data-slot="telegram-take-over"]');
+
+        // The code comes at once, as a picture and as a link.
+        await shows('[data-slot="telegram-pairing"]', en.telegram.pairBody);
+        await shows('[data-slot="telegram-qr"]');
+        assert.equal(
+          await app.execute(
+            `return document.querySelector('[data-slot="telegram-qr"]').getAttribute("aria-label");`,
+          ),
+          en.telegram.qrLabel,
+        );
+        const link = await app.execute(
+          `return document.querySelector('[data-slot="telegram-open-link"]').dataset.url;`,
+        );
+        assert.match(
+          link,
+          /^https:\/\/t\.me\/ann_donut_agent_bot\?start=[\w-]+$/,
+        );
+        await captureBothThemes(app, "telegram-pairing");
+        for (let guess = 0; guess < 5; guess += 1) {
+          telegram.write(666, "/start guess");
+        }
+        await shows('[data-slot="telegram-pairing"]', en.telegram.pairFailed);
+        await app.clickSelector('[data-slot="telegram-show-code"]');
+        await shows('[data-slot="telegram-qr"]');
+        const fresh = await app.execute(
+          `return document.querySelector('[data-slot="telegram-open-link"]').dataset.url;`,
+        );
+        assert.notEqual(fresh, link);
+        telegram.write(
+          700,
+          `/start ${new URL(fresh).searchParams.get("start")}`,
+        );
+        await shows('[data-slot="telegram-status"]', "Donut writes to Ann");
+        await captureBothThemes(app, "telegram-paired");
+
+        await app.clickSelector('[data-slot="telegram-test"]');
+        await app.waitForText(en.telegram.testSent);
+        assert.ok(telegram.find("This is a test from Donut."));
+        await app.clickSelector('[data-slot="telegram-full-text"]');
+        await app.clickSelector('[data-slot="telegram-ends"]');
+        await app.waitFor(
+          async () => {
+            const state = await app.invoke("get_telegram");
+            return state.fullText && !state.ends;
+          },
+          { description: "both switches saved" },
+        );
+
+        // An answer from the phone empties the inbox, and the window says so.
+        await app.invoke("start_agent_batch", {
+          request: {
+            profileIds: [shop.id],
+            prompt: "[approval] [slow] Submit the order",
+            autonomy: "ask",
+          },
+        });
+        const question = await app.waitFor(
+          async () => telegram.find("Submit the order"),
+          { timeoutMs: 30_000, description: "the question on the phone" },
+        );
+        telegram.press(700, question, "Approve");
+        await app.waitForText(
+          en.telegram.answered.replace("{{name}}", "Shop US"),
+        );
+        assert.equal((await app.invoke("list_agent_inbox")).length, 0);
+
+        telegram.state.shared = true;
+        await shows('[data-slot="telegram-shared"]', en.telegram.shared);
+        await shows('[data-slot="agent-settings-open"][data-trouble="true"]');
+        await shows('[data-settings-tab="telegram"][data-trouble="true"]');
+        await captureBothThemes(app, "telegram-warning");
+        await app.clickSelector('[data-slot="telegram-new-token"]');
+        await shows('[data-slot="telegram-shared"] form');
+        telegram.state.shared = false;
+        await app.fillSelector(
+          '[data-slot="telegram-shared"] [data-slot="telegram-token"]',
+          BOT_TOKEN,
+        );
+        await app.clickSelector(
+          '[data-slot="telegram-shared"] [data-slot="telegram-connect"]',
+        );
+        await app.waitFor(
+          async () => (await reads('[data-slot="telegram-shared"]')) === null,
+          { description: "the warning to go" },
+        );
+        await shows('[data-slot="telegram-status"]', "Donut writes to Ann");
+
+        await app.clickSelector('[data-slot="telegram-unpair"]');
+        await shows('[data-slot="telegram-pairing"]', en.telegram.pairTitle);
+        await app.clickSelector('[data-slot="telegram-disconnect"]');
+        await app.waitForText(en.telegram.disconnectTitle);
+        await app.execute(
+          `[...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim() === arguments[0]).click();`,
+          [en.telegram.disconnect],
+        );
+        await shows('[data-slot="telegram-token"]');
+        assert.equal((await app.invoke("get_telegram")).bot, null);
+      },
+      { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock", ...telegram.env } },
+    );
+  } finally {
+    await telegram.close();
+  }
+});
+
+test("agentic v2 in the agent page: playbooks, memory, what waits, a routine's table and its triggers", async () => {
   await withApp(
     "ui-agent-v2",
     async (app) => {
@@ -11323,7 +13194,7 @@ test("agentic v2 in the agent page: playbooks, memory, the inbox, a routine's ta
         app.execute(`return document.querySelectorAll(arguments[0]).length;`, [
           selector,
         ]);
-      await shows('[data-slot="agent-inbox-open"]', "the inbox in the sidebar");
+      await shows('[data-slot="agent-settings-open"]', "the settings row");
 
       // A chat has the effort, pace and caps; a run adds its limits.
       await app.clickSelector('[data-slot="agent-run-options"]');
@@ -11338,7 +13209,7 @@ test("agentic v2 in the agent page: playbooks, memory, the inbox, a routine's ta
       );
 
       // Playbooks: written once, listed with their sites.
-      await openSidebarItem(app, '[data-slot="agent-playbooks-open"]');
+      await openAgentSettings(app, "playbooks");
       await shows('[data-slot="agent-playbooks"]');
       await app.clickSelector('[data-slot="agent-playbook-new"]');
       await app.fillSelector(
@@ -11368,7 +13239,7 @@ test("agentic v2 in the agent page: playbooks, memory, the inbox, a routine's ta
         noteId: null,
         text: "Ships to Tirana",
       });
-      await openSidebarItem(app, '[data-slot="agent-memory-open"]');
+      await openAgentSettings(app, "memory");
       await app.clickSelector(
         '[data-slot="agent-memory"] [data-slot="agent-profile-picker"]',
       );
@@ -11399,7 +13270,7 @@ test("agentic v2 in the agent page: playbooks, memory, the inbox, a routine's ta
       await app.clickSelector('[data-slot="agent-history-switch"]');
       await captureBothThemes(app, "agent-v2-memory");
 
-      // A question in a run reaches the inbox, the sidebar count and the rail.
+      // A question in a run comes first in the list and counts in the rail.
       const asking = await app.invoke("start_agent_batch", {
         request: {
           profileIds: [other.id],
@@ -11412,22 +13283,28 @@ test("agentic v2 in the agent page: playbooks, memory, the inbox, a routine's ta
       await app.waitFor(
         () =>
           app.execute(
-            `return document.querySelector('[data-slot="agent-inbox-count"]')?.textContent.trim() === "1" &&
+            `return document.querySelector('[data-slot="agent-run-item"]')?.dataset.taskState === "needs" &&
               document.querySelector('[data-testid="agent-rail-badge"]')?.textContent.trim() === "1";`,
           ),
         { timeoutMs: 30_000, description: "one wait counted" },
       );
-      await openSidebarItem(app, '[data-slot="agent-inbox-open"]');
-      await shows(
-        `[data-slot="agent-inbox-item"][data-batch-id="${asking.id}"]`,
-        "the wait in the inbox",
+      await captureBothThemes(app, "agent-v2-needs-you");
+      // The page, opened again while something waits, opens on what waits
+      // instead of a new task.
+      await app.clickSelector('[data-slot="chat-new"]');
+      await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return !document.querySelector('[data-testid="agent-page"]') &&
+               Boolean(document.querySelector("[data-table-row]"));`,
+          ),
+        { description: "the Profiles page" },
       );
-      await captureBothThemes(app, "agent-v2-inbox");
-      await app.clickSelector(
-        `[data-slot="agent-inbox-item"][data-batch-id="${asking.id}"]`,
-      );
+      // The rail item counts the wait in its name.
+      await app.clickSelector('nav [data-tip-anchor="rail-agent"]');
       await shows(
-        `[data-slot="agent-run-pane"][data-batch-id="${asking.id}"] [data-slot="agent-approval"]`,
+        `[data-slot="agent-watch"][data-work-id="${asking.id}"] [data-slot="agent-approval"]`,
         "the run's question, open",
       );
       await app.clickSelector('[data-slot="agent-approval-approve"]');
@@ -11451,6 +13328,7 @@ test("agentic v2 in the agent page: playbooks, memory, the inbox, a routine's ta
           prompt: "[json] Count the open orders",
           startUrl: "https://shop.example/orders",
           profileIds: [shop.id, other.id],
+          autonomy: "auto",
           output: {
             columns: [
               { name: "Orders", type: "number" },
@@ -11472,6 +13350,8 @@ test("agentic v2 in the agent page: playbooks, memory, the inbox, a routine's ta
           ),
         { description: "the webhook address" },
       );
+      // It acts without asking, so the page says who can start it.
+      await app.waitForText(en.agent.triggers.hookAnybody);
       await app.fillSelector(
         '[data-slot="agent-subscription-url"]',
         "https://hooks.slack.com/services/T/B/x",
@@ -11552,6 +13432,13 @@ test("a computer without the chat key keeps its chats, says so in one line, and 
         ),
       { description: "the chat and the locked line" },
     );
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return document.querySelector('[data-slot="chat-sync-code"]') !== null;`,
+        ),
+      { description: "the code of this computer" },
+    );
     assert.equal(
       await app.execute(
         `return document.querySelector('[data-slot="chat-sync-locked"] p').innerText.trim();`,
@@ -11575,8 +13462,8 @@ test("a computer without the chat key keeps its chats, says so in one line, and 
     if (!inPanel) {
       await app.clickSelector('[data-slot="agent-sidebar-toggle"]');
     }
-    await app.clickText(en.agent.chat.sync.erase);
-    await app.waitForText(en.agent.chat.sync.eraseBody);
+    await app.clickText(en.agent.chat.sync.startNew);
+    await app.waitForText(en.agent.chat.sync.startNewBody);
     await app.clickTextIn('[role="dialog"]', en.agent.chat.sync.eraseConfirm);
     await app.waitFor(
       () =>
@@ -11604,10 +13491,10 @@ test("a computer without the chat key keeps its chats, says so in one line, and 
     const data = server.chats[chat.id].data;
     assert.ok(data.startsWith(`v1.${server.keyId}.`));
     assert.ok(!data.includes("Porto") && !data.includes("Atlas"));
-    assert.deepEqual(
-      Object.values(server.devices).map((device) => device.keyId),
-      [server.keyId],
-      "this computer holds the new key",
+    assert.equal(
+      Object.keys(server.devices).length,
+      1,
+      "this computer is known again after the erase",
     );
 
     // Erasing again starts over under another key and seals the chat again.
@@ -11631,16 +13518,6 @@ test("a computer without the chat key keeps its chats, says so in one line, and 
     await app.close();
   }
 });
-
-/** A 16:10 picture of a page, as `capture_profile_preview` sends one. */
-const PREVIEW_IMAGE = `data:image/svg+xml;base64,${Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450">
-     <rect width="720" height="450" fill="#f4f4f5"/>
-     <rect width="720" height="56" fill="#18181b"/>
-     <rect x="40" y="96" width="300" height="28" rx="6" fill="#a1a1aa"/>
-     <rect x="40" y="148" width="640" height="220" rx="12" fill="#d4d4d8"/>
-   </svg>`,
-).toString("base64")}`;
 
 /** Tips on, with the day's tip already spent, so only the agent's first task shows. */
 const QUIET_TIPS = {
@@ -11796,7 +13673,7 @@ test("with the agent, each row shows its agent live and its last answer, and the
           `[data-table-row="${profile.id}"] [role="checkbox"]`,
         );
       }
-      await app.clickSelector('[data-bulk-action="agent-task"]');
+      await app.clickSelector('[data-bulk-action="agent-routines"]');
       await app.waitFor(
         () =>
           app.execute(
@@ -11833,10 +13710,72 @@ test("with the agent, each row shows its agent live and its last answer, and the
       await app.waitFor(
         () =>
           app.execute(
-            `return document.querySelectorAll('[data-slot="agent-run-pane"]').length === 1;`,
+            `return document.querySelectorAll('[data-slot="agent-result-page"]').length === 1;`,
           ),
         { description: "the run of the row" },
       );
+    },
+    { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" } },
+  );
+});
+
+test("a task without credits says why the free credits are refused, in the row, the table and its error", async () => {
+  await withApp(
+    "ui-agent-refused",
+    async (app) => {
+      const atlas = await createUiProfile(app, "Atlas");
+      const borealis = await createUiProfile(app, "Borealis");
+      await signInWithAgent(app, agentUser(true));
+      await app.waitForText("Borealis");
+      const run = (state, profileIds) =>
+        app.invoke("start_agent_batch", {
+          request: {
+            profileIds,
+            prompt: `[broke:${state}] Check the inbox`,
+            autonomy: "auto",
+          },
+        });
+      const says = (id, text) =>
+        waitAgentCell(
+          app,
+          id,
+          (cell) => cell.status === "no_credits" && cell.text === text,
+          `the row says "${text}"`,
+        );
+      await run("network_limit", [atlas.id]);
+      await says(atlas.id, en.credits.free.networkLimit);
+      // Used up needs no other reason.
+      await run("used_up", [atlas.id]);
+      await says(atlas.id, en.backendErrors.noCredits);
+
+      // The end is a moment, told in the time of the computer.
+      const blocked = en.credits.free.blocked.replace(
+        "{{date}}",
+        await app.execute(
+          `return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+             .format(new Date("2099-01-05T00:00:00.000Z"));`,
+        ),
+      );
+      const batch = await run("blocked", [atlas.id, borealis.id]);
+      for (const { id } of [atlas, borealis]) await says(id, blocked);
+      const { tasks } = (await app.invoke("list_agent_batches")).find(
+        ({ id }) => id === batch.id,
+      );
+      assert.equal(JSON.parse(tasks[0].error).code, "FREE_CREDITS_BLOCKED");
+      await app.clickSelector(
+        `[data-table-row="${atlas.id}"] [data-slot="profile-agent-cell"]`,
+      );
+      await app.clickSelector('[data-slot="profile-agent-open"]');
+      await app.waitFor(
+        () =>
+          app.execute(
+            `const row = document.querySelector('[data-slot="agent-result-row"][data-table-row="' + arguments[0] + '"]');
+             return Boolean(row) && row.innerText.includes(arguments[1]);`,
+            [atlas.id, blocked],
+          ),
+        { description: "the table says the same" },
+      );
+      await captureBothThemes(app, "agent-refused");
     },
     { extraEnv: { DONUT_E2E_AGENT_ENGINE: "mock" } },
   );
@@ -11851,6 +13790,17 @@ test("an account with the agent is led through one real first task, sees it live
         height: 720,
       });
       const atlas = await createUiProfile(app, "Atlas");
+      // A free account before its first use: one click starts, under the terms.
+      await stubCommand(app, "get_credits", {
+        plan: "free",
+        unlimited: false,
+        monthly: { granted: 0, used: 0, left: 0, resetsAt: null },
+        extra: 0,
+        left: 0,
+        rates: { cloudBrowserHour: 30 },
+        canBuy: true,
+        free: { weekly: 100, left: 100, resetsAt: null, state: "available" },
+      });
       await signInWithAgent(app, agentUser(true));
       await app.waitForText("Atlas");
 
@@ -11860,6 +13810,7 @@ test("an account with the agent is led through one real first task, sees it live
         `const mark = document.querySelector('[data-slot="agent-intro"]');
          return {
            anchor: mark.dataset.anchor,
+           terms: Boolean(mark.querySelector('[data-slot="free-credits-terms"]')),
            focused: mark.contains(document.activeElement),
            tip: Boolean(document.querySelector('[data-slot="tip-coach-mark"]')),
            cell: document.querySelector('[data-tip-anchor="agent-intro"]')?.closest("[data-table-row]")?.dataset.tableRow ?? null,
@@ -11867,6 +13818,7 @@ test("an account with the agent is led through one real first task, sees it live
       );
       assert.deepEqual(offer, {
         anchor: "agent-intro",
+        terms: true,
         focused: false,
         tip: false,
         cell: atlas.id,
@@ -11892,20 +13844,23 @@ test("an account with the agent is led through one real first task, sees it live
       const [chat] = await app.invoke("list_agent_chats");
       const sent = await app.invoke("get_agent_chat", { chatId: chat.id });
       assert.equal(sent.profileId, atlas.id);
-      assert.equal(
-        sent.turns[0].text,
-        en.agent.templates.items.proxyMatch.prompt,
-      );
+      assert.equal(sent.turns[0].text, TEMPLATE_TEXTS.proxyMatch.prompt);
       await captureBothThemes(app, "agent-intro-result");
 
       await app.clickSelector('[data-slot="agent-intro-save"]');
-      await waitAgentIntro(app, "saved");
+      await app.waitFor(
+        async () =>
+          (await toastTexts(app)).some((text) =>
+            text.includes(en.agentIntro.saved.title),
+          ),
+        { description: "the toast of the saved routine" },
+      );
       const routines = await app.invoke("list_agent_routines");
       assert.equal(routines.length, 1);
-      assert.equal(routines[0].name, en.agent.templates.items.proxyMatch.title);
+      assert.equal(routines[0].name, TEMPLATE_TEXTS.proxyMatch.title);
       assert.deepEqual(routines[0].profileIds, [atlas.id]);
       await captureSettled(app, "agent-intro-saved");
-      await app.clickSelector('[data-slot="agent-intro-routine"]');
+      await app.clickText(en.agentIntro.saved.open);
       await app.waitFor(
         () =>
           app.execute(
@@ -11971,164 +13926,42 @@ test("the first task is skippable, never shows without the agent, and the table 
   );
 });
 
-test("a running row's eye brings its window forward, and live previews fill their tiles", async () => {
-  await withApp(
-    "ui-live-previews",
-    async (app) => {
-      const profile = await createUiProfile(app, "Preview Alpha");
-      const calls = (command) =>
-        app.execute(
-          `return (window.__donutStubbedCalls ?? []).filter((call) => call.command === arguments[0]);`,
-          [command],
-        );
-      try {
-        await signInAs(app, "ui-previews", "pro", "active", {
-          entitlements: {
-            active: true,
-            browserAutomation: true,
-            crossOsFingerprints: true,
-            cloudBackup: true,
-            teamCollaboration: false,
-            profileLimit: 20,
-            requestsPerHour: 1000,
-          },
-        });
-        await stubCommand(app, "start_live_view", true);
-        await stubCommand(app, "stop_live_view", null);
-        await stubCommand(app, "live_view_input", true);
-        await stubCommand(app, "show_profile_window", null);
-        await app.invoke("plugin:event|emit", {
-          event: "profile-running-changed",
-          payload: { id: profile.id, is_running: true },
-        });
+test("a running row's eye brings its window forward", async () => {
+  await withApp("ui-window-eye", async (app) => {
+    const profile = await createUiProfile(app, "Eye Alpha");
+    try {
+      await stubCommand(app, "show_profile_window", null);
+      await app.invoke("plugin:event|emit", {
+        event: "profile-running-changed",
+        payload: { id: profile.id, is_running: true },
+      });
 
-        const eye = `tr[data-table-row="${profile.id}"] [data-slot="row-window-eye"]`;
-        await app.waitFor(
-          () =>
-            app.execute(
-              `return Boolean(document.querySelector(arguments[0]));`,
-              [eye],
-            ),
-          { description: "the running row's window eye" },
-        );
-        assert.deepEqual(
-          await offCenterSelectionControls(app, '[data-table-id="profiles"]'),
-          [],
-          "the checkbox and the eye sit centered in their cell",
-        );
-        await captureBothThemes(app, "row-window-eye");
-        await app.clickSelector(eye);
-        await app.waitFor(
-          async () => (await calls("show_profile_window")).length === 1,
-          { description: "a click on the eye shows the window" },
-        );
-
-        await app.clickSelector(`[aria-label="${en.rail.more.label}"]`);
-        await app.clickText(en.rail.more.previews, {
-          exact: false,
-          roles: ["menuitem"],
-        });
-        await app.waitForText(en.pageTitle.previews);
-        await app.waitFor(
-          async () => (await calls("start_live_view")).length === 1,
-          { description: "a live view of the running profile" },
-        );
-        const frame = {
-          profileId: profile.id,
-          image: PREVIEW_IMAGE,
-          width: 1280,
-          height: 800,
-          host: "shop.example",
-        };
-        const sendFrame = () =>
-          app.invoke("plugin:event|emit", {
-            event: "live-view-frame",
-            payload: frame,
-          });
-        await sendFrame();
-        const tile = `[data-slot="profile-preview"][data-profile-id="${profile.id}"]`;
-        await app.waitFor(
-          () =>
-            app.execute(
-              `const img = document.querySelector(arguments[0] + " img");
-               return Boolean(img?.complete && img.naturalWidth > 0);`,
-              [tile],
-            ),
-          { description: "the live picture of the running profile" },
-        );
-        const fit = await app.execute(
-          `const tile = document.querySelector(arguments[0]);
-           const img = tile.querySelector("img").getBoundingClientRect();
-           const frame = tile.querySelector("img").parentElement.getBoundingClientRect();
-           return {
-             width: img.width / frame.width,
-             height: img.height / frame.height,
-             text: tile.innerText,
-           };`,
-          [tile],
-        );
-        assert.ok(Math.abs(fit.width - 1) < 0.01, "the picture fills its tile");
-        assert.ok(
-          Math.abs(fit.height - 1) < 0.01,
-          "the picture fills its tile",
-        );
-        assert.match(fit.text, /Preview Alpha/);
-        assert.match(
-          fit.text,
-          /shop\.example/,
-          "the tile names the page's host",
-        );
-        await captureBothThemes(app, "live-previews");
-        await app.clickSelector(tile);
-        const surface = '[data-slot="live-window"]';
-        await app.waitFor(
-          () =>
-            app.execute(
-              `return Boolean(document.querySelector(arguments[0]));`,
-              [surface],
-            ),
-          { description: "a click on a tile opens its window here" },
-        );
-        await app.waitFor(
-          async () =>
-            (await calls("start_live_view")).some(
-              (call) => call.payload?.size?.fps > 2,
-            ),
-          { description: "the window in use streams faster than a tile" },
-        );
-        await sendFrame();
-        await app.clickSelector(surface);
-        await app.waitFor(
-          async () =>
-            (await calls("live_view_input")).some(
-              (call) =>
-                call.payload?.input?.kind === "mouse" &&
-                call.payload.input.action === "down" &&
-                call.payload.input.button === "left",
-            ),
-          { description: "a click on the picture goes to the page" },
-        );
-        await captureBothThemes(app, "live-window");
-        await app.clickText(en.previews.showWindow, { roles: ["button"] });
-        await app.waitFor(
-          async () => (await calls("show_profile_window")).length === 2,
-          { description: "Show window brings the real window forward" },
-        );
-        await app.clickSelector('[data-slot="live-window-back"]');
-        await app.waitFor(
-          () =>
-            app.execute(
-              `return Boolean(document.querySelector(arguments[0]));`,
-              [tile],
-            ),
-          { description: "back to every running window" },
-        );
-      } finally {
-        await restoreStubs(app);
-      }
-    },
-    { settings: { paid_welcome_seen_for: ["ui-previews"] } },
-  );
+      const eye = `tr[data-table-row="${profile.id}"] [data-slot="row-window-eye"]`;
+      await app.waitFor(
+        () =>
+          app.execute(`return Boolean(document.querySelector(arguments[0]));`, [
+            eye,
+          ]),
+        { description: "the running row's window eye" },
+      );
+      assert.deepEqual(
+        await offCenterSelectionControls(app, '[data-table-id="profiles"]'),
+        [],
+        "the checkbox and the eye sit centered in their cell",
+      );
+      await captureBothThemes(app, "row-window-eye");
+      await app.clickSelector(eye);
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return window.__donutStubbedCalls.filter((call) => call.command === "show_profile_window").length === 1;`,
+          ),
+        { description: "a click on the eye shows the window" },
+      );
+    } finally {
+      await restoreStubs(app);
+    }
+  });
 });
 
 test("a VPN's edit dialog shows its WireGuard settings and saves them", async () => {

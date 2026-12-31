@@ -3,8 +3,14 @@ name = "donutbrowser-e2e"
 version = "0.1.0"
 edition = "2021"
 publish = false
+default-run = "donutbrowser-e2e"
 
 [dependencies]
 donutbrowser-lib = { package = "donutbrowser", path = "../../src-tauri", features = ["e2e"] }
 # The commit for Tauri 2.13, until a release has it.
 tauri-wd = { git = "https://github.com/zhom/tauri-wd", rev = "de0ae1a33cff9064f6952a476270c40bde00ca2e" }
+
+[target.'cfg(windows)'.dependencies]
+tauri = "2"
+webview2-com = "0.39"
+windows-core = "0.62"

@@ -158,6 +158,10 @@ export class AppSession {
             // A tip opening by itself mid-test is a modal nobody asked for;
             // the tips suite turns it back on for the one session that wants it.
             tips_auto_show: false,
+            // Most suites read table rows. An install that never chose a view is
+            // asked for one, which covers the page, so only the test of that
+            // question seeds null. The tests of the grid seed "grid".
+            profiles_view: "table",
             // Hundreds of scripted clicks must not play through the speakers
             // of the machine running the suite.
             ui_sounds: false,

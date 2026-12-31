@@ -10,7 +10,7 @@ import path from "node:path";
 import test from "node:test";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
 import { appFromEnvironment, wayfernTermsPath } from "../lib/app.mjs";
-import { CdpClient } from "../lib/cdp.mjs";
+import { CdpClient, scriptLiteral } from "../lib/cdp.mjs";
 import {
   cachedFixtureVersion,
   currentHostOs,
@@ -236,23 +236,29 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
         })
       ).versions.includes(prepared.version),
     );
-    // The app's own resolver must agree with the release manifest the harness
-    // read when it decided the cached fixture was current. If these two ever
-    // diverge, the fixture check compares against a version the app will never
-    // ask for, and the suite silently runs an old browser again.
-    assert.ok(
-      (
-        await app.invoke("fetch_browser_versions_with_count", {
-          browserStr: "wayfern",
-        })
-      ).versions.includes(prepared.version),
-      "the app must resolve the same published version the fixture was chosen for",
-    );
-    assert.equal(
-      (await app.invoke("get_browser_release_types", { browserStr: "wayfern" }))
-        .stable,
-      prepared.version,
-    );
+    // A pinned build is not the published one, and the run is about that build.
+    if (prepared.source !== "pinned fixture") {
+      // The app's own resolver must agree with the release manifest the harness
+      // read when it decided the cached fixture was current. If these two ever
+      // diverge, the fixture check compares against a version the app will never
+      // ask for, and the suite silently runs an old browser again.
+      assert.ok(
+        (
+          await app.invoke("fetch_browser_versions_with_count", {
+            browserStr: "wayfern",
+          })
+        ).versions.includes(prepared.version),
+        "the app must resolve the same published version the fixture was chosen for",
+      );
+      assert.equal(
+        (
+          await app.invoke("get_browser_release_types", {
+            browserStr: "wayfern",
+          })
+        ).stable,
+        prepared.version,
+      );
+    }
     assert.match(
       await app.invokeError("cancel_download", {
         browserStr: "wayfern",
@@ -692,80 +698,6 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       url: `${fixtureUrl}/direct-open`,
     });
     await app.invoke("show_profile_window", { profileId: profile.id });
-    const preview = await app.invoke("capture_profile_preview", {
-      profileId: profile.id,
-    });
-    assert.match(preview?.image ?? "", /^data:image\/jpeg;base64,/);
-    const previewSize = jpegSize(preview.image.split(",")[1]);
-    assert.ok(
-      previewSize.width > 0 &&
-        previewSize.width <= 720 &&
-        previewSize.height > 0,
-      `the whole window, scaled down to the preview width: ${JSON.stringify(previewSize)}`,
-    );
-    assert.equal(
-      preview.host,
-      new URL(fixtureUrl).hostname.replace(/^www\./, ""),
-      "the preview names the page's host",
-    );
-    await app.execute(
-      `window.__liveFrames = [];
-       const handler = window.__TAURI_INTERNALS__.transformCallback((event) =>
-         window.__liveFrames.push(event.payload),
-       );
-       return window.__TAURI_INTERNALS__.invoke("plugin:event|listen", {
-         event: "live-view-frame",
-         target: { kind: "Any" },
-         handler,
-       });`,
-    );
-    assert.equal(
-      await app.invoke("start_live_view", {
-        profileId: profile.id,
-        size: { maxWidth: 800, maxHeight: 600, fps: 5 },
-      }),
-      true,
-      "a running profile streams its page",
-    );
-    const liveFrame = await app.waitFor(
-      () =>
-        app.execute(
-          `return (window.__liveFrames ?? []).find((frame) =>
-             frame.profileId === arguments[0] && frame.width > 0) ?? null;`,
-          [profile.id],
-        ),
-      { description: "a live frame of the running profile" },
-    );
-    assert.match(liveFrame.image, /^data:image\/jpeg;base64,/);
-    const liveSize = jpegSize(liveFrame.image.split(",")[1]);
-    assert.ok(
-      liveSize.width > 0 && liveSize.width <= 800 && liveSize.height <= 600,
-      `the picture fits the size the view asked for: ${JSON.stringify(liveSize)}`,
-    );
-    assert.equal(
-      await app.invoke("live_view_input", {
-        profileId: profile.id,
-        input: {
-          kind: "wheel",
-          x: 0.5,
-          y: 0.5,
-          deltaX: 0,
-          deltaY: 40,
-          modifiers: 0,
-        },
-      }),
-      true,
-      "input reaches a live view",
-    );
-    await app.invoke("stop_live_view", { profileId: profile.id });
-    assert.equal(
-      await app.invoke("live_view_input", {
-        profileId: profile.id,
-        input: { kind: "text", text: "x" },
-      }),
-      false,
-      "a stopped view takes no input",
-    );
     const eye = `tr[data-table-row="${profile.id}"] [data-slot="row-window-eye"]`;
     await app.waitFor(
       () =>
@@ -2044,6 +1976,338 @@ test("MCP locators and typing act on the field a person sees", async () => {
   }
 });
 
+/** A page that moves until told to stop, and reports what it sees of itself. */
+function selfWatchingPage(name) {
+  return `<!doctype html><title>${name}</title>
+<body style="margin:0;background:#c00"><script>
+let shade = 0, frames = 0, ticks = 0, events = [], moving = false, last = performance.now();
+for (const name of ["visibilitychange", "blur", "focus", "resize"])
+  (name === "visibilitychange" ? document : window).addEventListener(name, () => events.push(name));
+(function frame() {
+  frames++;
+  if (moving) document.body.style.background = "rgb(200," + (shade++ % 199) + ",0)";
+  requestAnimationFrame(frame);
+})();
+setInterval(() => ticks++, 20);
+new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 500)"]))).onmessage = async () => {
+  const now = performance.now(), took = now - last;
+  last = now;
+  const seen = {
+    visible: document.visibilityState, focus: document.hasFocus(), events,
+    frames: frames * 1000 / took, ticks: ticks * 1000 / took,
+    size: [innerWidth, innerHeight, outerWidth, outerHeight, devicePixelRatio].join(),
+  };
+  frames = ticks = 0; events = [];
+  const answer = await fetch("/seen/${name}", { method: "POST", body: JSON.stringify(seen) });
+  const order = await answer.text();
+  moving = order === "move";
+  if (order === "rest") document.body.style.background = "rgb(0,160,0)";
+};
+</script>`;
+}
+
+test("a running window streams into the app, and its page cannot tell", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const app = appFromEnvironment("browser-live-pictures", {
+    seedVersionCache:
+      cachedFixtureVersion(process.env.DONUT_E2E_PROJECT_ROOT) ?? false,
+    wayfernTermsAccepted: false,
+    // The grid would ask for its own pictures beside the test.
+    settings: { profiles_view: "table" },
+  });
+  const seen = { one: [], two: [] };
+  let order = "stay";
+  const pages = http.createServer((incoming, answer) => {
+    const name = Object.keys(seen).find((page) =>
+      incoming.url.endsWith(`/${page}`),
+    );
+    if (!name) {
+      answer.writeHead(404).end();
+      return;
+    }
+    if (incoming.method !== "POST") {
+      answer.setHeader("content-type", "text/html");
+      answer.end(selfWatchingPage(name));
+      return;
+    }
+    let body = "";
+    incoming.on("data", (part) => {
+      body += part;
+    });
+    incoming.on("end", () => {
+      seen[name].push(JSON.parse(body));
+      answer.end(order);
+    });
+  });
+  await new Promise((resolve) => pages.listen(0, "127.0.0.1", resolve));
+  const site = `http://127.0.0.1:${pages.address().port}`;
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  /** What the page saw of itself during the next `ms`. */
+  const watchPage = async (name, ms) => {
+    seen[name].length = 0;
+    await pause(ms);
+    // The first report began before this.
+    return seen[name].slice(1);
+  };
+  const cdps = [];
+  let browserPid;
+  try {
+    const prepared = await prepareWayfern(
+      app,
+      process.env.DONUT_E2E_PROJECT_ROOT,
+    );
+    if (!app.session) await app.start();
+    if (!(await app.invoke("check_wayfern_terms_accepted"))) {
+      await app.invoke("accept_wayfern_terms");
+    }
+    const profile = await createRealProfile(app, prepared.version, "Live");
+    const launched = await app.invoke("launch_browser_profile", {
+      profile,
+      url: `${site}/one`,
+    });
+    browserPid = launched.process_id;
+    await app.waitFor(() => seen.one.length > 3, {
+      description: "the page to report",
+    });
+    order = "move";
+    await pause(700);
+    const alone = await watchPage("one", 4_000);
+
+    assert.deepEqual(
+      await app.invoke("get_live_picture_settings"),
+      { shown: true, hiddenProfileIds: [] },
+      "on until the person turns them off",
+    );
+    // The page of the app has a channel of its own. This one takes its place.
+    await app.execute(
+      `window.__live = [];
+       const { transformCallback, invoke } = window.__TAURI_INTERNALS__;
+       const id = transformCallback(({ message }) => {
+         if (!message) return;
+         void invoke("live_pictures_drawn", { count: 1 });
+         const bytes = new Uint8Array(message);
+         const view = new DataView(message);
+         const end = 28 + view.getUint16(26, true);
+         window.__live.push({
+           at: Date.now(), kind: bytes[0], live: bytes[25] === 1,
+           width: view.getUint16(17, true),
+           host: new TextDecoder().decode(bytes.subarray(28, end)),
+           jpeg: bytes[0] === 1 ? btoa(String.fromCharCode(...bytes.subarray(end))) : null,
+         });
+       });
+       return invoke("open_live_pictures", { channel: "__CHANNEL__:" + id });`,
+    );
+    const show = (priority, visible = true) =>
+      app.invoke("watch_live_pictures", {
+        tiles: priority
+          ? [{ profileId: profile.id, width: 320, height: 200, priority }]
+          : [],
+        visible,
+      });
+    const messages = () => app.execute("return window.__live;");
+    const pictures = async () =>
+      (await messages()).filter((message) => message.kind === 1);
+    const forget = () => app.execute("window.__live = [];");
+    /** The color in the middle of the newest picture. */
+    const color = async () => {
+      const newest = (await pictures()).at(-1);
+      return app.session.executeAsync(
+        `const [jpeg, done] = arguments;
+         const image = new Image();
+         image.onload = () => {
+           const canvas = document.createElement("canvas");
+           canvas.width = image.width; canvas.height = image.height;
+           const context = canvas.getContext("2d");
+           context.drawImage(image, 0, 0);
+           done([...context.getImageData(image.width >> 1, image.height >> 1, 1, 1).data]);
+         };
+         image.src = "data:image/jpeg;base64," + jpeg;`,
+        [newest.jpeg],
+      );
+    };
+
+    await show("rest");
+    await app.waitFor(async () => (await pictures()).length > 0, {
+      description: "the first picture",
+    });
+    const [first] = await pictures();
+    const size = jpegSize(first.jpeg);
+    assert.ok(
+      size.width > 200 && size.width <= 320,
+      `as large as the tile: ${JSON.stringify(size)}`,
+    );
+    assert.ok(first.width > 320, "it names the size of the page");
+    assert.equal((await pictures()).at(-1).host, "127.0.0.1");
+
+    // What the page sees with the stream is what it saw without it.
+    await forget();
+    const streamed = await watchPage("one", 4_000);
+    const rest = (await pictures()).length;
+    assert.ok(rest >= 5 && rest <= 11, `two pictures a second: ${rest} in 4 s`);
+    for (const reports of [alone, streamed]) {
+      assert.ok(reports.length >= 5, "the page kept reporting");
+      for (const report of reports) {
+        assert.equal(report.visible, "visible");
+        assert.deepEqual(report.events, []);
+        assert.equal(report.size, alone[0].size);
+        assert.equal(report.focus, alone[0].focus);
+      }
+    }
+    const mean = (reports, key) =>
+      reports.reduce((sum, report) => sum + report[key], 0) / reports.length;
+    for (const key of ["frames", "ticks"]) {
+      const [before, during] = [mean(alone, key), mean(streamed, key)];
+      assert.ok(
+        Math.abs(during - before) <= before * 0.15,
+        `${key} a second: ${before} without, ${during} with the stream`,
+      );
+    }
+
+    await show("watched");
+    await pause(1_200);
+    await forget();
+    await pause(2_000);
+    const watched = (await pictures()).length;
+    assert.ok(watched >= 8, `more for the tile in use: ${watched} in 2 s`);
+
+    // The last state of a page that stopped moving is shown, then nothing is
+    // sent any more.
+    await show("rest");
+    order = "rest";
+    await app.waitFor(
+      async () => {
+        const [red, green] = await color();
+        return green > 120 && red < 60;
+      },
+      { description: "the picture of the page at rest" },
+    );
+    await pause(2_500);
+    await forget();
+    await pause(3_000);
+    assert.equal((await pictures()).length, 0, "a still page costs nothing");
+
+    // The person opens another tab: the stream follows, and the old tab
+    // sleeps as it does without a stream.
+    const debugging = await CdpClient.connect(
+      Number(
+        processCommandLine(browserPid).match(/remote-debugging-port=(\d+)/)[1],
+      ),
+      { match: (item) => item.url.startsWith(site) },
+    );
+    cdps.push(debugging);
+    order = "move";
+    await debugging.command("Target.createTarget", { url: `${site}/two` });
+    await app.waitFor(
+      () => seen.two.length > 2 && seen.one.at(-1)?.visible === "hidden",
+      { description: "the second tab in front" },
+    );
+    await app.waitFor(async () => (await pictures()).length > 2, {
+      description: "pictures of the second tab",
+    });
+    await pause(4_000);
+    const asleep = await watchPage("one", 4_000);
+    assert.ok(
+      asleep.every(
+        (report) => report.visible === "hidden" && report.frames < 2,
+      ),
+      `the tab in the back sleeps: ${JSON.stringify(asleep)}`,
+    );
+
+    // Out of sight, the app keeps a picture and no more.
+    await show("rest", false);
+    await pause(1_500);
+    await forget();
+    await pause(6_000);
+    const kept = (await pictures()).length;
+    assert.ok(kept >= 1 && kept <= 3, `one in five seconds: ${kept} in 6 s`);
+
+    await show("rest");
+    assert.equal(
+      await app.invoke("live_view_input", {
+        profileId: profile.id,
+        input: {
+          kind: "wheel",
+          x: 0.5,
+          y: 0.5,
+          deltaX: 0,
+          deltaY: 40,
+          modifiers: 0,
+        },
+      }),
+      true,
+      "input reaches a live picture",
+    );
+    const still = await app.invoke("capture_profile_preview", {
+      profileId: profile.id,
+    });
+    assert.match(still.image, /^data:image\/jpeg;base64,/);
+    assert.equal(still.host, "127.0.0.1");
+
+    // A hidden picture is gone at once and stays away.
+    await app.invoke("set_profile_picture_hidden", {
+      profileId: profile.id,
+      hidden: true,
+    });
+    assert.deepEqual(await app.invoke("get_live_picture_settings"), {
+      shown: true,
+      hiddenProfileIds: [profile.id],
+    });
+    await app.waitFor(async () => (await messages()).at(-1)?.kind === 3, {
+      description: "the picture to go",
+    });
+    await forget();
+    await pause(2_000);
+    assert.equal((await pictures()).length, 0);
+    assert.equal(
+      await app.invoke("capture_profile_preview", { profileId: profile.id }),
+      null,
+    );
+    await app.invoke("set_profile_picture_hidden", {
+      profileId: profile.id,
+      hidden: false,
+    });
+    await app.waitFor(async () => (await pictures()).length > 0, {
+      description: "the picture to come back",
+    });
+    await app.invoke("set_live_pictures_shown", { shown: false });
+    await app.waitFor(async () => (await messages()).at(-1)?.kind === 3, {
+      description: "all pictures to go",
+    });
+    await app.invoke("set_live_pictures_shown", { shown: true });
+    await forget();
+    await app.waitFor(async () => (await pictures()).length > 0, {
+      description: "all pictures to come back",
+    });
+
+    // A browser that streams closes as fast as any.
+    debugging.close();
+    const closing = Date.now();
+    await app.invoke("kill_browser_profile", { profile: launched });
+    await waitForProcessExit(app, browserPid);
+    assert.ok(Date.now() - closing < 8_000, "the stream does not hold it");
+    await app.waitFor(async () => (await messages()).at(-1)?.kind === 3, {
+      description: "the tile to be cleared",
+    });
+    await show(null);
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    if (app.session && browserPid && processExists(browserPid)) {
+      const running = (
+        await app.invoke("list_browser_profiles").catch(() => [])
+      ).find((item) => item.process_id === browserPid);
+      if (running)
+        await app
+          .invoke("kill_browser_profile", { profile: running })
+          .catch(() => {});
+    }
+    await app.close();
+    pages.closeAllConnections();
+    await new Promise((resolve) => pages.close(resolve));
+  }
+});
+
 test("a help request ends when the person closes the profile's window", async () => {
   assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
   const localWayfernVersion = cachedFixtureVersion(
@@ -2337,7 +2601,7 @@ test("MCP answers native dialogs and types into a background tab", async (t) => 
     // A dialog that opens while a call runs ends the call, whichever tool it is.
     const openLater = (text) =>
       tool("evaluate_javascript", {
-        expression: `void setTimeout(() => alert(${JSON.stringify(text)}), 1000)`,
+        expression: `void setTimeout(() => alert(${scriptLiteral(text)}), 1000)`,
       });
     for (const [name, args] of [
       [
@@ -4056,12 +4320,14 @@ test("custom launch arguments reach only their Wayfern profile", async () => {
 
 // An HTTP proxy on loopback that tunnels CONNECT straight out, so the route's
 // exit is this machine's own public address.
-async function startConnectProxy() {
+// `asked` gets each destination it is asked for.
+async function startConnectProxy(asked = []) {
   const server = http.createServer((_request, response) => {
     response.writeHead(405);
     response.end();
   });
   server.on("connect", (request, client, head) => {
+    asked.push(request.url);
     const [host, port] = request.url.split(":");
     const upstream = net.connect(Number(port) || 443, host, () => {
       client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
@@ -4075,6 +4341,116 @@ async function startConnectProxy() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   return server;
 }
+
+// The site sees the last proxy, and nothing reaches that one past the first.
+test("a profile reaches a site through both proxies of a chain", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const app = appFromEnvironment("browser-proxy-chain", {
+    seedVersionCache:
+      cachedFixtureVersion(process.env.DONUT_E2E_PROJECT_ROOT) ?? false,
+    wayfernTermsAccepted: false,
+  });
+  const firstAsked = [];
+  const secondAsked = [];
+  const first = await startConnectProxy(firstAsked);
+  const second = await startConnectProxy(secondAsked);
+  try {
+    const prepared = await prepareWayfern(
+      app,
+      process.env.DONUT_E2E_PROJECT_ROOT,
+    );
+    if (!app.session) await app.start();
+    await app.invoke("accept_wayfern_terms");
+    const save = (name, server, viaProxyId) =>
+      app.invoke("create_stored_proxy", {
+        name,
+        proxySettings: {
+          proxy_type: "http",
+          host: "127.0.0.1",
+          port: server.address().port,
+        },
+        viaProxyId,
+      });
+    const entry = await save("Entry", first);
+    const exit = await save("Exit", second, entry.id);
+    const checked = await app.invoke("check_proxy_validity", {
+      proxyId: exit.id,
+      proxySettings: null,
+    });
+    assert.equal(checked.is_valid, true);
+    assert.equal(checked.udp, "no", "UDP would leave past the first proxy");
+
+    const created = await createRealProfile(app, prepared.version, "Chained");
+    await app.invoke("update_profile_proxy", {
+      profileId: created.id,
+      proxyId: exit.id,
+    });
+    const profile = (await app.invoke("list_browser_profiles")).find(
+      (candidate) => candidate.id === created.id,
+    );
+    firstAsked.length = 0;
+    secondAsked.length = 0;
+    await app.invoke("launch_browser_profile", {
+      profile,
+      url: "https://example.com/",
+    });
+    await app.waitFor(() => secondAsked.includes("example.com:443"), {
+      timeoutMs: 60_000,
+      description: "the site at the second proxy",
+    });
+    const toSecond = `127.0.0.1:${second.address().port}`;
+    assert.deepEqual(
+      [...new Set(firstAsked)],
+      [toSecond],
+      "the first proxy is asked for the second one only",
+    );
+    assert.equal(
+      firstAsked.length >= secondAsked.length,
+      true,
+      "each connection to the second proxy came through the first",
+    );
+
+    const relays = async () =>
+      (await readWorkerConfigs(app)).filter(
+        (config) => config.relay_for === profile.id,
+      );
+    const [relay] = await relays();
+    assert.ok(processExists(relay.pid), "the launch has its relay");
+    // Without its first proxy the profile reaches nothing.
+    first.closeAllConnections();
+    first.close();
+    const reached = secondAsked.length;
+    const worker = (await readWorkerConfigs(app)).find(
+      (config) => config.profile_id === profile.id,
+    );
+    await assert.rejects(assertWorkerRoute(worker.local_port));
+    assert.equal(secondAsked.length, reached);
+
+    const running = (await app.invoke("list_browser_profiles")).find(
+      (candidate) => candidate.id === profile.id,
+    );
+    await app.invoke("kill_browser_profile", { profile: running });
+    await app.waitFor(async () => (await relays()).length === 0, {
+      description: "the relay to end with the browser",
+    });
+    assert.equal(processExists(relay.pid), false);
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    if (app.session) {
+      const profiles = await app
+        .invoke("list_browser_profiles")
+        .catch(() => []);
+      for (const profile of profiles.filter((p) => p.process_id)) {
+        await app.invoke("kill_browser_profile", { profile }).catch(() => {});
+      }
+    }
+    await app.close();
+    first.close();
+    second.close();
+  }
+});
 
 // Wayfern reports the route's exit as the public WebRTC address. A launch from
 // the API on a cold app must hand it over the way a launch from the app does,
@@ -4632,7 +5008,7 @@ test("a page is translated in the browser, and only the person can tell", async 
       );
     // The popup of a tab reads that tab. This one stands in for the page's.
     const tabId = await popup.evaluate(
-      `chrome.tabs.query({}).then((tabs) => tabs.find((tab) => tab.url?.startsWith(${JSON.stringify(siteUrl)})).id)`,
+      `chrome.tabs.query({}).then((tabs) => tabs.find((tab) => tab.url?.startsWith(${scriptLiteral(siteUrl)})).id)`,
     );
     const stateOf = `chrome.storage.session.get("tab:${tabId}").then((all) => all["tab:${tabId}"]?.step)`;
     const send = (type) =>
