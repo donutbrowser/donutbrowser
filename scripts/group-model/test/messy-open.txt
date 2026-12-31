@@ -1,0 +1,76 @@
+// Large and messy workspaces, to work with. `x90` repeats a line, `{name}` takes a word of
+// the list `%name`. See README.md.
+%login = kestrel88 bo.wick marthaq92 zed4411 pollywog.t ivanr7 greenhat01 s.okoro dkfj293 amelie.brandt r0binson mr.tibbs22 kaylaw_x hthorne75 junebug.lee oskar.lind pete1987 nadiaV3 tomasz.k wrenfield quillan9 lucasmb34 ophelia.gray vander.b88 xiomara5 jbeck_21 calloway.m trent0nn fern.a.y holtz.g d.marsh61 rosalind.p kip2020 yuri.s77 elsbeth_h mackenzieb bram.dv noor.az19 stellan03 gwyn.t.r
+%name = Amelia Bruno Celeste Dimitri Elena Farid Gustav Helena Ivo Julia Kasper Lorena Mateus Nora Otto Petra Rafael Sonja Teodor Ursula Viktor Wanda Ximena Yara Zeno
+%word = lantern orchard pebble tundra velvet walnut cobalt meadow thistle ember quartz willow raven saffron juniper
+## en one prefix covers most | Personal, Clients, Archive
+login x150 | login-{login}{d2}@gmail.com | google.com*?90 US/GB/CA @{day9}
+login x60 | login-{login}@outlook.com | live.com*?80 US @{day9}
+login x12 | login-{login}{d3} | google.com*?60 US @12
+roblox x9 | roblox-{login} | roblox.com*?90 US @30
+Personal< x5 | {name} | chase.com*?50 amazon.com US @1
+Clients< x14 | {word} studio | facebook.com*?60 US @40
+- | wife laptop | US @2
+- | test tuesday | US @50
+- | {word} | US @51
+- | {name} new | US @52
+- x5 | {word} {word} | reddit.com?50 US @{day9}
+- | do not open | @60
+:: login = login, mail, email
+:: roblox = roblox
+## de Bestellungen und Kunden | Lager
+BST x80 | BST-{d5} | DE @{day9}
+RET x22 | RET-{d5} | DE @{day9}
+Lager< x6 | Lager {n} | DE @3
+Lager | Lager 7 | DE @20
+Lager | Lager 8 | DE @20
+Lager | Lager 9 | DE @21
+- | Buchhaltung | DE @4
+- | {name} | DE @5
+- | {name} alt | DE @6
+- | Drucker Keller | DE @7
+- | x | DE @8
+- | Messe {d4} | DE @9
+:: BST = bst, bestellung
+:: RET = ret, retoure
+## ru номера и почты | Магазины
+вк x70 | вк_79{d5}{d4} | vk.com*?90 RU #прогрев?50 @{day5}
+авито x35 | авито {name} {n} | avito.ru*?85 RU @{day9}
+почта x40 | {login}{d2}@mail.ru | mail.ru*?95 RU @11
+Магазины< x4 | магазин {word} | wildberries.ru*?70 RU @2
+Магазины | магазин ткани | wildberries.ru* RU @30
+- | мама | RU @1
+- | не трогать | RU @14
+- | {word} | RU @15
+- | 55 | RU @16
+- | {name} | RU @17
+:: вк = вк, vk, vkontakte
+:: авито = авито, avito
+:: почта = mail, почта, mail.ru
+## ja 半分だけ整理 | メルカリ, 個人
+メルカリ< x25 | mercari_{login} | mercari.com*?90 JP @{day9}
+メルカリ x60 | mercari_{login}{d2} | mercari.com*?90 JP @33
+楽天 x18 | rakuten-{n3} | rakuten.co.jp*?90 JP @35
+個人< x4 | {name} | JP @1
+- | 請求書 | JP @2
+- | 妹 | JP @3
+- | 仮 {d2} | JP @4
+- | {word} | JP @5
+- | あとで | JP @6
+:: 楽天 = rakuten, 楽天
+## es correos sin nada más |
+Instagram x55 | {login}{d3}@hotmail.com | instagram.com*?100 MX/CO @{day5}
+- x35 | {login}{d2} | google.com?50 ES @{day9}
+- | cosas | ES @2
+- | {name} | ES @3
+- | {word} viejo | MX @4
+- | prueba 2 | ES @5
+:: Instagram = instagram, mail, correo
+## pt nomes que não dizem nada | Loja
+Shopee x32 | {login} | shopee.com.br*?100 BR @{day5}
+TikTok x28 | {login} | tiktok.com*?100 BR @{day5}
+- x40 | {login}{d2} | google.com?60 youtube.com?40 BR @{day9}
+Loja< x3 | loja {word} | BR @2
+- | contadora | BR @3
+:: Shopee = shopee
+:: TikTok = tiktok

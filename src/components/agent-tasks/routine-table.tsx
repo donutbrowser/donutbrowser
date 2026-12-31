@@ -20,6 +20,8 @@ import {
   cellText,
   exportAgentRoutineTable,
   getAgentRoutineTable,
+  linesOf,
+  MAX_LIST_ROWS,
   tableTsv,
 } from "@/lib/agent-tasks";
 import { translateBackendError } from "@/lib/backend-errors";
@@ -81,6 +83,11 @@ export function RoutineTable({
   }
   if (!table) return <Skeleton className="h-16 w-full" />;
 
+  const lines = table.rows.flatMap((row) =>
+    linesOf(row.data).map((data, index) => ({ row, data, index })),
+  );
+  const cut = table.rows.filter((row) => row.dataMore).length;
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(tableTsv(table, nameOf));
@@ -135,6 +142,14 @@ export function RoutineTable({
           {t("agent.output.export")}
         </Button>
       </div>
+      {cut > 0 && (
+        <p
+          data-slot="agent-list-cut"
+          className="px-2 text-xs text-warning-text"
+        >
+          {t("agent.work.listCut", { count: cut, n: MAX_LIST_ROWS })}
+        </p>
+      )}
       <div className="overflow-x-auto">
         <Table className={cn(DATA_TABLE_CLASSES.table, "min-w-full text-xs")}>
           <TableHeader className={DATA_TABLE_CLASSES.header}>
@@ -156,16 +171,21 @@ export function RoutineTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {table.rows.map((row) => {
+            {lines.map(({ row, data, index }) => {
               const summary = summaries.get(row.runId) ?? "";
               return (
                 <TableRow
-                  key={row.runId}
+                  key={`${row.runId}:${index}`}
                   data-slot="agent-table-row"
                   className={DATA_TABLE_CLASSES.row}
                 >
                   <TableCell className={cn(DATA_TABLE_CLASSES.cell, "h-8")}>
-                    <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={cn(
+                        "flex min-w-0 items-center gap-2",
+                        index > 0 && "sr-only",
+                      )}
+                    >
                       <StateDot status={row.status} className="size-1.5" />
                       <span className="truncate">{nameOf(row.profileId)}</span>
                     </span>
@@ -181,13 +201,13 @@ export function RoutineTable({
                       )}
                     >
                       {column.type === "bool" &&
-                      typeof row.data[column.name] === "boolean"
+                      typeof data[column.name] === "boolean"
                         ? t(
-                            row.data[column.name]
+                            data[column.name]
                               ? "agent.output.yes"
                               : "agent.output.no",
                           )
-                        : cellText(row.data[column.name])}
+                        : cellText(data[column.name])}
                     </TableCell>
                   ))}
                   <TableCell
@@ -197,7 +217,7 @@ export function RoutineTable({
                       "truncate text-muted-foreground",
                     )}
                   >
-                    {summary.split("\n")[0]}
+                    {index === 0 && summary.split("\n")[0]}
                   </TableCell>
                 </TableRow>
               );

@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -19,6 +20,11 @@ use crate::profile::{BrowserProfile, ProfileManager};
 /// How long after one automatic restore point the next may be made.
 const AUTO_EVERY_SECS: u64 = 24 * 60 * 60;
 
+/// How often, and how many times, a restore point is looked for when its
+/// request got no answer.
+const LATE_LOOK_EVERY: Duration = Duration::from_secs(15);
+const LATE_LOOKS: usize = 20;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RestorePoint {
@@ -28,6 +34,9 @@ pub struct RestorePoint {
   pub kind: String,
   pub files: u64,
   pub bytes: u64,
+  /// It holds open files although the profile is end-to-end encrypted.
+  #[serde(default)]
+  pub open: bool,
 }
 
 /// When each profile last got an automatic restore point, kept on this
@@ -94,6 +103,12 @@ fn failure(error: SyncError) -> String {
   crate::backend_error_with_detail("RESTORE_POINT_FAILED", text)
 }
 
+fn new_point(now: Vec<RestorePoint>, kind: &str, before: &[RestorePoint]) -> Option<RestorePoint> {
+  now
+    .into_iter()
+    .find(|point| point.kind == kind && before.iter().all(|old| old.id != point.id))
+}
+
 impl SyncEngine {
   async fn profile_root(profile: &BrowserProfile) -> String {
     format!(
@@ -111,13 +126,37 @@ impl SyncEngine {
     self.client.snapshots_list(&root).await
   }
 
+  /// The restore point that came after `before`, once the server has it.
+  async fn made_after_all(
+    &self,
+    root: &str,
+    kind: &str,
+    before: &[RestorePoint],
+  ) -> Option<RestorePoint> {
+    for _ in 0..LATE_LOOKS {
+      tokio::time::sleep(LATE_LOOK_EVERY).await;
+      let now = self.client.snapshots_list(root).await.ok()?;
+      if let Some(point) = new_point(now, kind, before) {
+        return Some(point);
+      }
+    }
+    None
+  }
+
   pub async fn create_restore_point(
     &self,
     profile: &BrowserProfile,
     kind: &str,
   ) -> SyncResult<RestorePoint> {
     let root = Self::profile_root(profile).await;
-    let point = self.client.snapshots_create(&root, kind).await?;
+    let before = self.client.snapshots_list(&root).await?;
+    let point = match self.client.snapshots_create(&root, kind).await {
+      // The server goes on with a big profile when the wait for its answer ends.
+      Err(e @ SyncError::NetworkError(_)) => {
+        self.made_after_all(&root, kind, &before).await.ok_or(e)?
+      }
+      made => made?,
+    };
     log::info!(
       "Restore point created profile={} kind={kind} files={} bytes={}",
       profile.id,
@@ -150,6 +189,8 @@ impl SyncEngine {
       .await?
       .ok_or_else(|| SyncError::InvalidData("restore point has no manifest".to_string()))?
       .manifest;
+    // The point can be older than the profile's encryption.
+    super::sealed_check::look_again(&profile.id.to_string());
     self.client.snapshots_restore_files(&root, id).await?;
     manifest.updated_at = chrono::Utc::now().to_rfc3339();
     self
@@ -222,7 +263,16 @@ pub async fn list_restore_points(
   profile_id: String,
 ) -> Result<Vec<RestorePoint>, String> {
   let (engine, profile) = engine_for(&app_handle, &profile_id).await?;
-  engine.list_restore_points(&profile).await.map_err(failure)
+  let mut points = engine
+    .list_restore_points(&profile)
+    .await
+    .map_err(failure)?;
+  if profile.is_encrypted_sync() {
+    for point in &mut points {
+      point.open = super::sealed_check::is_open_point(&profile_id, &point.id);
+    }
+  }
+  Ok(points)
 }
 
 #[tauri::command]
@@ -283,6 +333,22 @@ mod tests {
     assert!(auto_due(0, AUTO_EVERY_SECS));
     assert!(!auto_due(1_000, 1_000 + AUTO_EVERY_SECS - 1));
     assert!(auto_due(1_000, 1_000 + AUTO_EVERY_SECS));
+  }
+
+  #[test]
+  fn a_late_point_is_the_new_one_of_its_kind() {
+    let point = |id: &str, kind: &str| RestorePoint {
+      id: id.to_string(),
+      created_at: String::new(),
+      kind: kind.to_string(),
+      files: 1,
+      bytes: 1,
+      open: false,
+    };
+    let before = [point("1", "auto")];
+    let now = vec![point("3", "manual"), point("2", "auto"), point("1", "auto")];
+    assert_eq!(new_point(now, "auto", &before), Some(point("2", "auto")));
+    assert_eq!(new_point(before.to_vec(), "auto", &before), None);
   }
 
   #[test]

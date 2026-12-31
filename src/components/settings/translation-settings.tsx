@@ -126,10 +126,7 @@ export function TranslationSettings({ isOpen }: { isOpen: boolean }) {
           }}
         />
       </SettingRow>
-      <AnimatedDisclosureContent
-        open={enabled}
-        className="divide-y divide-foreground/8"
-      >
+      <AnimatedDisclosureContent open={enabled}>
         <SettingRow
           htmlFor="settings-translation-target"
           label={t("settings.translation.target")}

@@ -137,11 +137,8 @@ fn due(
 fn exit_key(profile: &BrowserProfile) -> Option<String> {
   use sha2::{Digest, Sha256};
   let (kind, id, settings) = if let Some(id) = profile.proxy_id.as_deref() {
-    let proxy = crate::proxy_manager::PROXY_MANAGER
-      .get_stored_proxies()
-      .into_iter()
-      .find(|proxy| proxy.id == id)?;
-    ("proxy", id, serde_json::to_vec(&proxy.proxy_settings).ok()?)
+    let settings = crate::proxy_manager::PROXY_MANAGER.get_proxy_settings_by_id(id)?;
+    ("proxy", id, serde_json::to_vec(&settings.route()).ok()?)
   } else {
     let id = profile.vpn_id.as_deref()?;
     let config = crate::vpn::VPN_STORAGE.lock().ok()?.load_config(id).ok()?;
@@ -240,13 +237,11 @@ pub fn attach_views(schedules: &mut [CookieBotSchedule]) {
 
 async fn reach_exit(profile: &BrowserProfile) -> Result<(), String> {
   if let Some(proxy_id) = profile.proxy_id.as_deref() {
-    let proxy = crate::proxy_manager::PROXY_MANAGER
-      .get_stored_proxies()
-      .into_iter()
-      .find(|proxy| proxy.id == proxy_id)
+    let settings = crate::proxy_manager::PROXY_MANAGER
+      .get_proxy_settings_by_id(proxy_id)
       .ok_or("proxy not found")?;
     let result = crate::proxy_manager::PROXY_MANAGER
-      .check_proxy_validity(proxy_id, &proxy.proxy_settings)
+      .check_proxy_validity(proxy_id, &settings)
       .await?;
     return if result.is_valid {
       Ok(())

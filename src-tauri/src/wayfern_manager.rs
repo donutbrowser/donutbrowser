@@ -408,6 +408,42 @@ pub fn is_supported_version(version: &str) -> bool {
   crate::api_client::compare_versions(version, MIN_WAYFERN_VERSION) != std::cmp::Ordering::Less
 }
 
+/// The agent starts only in a Wayfern newer than this one, which has a fault
+/// in its agent that the next one fixes.
+const AGENT_NEEDS_NEWER_THAN: &str = "159.0.8154.64";
+
+/// Whether the agent may work in Wayfern `version`. MCP tools do not ask this.
+pub fn runs_agent(version: &str) -> bool {
+  crate::api_client::is_version_newer(version, AGENT_NEEDS_NEWER_THAN)
+}
+
+/// Install a Wayfern that runs the agent and move the stopped profiles to it.
+/// A running one moves when it stops. `AGENT_NO_BROWSER_UPDATE` when the
+/// published Wayfern is not new enough.
+#[tauri::command]
+pub async fn update_browser_for_agent(app_handle: AppHandle) -> Result<String, String> {
+  let failed = |e: String| crate::backend_error_with_detail("AGENT_BROWSER_UPDATE_FAILED", e);
+  let version = match newest_install().filter(|version| runs_agent(version)) {
+    Some(version) => version,
+    None => {
+      let published = published_version().await.map_err(failed)?;
+      if !runs_agent(&published) {
+        return Err(crate::backend_error("AGENT_NO_BROWSER_UPDATE"));
+      }
+      download_supported(&app_handle).await.map_err(failed)?
+    }
+  };
+  let moved = crate::auto_updater::AutoUpdater::instance()
+    .auto_update_profile_versions(&app_handle, "wayfern", &version)
+    .await
+    .map_err(|e| failed(e.to_string()))?;
+  log::info!(
+    "Browser updated for the agent to={version} profiles={}",
+    moved.len()
+  );
+  Ok(version)
+}
+
 pub(crate) fn update_required() -> String {
   crate::backend_error("BROWSER_UPDATE_REQUIRED")
 }
@@ -440,14 +476,18 @@ fn installed_choice(
   }
 }
 
+async fn published_version() -> Result<String, String> {
+  crate::api_client::ApiClient::instance()
+    .fetch_wayfern_version_with_caching(true)
+    .await
+    .map(|info| info.version)
+    .map_err(|e| e.to_string())
+}
+
 /// Download the published Wayfern and answer its version. A download of it
 /// that is already running is awaited.
 async fn download_supported(app_handle: &AppHandle) -> Result<String, String> {
-  let published = crate::api_client::ApiClient::instance()
-    .fetch_wayfern_version_with_caching(true)
-    .await
-    .map_err(|e| e.to_string())?
-    .version;
+  let published = published_version().await?;
   if !is_supported_version(&published) {
     return Err(format!("published version {published} is too old"));
   }
@@ -1608,6 +1648,11 @@ pub struct WayfernLaunchResult {
 const CDP_READY_LIMIT: Duration = Duration::from_secs(90);
 /// How long one DevTools command may take to answer.
 const CDP_COMMAND_LIMIT: Duration = Duration::from_secs(60);
+/// How long a browser that agreed to close may take. On a busy computer
+/// Chromium needs up to the 10 seconds that its own shutdown watchdog allows.
+const CLOSE_WAIT: Duration = Duration::from_secs(12);
+/// The same for one that did not answer: it may still have heard.
+const UNANSWERED_CLOSE_WAIT: Duration = Duration::from_secs(5);
 
 struct WayfernInstance {
   process_id: Option<u32>,
@@ -3997,12 +4042,19 @@ impl WayfernManager {
       return StopOutcome::Closed;
     }
     if let Some(port) = cdp_port {
-      match tokio::time::timeout(Duration::from_secs(3), self.browser_close(port)).await {
-        Ok(Ok(())) => {}
-        Ok(Err(e)) => log::debug!("Browser.close refused pid={pid} cdp_port={port} err=\"{e}\""),
-        Err(_) => log::debug!("Browser.close timed out pid={pid} cdp_port={port}"),
-      }
-      if wait_for_exit(pid, Duration::from_secs(5)).await {
+      let wait = match tokio::time::timeout(Duration::from_secs(3), self.browser_close(port)).await
+      {
+        Ok(Ok(())) => CLOSE_WAIT,
+        Ok(Err(e)) => {
+          log::debug!("Browser.close refused pid={pid} cdp_port={port} err=\"{e}\"");
+          UNANSWERED_CLOSE_WAIT
+        }
+        Err(_) => {
+          log::debug!("Browser.close timed out pid={pid} cdp_port={port}");
+          UNANSWERED_CLOSE_WAIT
+        }
+      };
+      if wait_for_exit(pid, wait).await {
         return StopOutcome::Closed;
       }
     }
@@ -5115,6 +5167,9 @@ mod tests {
       "trojan://gw.example.com:443",
       "hysteria2://gw.example.com:443",
       "wireguard://gw.example.com:51820",
+      // A proxy behind another one: only its relay carries traffic.
+      "chained+http://gw.example.com:8080",
+      "chained+socks5://user:pass@gw.example.com:1080",
       "not a url",
     ] {
       assert_eq!(
@@ -5245,6 +5300,9 @@ mod tests {
       "trojan://gw.example.com:443",
       "hysteria2://gw.example.com:443",
       "wireguard://gw.example.com:51820",
+      // A proxy behind another one: only its relay carries traffic.
+      "chained+http://gw.example.com:8080",
+      "chained+socks5://user:pass@gw.example.com:1080",
       "not a url",
     ] {
       assert_eq!(
@@ -6096,6 +6154,22 @@ mod tests {
     assert!(is_supported_version("159.0.1.0"));
     assert!(!is_supported_version(""));
     assert!(!is_supported_version("not a version"));
+  }
+
+  #[test]
+  fn the_agent_needs_a_newer_build_than_a_profile_does() {
+    for old in [
+      "158.0.8127.37",
+      "159.0.8154.59-24",
+      AGENT_NEEDS_NEWER_THAN,
+      "",
+    ] {
+      assert!(!runs_agent(old), "{old}");
+    }
+    for new in ["159.0.8154.65", "159.0.8154.70-2", "160"] {
+      assert!(runs_agent(new), "{new}");
+    }
+    assert!(is_supported_version(AGENT_NEEDS_NEWER_THAN));
   }
 
   #[test]

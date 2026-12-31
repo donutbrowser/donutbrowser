@@ -1,0 +1,14 @@
+# Trains and measures the model that sorts profiles into groups. See README.md.
+[package]
+name = "group-model"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+
+[profile.release]
+debug = 1

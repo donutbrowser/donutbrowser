@@ -1,0 +1,387 @@
+// Written by hand after first.txt was used up, and measured once.
+## en print on demand | Etsy shops, Amazon Merch
+Etsy shops< | Mossy Mug Co | US etsy.com* printful.com* @1
+Etsy shops< | Lantern Tees | US etsy.com* printful.com* @3
+Etsy shops< | Nook & Nib | GB etsy.com* @8
+Amazon Merch< | merch tier 100 | US amazon.com* @4
+Amazon Merch< | merch tier 500 | US amazon.com* @9
+Etsy shops | Harvest Prints | US etsy.com* printful.com* @20
+Etsy shops | Sunday Stitch | CA etsy.com* @22
+Amazon Merch | merch tier 10 | US amazon.com* @25
+- | Tax folder | US irs.gov @26
+- | midjourney | US midjourney.com* @30
+## en ghostwriter with LinkedIn clients |
+LinkedIn | Priya N | US linkedin.com* google.com @2
+LinkedIn | Tom Becker | US linkedin.com* @5
+LinkedIn | Janelle | US linkedin.com* notion.so @9
+LinkedIn | Dr. Okafor | GB linkedin.com* @12
+- | drafts | US notion.so* @1
+- | invoices | US stripe.com* @2
+- | me | US google.com @1
+## en paid ads team by client | Orbit Fitness, Lumen Skincare, Internal
+Orbit Fitness< | Orbit Meta | US facebook.com* @1
+Orbit Fitness< | Orbit TikTok | US tiktok.com* @1
+Orbit Fitness< | Orbit Google | US google.com @1
+Lumen Skincare< | Lumen Meta | US facebook.com* @7
+Lumen Skincare< | Lumen Snap | US snapchat.com* @7
+Internal< | Slack | slack.com* @1
+Internal< | HubSpot | hubspot.com* @1
+Orbit Fitness | Orbit Pinterest | US pinterest.com* @30
+Lumen Skincare | Lumen TikTok | US tiktok.com* @31
+Lumen Skincare | Lumen Google | US google.com @31
+Kestrel Bikes | Kestrel Meta | US facebook.com* @40
+Kestrel Bikes | Kestrel Google | US google.com @40
+Kestrel Bikes | Kestrel TikTok | US tiktok.com* @40
+- | password reset test | US @41
+## en facebook accounts by country |
+US | US-BM-01 | US facebook.com* #verified @3
+US | US-BM-02 | US facebook.com* @3
+US | US-BM-03 | US facebook.com* #banned @4
+US | US-BM-04 | US facebook.com* @4
+MX | MX-BM-01 | MX facebook.com* @9
+MX | MX-BM-02 | MX facebook.com* @9
+MX | MX-BM-03 | MX facebook.com* #verified @9
+BR | BR-BM-01 | BR facebook.com* @12
+BR | BR-BM-02 | BR facebook.com* @12
+BR | BR-BM-03 | BR facebook.com* @13
+## en discord and steam trader |
+Steam | steam main | US steampowered.com* @1
+Steam | steam alt | US steampowered.com* @2
+Steam | steam csgo | US steampowered.com* skinport.com* @8
+Steam | steam trading | US steampowered.com* @9
+Discord | discord mod | US discord.com* @1
+Discord | discord bots | US discord.com* @4
+Discord | discord shop | US discord.com* @4
+- | school | US canvaslms.com* @1
+## en journalist | Sources
+Sources< | source A | CH proton.me* @1
+Sources< | source B | CH proton.me* @2
+Sources | source C | CH proton.me* @11
+- | newsroom cms | GB @1
+- | twitter | GB x.com* @3
+- | holiday | GB booking.com @20
+## en default names with sites |
+- | Profile 1 | US facebook.com* google.com @1
+- | Profile 2 | US google.com @1
+- | Profile 3 | US amazon.com* @1
+- | Profile 4 | US youtube.com @2
+- | Profile 5 | US reddit.com* @2
+- | Profile 6 | US google.com @2
+- | Profile 7 | US ebay.com @2
+- | Profile 8 | US @2
+- | Profile 9 | US instagram.com* @3
+## en leftovers of many jobs |
+- | tmp | US @1
+- | jen's thing | US shopify.com @8
+- | DO NOT USE | DE @9
+- | backup backup | US @14
+- | crane | CA google.com @30
+- | v2 final | US figma.com @33
+- | 0x | @40
+- | lobby screen | US @44
+- | Marcus | US gmail.com @52
+- | blue one | US @60
+## en big reseller, many shops | Poshmark, Depop
+Poshmark< | posh closet 1 | US poshmark.com* @1
+Poshmark< | posh closet 2 | US poshmark.com* @1
+Poshmark< | posh closet 3 | US poshmark.com* @1
+Poshmark< | posh closet 4 | US poshmark.com* @1
+Depop< | depop y2k | US depop.com* @5
+Depop< | depop mens | US depop.com* @5
+Depop< | depop denim | US depop.com* @5
+Poshmark | posh closet 5 | US poshmark.com* @20
+Poshmark | posh closet 6 | US poshmark.com* @20
+Depop | depop shoes | US depop.com* @21
+Mercari | mercari toys | US mercari.com* @30
+Mercari | mercari games | US mercari.com* @30
+Mercari | mercari cards | US mercari.com* @30
+Mercari | mercari misc | US mercari.com* @31
+- | USPS | US usps.com* @2
+- | cashapp | US cash.app* @2
+## en QA by browser area with tags | 
+Checkout | Willow | win #checkout @1
+Checkout | Cedar | mac #checkout @1
+Checkout | Aspen | lin #checkout @1
+Checkout | Birch | win #checkout @2
+Accounts | Granite | win #accounts-area @1
+Accounts | Basalt | mac #accounts-area @1
+Accounts | Marble | lin #accounts-area @3
+- | Onyx | win @5
+## en airdrops, three chains, wallets by number | Scroll
+Scroll< | scroll 01 | scroll.io debank.com @1
+Scroll< | scroll 02 | scroll.io debank.com @1
+Scroll< | scroll 03 | scroll.io @1
+Scroll | scroll 04 | scroll.io @2
+Scroll | scroll 05 | scroll.io debank.com @2
+Base | base 01 | base.org debank.com @10
+Base | base 02 | base.org @10
+Base | base 03 | base.org @10
+Base | base 04 | base.org debank.com @10
+Monad | monad 01 | monad.xyz @20
+Monad | monad 02 | monad.xyz @20
+Monad | monad 03 | monad.xyz @20
+- | hot wallet | metamask.io @1
+- | kyc | binance.com* @1
+## en small family | Kids
+Kids< | Minecraft | GB minecraft.net* @1
+Kids< | Roblox Ellie | GB roblox.com* @2
+- | Work laptop stuff | GB slack.com* @1
+- | Tesco | GB tesco.com* @4
+- | Garden plans | GB pinterest.com @9
+## de Dropshipper | Shops DE, Werbekonten
+Shops DE< | Shop Wohnlicht | DE shopify.com* @1
+Shops DE< | Shop Pfotenglück | DE shopify.com* @2
+Werbekonten< | Werbekonto 1 | DE facebook.com* @3
+Werbekonten< | Werbekonto 2 | DE facebook.com* @3
+Shops DE | Shop Gartenzwerg | DE shopify.com* @15
+Shops DE | Shop Teeliebe | AT shopify.com* @19
+Werbekonten | Werbekonto 3 | DE facebook.com* @20
+Werbekonten | Werbekonto 4 | DE facebook.com* @20
+- | Lieferant China | DE alibaba.com* @4
+- | Steuerberater | DE @5
+## de Influencer Management |
+Lena Hof | Lena Hof Insta | DE instagram.com* @1
+Lena Hof | Lena Hof TikTok | DE tiktok.com* @1
+Lena Hof | Lena Hof YouTube | DE youtube.com* @1
+Max Brandt | Max Brandt Insta | DE instagram.com* @6
+Max Brandt | Max Brandt TikTok | DE tiktok.com* @6
+Max Brandt | Max Brandt Twitch | DE twitch.tv* @6
+Yasmin | Yasmin Insta | AT instagram.com* @9
+Yasmin | Yasmin TikTok | AT tiktok.com* @9
+Yasmin | Yasmin YouTube | AT youtube.com* @9
+- | Verträge | DE docusign.com* @2
+## de Privat und Arbeit | Arbeit
+Arbeit< | Jira | DE atlassian.net* @1
+Arbeit< | Confluence | DE atlassian.net* @1
+Arbeit< | Personio | DE personio.de* @1
+Privat | Bank | DE dkb.de* @2
+Privat | Reisen | DE booking.com* @3
+Privat | Krankenkasse | DE tk.de* @3
+Privat | Steuer | DE elster.de* @3
+- | Handball | DE @9
+## de Preisbeobachtung |
+Preise | Preise Fahrrad | DE idealo.de @1
+Preise | Preise Reifen | DE idealo.de geizhals.de @1
+Preise | Preise Elektro | DE geizhals.de @1
+Preise | Preise Möbel | DE idealo.de @2
+- | Chefin | DE outlook.com* @1
+- | Drucker | DE @4
+- | Lager | DE @5
+## de Kraut und Rueben |
+- | alt | DE @1
+- | Profil Kopie | DE google.de @3
+- | Schwester | DE instagram.com* @8
+- | irgendwas | DE @11
+- | 77 | FR @15
+- | Kaffee | DE @18
+- | fertig | DE amazon.de @22
+- | Montag | DE @26
+- | mhm | @31
+## de Bewerbungen und Recruiting | Recruiting
+Recruiting< | Xing Sales | DE xing.com* @1
+Recruiting< | Xing IT | DE xing.com* @1
+Recruiting< | LinkedIn Sales | DE linkedin.com* @1
+Recruiting | Xing Pflege | DE xing.com* @9
+Recruiting | LinkedIn IT | DE linkedin.com* @9
+Recruiting | StepStone Pflege | DE stepstone.de* @9
+- | Kantine | DE @3
+- | Spotify | DE spotify.com* @4
+## ru магазины и поставщики | Поставщики
+Поставщики< | Поставщик ткани | RU @1
+Поставщики< | Поставщик упаковка | RU @1
+Поставщики | Поставщик фурнитура | RU @8
+Поставщики | Поставщик Китай | CN 1688.com @9
+Авито | Авито Казань | RU avito.ru* @3
+Авито | Авито Самара | RU avito.ru* @3
+Авито | Авито Пермь | RU avito.ru* @3
+Авито | Авито Уфа | RU avito.ru* @4
+- | Бухгалтерия | RU @2
+- | Телеграм | RU telegram.org* @2
+## ru фарм аккаунтов |
+Инста | инста 101 | KZ instagram.com* #прогрев @1
+Инста | инста 102 | KZ instagram.com* #прогрев @1
+Инста | инста 103 | KZ instagram.com* #бан @1
+Инста | инста 104 | KZ instagram.com* #готов @2
+Гугл | гугл 201 | PL google.com #прогрев @5
+Гугл | гугл 202 | PL google.com #готов @5
+Гугл | гугл 203 | PL google.com #готов @5
+- | чекер | whoer.net @1
+- | смс сервис | @1
+## ru фриланс | Клиент Рубин
+Клиент Рубин< | Рубин сайт | RU tilda.cc* @1
+Клиент Рубин< | Рубин директ | RU yandex.ru @1
+Клиент Рубин | Рубин вк | RU vk.com* @8
+Клиент Рубин | Рубин почта | RU mail.ru* @8
+Маяк | Маяк сайт | RU tilda.cc* @12
+Маяк | Маяк директ | RU yandex.ru @12
+Маяк | Маяк вк | RU vk.com* @12
+- | Кворк | RU kwork.ru* @2
+- | Рецепты | RU @3
+## ru семья |
+- | папа | RU youtube.com @1
+- | мама | RU ok.ru* @2
+- | бабушка | RU @5
+- | гости | RU @9
+- | Тимур | RU vk.com* @12
+- | уроки | RU @20
+- | музыка | RU @33
+## ru тестировщики | Оплата
+Оплата< | оплата карта | win @1
+Оплата< | оплата сбп | win @1
+Оплата | оплата рассрочка | mac @4
+Оплата | оплата возврат | mac @4
+Поиск | поиск фильтры | win @8
+Поиск | поиск пусто | mac @8
+Поиск | поиск подсказки | lin @8
+- | админка | win @1
+## ru полный хаос |
+- | ывапр | RU @1
+- | акк 7 | UA @2
+- | Света новый | RU @5
+- | труба | PL @7
+- | 55 | RU @9
+- | рабочий старый | RU @15
+- | лиса | RU @22
+- | не трогать | RU @28
+- | ок | RU @31
+## ja 美容ブランドの運用 | 広告, ショップ
+広告< | 広告 春コスメ | JP facebook.com* @1
+広告< | 広告 夏コスメ | JP facebook.com* @1
+ショップ< | ショップ 本店 | JP shopify.com* @2
+ショップ< | ショップ 楽天 | JP rakuten.co.jp* @2
+広告 | 広告 秋コスメ | JP facebook.com* @12
+広告 | 広告 冬コスメ | JP facebook.com* @12
+ショップ | ショップ ヤフー | JP yahoo.co.jp @13
+- | 請求 | JP @3
+- | 山田さん | JP @4
+## ja SNS代行 個人名 |
+インスタグラム | さくら | JP instagram.com* @1
+インスタグラム | ゆい | JP instagram.com* @2
+インスタグラム | はると | JP instagram.com* @3
+インスタグラム | みお | JP instagram.com* @4
+- | 経理 | JP freee.co.jp* @1
+- | カレンダー | JP @2
+- | 会社サイト | JP wordpress.com* @2
+## ja ゲーム |
+原神 | 原神 メイン | JP hoyoverse.com* @1
+原神 | 原神 サブ1 | JP hoyoverse.com* @1
+原神 | 原神 サブ2 | JP hoyoverse.com* @1
+原神 | 原神 サブ3 | JP hoyoverse.com* @1
+- | 学校 | JP @2
+- | バイト | JP @3
+- | 音楽 | JP spotify.com* @5
+## ja ばらばら |
+- | テスト | JP @1
+- | 新しいプロファイル | JP @2
+- | 新しいプロファイル 2 | JP google.com @2
+- | ねこ | JP @8
+- | 青 | US @11
+- | 佐藤 | JP @14
+- | 古い | JP @20
+- | 確認用 | JP @25
+## es gestor de anuncios | Campañas México
+Campañas México< | MX Camp Zapatos | MX facebook.com* @1
+Campañas México< | MX Camp Joyas | MX facebook.com* @1
+Campañas México< | MX Camp Muebles | MX facebook.com* @1
+Campañas México | MX Camp Juguetes | MX facebook.com* @7
+Campañas México | MX Camp Bolsos | MX facebook.com* @7
+Campañas Chile | CL Camp Zapatos | CL facebook.com* @9
+Campañas Chile | CL Camp Joyas | CL facebook.com* @9
+Campañas Chile | CL Camp Muebles | CL facebook.com* @9
+- | Contador | MX @2
+## es inmobiliaria |
+Idealista | Idealista Centro | ES idealista.com* @1
+Idealista | Idealista Norte | ES idealista.com* @1
+Idealista | Idealista Playa | ES idealista.com* @1
+Fotocasa | Fotocasa Centro | ES fotocasa.es* @1
+Fotocasa | Fotocasa Norte | ES fotocasa.es* @1
+Fotocasa | Fotocasa Playa | ES fotocasa.es* @1
+- | Notaría | ES @4
+- | WhatsApp | ES whatsapp.com* @4
+## es influencer personal | Marca
+Marca< | Instagram oficial | ES instagram.com* @1
+Marca< | TikTok oficial | ES tiktok.com* @1
+Marca | YouTube oficial | ES youtube.com* @5
+- | Médico | ES @6
+- | Vuelos | ES skyscanner.es @8
+## es revuelto |
+- | Perfil nuevo | ES @1
+- | hola | ES @3
+- | Abuela | ES facebook.com* @7
+- | 3 | MX @8
+- | naranja | ES @12
+- | copia de copia | ES @13
+- | trabajo | ES outlook.com @17
+- | zz | @20
+## fr agence web | Client Morvan
+Client Morvan< | Morvan site | FR wordpress.com* @1
+Client Morvan< | Morvan Facebook | FR facebook.com* @1
+Client Morvan | Morvan Google | FR google.com @3
+Atelier Nuage | Atelier Nuage site | FR wix.com* @5
+Atelier Nuage | Atelier Nuage Facebook | FR facebook.com* @5
+Atelier Nuage | Atelier Nuage Insta | FR instagram.com* @5
+- | Comptable | FR @2
+- | Hébergement | FR ovh.com* @2
+## fr paris sportifs |
+Winamax | Winamax Théo | FR winamax.fr* @1
+Winamax | Winamax Inès | FR winamax.fr* @1
+Winamax | Winamax Karim | FR winamax.fr* @1
+Winamax | Winamax Jade | FR winamax.fr* @2
+Betclic | Betclic Théo | FR betclic.fr* @3
+Betclic | Betclic Inès | FR betclic.fr* @3
+Betclic | Betclic Karim | FR betclic.fr* @3
+Betclic | Betclic Jade | FR betclic.fr* @3
+- | Banque | FR boursorama.com* @1
+## fr perso | Perso
+Perso< | Impôts | FR impots.gouv.fr* @1
+Perso< | Banque | FR labanquepostale.fr* @1
+Perso< | Santé | FR ameli.fr* @1
+Perso | Assurance | FR maif.fr* @8
+Perso | Voyages | FR airbnb.fr* @9
+- | Boulot | FR slack.com* @3
+- | Asso | FR @4
+## fr en vrac |
+- | nouveau | FR @1
+- | profil 3 | FR google.fr @2
+- | tata | FR facebook.com* @5
+- | gris | BE @9
+- | bidule | FR @14
+- | Théo vieux | FR @18
+- | 404 | FR @20
+- | jeudi | FR @27
+## pt agência | Padaria Aurora
+Padaria Aurora< | Aurora Instagram | BR instagram.com* @1
+Padaria Aurora< | Aurora iFood | BR ifood.com.br* @1
+Padaria Aurora | Aurora Google | BR google.com @4
+Studio Lima | Studio Lima Instagram | BR instagram.com* @6
+Studio Lima | Studio Lima Google | BR google.com @6
+Studio Lima | Studio Lima Site | BR wix.com* @6
+- | Financeiro | BR @2
+## zh 短视频团队 | 抖音
+抖音< | 抖音美食 | CN douyin.com* @1
+抖音< | 抖音旅行 | CN douyin.com* @1
+抖音 | 抖音宠物 | CN douyin.com* @5
+抖音 | 抖音健身 | CN douyin.com* @5
+快手 | 快手美食 | CN kuaishou.com* @8
+快手 | 快手宠物 | CN kuaishou.com* @8
+快手 | 快手健身 | CN kuaishou.com* @8
+- | 合同 | CN @2
+- | 老板 | CN @3
+## zh 撸毛 |
+钱包 | 钱包01 | okx.com galxe.com @1
+钱包 | 钱包02 | okx.com @1
+钱包 | 钱包03 | okx.com galxe.com @1
+钱包 | 钱包04 | okx.com @1
+推特 | 推特01 | x.com* @5
+推特 | 推特02 | x.com* @5
+推特 | 推特03 | x.com* @5
+- | 主号 | @1
+## zh 乱 |
+- | 新建配置 | CN @1
+- | 小明 | CN @4
+- | 111 | CN @6
+- | 备用 | HK @9
+- | 红色 | CN @13
+- | 下午 | CN @15
+- | 看看 | US @21
+- | 旧电脑 | CN @30

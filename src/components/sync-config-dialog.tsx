@@ -345,12 +345,7 @@ export function SyncConfigDialog({
                   <span className="text-muted-foreground">
                     {t("sync.cloud.profiles")}
                   </span>
-                  <span>
-                    {t("sync.cloud.profileUsage", {
-                      used: user.cloudProfilesUsed,
-                      limit: user.profileLimit,
-                    })}
-                  </span>
+                  <span>{user.cloudProfilesUsed}</span>
                 </div>
               )}
               {user.teamName && (

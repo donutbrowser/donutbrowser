@@ -6,7 +6,11 @@ import {
   getAgentChat,
   listAgentChats,
 } from "@/lib/agent-chat";
-import { type AgentBatch, listAgentBatches } from "@/lib/agent-tasks";
+import {
+  type AgentBatch,
+  listAgentBatches,
+  withHeard,
+} from "@/lib/agent-tasks";
 import { AgentActivityStore, newestPerProfile } from "./agent-activity";
 
 /** A burst of chat list changes reads the list once. */
@@ -27,6 +31,7 @@ export function useAgentActivity(enabled: boolean): AgentActivityStore {
     }
     let cancelled = false;
     let timer = 0;
+    let heard = new Map<string, AgentBatch>();
     const loadChats = async () => {
       const newest = newestPerProfile(await listAgentChats());
       const chats = await Promise.all(
@@ -37,22 +42,17 @@ export function useAgentActivity(enabled: boolean): AgentActivityStore {
       }
     };
     const loadBatches = async () => {
+      const since = new Map<string, AgentBatch>();
+      heard = since;
       const batches = await listAgentBatches();
-      if (!cancelled) store.setBatches(batches);
+      if (!cancelled) store.setBatches(withHeard(batches, since));
     };
-    void Promise.allSettled([loadChats(), loadBatches()]).then((results) => {
-      for (const result of results) {
-        if (result.status === "rejected") {
-          console.warn("Failed to read agent activity:", result.reason);
-        }
-      }
-      if (!cancelled) store.markLoaded();
-    });
     const offs = [
       listen<ChatTurnEvent>("agent-chat-turn", (event) => {
         store.applyTurn(event.payload);
       }),
       listen<AgentBatch>("agent-batch", (event) => {
+        heard.set(event.payload.id, event.payload);
         store.applyBatch(event.payload);
       }),
       listen("agent-chats-changed", () => {
@@ -64,6 +64,19 @@ export function useAgentActivity(enabled: boolean): AgentActivityStore {
         }, RELOAD_DELAY_MS);
       }),
     ];
+    // What changes before the app listens would be missed.
+    const load = async () => {
+      await Promise.allSettled(offs);
+      if (cancelled) return;
+      const results = await Promise.allSettled([loadChats(), loadBatches()]);
+      for (const result of results) {
+        if (result.status === "rejected") {
+          console.warn("Failed to read agent activity:", result.reason);
+        }
+      }
+      if (!cancelled) store.markLoaded();
+    };
+    void load();
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -95,11 +108,17 @@ export function useAgentSummary(store: AgentActivityStore) {
   );
 }
 
-/** Whether the first-task onboarding points at this profile's cell. */
-export function useAgentIntro(store: AgentActivityStore, profileId: string) {
+/** An account without the agent has no store, and nothing to hear. */
+const noStore = () => () => {};
+
+/** Whether the first-task onboarding points at this profile. */
+export function useAgentIntro(
+  store: AgentActivityStore | null,
+  profileId: string,
+) {
   return useSyncExternalStore(
-    store.subscribeSummary,
-    () => store.intro() === profileId,
+    store?.subscribeSummary ?? noStore,
+    () => store?.intro() === profileId,
     () => false,
   );
 }

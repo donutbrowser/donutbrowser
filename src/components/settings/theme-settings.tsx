@@ -102,7 +102,7 @@ function CardCaption({
   children: ReactNode;
 }) {
   return (
-    <span className="flex min-w-0 items-center gap-1.5 px-1 pt-2 pb-0.5 text-xs font-medium text-muted-foreground transition-colors duration-150 group-hover/choice:text-foreground group-data-[state=checked]/choice:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">
+    <span className="flex min-w-0 items-center gap-1.5 pt-2 pr-6 pb-0.5 pl-1 text-xs font-medium text-muted-foreground transition-colors duration-150 group-hover/choice:text-foreground group-data-[state=checked]/choice:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">
       {icon}
       <span className="truncate">{children}</span>
     </span>
@@ -111,6 +111,9 @@ function CardCaption({
 
 const CARD_CLASS =
   "p-1.5 hover:bg-foreground/5 data-[state=unchecked]:hover:-translate-y-px";
+
+/** In the line of the caption, below the picture. */
+const CARD_CHECK = "top-auto right-2.5 bottom-2 translate-y-0";
 
 /** Light, Dark, System and Custom, each drawn in its own palette. */
 export function ThemeModePicker({
@@ -135,6 +138,7 @@ export function ThemeModePicker({
         value="light"
         slot="settings-theme-option"
         className={CARD_CLASS}
+        checkClassName={CARD_CHECK}
       >
         <ThemePreview scheme="light" />
         <CardCaption icon={<LuSun />}>
@@ -145,6 +149,7 @@ export function ThemeModePicker({
         value="dark"
         slot="settings-theme-option"
         className={CARD_CLASS}
+        checkClassName={CARD_CHECK}
       >
         <ThemePreview scheme="dark" />
         <CardCaption icon={<LuMoon />}>
@@ -155,6 +160,7 @@ export function ThemeModePicker({
         value="system"
         slot="settings-theme-option"
         className={CARD_CLASS}
+        checkClassName={CARD_CHECK}
       >
         <SystemPreview />
         <CardCaption icon={<LuMonitor />}>
@@ -165,6 +171,7 @@ export function ThemeModePicker({
         value="custom"
         slot="settings-theme-option"
         className={CARD_CLASS}
+        checkClassName={CARD_CHECK}
       >
         <ThemePreview colors={customColors} />
         <CardCaption icon={<LuPalette />}>
@@ -200,6 +207,7 @@ export function ThemePresetGallery({
           value={theme.id}
           slot="settings-theme-preset"
           className={CARD_CLASS}
+          checkClassName={CARD_CHECK}
         >
           <ThemePreview colors={theme.colors} />
           <CardCaption>{theme.name}</CardCaption>
@@ -209,6 +217,7 @@ export function ThemePresetGallery({
         value="custom"
         slot="settings-theme-preset"
         className={CARD_CLASS}
+        checkClassName={CARD_CHECK}
       >
         <ThemePreview colors={colors} />
         <CardCaption icon={<LuPipette />}>

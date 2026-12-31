@@ -449,7 +449,7 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
                     })}
                   </p>
                 )}
-                <ScrollArea className="h-[clamp(120px,30vh,400px)] rounded-md border">
+                <ScrollArea className="h-[clamp(120px,30vh,400px)] rounded-lg bg-foreground/5">
                   <div className="space-y-1 p-2">
                     {parsedProxies.map((proxy, i) => (
                       <div
@@ -499,7 +499,7 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
               <p className="text-sm text-muted-foreground">
                 {t("proxies.importDialog.ambiguousIntro")}
               </p>
-              <ScrollArea className="h-[clamp(150px,35vh,450px)] rounded-md border">
+              <ScrollArea className="h-[clamp(150px,35vh,450px)] rounded-lg bg-foreground/5">
                 <div className="space-y-4 p-3">
                   {ambiguousProxies.map((proxy, i) => (
                     <div
@@ -571,7 +571,7 @@ export function ProxyImportDialog({ isOpen, onClose }: ProxyImportDialogProps) {
               {importResult.errors.length > 0 && (
                 <div className="space-y-2">
                   <Label>{t("proxies.importDialog.errors")}</Label>
-                  <ScrollArea className="h-[100px] rounded-md border">
+                  <ScrollArea className="h-[100px] rounded-lg bg-foreground/5">
                     <div className="space-y-1 p-2">
                       {importResult.errors.map((error, i) => (
                         <div

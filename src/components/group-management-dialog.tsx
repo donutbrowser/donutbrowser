@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import {
   LuBookmark,
   LuFolder,
+  LuFolderInput,
   LuPencil,
   LuPlus,
   LuRefreshCw,
@@ -72,6 +73,8 @@ interface GroupManagementDialogProps {
   onGroupManagementComplete: () => void;
   /** Opens the New surface on its Group tab. */
   onCreateGroup: () => void;
+  /** Opens the review that sorts profiles; not for who may not move them. */
+  onSortIntoGroups?: () => void;
   subPage?: boolean;
 }
 
@@ -80,6 +83,7 @@ export function GroupManagementDialog({
   onClose,
   onGroupManagementComplete,
   onCreateGroup,
+  onSortIntoGroups,
   subPage,
 }: GroupManagementDialogProps) {
   const { t } = useTranslation();
@@ -595,6 +599,14 @@ export function GroupManagementDialog({
                 />
               </p>
               <div className="flex items-center gap-2">
+                {onSortIntoGroups && (
+                  <PageAction
+                    data-slot="sort-into-groups"
+                    icon={<LuFolderInput className="size-4" />}
+                    label={t("groupSuggestions.action")}
+                    onClick={onSortIntoGroups}
+                  />
+                )}
                 <PageAction
                   data-slot="every-profile-bookmarks"
                   icon={<LuBookmark className="size-4" />}

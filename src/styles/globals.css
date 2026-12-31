@@ -26,6 +26,23 @@
   }
 }
 
+/* The row under the pointer or the keyboard in a menu or a list, and a chosen
+   option on a panel. Text on the tint keeps its contrast in every theme. */
+@utility row-text {
+  --foreground: var(--row-foreground);
+  --muted-foreground: var(--row-muted);
+  color: var(--row-foreground);
+}
+@utility row-current {
+  --foreground: var(--row-foreground);
+  --muted-foreground: var(--row-muted);
+  background-color: color-mix(in srgb, var(--row-tint) 8%, transparent);
+  color: var(--row-foreground);
+}
+@utility row-chosen {
+  background-color: color-mix(in srgb, var(--row-tint) 12%, transparent);
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -63,6 +80,17 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-note-1: var(--note-1);
+  --color-note-2: var(--note-2);
+  --color-note-3: var(--note-3);
+  --color-note-4: var(--note-4);
+  --color-note-5: var(--note-5);
+  --color-tone-1: var(--tone-1);
+  --color-tone-2: var(--tone-2);
+  --color-tone-3: var(--tone-3);
+  --color-tone-4: var(--tone-4);
+  --color-tone-5: var(--tone-5);
+  --color-tone-6: var(--tone-6);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -106,11 +134,30 @@
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
   --ring: oklch(0.705 0.015 286.067);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  --chart-1: #171717;
+  --chart-2: #8a8a8a;
+  --chart-3: #525252;
+  --chart-4: #b4b4b4;
+  --chart-5: #404040;
+  /* Not `--foreground`, which a current row sets to its own text color. */
+  --row-tint: var(--foreground);
+  --row-foreground: var(--foreground);
+  --row-muted: #5b5b64;
+  /* Colors a person picks for a note, so they keep their hue while charts are
+     grey. Custom themes use their chart colors. */
+  --note-1: oklch(0.646 0.222 41.116);
+  --note-2: oklch(0.6 0.118 184.704);
+  --note-3: oklch(0.398 0.07 227.392);
+  --note-4: oklch(0.828 0.189 84.429);
+  --note-5: oklch(0.769 0.188 70.08);
+  /* Credit data: the accent, then steps of the foreground.
+     Custom themes get theirs from `getDerivedThemeColors`. */
+  --tone-1: var(--primary);
+  --tone-2: #353537;
+  --tone-3: #585859;
+  --tone-4: #7a7a7b;
+  --tone-5: #989899;
+  --tone-6: #b8b8b8;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.141 0.005 285.823);
   --sidebar-primary: oklch(0.21 0.006 285.885);
@@ -119,11 +166,11 @@
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: oklch(0.705 0.015 286.067);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  --chart-1: #171717;
+  --chart-2: #8a8a8a;
+  --chart-3: #525252;
+  --chart-4: #b4b4b4;
+  --chart-5: #404040;
 }
 
 .dark {
@@ -155,24 +202,37 @@
   --border: rgba(255, 255, 255, 0.06);
   --input: rgba(255, 255, 255, 0.1);
   --ring: #6b6b6b;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
+  --chart-1: #ffffff;
+  --chart-2: #a0a0a0;
+  --chart-3: #6b6b6b;
+  --chart-4: #e4e4e4;
+  --chart-5: #4a4a4a;
+  --row-foreground: var(--foreground);
+  --row-muted: #a0a0a0;
+  --note-1: oklch(0.488 0.243 264.376);
+  --note-2: oklch(0.696 0.17 162.48);
+  --note-3: oklch(0.769 0.188 70.08);
+  --note-4: oklch(0.627 0.265 303.9);
+  --note-5: oklch(0.645 0.246 16.439);
+  --tone-1: var(--primary);
+  --tone-2: #d2d2d2;
+  --tone-3: #b0b0b0;
+  --tone-4: #8d8d8d;
+  --tone-5: #6f6f6f;
+  --tone-6: #4f4f4f;
   --sidebar: oklch(0.21 0.006 285.885);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #070707;
   --sidebar-accent: oklch(0.274 0.006 286.033);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.552 0.016 285.938);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
+  --chart-1: #ffffff;
+  --chart-2: #a0a0a0;
+  --chart-3: #6b6b6b;
+  --chart-4: #e4e4e4;
+  --chart-5: #4a4a4a;
 }
 
 @layer base {
@@ -360,6 +420,16 @@
   --right-mask: transparent;
 }
 
+/* An item of a strip that an edge would cut (`ScrollStrip`). */
+[data-strip-item] {
+  transition-property: color, background-color, opacity;
+  transition-duration: 120ms;
+}
+[data-strip-item][data-cut] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Ensure Sonner toasts appear above all dialogs and remain interactive */
 .toaster,
 [data-sonner-toaster] {
@@ -417,7 +487,7 @@
 }
 
 /* A running profile's eye in the profile table (`WindowEye`): it opens with
-   the window, blinks every few seconds and glances aside now and then. */
+   the window, and `eye-life.ts` makes one eye at a time blink or glance. */
 @keyframes eye-open {
   from {
     scale: 1 0;
@@ -425,41 +495,336 @@
   }
 }
 @keyframes eye-blink {
-  0%,
-  94%,
-  100% {
-    scale: 1 1;
-  }
-  97% {
+  50% {
     scale: 1 0.1;
-  }
-}
-@keyframes eye-look {
-  0%,
-  45%,
-  75%,
-  100% {
-    translate: 0 0;
-  }
-  52%,
-  68% {
-    translate: 2px 0;
   }
 }
 @layer components {
   .eye-open {
     animation: eye-open 280ms var(--ease-out);
   }
-  .eye-blink,
-  .eye-look {
+  .eye-lids,
+  .eye-pupil {
     transform-box: fill-box;
     transform-origin: center;
   }
-  .eye-blink {
-    animation: eye-blink 5s ease-in-out infinite;
+  .eye-pupil {
+    transition: translate 220ms ease-in-out;
   }
-  .eye-look {
-    animation: eye-look 10s ease-in-out infinite;
+  [data-eye="blinks"] > .eye-lids {
+    animation: eye-blink 260ms ease-in-out;
+  }
+  [data-eye="looks"] .eye-pupil {
+    translate: 2px 0;
+  }
+}
+
+/* The tiles of the profile grid. Every tint is the theme's own foreground, so
+   a tile stays quiet in each theme. Amber, for a profile that waits for the
+   person, is the only strong color. */
+@keyframes tile-work {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes tile-flash {
+  to {
+    opacity: 0;
+  }
+}
+/* The line around a tile that is held (`PressRing`). */
+@keyframes tile-press {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes tile-launched {
+  to {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+@keyframes tile-forms {
+  from {
+    scale: 0.45;
+  }
+}
+/* A ridge of the print draws itself from one end, again and again. */
+@keyframes print-ridge-now {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+/* A profile of a small preview opens, stays open for a while, and closes. */
+@keyframes view-page {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  16%,
+  82% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+@layer components {
+  .view-page-sheet {
+    background-color: color-mix(
+      in oklab,
+      var(--foreground) 20%,
+      var(--background)
+    );
+  }
+  .view-page {
+    animation: view-page 7s var(--turn) ease-out infinite backwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .view-page {
+      animation: none;
+    }
+  }
+  .tile {
+    --spring: cubic-bezier(0.23, 1, 0.32, 1);
+    transition: scale 200ms var(--spring);
+  }
+  @supports (transition-timing-function: linear(0, 1)) {
+    .tile {
+      --spring: linear(
+        0,
+        0.18 8%,
+        0.51 18%,
+        0.82 29%,
+        0.98 39%,
+        1.036 48%,
+        1.04 55%,
+        1.02 69%,
+        1.004 84%,
+        1
+      );
+    }
+  }
+  .tile:active {
+    scale: 0.98;
+  }
+  .tile-press-line {
+    stroke-dasharray: 1 1;
+    animation: tile-press 310ms 140ms linear both;
+  }
+  /* The frame of a selected tile keeps its place, and what it frames sinks. */
+  .tile-inner {
+    background-color: color-mix(
+      in oklab,
+      var(--foreground) 5%,
+      var(--background)
+    );
+    transition:
+      scale 260ms var(--spring),
+      background-color 150ms var(--ease-out);
+  }
+  .tile[data-selected] .tile-inner {
+    scale: 0.94;
+  }
+  .tile-check-box {
+    transition: scale 260ms var(--spring);
+  }
+  .tile-check-mark {
+    scale: 0;
+    transition: scale 260ms var(--spring);
+  }
+  .tile[data-selected] .tile-check-mark {
+    scale: 1;
+  }
+  .tile-picture {
+    /* Grey text on a tint: the one that keeps 4.5:1 in every theme. */
+    --muted-foreground: var(--row-muted);
+  }
+  .tile:hover .tile-inner {
+    background-color: color-mix(
+      in oklab,
+      var(--foreground) 8%,
+      var(--background)
+    );
+  }
+  .tile[data-inspected] > .tile-picture {
+    box-shadow: 0 0 0 2px
+      color-mix(in oklab, var(--foreground) 30%, transparent);
+  }
+  .tile[data-state="asks"] > .tile-picture {
+    box-shadow: 0 0 0 2px var(--warning);
+  }
+  .tile[data-selected] > .tile-picture {
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+  .tile:focus-visible > .tile-picture {
+    box-shadow:
+      0 0 0 2px var(--background),
+      0 0 0 4px var(--ring);
+  }
+  /* The traffic, light with a dark edge in every theme: it lies on a page of
+     any color. */
+  .tile-line {
+    stroke: var(--background);
+  }
+  .tile-line-edge {
+    stroke: color-mix(in oklab, var(--foreground) 45%, transparent);
+  }
+  .dark .tile-line {
+    stroke: var(--foreground);
+  }
+  .dark .tile-line-edge {
+    stroke: color-mix(in oklab, var(--background) 45%, transparent);
+  }
+  /* What can be done with a tile waits for the pointer or the keyboard, and
+     the print makes room for it. */
+  .tile-reveal {
+    opacity: 0;
+  }
+  .tile:is(:hover, :focus-visible, :has(:focus-visible)) .tile-reveal,
+  .tile[data-picking] > .tile-reveal {
+    opacity: 1;
+  }
+  /* While something is selected, a press on a tile selects and does nothing
+     else, so nothing else is offered. */
+  .tile[data-picking] .tile-idle {
+    visibility: hidden;
+  }
+  .tile:is(:hover, :focus-visible, :has(:focus-visible)) .tile-conceal {
+    opacity: 0;
+  }
+  .tile[data-picking] .tile-conceal {
+    opacity: 1;
+  }
+  .tile-center {
+    scale: 0.88;
+  }
+  .tile:is(:hover, :focus-visible, :has(:focus-visible)) .tile-center {
+    scale: 1;
+  }
+  .tile .tile-center:active {
+    scale: 0.94;
+  }
+  /* The first steps point at the launch button of a tile, so it shows. */
+  .tile-picture[data-tip-anchor="row-launch"][aria-describedby] {
+    & .tile-reveal {
+      opacity: 1;
+    }
+    & .tile-conceal {
+      opacity: 0;
+    }
+    & .tile-center {
+      scale: 1;
+    }
+  }
+  .tile-corner {
+    max-width: calc(100% - 0.75rem);
+  }
+  /* Room for the numbers of the traffic. */
+  .tile:is(:hover, :focus-visible, :has(:focus-visible)) .tile-corner {
+    max-width: calc(100% - 5.5rem);
+  }
+  .tile[data-moving] {
+    opacity: 0.45;
+  }
+  /* The gap a dragged tile would fill, in the middle between two tiles. */
+  .tile[data-drop-edge]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -7px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--primary);
+  }
+  .tile[data-drop-edge="after"]::before {
+    left: auto;
+    right: -7px;
+  }
+  .tile-flash {
+    animation: tile-flash 900ms var(--ease-out) forwards;
+  }
+  .tile-work {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border: 1.5px solid color-mix(in oklab, currentColor 30%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: tile-work 900ms linear infinite;
+  }
+  /* The launch button turns into the print that forms, and the print grows
+     into the picture. A stop folds the picture back into the print. */
+  .tile-launched {
+    animation: tile-launched 260ms var(--ease-out) forwards;
+  }
+  .tile-forms {
+    animation: tile-forms 280ms var(--spring);
+  }
+  .tile-print {
+    transition:
+      scale 280ms var(--spring),
+      opacity 200ms var(--ease-out);
+  }
+  .tile-inner:has(canvas[data-live="true"]) > .tile-print {
+    scale: 1.35;
+    opacity: 0;
+  }
+  .tile-live {
+    transition:
+      scale 280ms var(--ease-out),
+      opacity 240ms var(--ease-out);
+  }
+  .tile-inner:has(.tile-live[data-folds]) > .tile-print {
+    scale: 1;
+    opacity: 1;
+  }
+  .tile-live[data-folds] {
+    scale: 0.35;
+    opacity: 0;
+  }
+  .print-ridge {
+    transition:
+      stroke-dashoffset 380ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+  .print-ridge[data-ridge="waits"] {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  .print-ridge[data-ridge="now"] {
+    animation: print-ridge-now 700ms var(--ease-out) infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .print-ridge[data-ridge="now"] {
+      animation: none;
+    }
+  }
+  .tile-size {
+    height: 20px;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+  }
+  .tile-size::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 4px;
+    background: color-mix(in oklab, var(--foreground) 16%, transparent);
+  }
+  .tile-size::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    appearance: none;
+    border-radius: 50%;
+    background: var(--foreground);
   }
 }
 
@@ -552,5 +917,13 @@
     background-color: var(--card);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* A cell of an agent task's table when its profile is done. */
+@keyframes agent-cell-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }

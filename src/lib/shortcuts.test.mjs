@@ -56,10 +56,11 @@ test("a keydown without a key matches nothing", () => {
   assert.equal(matchesGroupDigit(keyEvent("3", { mod: true })), 3);
 });
 
-test("no two shortcuts share a chord", () => {
+test("no two shortcuts share a chord, but for the grid's own", () => {
   const seen = new Map();
   for (const s of SHORTCUTS) {
     const chord = [
+      s.scope ?? "",
       s.mod ? "mod" : "",
       s.shift ? "shift" : "",
       s.alt ? "alt" : "",
@@ -67,6 +68,21 @@ test("no two shortcuts share a chord", () => {
     ].join("+");
     assert.equal(seen.get(chord), undefined, `${s.id} reuses ${chord}`);
     seen.set(chord, s.id);
+  }
+});
+
+test("in the grid Mod+plus sizes the tiles, elsewhere the interface", () => {
+  for (const [grid, app] of [
+    ["tilesLarger", "zoomIn"],
+    ["tilesSmaller", "zoomOut"],
+    ["tilesReset", "zoomReset"],
+  ]) {
+    const first = SHORTCUTS.findIndex((s) => s.id === grid);
+    const then = SHORTCUTS.findIndex((s) => s.id === app);
+    assert.equal(SHORTCUTS[first].scope, "grid");
+    assert.equal(SHORTCUTS[then].scope, undefined);
+    assert.ok(first < then, `${grid} must win over ${app}`);
+    assert.equal(SHORTCUTS[first].key, SHORTCUTS[then].key);
   }
 });
 

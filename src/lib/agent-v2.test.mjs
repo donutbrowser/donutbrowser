@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { focusOf, newWaits } from "./agent-inbox.ts";
 import { isHttpsUrl, isSlackUrl } from "./agent-integrations.ts";
 import { splitSites } from "./agent-playbooks.ts";
 import {
   cellText,
+  DEFAULT_EFFORT,
   optionsTuned,
   routineDraft,
   routineFromPrompt,
@@ -53,7 +55,7 @@ test("a new routine and a saved one keep the options as the cloud takes them", (
   assert.equal(draft.effort, null, "null is the default");
   assert.deepEqual(draft.playbookIds, []);
   assert.deepEqual(routineOptions(draft), {
-    effort: "standard",
+    effort: DEFAULT_EFFORT,
     pace: "human",
     caps: null,
   });
@@ -71,9 +73,18 @@ test("a new routine and a saved one keep the options as the cloud takes them", (
   assert.ok(!("hook" in back) && !("id" in back), "only the cloud sets these");
   assert.equal(optionsTuned(routineOptions(back)), true);
   assert.equal(
-    optionsTuned({ effort: "standard", pace: "human", caps: null }),
+    optionsTuned({ effort: DEFAULT_EFFORT, pace: "human", caps: null }),
     false,
   );
+});
+
+test("the app and its backend have the same default effort", () => {
+  const rust = readFileSync(
+    new URL("../../src-tauri/src/agent_tasks/options.rs", import.meta.url),
+    "utf8",
+  );
+  const [, effort] = /DEFAULT_EFFORT: Effort = Effort::(\w+);/.exec(rust);
+  assert.equal(effort.toLowerCase(), DEFAULT_EFFORT);
 });
 
 test("a wait is new once, and opens its chat or its run's profile", () => {

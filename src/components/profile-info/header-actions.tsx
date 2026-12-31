@@ -31,6 +31,7 @@ import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { useSyncPasswordSet } from "@/hooks/use-sync-password";
 import { translateBackendError } from "@/lib/backend-errors";
+import { showSpendError } from "@/lib/credit-errors";
 import { getEntitlements } from "@/lib/entitlements";
 import { MOTION_SPRING } from "@/lib/motion";
 import {
@@ -131,7 +132,7 @@ export function RunInCloudButton({ profile }: { profile: BrowserProfile }) {
       await startRemoteSession(profile.id);
       showSuccessToast(t("profiles.remote.starting", { name: profile.name }));
     } catch (error) {
-      showErrorToast(translateBackendError(t, error));
+      showSpendError(t, error);
     } finally {
       setStarting(false);
     }

@@ -903,6 +903,19 @@ export const DERIVED_THEME_VARIABLES = [
   "--warning-text",
   "--input",
   "--ring",
+  "--row-foreground",
+  "--row-muted",
+  "--note-1",
+  "--note-2",
+  "--note-3",
+  "--note-4",
+  "--note-5",
+  "--tone-1",
+  "--tone-2",
+  "--tone-3",
+  "--tone-4",
+  "--tone-5",
+  "--tone-6",
   "--sidebar",
   "--sidebar-foreground",
   "--sidebar-primary",
@@ -912,6 +925,17 @@ export const DERIVED_THEME_VARIABLES = [
   "--sidebar-border",
   "--sidebar-ring",
 ] as const;
+
+/** What `row-current` and `row-chosen` lay over a surface: 8% of the text on
+ * it, and 12% on a panel that has 5% already. */
+const ROW_TINTS = [0.08, 0.17] as const;
+
+/**
+ * Credit data has one accent, the theme's primary, and quiet
+ * steps of its foreground: how much of it each takes over the background.
+ * globals.css has the same mixes for the system themes.
+ */
+const TONE_STEPS = [0.82, 0.68, 0.54, 0.42, 0.29] as const;
 
 function parseCssColor(value: string | undefined): RgbaColor | null {
   if (!value) return null;
@@ -1132,6 +1156,17 @@ export function getDerivedThemeColors(
     tintSurfaces,
   );
   const input = findReadableColor(colors["--border"], surfaces, 3, foreground);
+  const ink = parseCssColor(foreground);
+  const paper = parseCssColor(colors["--background"]);
+  const rows = tintSurfaces.flatMap((surface) => {
+    const base = parseCssColor(surface);
+    return ink && base
+      ? ROW_TINTS.map((amount) => colorToCss(mixColor(base, ink, amount)))
+      : [];
+  });
+  const steps = TONE_STEPS.map((amount) =>
+    ink && paper ? colorToCss(mixColor(paper, ink, amount)) : foreground,
+  );
 
   return {
     "--primary-text": primaryText,
@@ -1140,6 +1175,24 @@ export function getDerivedThemeColors(
     "--warning-text": warningText,
     "--input": input,
     "--ring": primaryText,
+    "--row-foreground": findReadableColor(foreground, rows, 4.5, foreground),
+    "--row-muted": findReadableColor(
+      colors["--muted-foreground"],
+      rows,
+      4.5,
+      foreground,
+    ),
+    "--note-1": colors["--chart-1"] ?? foreground,
+    "--note-2": colors["--chart-2"] ?? foreground,
+    "--note-3": colors["--chart-3"] ?? foreground,
+    "--note-4": colors["--chart-4"] ?? foreground,
+    "--note-5": colors["--chart-5"] ?? foreground,
+    "--tone-1": colors["--primary"] ?? foreground,
+    "--tone-2": steps[0],
+    "--tone-3": steps[1],
+    "--tone-4": steps[2],
+    "--tone-5": steps[3],
+    "--tone-6": steps[4],
     "--sidebar": colors["--background"],
     "--sidebar-foreground": colors["--foreground"],
     "--sidebar-primary": colors["--primary"],

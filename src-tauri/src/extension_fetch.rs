@@ -148,13 +148,11 @@ pub fn parse_extension_source(input: &str) -> Result<ExtensionSource, String> {
 
 /// The `nacl_arch` the Web Store update service expects for this machine. It
 /// picks between architecture-specific builds of the same extension, so a
-/// wrong value hands back a package the browser cannot load.
+/// wrong value hands back a package the browser cannot load. The browser has
+/// the CPU of the machine, also when Donut itself is emulated.
 pub fn nacl_arch() -> &'static str {
-  match std::env::consts::ARCH {
-    "x86_64" => "x86-64",
-    "x86" => "x86-32",
-    "aarch64" => "arm64",
-    "arm" => "arm",
+  match crate::browser_version_manager::host_platform().1.as_str() {
+    "arm64" => "arm64",
     _ => "x86-64",
   }
 }

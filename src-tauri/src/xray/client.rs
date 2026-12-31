@@ -67,7 +67,7 @@ fn outbound(config: &XrayConfig) -> Value {
         "settings": {
           "vnext": [{ "address": config.address, "port": config.port, "users": [user] }]
         },
-        "streamSettings": stream_settings(stream)
+        "streamSettings": stream_settings(stream, &config.address)
       })
     }
     XrayOutbound::Vmess {
@@ -84,7 +84,7 @@ fn outbound(config: &XrayConfig) -> Value {
           "users": [{ "id": id, "security": security.as_str() }]
         }]
       },
-      "streamSettings": stream_settings(stream)
+      "streamSettings": stream_settings(stream, &config.address)
     }),
     XrayOutbound::Trojan { password, stream } => json!({
       "tag": "proxy",
@@ -92,7 +92,7 @@ fn outbound(config: &XrayConfig) -> Value {
       "settings": {
         "servers": [{ "address": config.address, "port": config.port, "password": password }]
       },
-      "streamSettings": stream_settings(stream)
+      "streamSettings": stream_settings(stream, &config.address)
     }),
     XrayOutbound::Hysteria2 {
       auth,
@@ -101,7 +101,7 @@ fn outbound(config: &XrayConfig) -> Value {
     } => {
       // HTTP/3 is the only protocol a Hysteria2 server answers, and Xray-core
       // offers h2 and http/1.1 unless told otherwise.
-      let mut tls_settings = tls_settings(tls);
+      let mut tls_settings = tls_settings(tls, &config.address);
       tls_settings["alpn"] = json!(["h3"]);
       let mut stream = json!({
         "network": "hysteria",
@@ -124,7 +124,7 @@ fn outbound(config: &XrayConfig) -> Value {
   }
 }
 
-fn stream_settings(stream: &StreamSettings) -> Value {
+fn stream_settings(stream: &StreamSettings, address: &str) -> Value {
   let mut settings = json!({
     "network": stream.transport.as_str(),
     "security": stream.security.as_str(),
@@ -135,7 +135,7 @@ fn stream_settings(stream: &StreamSettings) -> Value {
   });
   match &stream.security {
     Security::None => {}
-    Security::Tls(tls) => settings["tlsSettings"] = tls_settings(tls),
+    Security::Tls(tls) => settings["tlsSettings"] = tls_settings(tls, address),
     Security::Reality(reality) => {
       settings["realitySettings"] = json!({
         "show": false,
@@ -195,9 +195,12 @@ fn path_and_host(path: &str, host: Option<&str>) -> Value {
   value
 }
 
-fn tls_settings(tls: &TlsSettings) -> Value {
+fn tls_settings(tls: &TlsSettings, address: &str) -> Value {
   let mut value = json!({});
-  if let Some(server_name) = &tls.server_name {
+  // With a pinned certificate authority and no name, Xray-core takes any
+  // certificate of that authority, also one for another server.
+  let pinned = !tls.pinned_peer_cert_sha256.is_empty();
+  if let Some(server_name) = tls.server_name.as_deref().or(pinned.then_some(address)) {
     value["serverName"] = json!(server_name);
   }
   if !tls.alpn.is_empty() {
@@ -206,7 +209,7 @@ fn tls_settings(tls: &TlsSettings) -> Value {
   if let Some(fingerprint) = tls.fingerprint {
     value["fingerprint"] = json!(fingerprint.as_str());
   }
-  if !tls.pinned_peer_cert_sha256.is_empty() {
+  if pinned {
     value["pinnedPeerCertSha256"] = json!(tls.pinned_peer_cert_sha256.join(","));
   }
   if !tls.verify_peer_cert_by_name.is_empty() {
@@ -385,6 +388,15 @@ mod tests {
     let tls = &outbound["streamSettings"]["tlsSettings"];
     assert_eq!(tls["pinnedPeerCertSha256"], "ab".repeat(32));
     assert!(tls.get("allowInsecure").is_none());
+  }
+
+  #[test]
+  fn a_pinned_certificate_is_checked_for_a_name() {
+    let link = "vless://11111111-1111-4111-8111-111111111111@a.example.com:443?security=tls&type=grpc&serviceName=s";
+    let tls = |link: &str| outbound_for(link)["streamSettings"]["tlsSettings"].clone();
+    let pinned = tls(&format!("{link}&pcs={}", "ab".repeat(32)));
+    assert_eq!(pinned["serverName"], "a.example.com");
+    assert!(tls(link).get("serverName").is_none());
   }
 
   #[test]

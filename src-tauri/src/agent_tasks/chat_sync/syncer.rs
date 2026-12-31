@@ -2,9 +2,9 @@
 //! the chat key, sealed; the cursor and the rev of each synced chat; the
 //! deletes not yet sent) and one round of keys, deletes, listing and uploads.
 
-use super::crypto::{ChatKey, DeviceKey};
-use super::remote::Remote;
-use crate::agent_tasks::chat::Chat;
+use super::crypto::ChatKey;
+use super::doc::Doc;
+use super::remote::{Remote, WaitingDevice};
 use crate::cloud_errors::BackendFailure;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use zeroize::Zeroizing;
 
 const SECRETS_MAGIC: &[u8; 6] = b"DBCHK\x01";
 
@@ -22,6 +23,9 @@ pub struct Stamp {
   pub updated_at: u64,
   /// A turn is running, here or on another device.
   pub active: bool,
+  /// A record that only a server with the account page's orders gets: a run, or
+  /// this computer. An older page would show it as an empty chat.
+  pub for_page: bool,
 }
 
 /// What became of a chat from another device.
@@ -35,16 +39,45 @@ pub enum Merge {
   Same,
 }
 
+/// How the account page reaches this computer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Link {
+  pub key: String,
+  pub instance_id: String,
+}
+
 /// The chats on this device, as sync sees them.
 #[async_trait]
 pub trait Local: Send + Sync {
   fn stamps(&self) -> Vec<Stamp>;
-  fn get(&self, id: &str) -> Option<Chat>;
-  /// A chat from another device, which replaces this copy unless this copy
+  fn get(&self, id: &str) -> Option<Doc>;
+  /// A record from another device, which replaces this copy unless this copy
   /// wins (`records::merge`).
-  fn offer(&self, chat: Chat) -> Merge;
-  /// Delete a chat another device deleted, and stop its turn.
+  fn offer(&self, doc: Doc) -> Merge;
+  /// Delete a record another device deleted, and stop its work.
   async fn remove(&self, id: &str);
+  /// The person looks at the records on the account page now.
+  fn watched(&self) -> bool {
+    false
+  }
+  /// What the device registers: its link key and its bridge.
+  fn link(&self) -> Option<Link>;
+  /// Whether this device may make the key of an account that has none.
+  async fn may_make_key(&self, account: &str) -> Result<bool, BackendFailure>;
+  /// The person starts the account again here. The key for that is on the disk
+  /// before the old one is erased. False: it is not.
+  fn make_next_key(&self, account: &str) -> bool;
+  /// That key, which only this device has.
+  fn next_key(&self, account: &str) -> Option<ChatKey>;
+  /// The account has another key than this device, or none. Said at each look
+  /// until the person ends it.
+  fn key_was_replaced(&self, account: &str);
+  /// The server still has the key from before: the erase did not go through.
+  fn next_key_is_void(&self, account: &str);
+  /// This device holds it now, on its disk too, and the server knows it.
+  async fn next_key_counts(&self, account: &str);
+  /// The device shows a code.
+  fn waits(&self, _device: &WaitingDevice) {}
   fn profile_names(&self) -> HashMap<String, String>;
   /// Chats came or went.
   fn listed(&self);
@@ -76,7 +109,11 @@ struct Secrets {
   #[serde(default)]
   key_id: Option<String>,
   #[serde(default)]
-  key: Option<String>,
+  key: Option<Zeroizing<String>>,
+  /// The key is not the account's any more. Only the person ends that, and not
+  /// a server that shows the old one again.
+  #[serde(default)]
+  replaced: bool,
 }
 
 /// Where one install keeps its sync files.
@@ -108,13 +145,15 @@ impl Files {
     }
   }
 
-  fn save_secrets(&self, secrets: &Secrets) {
-    let Ok(text) = serde_json::to_string(secrets) else {
-      return;
+  fn save_secrets(&self, secrets: &Secrets) -> bool {
+    let Ok(text) = serde_json::to_string(secrets).map(Zeroizing::new) else {
+      return false;
     };
     if let Err(e) = crate::vault::seal(&self.key_file(), SECRETS_MAGIC, &text) {
       log::warn!("Agent chat sync key save failed err=\"{e}\"");
+      return false;
     }
+    true
   }
 
   fn load_state(&self) -> State {
@@ -222,15 +261,20 @@ pub struct Syncer {
   pub(super) device_id: String,
   pub(super) key: Option<ChatKey>,
   pub(super) state: State,
-  /// The public key registered this session, and its private half until a
-  /// wrap opens with it.
-  pub(super) public: Option<String>,
-  pub(super) private: Option<DeviceKey>,
   /// The account's key id at the last look, once this session looked.
   pub(super) seen_key: Option<Option<String>>,
-  /// The account has a key and this device has none yet.
+  /// The account has a key that this device does not use.
   pub(super) locked: bool,
-  pub(super) last_upload: HashMap<String, Instant>,
+  /// It held one, and somebody made another. It waits for its person.
+  pub(super) replaced: bool,
+  /// The disk does not have what this device holds.
+  pub(super) unsaved: bool,
+  /// The server knows the account page's orders.
+  pub(super) page: bool,
+  /// When each record last went up, and how large it was.
+  pub(super) last_upload: HashMap<String, (Instant, usize)>,
+  /// When this device last told the server who it is.
+  pub(super) registered_at: Option<Instant>,
   /// Chats the server refused at this `updatedAt` (too many, unreadable copy).
   pub(super) refused: HashMap<String, u64>,
   /// When the next throttled upload is due.
@@ -257,8 +301,9 @@ impl Syncer {
       device_id: uuid::Uuid::new_v4().to_string(),
       key_id: None,
       key: None,
+      replaced: false,
     });
-    let key = match (&secrets.key_id, &secrets.key) {
+    let key = match (&secrets.key_id, secrets.key.as_deref()) {
       (Some(id), Some(key)) => ChatKey::from_parts(id, key),
       _ => None,
     };
@@ -266,7 +311,7 @@ impl Syncer {
       (Some(files), false) => files.load_state(),
       _ => State::default(),
     };
-    let syncer = Self {
+    let mut syncer = Self {
       remote,
       local,
       deletes,
@@ -275,11 +320,14 @@ impl Syncer {
       device_id: secrets.device_id,
       key,
       state,
-      public: None,
-      private: None,
       seen_key: None,
-      locked: false,
+      // Also before the first look at the server, which can fail.
+      locked: secrets.replaced,
+      replaced: secrets.replaced,
+      unsaved: false,
+      page: false,
       last_upload: HashMap::new(),
+      registered_at: None,
       refused: HashMap::new(),
       next_due: None,
     };
@@ -291,15 +339,22 @@ impl Syncer {
     syncer
   }
 
-  pub(super) fn save_secrets(&self) {
+  pub(super) fn save_secrets(&mut self) {
     if let Some(files) = &self.files {
-      files.save_secrets(&Secrets {
+      self.unsaved = !files.save_secrets(&Secrets {
         account: self.account.clone(),
         device_id: self.device_id.clone(),
         key_id: self.key.as_ref().map(|k| k.id.clone()),
-        key: self.key.as_ref().map(ChatKey::key_b64),
+        key: self.key.as_ref().map(|key| key.named().key),
+        replaced: self.replaced,
       });
     }
+  }
+
+  /// The key of the account, as far as this device knows. Signatures count only
+  /// with it (`access::plans::signing`), so a locked device has none.
+  pub(super) fn key_that_counts(&self) -> Option<ChatKey> {
+    self.key.clone().filter(|_| !self.locked)
   }
 
   pub(super) fn save_state(&self) {
@@ -312,24 +367,37 @@ impl Syncer {
   pub async fn cycle(&mut self) -> Result<(), BackendFailure> {
     self.next_due = None;
     self.keys().await?;
+    if self.replaced {
+      return Ok(());
+    }
     self.send_deletes().await?;
     if self.key.is_some() {
-      self.wrap_waiting().await?;
+      self.look_who_waits().await?;
       self.pull().await?;
-      self.push().await?;
+      self.push_or_look().await?;
     }
     Ok(())
+  }
+
+  /// The server takes no record under a key that is not the account's any more.
+  /// That is the first word of a new one, so this device looks at the key at once
+  /// and not at the next round.
+  async fn push_or_look(&mut self) -> Result<(), BackendFailure> {
+    match self.push().await {
+      Err(e) if e.code == "CHAT_KEY_CHANGED" => self.keys().await,
+      other => other,
+    }
   }
 
   /// Deletes and uploads only, once this session has looked at the keys.
   pub async fn push_only(&mut self) -> Result<(), BackendFailure> {
     self.next_due = None;
-    if self.seen_key.is_none() {
+    if self.seen_key.is_none() || self.replaced {
       return Ok(());
     }
     self.send_deletes().await?;
     if self.key.is_some() {
-      self.push().await?;
+      self.push_or_look().await?;
     }
     Ok(())
   }

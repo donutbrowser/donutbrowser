@@ -1,0 +1,4279 @@
+{
+ "Account": {
+  "label": "账号",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "Signed in": {
+  "label": "已登录",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Warning": {
+  "label": "警告",
+  "samples": [
+   "无",
+   "验证手机号"
+  ]
+ },
+ "Unread": {
+  "label": "未读",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "Needs a reply": {
+  "label": "需要回复",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Most urgent": {
+  "label": "最紧急",
+  "samples": [
+   "退款请求，今天到期",
+   "待签合同"
+  ]
+ },
+ "Date": {
+  "label": "日期",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Subject": {
+  "label": "主题行",
+  "samples": [
+   "新的登录",
+   "政策更新"
+  ]
+ },
+ "Action needed": {
+  "label": "需要的操作",
+  "samples": [
+   "更换银行卡",
+   "无"
+  ]
+ },
+ "Deadline": {
+  "label": "截止日期",
+  "samples": [
+   "2027-01-04",
+   "2027-01-09"
+  ]
+ },
+ "Site": {
+  "label": "网站",
+  "samples": [
+   "Instagram",
+   "Amazon"
+  ]
+ },
+ "Page": {
+  "label": "页面",
+  "samples": [
+   "/pricing",
+   "/contact"
+  ]
+ },
+ "Problem": {
+  "label": "问题",
+  "samples": [
+   "无",
+   "链接打不开"
+  ]
+ },
+ "Device": {
+  "label": "设备",
+  "samples": [
+   "Chrome, Windows",
+   "Safari, iPhone"
+  ]
+ },
+ "Place": {
+  "label": "地点",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Last active": {
+  "label": "最近活动",
+  "samples": [
+   "2026-12-28",
+   "2026-11-02"
+  ]
+ },
+ "Known": {
+  "label": "熟悉",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Last changed": {
+  "label": "上次更改",
+  "samples": [
+   "2026-08-14",
+   "2026-12-01"
+  ]
+ },
+ "Days": {
+  "label": "天数",
+  "samples": [
+   "138",
+   "28"
+  ]
+ },
+ "Recovery email set": {
+  "label": "已设恢复邮箱",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Recovery phone set": {
+  "label": "已设恢复电话",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Two-step sign-in": {
+  "label": "两步验证",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Card ending": {
+  "label": "卡号末四位",
+  "samples": [
+   "4242",
+   "1881"
+  ]
+ },
+ "Expires": {
+  "label": "到期",
+  "samples": [
+   "2027-01-31",
+   "2028-06-30"
+  ]
+ },
+ "Next charge": {
+  "label": "下次扣款",
+  "samples": [
+   "2027-01-05",
+   "2027-01-12"
+  ]
+ },
+ "App": {
+  "label": "应用",
+  "samples": [
+   "Zapier",
+   "Canva"
+  ]
+ },
+ "Access": {
+  "label": "访问权限",
+  "samples": [
+   "读取文件",
+   "代您发布"
+  ]
+ },
+ "Last used": {
+  "label": "上次使用",
+  "samples": [
+   "2026-12-20",
+   "2026-07-03"
+  ]
+ },
+ "Still needed": {
+  "label": "仍然需要",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Member": {
+  "label": "成员",
+  "samples": [
+   "Alex",
+   "Sam"
+  ]
+ },
+ "Role": {
+  "label": "角色",
+  "samples": [
+   "管理员",
+   "编辑"
+  ]
+ },
+ "Name": {
+  "label": "名称",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Description": {
+  "label": "说明",
+  "samples": [
+   "适合城市的自行车",
+   "自行车与维修"
+  ]
+ },
+ "Link": {
+  "label": "链接",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "Matches": {
+  "label": "一致",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Plan": {
+  "label": "套餐",
+  "samples": [
+   "Pro",
+   "Team"
+  ]
+ },
+ "Price": {
+  "label": "价格",
+  "samples": [
+   "24.90",
+   "31.50"
+  ]
+ },
+ "Currency": {
+  "label": "货币",
+  "samples": [
+   "EUR",
+   "USD"
+  ]
+ },
+ "Renews on": {
+  "label": "续订日期",
+  "samples": [
+   "2027-01-15",
+   "2027-03-01"
+  ]
+ },
+ "Used": {
+  "label": "已用",
+  "samples": [
+   "9.1",
+   "410"
+  ]
+ },
+ "Limit": {
+  "label": "限额",
+  "samples": [
+   "15",
+   "500"
+  ]
+ },
+ "Percent used": {
+  "label": "已用百分比",
+  "samples": [
+   "61",
+   "82"
+  ]
+ },
+ "Post": {
+  "label": "帖子",
+  "samples": [
+   "促销周五开始",
+   "新颜色到货"
+  ]
+ },
+ "Posted": {
+  "label": "已发布",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Comment": {
+  "label": "评论",
+  "samples": [
+   "适合 28 寸车轮吗？",
+   "收到时已损坏"
+  ]
+ },
+ "Draft reply": {
+  "label": "回复草稿",
+  "samples": [
+   "可以，适合。",
+   "很抱歉，我们会为您更换。"
+  ]
+ },
+ "Sender": {
+  "label": "发件人",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Urgency": {
+  "label": "紧急程度",
+  "samples": [
+   "今天",
+   "以后"
+  ]
+ },
+ "Followers": {
+  "label": "粉丝",
+  "samples": [
+   "12840",
+   "3910"
+  ]
+ },
+ "Following": {
+  "label": "关注",
+  "samples": [
+   "310",
+   "122"
+  ]
+ },
+ "Posts": {
+  "label": "帖子数",
+  "samples": [
+   "482",
+   "96"
+  ]
+ },
+ "Change in 7 days": {
+  "label": "7 天变化",
+  "samples": [
+   "+120",
+   "-8"
+  ]
+ },
+ "Average likes": {
+  "label": "平均点赞",
+  "samples": [
+   "214",
+   "57"
+  ]
+ },
+ "Country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "Language": {
+  "label": "语言",
+  "samples": [
+   "德语",
+   "葡萄牙语"
+  ]
+ },
+ "Channel": {
+  "label": "频道",
+  "samples": [
+   "@nordbikes",
+   "@citycycling"
+  ]
+ },
+ "Subscribers": {
+  "label": "订阅数",
+  "samples": [
+   "48200",
+   "9100"
+  ]
+ },
+ "Videos": {
+  "label": "视频数",
+  "samples": [
+   "312",
+   "87"
+  ]
+ },
+ "Latest video": {
+  "label": "最新视频",
+  "samples": [
+   "如何换轮胎",
+   "雨中骑行"
+  ]
+ },
+ "Views": {
+  "label": "浏览量",
+  "samples": [
+   "18400",
+   "2950"
+  ]
+ },
+ "Average views": {
+  "label": "平均浏览量",
+  "samples": [
+   "9600",
+   "1800"
+  ]
+ },
+ "Likes": {
+  "label": "点赞",
+  "samples": [
+   "640",
+   "88"
+  ]
+ },
+ "Comments": {
+  "label": "评论数",
+  "samples": [
+   "41",
+   "6"
+  ]
+ },
+ "Final address": {
+  "label": "最终地址",
+  "samples": [
+   "https://shop.example/de",
+   "https://shop.example/en"
+  ]
+ },
+ "Works": {
+  "label": "可用",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Tone": {
+  "label": "语气",
+  "samples": [
+   "好",
+   "差"
+  ]
+ },
+ "Hashtag": {
+  "label": "话题标签",
+  "samples": [
+   "#ebike",
+   "#citybike"
+  ]
+ },
+ "Latest post": {
+  "label": "最新帖子",
+  "samples": [
+   "2026-12-28",
+   "2026-12-24"
+  ]
+ },
+ "Good match": {
+  "label": "合适",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Brand": {
+  "label": "品牌",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Posts this week": {
+  "label": "本周帖子数",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "Top post": {
+  "label": "最佳帖子",
+  "samples": [
+   "幕后花絮",
+   "轮胎测试"
+  ]
+ },
+ "Position": {
+  "label": "排名",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Topic": {
+  "label": "主题",
+  "samples": [
+   "冬季轮胎",
+   "夜间列车"
+  ]
+ },
+ "Reason": {
+  "label": "原因",
+  "samples": [
+   "优惠已结束",
+   "尺码不对"
+  ]
+ },
+ "Deleted": {
+  "label": "已删除",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Order number": {
+  "label": "订单号",
+  "samples": [
+   "302-4471",
+   "302-4468"
+  ]
+ },
+ "Item": {
+  "label": "物品",
+  "samples": [
+   "自行车灯",
+   "防雨罩"
+  ]
+ },
+ "Total": {
+  "label": "总额",
+  "samples": [
+   "64.90",
+   "119.00"
+  ]
+ },
+ "Status": {
+  "label": "状态",
+  "samples": [
+   "已发货",
+   "处理中"
+  ]
+ },
+ "Shop": {
+  "label": "店铺",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Sales": {
+  "label": "销售额",
+  "samples": [
+   "1840.50",
+   "620.00"
+  ]
+ },
+ "Orders": {
+  "label": "订单数",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Visitors": {
+  "label": "访客",
+  "samples": [
+   "940",
+   "310"
+  ]
+ },
+ "Returns": {
+  "label": "退货",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Shipping": {
+  "label": "运费",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "Stock": {
+  "label": "库存",
+  "samples": [
+   "18",
+   "4"
+  ]
+ },
+ "Question": {
+  "label": "问题内容",
+  "samples": [
+   "包含电池吗？",
+   "可以退货吗？"
+  ]
+ },
+ "Sent": {
+  "label": "已发送",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Rating": {
+  "label": "评分",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "Product": {
+  "label": "商品",
+  "samples": [
+   "Canon EOS R50",
+   "Nord City 3"
+  ]
+ },
+ "Review": {
+  "label": "评价",
+  "samples": [
+   "灯很亮，安装方便。",
+   "带子断了。"
+  ]
+ },
+ "Suggestion": {
+  "label": "建议",
+  "samples": [
+   "接受",
+   "要求提供照片"
+  ]
+ },
+ "Listing": {
+  "label": "商品页",
+  "samples": [
+   "Nord City 3",
+   "Volta Trail 5"
+  ]
+ },
+ "SKU": {
+  "label": "SKU",
+  "samples": [
+   "NB-0312",
+   "VT-0508"
+  ]
+ },
+ "Fix": {
+  "label": "修复方法",
+  "samples": [
+   "加上品牌",
+   "更换照片"
+  ]
+ },
+ "Title problem": {
+  "label": "标题问题",
+  "samples": [
+   "缺少品牌",
+   "太长"
+  ]
+ },
+ "Photos": {
+  "label": "照片",
+  "samples": [
+   "7",
+   "2"
+  ]
+ },
+ "Missing details": {
+  "label": "缺少的信息",
+  "samples": [
+   "重量、材质",
+   "无"
+  ]
+ },
+ "Sold in 30 days": {
+  "label": "30 天销量",
+  "samples": [
+   "96",
+   "21"
+  ]
+ },
+ "Days left": {
+  "label": "剩余天数",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "Ship by": {
+  "label": "最晚发货",
+  "samples": [
+   "2026-12-29",
+   "2026-12-30"
+  ]
+ },
+ "Days late": {
+  "label": "延迟天数",
+  "samples": [
+   "2",
+   "1"
+  ]
+ },
+ "Amount": {
+  "label": "金额",
+  "samples": [
+   "412.30",
+   "89.90"
+  ]
+ },
+ "Fee": {
+  "label": "费用",
+  "samples": [
+   "12%",
+   "0.30"
+  ]
+ },
+ "Share of sales": {
+  "label": "占销售额比例",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "Seller": {
+  "label": "卖家",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Same photo": {
+  "label": "相同照片",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Same text": {
+  "label": "相同文字",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Case number": {
+  "label": "案件编号",
+  "samples": [
+   "C-1048",
+   "C-1052"
+  ]
+ },
+ "Next step": {
+  "label": "下一步",
+  "samples": [
+   "发送发票",
+   "等待买家"
+  ]
+ },
+ "Detail": {
+  "label": "项目",
+  "samples": [
+   "价格",
+   "库存"
+  ]
+ },
+ "Old value": {
+  "label": "旧值",
+  "samples": [
+   "24.90",
+   "12"
+  ]
+ },
+ "New value": {
+  "label": "新值",
+  "samples": [
+   "22.90",
+   "30"
+  ]
+ },
+ "Saved": {
+  "label": "已保存",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Saved as draft": {
+  "label": "已存为草稿",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Units sold": {
+  "label": "售出数量",
+  "samples": [
+   "96",
+   "41"
+  ]
+ },
+ "Reviews": {
+  "label": "评价数",
+  "samples": [
+   "1284",
+   "312"
+  ]
+ },
+ "Listed": {
+  "label": "已上架",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Advertiser": {
+  "label": "广告主",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Headline": {
+  "label": "标题文案",
+  "samples": [
+   "城市自行车八折",
+   "今天试骑"
+  ]
+ },
+ "Website": {
+  "label": "官网",
+  "samples": [
+   "nordbikes.example",
+   "volta.example"
+  ]
+ },
+ "Campaign": {
+  "label": "广告系列",
+  "samples": [
+   "Search 01",
+   "Shopping 02"
+  ]
+ },
+ "Spend": {
+  "label": "花费",
+  "samples": [
+   "84.20",
+   "31.75"
+  ]
+ },
+ "Clicks": {
+  "label": "点击",
+  "samples": [
+   "412",
+   "96"
+  ]
+ },
+ "Results": {
+  "label": "成效",
+  "samples": [
+   "18",
+   "3"
+  ]
+ },
+ "Cost per result": {
+  "label": "单次成效费用",
+  "samples": [
+   "4.68",
+   "10.58"
+  ]
+ },
+ "Text": {
+  "label": "文字",
+  "samples": [
+   "多骑一点，少等一点。",
+   "本周免运费。"
+  ]
+ },
+ "Load time": {
+  "label": "加载时间",
+  "samples": [
+   "1.4",
+   "3.2"
+  ]
+ },
+ "Ad": {
+  "label": "广告",
+  "samples": [
+   "A-14",
+   "A-22"
+  ]
+ },
+ "Loads": {
+  "label": "可加载",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Budget": {
+  "label": "预算",
+  "samples": [
+   "1,500",
+   "400"
+  ]
+ },
+ "Balance": {
+  "label": "余额",
+  "samples": [
+   "128.40",
+   "0"
+  ]
+ },
+ "Search term": {
+  "label": "搜索词",
+  "samples": [
+   "城市自行车",
+   "带篮自行车"
+  ]
+ },
+ "Cost": {
+  "label": "成本",
+  "samples": [
+   "212.80",
+   "64.10"
+  ]
+ },
+ "Program": {
+  "label": "计划名称",
+  "samples": [
+   "Nord Partner",
+   "Volta Affiliates"
+  ]
+ },
+ "Commission": {
+  "label": "佣金",
+  "samples": [
+   "5%",
+   "8%"
+  ]
+ },
+ "Cookie days": {
+  "label": "Cookie 天数",
+  "samples": [
+   "30",
+   "90"
+  ]
+ },
+ "Minimum payout": {
+  "label": "最低提现额",
+  "samples": [
+   "50 EUR",
+   "25 USD"
+  ]
+ },
+ "Rules": {
+  "label": "规则",
+  "samples": [
+   "不得投放品牌词广告",
+   "不得用于优惠券网站"
+  ]
+ },
+ "Conversion": {
+  "label": "转化",
+  "samples": [
+   "购买",
+   "注册"
+  ]
+ },
+ "Last recorded": {
+  "label": "最近记录",
+  "samples": [
+   "2026-12-28",
+   "2026-12-19"
+  ]
+ },
+ "Discount": {
+  "label": "折扣",
+  "samples": [
+   "-10%",
+   "-20%"
+  ]
+ },
+ "Billing period": {
+  "label": "计费周期",
+  "samples": [
+   "按月",
+   "按年"
+  ]
+ },
+ "Tax included": {
+  "label": "含税",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Delivery time": {
+  "label": "送达时间",
+  "samples": [
+   "2 天",
+   "5 天"
+  ]
+ },
+ "Duties": {
+  "label": "关税",
+  "samples": [
+   "0",
+   "12%"
+  ]
+ },
+ "Free shipping from": {
+  "label": "免运费门槛",
+  "samples": [
+   "49 EUR",
+   "60 USD"
+  ]
+ },
+ "In stock": {
+  "label": "有货",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Old price": {
+  "label": "原价",
+  "samples": [
+   "27.90",
+   "64.00"
+  ]
+ },
+ "Minimum price": {
+  "label": "最低限价",
+  "samples": [
+   "250",
+   "250"
+  ]
+ },
+ "Below minimum": {
+  "label": "低于限价",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Code": {
+  "label": "优惠码",
+  "samples": [
+   "WELCOME10",
+   "SUMMER"
+  ]
+ },
+ "Rule": {
+  "label": "条件",
+  "samples": [
+   "仅限新客户",
+   "满 50 EUR"
+  ]
+ },
+ "Posted on": {
+  "label": "发布日期",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Main difference": {
+  "label": "主要区别",
+  "samples": [
+   "更轻",
+   "续航更长"
+  ]
+ },
+ "Best for": {
+  "label": "适合谁",
+  "samples": [
+   "日常出行",
+   "长途骑行"
+  ]
+ },
+ "Provider": {
+  "label": "服务商",
+  "samples": [
+   "Provider A",
+   "Provider B"
+  ]
+ },
+ "Contract length": {
+  "label": "合同期限",
+  "samples": [
+   "12 个月",
+   "24 个月"
+  ]
+ },
+ "Extra costs": {
+  "label": "额外费用",
+  "samples": [
+   "49 EUR",
+   "0"
+  ]
+ },
+ "Change": {
+  "label": "变化",
+  "samples": [
+   "-3",
+   "+12"
+  ]
+ },
+ "Added on": {
+  "label": "添加日期",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "Airline": {
+  "label": "航空公司",
+  "samples": [
+   "Lufthansa",
+   "TAP"
+  ]
+ },
+ "Stops": {
+  "label": "经停",
+  "samples": [
+   "0",
+   "1"
+  ]
+ },
+ "Departure": {
+  "label": "出发",
+  "samples": [
+   "08:15",
+   "11:40"
+  ]
+ },
+ "Difference": {
+  "label": "差额",
+  "samples": [
+   "-8.00",
+   "0"
+  ]
+ },
+ "Hotel": {
+  "label": "酒店",
+  "samples": [
+   "Hotel Central",
+   "Park Hotel"
+  ]
+ },
+ "Distance": {
+  "label": "距离",
+  "samples": [
+   "0.8 km",
+   "1.4 km"
+  ]
+ },
+ "Breakfast": {
+  "label": "早餐",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cancellation": {
+  "label": "取消政策",
+  "samples": [
+   "5 月 10 日前免费",
+   "不可取消"
+  ]
+ },
+ "Car": {
+  "label": "车型",
+  "samples": [
+   "VW Golf",
+   "Fiat 500"
+  ]
+ },
+ "Insurance": {
+  "label": "保险",
+  "samples": [
+   "全险，无自付额",
+   "基本险，自付额 900 EUR"
+  ]
+ },
+ "Deposit": {
+  "label": "押金",
+  "samples": [
+   "500",
+   "0"
+  ]
+ },
+ "Arrival": {
+  "label": "到达",
+  "samples": [
+   "11:20",
+   "15:05"
+  ]
+ },
+ "Changes": {
+  "label": "换乘",
+  "samples": [
+   "1",
+   "0"
+  ]
+ },
+ "Visa needed": {
+  "label": "需要签证",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Length of stay": {
+  "label": "停留时间",
+  "samples": [
+   "90 天",
+   "30 天"
+  ]
+ },
+ "Processing time": {
+  "label": "办理时间",
+  "samples": [
+   "3 天",
+   "15 天"
+  ]
+ },
+ "Documents": {
+  "label": "所需文件",
+  "samples": [
+   "护照、照片",
+   "护照、银行流水"
+  ]
+ },
+ "Source": {
+  "label": "来源",
+  "samples": [
+   "example.com",
+   "example.org"
+  ]
+ },
+ "Time": {
+  "label": "时间",
+  "samples": [
+   "09:30",
+   "14:00"
+  ]
+ },
+ "Booking": {
+  "label": "预订",
+  "samples": [
+   "航班",
+   "酒店"
+  ]
+ },
+ "Booking number": {
+  "label": "预订编号",
+  "samples": [
+   "X7K2PQ",
+   "88410257"
+  ]
+ },
+ "Seats": {
+  "label": "座位",
+  "samples": [
+   "2",
+   "4"
+  ]
+ },
+ "Event": {
+  "label": "活动",
+  "samples": [
+   "爵士音乐节",
+   "维修工作坊"
+  ]
+ },
+ "Available": {
+  "label": "可订",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cabin bag": {
+  "label": "手提行李",
+  "samples": [
+   "40 x 30 x 20 cm",
+   "55 x 40 x 23 cm"
+  ]
+ },
+ "Checked bag": {
+  "label": "托运行李",
+  "samples": [
+   "35 EUR",
+   "40 EUR"
+  ]
+ },
+ "Seat choice": {
+  "label": "选座",
+  "samples": [
+   "8 EUR",
+   "12 EUR"
+  ]
+ },
+ "Change fee": {
+  "label": "改签费",
+  "samples": [
+   "45 EUR",
+   "0"
+  ]
+ },
+ "Title": {
+  "label": "标题",
+  "samples": [
+   "适合每天骑的城市自行车",
+   "联系我们"
+  ]
+ },
+ "First result": {
+  "label": "第一个结果",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "Video": {
+  "label": "视频",
+  "samples": [
+   "雨中骑行",
+   "如何换轮胎"
+  ]
+ },
+ "Page number": {
+  "label": "页码",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "Sponsored": {
+  "label": "赞助",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Searches": {
+  "label": "搜索量",
+  "samples": [
+   "5400",
+   "880"
+  ]
+ },
+ "Competition": {
+  "label": "竞争度",
+  "samples": [
+   "高",
+   "低"
+  ]
+ },
+ "Brand named": {
+  "label": "提到品牌",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Other brands": {
+  "label": "其他品牌",
+  "samples": [
+   "Volta, Urbano",
+   "Volta"
+  ]
+ },
+ "Sources": {
+  "label": "来源列表",
+  "samples": [
+   "example.com, example.org",
+   "example.org"
+  ]
+ },
+ "Answer shown": {
+  "label": "显示答案",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "My site shown": {
+  "label": "显示我的网站",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Average position": {
+  "label": "平均排名",
+  "samples": [
+   "8.4",
+   "21.7"
+  ]
+ },
+ "Indexed": {
+  "label": "已收录",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Title length": {
+  "label": "标题长度",
+  "samples": [
+   "58",
+   "74"
+  ]
+ },
+ "Company": {
+  "label": "公司",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Category": {
+  "label": "类别",
+  "samples": [
+   "自行车店",
+   "咖啡馆"
+  ]
+ },
+ "Address": {
+  "label": "地址",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "Phone": {
+  "label": "电话",
+  "samples": [
+   "+49 30 5550142",
+   "+351 21 555 0199"
+  ]
+ },
+ "City": {
+  "label": "城市",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Minimum order": {
+  "label": "最低起订量",
+  "samples": [
+   "50",
+   "100"
+  ]
+ },
+ "Pack size": {
+  "label": "包装规格",
+  "samples": [
+   "6",
+   "12"
+  ]
+ },
+ "File": {
+  "label": "文件",
+  "samples": [
+   "catalog-2026.pdf",
+   "price-list.pdf"
+  ]
+ },
+ "Downloaded": {
+  "label": "已下载",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Share": {
+  "label": "占比",
+  "samples": [
+   "34%",
+   "18%"
+  ]
+ },
+ "Quote": {
+  "label": "引文",
+  "samples": [
+   "“能用整整一周。”",
+   "“晚了两周才到。”"
+  ]
+ },
+ "Main praise": {
+  "label": "主要好评",
+  "samples": [
+   "容易使用",
+   "价格合适"
+  ]
+ },
+ "Main complaint": {
+  "label": "主要抱怨",
+  "samples": [
+   "客服慢",
+   "广告多"
+  ]
+ },
+ "Limits": {
+  "label": "限制",
+  "samples": [
+   "5 个用户",
+   "不限"
+  ]
+ },
+ "Claim": {
+  "label": "说法",
+  "samples": [
+   "销售额增长 10%",
+   "第一款车型于 1998 年推出"
+  ]
+ },
+ "Result": {
+  "label": "结果",
+  "samples": [
+   "属实",
+   "部分属实"
+  ]
+ },
+ "Finding": {
+  "label": "发现",
+  "samples": [
+   "产出不变",
+   "病假减少"
+  ]
+ },
+ "Confidence": {
+  "label": "可信度",
+  "samples": [
+   "高",
+   "低"
+  ]
+ },
+ "Opinion": {
+  "label": "观点",
+  "samples": [
+   "物有所值",
+   "太重"
+  ]
+ },
+ "Media": {
+  "label": "媒体",
+  "samples": [
+   "Daily News",
+   "City Post"
+  ]
+ },
+ "Who can apply": {
+  "label": "申请资格",
+  "samples": [
+   "小企业",
+   "学生"
+  ]
+ },
+ "Owner": {
+  "label": "所有者",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Class": {
+  "label": "类别编号",
+  "samples": [
+   "12",
+   "35"
+  ]
+ },
+ "Registration number": {
+  "label": "注册号",
+  "samples": [
+   "HRB 104412",
+   "HRB 98301"
+  ]
+ },
+ "Founded": {
+  "label": "成立时间",
+  "samples": [
+   "1998",
+   "2015"
+  ]
+ },
+ "Return period": {
+  "label": "退货期限",
+  "samples": [
+   "30 天",
+   "14 天"
+  ]
+ },
+ "Return cost": {
+  "label": "退货费用",
+  "samples": [
+   "免费",
+   "由顾客承担"
+  ]
+ },
+ "Exceptions": {
+  "label": "例外",
+  "samples": [
+   "促销商品",
+   "已拆封商品"
+  ]
+ },
+ "What changed": {
+  "label": "变化内容",
+  "samples": [
+   "Pro 新价格",
+   "新增维修页面"
+  ]
+ },
+ "Found": {
+  "label": "已找到",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Updated on": {
+  "label": "更新日期",
+  "samples": [
+   "2026-12-20",
+   "2025-03-11"
+  ]
+ },
+ "Job": {
+  "label": "职位",
+  "samples": [
+   "数据分析师",
+   "技工"
+  ]
+ },
+ "Service": {
+  "label": "服务",
+  "samples": [
+   "Cloudflare",
+   "Stripe"
+  ]
+ },
+ "Since": {
+  "label": "开始时间",
+  "samples": [
+   "08:20",
+   "10:05"
+  ]
+ },
+ "Affected": {
+  "label": "受影响部分",
+  "samples": [
+   "支付",
+   "无"
+  ]
+ },
+ "Registrar": {
+  "label": "注册商",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "Online": {
+  "label": "在线",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Looks like mine": {
+  "label": "与我的相似",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Applies from": {
+  "label": "生效日期",
+  "samples": [
+   "2027-02-01",
+   "2027-06-30"
+  ]
+ },
+ "Who it affects": {
+  "label": "影响对象",
+  "samples": [
+   "网店",
+   "雇主"
+  ]
+ },
+ "Office": {
+  "label": "办事处",
+  "samples": [
+   "政务大厅",
+   "领事馆"
+  ]
+ },
+ "Parcel": {
+  "label": "包裹",
+  "samples": [
+   "0034...4000",
+   "1Z99...0217"
+  ]
+ },
+ "Carrier": {
+  "label": "承运商",
+  "samples": [
+   "DHL",
+   "UPS"
+  ]
+ },
+ "Expected on": {
+  "label": "预计到达",
+  "samples": [
+   "2026-12-30",
+   "2027-01-02"
+  ]
+ },
+ "Length": {
+  "label": "时长",
+  "samples": [
+   "12:40",
+   "08:05"
+  ]
+ },
+ "Untranslated text": {
+  "label": "未翻译的文字",
+  "samples": [
+   "Add to cart",
+   "Forgot your password?"
+  ]
+ },
+ "Arrived": {
+  "label": "已送达",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Folder": {
+  "label": "文件夹",
+  "samples": [
+   "收件箱",
+   "垃圾邮件"
+  ]
+ },
+ "Field": {
+  "label": "字段",
+  "samples": [
+   "邮箱",
+   "电话"
+  ]
+ },
+ "Entered": {
+  "label": "填写内容",
+  "samples": [
+   "test@",
+   "+49 abc"
+  ]
+ },
+ "Where": {
+  "label": "位置",
+  "samples": [
+   "页脚",
+   "主菜单"
+  ]
+ },
+ "Image shown": {
+  "label": "显示图片",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Supplier": {
+  "label": "供应商",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "Invoice number": {
+  "label": "发票号",
+  "samples": [
+   "INV-2041",
+   "INV-2038"
+  ]
+ },
+ "Due on": {
+  "label": "付款期限",
+  "samples": [
+   "2027-01-05",
+   "2026-12-20"
+  ]
+ },
+ "Period": {
+  "label": "期间",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "Row": {
+  "label": "行号",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Record": {
+  "label": "记录",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Overlap": {
+  "label": "时间冲突",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Emails": {
+  "label": "邮件数",
+  "samples": [
+   "26",
+   "9"
+  ]
+ },
+ "Last opened": {
+  "label": "上次打开",
+  "samples": [
+   "2026-11-30",
+   "2026-06-12"
+  ]
+ },
+ "Unsubscribed": {
+  "label": "已退订",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "VAT number": {
+  "label": "增值税号",
+  "samples": [
+   "DE123456789",
+   "FR12345678901"
+  ]
+ },
+ "Valid": {
+  "label": "有效",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Registered name": {
+  "label": "注册名称",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Ticket": {
+  "label": "工单",
+  "samples": [
+   "T-3307",
+   "T-3310"
+  ]
+ },
+ "Days waiting": {
+  "label": "等待天数",
+  "samples": [
+   "5",
+   "8"
+  ]
+ },
+ "In the help center": {
+  "label": "帮助中心已有",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Article": {
+  "label": "文章",
+  "samples": [
+   "查询订单",
+   "退回商品"
+  ]
+ },
+ "Salary": {
+  "label": "薪资",
+  "samples": [
+   "55,000 EUR",
+   "62,000 EUR"
+  ]
+ },
+ "Sent on": {
+  "label": "发送日期",
+  "samples": [
+   "2026-12-12",
+   "2026-12-18"
+  ]
+ },
+ "Missing": {
+  "label": "缺失",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Low": {
+  "label": "最低",
+  "samples": [
+   "48000",
+   "52000"
+  ]
+ },
+ "Average": {
+  "label": "平均",
+  "samples": [
+   "56000",
+   "61000"
+  ]
+ },
+ "High": {
+  "label": "最高",
+  "samples": [
+   "68000",
+   "74000"
+  ]
+ },
+ "Shown": {
+  "label": "已显示",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Project": {
+  "label": "项目名称",
+  "samples": [
+   "新网店",
+   "咖啡馆标志"
+  ]
+ },
+ "Skills": {
+  "label": "技能",
+  "samples": [
+   "Shopify、CSS",
+   "Illustrator"
+  ]
+ },
+ "Area": {
+  "label": "面积",
+  "samples": [
+   "62",
+   "85"
+  ]
+ },
+ "Rooms": {
+  "label": "房间数",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Available from": {
+  "label": "可入住日期",
+  "samples": [
+   "2027-02-01",
+   "2027-03-15"
+  ]
+ },
+ "New price": {
+  "label": "新价格",
+  "samples": [
+   "249000",
+   "315000"
+  ]
+ },
+ "District": {
+  "label": "城区",
+  "samples": [
+   "Mitte",
+   "Altona"
+  ]
+ },
+ "Average rent": {
+  "label": "平均租金",
+  "samples": [
+   "980",
+   "1240"
+  ]
+ },
+ "Listings": {
+  "label": "房源数",
+  "samples": [
+   "15",
+   "12"
+  ]
+ },
+ "Enquiries": {
+  "label": "咨询数",
+  "samples": [
+   "4",
+   "0"
+  ]
+ },
+ "Ends on": {
+  "label": "结束日期",
+  "samples": [
+   "2027-01-06",
+   "2027-01-20"
+  ]
+ },
+ "Next arrival": {
+  "label": "下一位客人入住",
+  "samples": [
+   "2026-12-30",
+   "2027-01-03"
+  ]
+ },
+ "Free nights": {
+  "label": "空闲晚数",
+  "samples": [
+   "9",
+   "14"
+  ]
+ },
+ "Name matches": {
+  "label": "名称一致",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Address matches": {
+  "label": "地址一致",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Phone matches": {
+  "label": "电话一致",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Opening hours": {
+  "label": "营业时间",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Weekdays": {
+  "label": "工作日",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Saturday": {
+  "label": "周六",
+  "samples": [
+   "10:00-16:00",
+   "10:00-18:00"
+  ]
+ },
+ "Sunday": {
+  "label": "周日",
+  "samples": [
+   "-",
+   "12:00-17:00"
+  ]
+ },
+ "Course": {
+  "label": "课程",
+  "samples": [
+   "统计学",
+   "生物学"
+  ]
+ },
+ "Task": {
+  "label": "作业",
+  "samples": [
+   "论文",
+   "测验"
+  ]
+ },
+ "Grade": {
+  "label": "成绩",
+  "samples": [
+   "85%",
+   "92%"
+  ]
+ },
+ "Weight": {
+  "label": "权重",
+  "samples": [
+   "30%",
+   "20%"
+  ]
+ },
+ "Level": {
+  "label": "级别",
+  "samples": [
+   "B1",
+   "B2"
+  ]
+ },
+ "Year": {
+  "label": "年份",
+  "samples": [
+   "2024",
+   "2021"
+  ]
+ },
+ "Journal": {
+  "label": "期刊",
+  "samples": [
+   "Nature",
+   "The Lancet"
+  ]
+ },
+ "Week": {
+  "label": "周次",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Type": {
+  "label": "类型",
+  "samples": [
+   "必读",
+   "选读"
+  ]
+ },
+ "Pages": {
+  "label": "页数",
+  "samples": [
+   "24",
+   "12"
+  ]
+ },
+ "Exam": {
+  "label": "考试",
+  "samples": [
+   "IELTS Academic",
+   "IELTS General"
+  ]
+ },
+ "Register by": {
+  "label": "报名截止",
+  "samples": [
+   "2027-01-20",
+   "2027-02-10"
+  ]
+ },
+ "Can be renewed": {
+  "label": "可续借",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "IP address": {
+  "label": "IP 地址",
+  "samples": [
+   "203.0.113.24",
+   "198.51.100.7"
+  ]
+ },
+ "IP time zone": {
+  "label": "IP 时区",
+  "samples": [
+   "Europe/Berlin",
+   "America/Sao_Paulo"
+  ]
+ },
+ "Browser time zone": {
+  "label": "浏览器时区",
+  "samples": [
+   "Europe/Berlin",
+   "Europe/Berlin"
+  ]
+ },
+ "Browser language": {
+  "label": "浏览器语言",
+  "samples": [
+   "de-DE",
+   "pt-BR"
+  ]
+ },
+ "Note": {
+  "label": "备注",
+  "samples": [
+   "无",
+   "要求验证码"
+  ]
+ },
+ "Asks for": {
+  "label": "要求内容",
+  "samples": [
+   "无",
+   "人机验证"
+  ]
+ },
+ "DNS countries": {
+  "label": "DNS 国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "WebRTC addresses": {
+  "label": "WebRTC 地址",
+  "samples": [
+   "203.0.113.24",
+   "-"
+  ]
+ },
+ "Leak": {
+  "label": "泄漏",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Blocklists": {
+  "label": "黑名单",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "Connection type": {
+  "label": "连接类型",
+  "samples": [
+   "家庭宽带",
+   "数据中心"
+  ]
+ },
+ "Database": {
+  "label": "数据库",
+  "samples": [
+   "MaxMind",
+   "IP2Location"
+  ]
+ },
+ "Download": {
+  "label": "下载速度",
+  "samples": [
+   "86",
+   "42"
+  ]
+ },
+ "Upload": {
+  "label": "上传速度",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Delay": {
+  "label": "延迟",
+  "samples": [
+   "48",
+   "132"
+  ]
+ },
+ "Used for": {
+  "label": "用途",
+  "samples": [
+   "工作邮箱",
+   "购物"
+  ]
+ },
+ "accountStatus.account": {
+  "label": "账号",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountStatus.state": {
+  "label": "状态",
+  "samples": [
+   "良好",
+   "警告"
+  ]
+ },
+ "accountStatus.says": {
+  "label": "说明",
+  "samples": [
+   "-",
+   "部分功能受限"
+  ]
+ },
+ "accountStatus.until": {
+  "label": "有效至",
+  "samples": [
+   "-",
+   "2027-01-08"
+  ]
+ },
+ "postAcross.account": {
+  "label": "账号",
+  "samples": [
+   "@nordbikes.fr",
+   "@nordbikes.de"
+  ]
+ },
+ "postAcross.first_line": {
+  "label": "第一行",
+  "samples": [
+   "Nouveaux sacs d'automne",
+   "Die Herbsttaschen sind da"
+  ]
+ },
+ "postAcross.state": {
+  "label": "状态",
+  "samples": [
+   "已发布",
+   "等你同意"
+  ]
+ },
+ "replyComments.comment": {
+  "label": "评论",
+  "samples": [
+   "能寄到比利时吗？",
+   "我的订单一直没到。"
+  ]
+ },
+ "replyComments.kind": {
+  "label": "类型",
+  "samples": [
+   "提问",
+   "抱怨"
+  ]
+ },
+ "replyComments.needs_you": {
+  "label": "需要你",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyComments.draft": {
+  "label": "草稿",
+  "samples": [
+   "可以，3 至 5 天。",
+   "-"
+  ]
+ },
+ "inboxDigest.account": {
+  "label": "账号",
+  "samples": [
+   "Instagram，店铺",
+   "Facebook，店铺"
+  ]
+ },
+ "inboxDigest.wants": {
+  "label": "想要什么",
+  "samples": [
+   "询问迟到的订单",
+   "想合作"
+  ]
+ },
+ "inboxDigest.waits": {
+  "label": "在等你",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "inboxDigest.next_step": {
+  "label": "下一步",
+  "samples": [
+   "查询订单",
+   "阅读提议"
+  ]
+ },
+ "inboxDigest.hours": {
+  "label": "小时",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "instagramCommentsToExcel.number": {
+  "label": "编号",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "instagramCommentsToExcel.comment": {
+  "label": "评论",
+  "samples": [
+   "蓝色回来了吗？",
+   "太喜欢了！"
+  ]
+ },
+ "instagramCommentsToExcel.kind": {
+  "label": "类型",
+  "samples": [
+   "提问",
+   "称赞"
+  ]
+ },
+ "instagramCommentsToExcel.needs_answer": {
+  "label": "需要回复",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "instagramCommentsToExcel.likes": {
+  "label": "点赞",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "instagramCommentsToExcel.date": {
+  "label": "日期",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "newOrders.shop": {
+  "label": "店铺",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "newOrders.open": {
+  "label": "待处理订单",
+  "samples": [
+   "12",
+   "4"
+  ]
+ },
+ "newOrders.send_today": {
+  "label": "今天发货",
+  "samples": [
+   "5",
+   "0"
+  ]
+ },
+ "newOrders.value": {
+  "label": "金额",
+  "samples": [
+   "640 EUR",
+   "118 EUR"
+  ]
+ },
+ "newOrders.problems": {
+  "label": "问题",
+  "samples": [
+   "缺少地址",
+   "-"
+  ]
+ },
+ "sellerAccountHealth.account": {
+  "label": "账号",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "sellerAccountHealth.rating": {
+  "label": "评分",
+  "samples": [
+   "248",
+   "196"
+  ]
+ },
+ "sellerAccountHealth.state": {
+  "label": "状态",
+  "samples": [
+   "良好",
+   "有风险"
+  ]
+ },
+ "sellerAccountHealth.closest": {
+  "label": "最接近上限",
+  "samples": [
+   "迟发率 3.1% / 4%",
+   "订单缺陷率 0.9% / 1%"
+  ]
+ },
+ "sellerAccountHealth.issues": {
+  "label": "未解决问题",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "listingPrice.time": {
+  "label": "时间",
+  "samples": [
+   "09:00",
+   "13:00"
+  ]
+ },
+ "listingPrice.seller": {
+  "label": "推荐卖家",
+  "samples": [
+   "Northlight Goods",
+   "Shop B"
+  ]
+ },
+ "listingPrice.price": {
+  "label": "价格",
+  "samples": [
+   "24.90",
+   "23.80"
+  ]
+ },
+ "listingPrice.ships_from": {
+  "label": "发货方",
+  "samples": [
+   "Amazon",
+   "Shop B"
+  ]
+ },
+ "listingPrice.note": {
+  "label": "备注",
+  "samples": [
+   "6",
+   "7"
+  ]
+ },
+ "buyerMessages.topic": {
+  "label": "主题",
+  "samples": [
+   "在哪里？",
+   "退款"
+  ]
+ },
+ "buyerMessages.message": {
+  "label": "消息",
+  "samples": [
+   "12 月 12 日的订单",
+   "灯到货时碎了"
+  ]
+ },
+ "buyerMessages.needs_you": {
+  "label": "需要你",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "buyerMessages.answer": {
+  "label": "回复",
+  "samples": [
+   "周二送到。",
+   "-"
+  ]
+ },
+ "buyerMessages.hours_left": {
+  "label": "剩余小时",
+  "samples": [
+   "9",
+   "4"
+  ]
+ },
+ "returnRequests.reason": {
+  "label": "原因",
+  "samples": [
+   "太小",
+   "损坏"
+  ]
+ },
+ "returnRequests.returns": {
+  "label": "退货数",
+  "samples": [
+   "14",
+   "6"
+  ]
+ },
+ "returnRequests.sellable": {
+  "label": "可再次销售",
+  "samples": [
+   "12",
+   "0"
+  ]
+ },
+ "returnRequests.comment": {
+  "label": "买家怎么写",
+  "samples": [
+   "比标的小一码。",
+   "盒子是开的。"
+  ]
+ },
+ "etsyCompetitorAnalysis.shop": {
+  "label": "店铺",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "etsyCompetitorAnalysis.sales_month": {
+  "label": "月销量",
+  "samples": [
+   "140",
+   "62"
+  ]
+ },
+ "etsyCompetitorAnalysis.middle_price": {
+  "label": "中位价",
+  "samples": [
+   "28 EUR",
+   "34 EUR"
+  ]
+ },
+ "etsyCompetitorAnalysis.items": {
+  "label": "商品数",
+  "samples": [
+   "86",
+   "41"
+  ]
+ },
+ "etsyCompetitorAnalysis.rating": {
+  "label": "评分",
+  "samples": [
+   "4.9",
+   "4.7"
+  ]
+ },
+ "etsyCompetitorAnalysis.best_item": {
+  "label": "最佳商品",
+  "samples": [
+   "橡木灯",
+   "陶土花瓶"
+  ]
+ },
+ "competitorAds.advertiser": {
+  "label": "广告主",
+  "samples": [
+   "Folda",
+   "Nettle"
+  ]
+ },
+ "competitorAds.promise": {
+  "label": "卖点",
+  "samples": [
+   "十秒折叠",
+   "本周八折"
+  ]
+ },
+ "competitorAds.days_live": {
+  "label": "投放天数",
+  "samples": [
+   "64",
+   "5"
+  ]
+ },
+ "competitorAds.format": {
+  "label": "形式",
+  "samples": [
+   "视频",
+   "图片"
+  ]
+ },
+ "competitorAds.button": {
+  "label": "按钮",
+  "samples": [
+   "立即购买",
+   "了解更多"
+  ]
+ },
+ "offerLinks.link": {
+  "label": "链接",
+  "samples": [
+   "vpn-us",
+   "loan-de"
+  ]
+ },
+ "offerLinks.final_page": {
+  "label": "最终页面",
+  "samples": [
+   "vpn.example/offer",
+   "loan.example"
+  ]
+ },
+ "offerLinks.state": {
+  "label": "状态",
+  "samples": [
+   "有效",
+   "首页"
+  ]
+ },
+ "offerLinks.why": {
+  "label": "原因",
+  "samples": [
+   "有价格和按钮",
+   "商品页面已消失"
+  ]
+ },
+ "disapprovedAdsCheck.account": {
+  "label": "账号",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "disapprovedAdsCheck.policy": {
+  "label": "政策",
+  "samples": [
+   "目标页面无法打开",
+   "误导性说法"
+  ]
+ },
+ "disapprovedAdsCheck.days_stopped": {
+  "label": "停止天数",
+  "samples": [
+   "2",
+   "6"
+  ]
+ },
+ "disapprovedAdsCheck.kind": {
+  "label": "类型",
+  "samples": [
+   "搜索",
+   "视频"
+  ]
+ },
+ "disapprovedAdsCheck.change": {
+  "label": "建议修改",
+  "samples": [
+   "修复最终网址",
+   "为说法补充来源"
+  ]
+ },
+ "landingPageCheck.check": {
+  "label": "检查项",
+  "samples": [
+   "能看到价格",
+   "按钮能用"
+  ]
+ },
+ "landingPageCheck.result": {
+  "label": "结果",
+  "samples": [
+   "通过",
+   "未通过"
+  ]
+ },
+ "landingPageCheck.saw": {
+  "label": "看到的",
+  "samples": [
+   "每月 9 起",
+   "跳到错误页面"
+  ]
+ },
+ "adBudgetPacing.account": {
+  "label": "账号",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "adBudgetPacing.spent": {
+  "label": "已支出",
+  "samples": [
+   "4120",
+   "2980"
+  ]
+ },
+ "adBudgetPacing.budget": {
+  "label": "预算",
+  "samples": [
+   "6000",
+   "3000"
+  ]
+ },
+ "adBudgetPacing.expected": {
+  "label": "预计",
+  "samples": [
+   "5880",
+   "4250"
+  ]
+ },
+ "adBudgetPacing.problem": {
+  "label": "问题",
+  "samples": [
+   "-",
+   "超出预算"
+  ]
+ },
+ "pricesByCountry.country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "pricesByCountry.price": {
+  "label": "显示价格",
+  "samples": [
+   "89.00 €",
+   "R$ 549,00"
+  ]
+ },
+ "pricesByCountry.currency": {
+  "label": "货币",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "pricesByCountry.shipping": {
+  "label": "运费",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "pricesByCountry.total_usd": {
+  "label": "总价（USD）",
+  "samples": [
+   "103.20",
+   "98.40"
+  ]
+ },
+ "subscriptionPriceByCountry.country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "subscriptionPriceByCountry.price": {
+  "label": "每月价格",
+  "samples": [
+   "12.99 €",
+   "R$ 23,90"
+  ]
+ },
+ "subscriptionPriceByCountry.price_usd": {
+  "label": "折合 USD",
+  "samples": [
+   "14.30",
+   "4.25"
+  ]
+ },
+ "subscriptionPriceByCountry.tax_included": {
+  "label": "含税",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "subscriptionPriceByCountry.sign_up": {
+  "label": "注册要求",
+  "samples": [
+   "-",
+   "CPF"
+  ]
+ },
+ "appPriceByCountry.purchase": {
+  "label": "项目",
+  "samples": [
+   "Pro，1 个月",
+   "Pro，1 年"
+  ]
+ },
+ "appPriceByCountry.us": {
+  "label": "美国",
+  "samples": [
+   "9.99",
+   "59.99"
+  ]
+ },
+ "appPriceByCountry.de": {
+  "label": "德国",
+  "samples": [
+   "11.40",
+   "68.20"
+  ]
+ },
+ "appPriceByCountry.tr": {
+  "label": "土耳其",
+  "samples": [
+   "4.10",
+   "24.60"
+  ]
+ },
+ "appPriceByCountry.in": {
+  "label": "印度",
+  "samples": [
+   "4.75",
+   "28.40"
+  ]
+ },
+ "appPriceByCountry.jp": {
+  "label": "日本",
+  "samples": [
+   "10.20",
+   "61.10"
+  ]
+ },
+ "competitorPriceTracker.shop": {
+  "label": "商店",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "competitorPriceTracker.ours": {
+  "label": "我们的",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.price": {
+  "label": "价格",
+  "samples": [
+   "89.00",
+   "84.50"
+  ]
+ },
+ "competitorPriceTracker.shipping": {
+  "label": "运费",
+  "samples": [
+   "0",
+   "4.90"
+  ]
+ },
+ "competitorPriceTracker.total": {
+  "label": "总价",
+  "samples": [
+   "89.00",
+   "89.40"
+  ]
+ },
+ "competitorPriceTracker.in_stock": {
+  "label": "有货",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.condition": {
+  "label": "条件",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.day": {
+  "label": "日期",
+  "samples": [
+   "2026-12-27",
+   "2026-12-28"
+  ]
+ },
+ "amazonPriceTracker.to_pay": {
+  "label": "应付",
+  "samples": [
+   "219.00",
+   "206.10"
+  ]
+ },
+ "amazonPriceTracker.seller": {
+  "label": "卖家",
+  "samples": [
+   "Amazon",
+   "Amazon"
+  ]
+ },
+ "amazonPriceTracker.coupon": {
+  "label": "优惠券",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.delivery": {
+  "label": "送达",
+  "samples": [
+   "2026-12-30",
+   "2026-12-30"
+  ]
+ },
+ "backInStock.variant": {
+  "label": "款式",
+  "samples": [
+   "42",
+   "43"
+  ]
+ },
+ "backInStock.shop": {
+  "label": "商店",
+  "samples": [
+   "Shop A",
+   "Shop A"
+  ]
+ },
+ "backInStock.state": {
+  "label": "状态",
+  "samples": [
+   "有货",
+   "售罄"
+  ]
+ },
+ "backInStock.note": {
+  "label": "备注",
+  "samples": [
+   "剩 2 件",
+   "预计 1 月到货"
+  ]
+ },
+ "groceryBasketCompare.item": {
+  "label": "品名",
+  "samples": [
+   "牛奶 2 l",
+   "意面 1 kg"
+  ]
+ },
+ "groceryBasketCompare.shop_1": {
+  "label": "Fresh Corner",
+  "samples": [
+   "2.18",
+   "1.79"
+  ]
+ },
+ "groceryBasketCompare.shop_2": {
+  "label": "Marketo",
+  "samples": [
+   "2.30",
+   "1.58"
+  ]
+ },
+ "groceryBasketCompare.shop_3": {
+  "label": "Daily",
+  "samples": [
+   "1.98",
+   "1.89"
+  ]
+ },
+ "groceryBasketCompare.shop_4": {
+  "label": "Bigbasket",
+  "samples": [
+   "2.10",
+   "1.69"
+  ]
+ },
+ "groceryBasketCompare.note": {
+  "label": "备注",
+  "samples": [
+   "-",
+   "-10%"
+  ]
+ },
+ "usedItemWatch.offer": {
+  "label": "信息",
+  "samples": [
+   "公路自行车，车架 54",
+   "仅车架"
+  ]
+ },
+ "usedItemWatch.price_place": {
+  "label": "价格和地点",
+  "samples": [
+   "480, Leipzig",
+   "90, Halle"
+  ]
+ },
+ "usedItemWatch.fits": {
+  "label": "符合",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "usedItemWatch.why": {
+  "label": "理由",
+  "samples": [
+   "尺寸和价格合适",
+   "不是整车"
+  ]
+ },
+ "usedCarPriceTracker.offer": {
+  "label": "车源",
+  "samples": [
+   "VW Golf 1.5",
+   "Fiat 500"
+  ]
+ },
+ "usedCarPriceTracker.year": {
+  "label": "年份",
+  "samples": [
+   "2021",
+   "2022"
+  ]
+ },
+ "usedCarPriceTracker.mileage": {
+  "label": "里程",
+  "samples": [
+   "48200",
+   "21900"
+  ]
+ },
+ "usedCarPriceTracker.price": {
+  "label": "价格",
+  "samples": [
+   "16900",
+   "12400"
+  ]
+ },
+ "usedCarPriceTracker.days_online": {
+  "label": "上架天数",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "usedCarPriceTracker.seller": {
+  "label": "卖家",
+  "samples": [
+   "车商",
+   "个人"
+  ]
+ },
+ "usedCarPriceTracker.remark": {
+  "label": "说明",
+  "samples": [
+   "2 任车主",
+   "新轮胎"
+  ]
+ },
+ "domainPriceComparison.registrar": {
+  "label": "注册商",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "domainPriceComparison.first_year": {
+  "label": "首年",
+  "samples": [
+   "6.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.renewal": {
+  "label": "续费",
+  "samples": [
+   "17.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.transfer": {
+  "label": "转入",
+  "samples": [
+   "11.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.privacy": {
+  "label": "隐私保护",
+  "samples": [
+   "✓",
+   "✓"
+  ]
+ },
+ "domainPriceComparison.condition": {
+  "label": "条件",
+  "samples": [
+   "3 年期",
+   "-"
+  ]
+ },
+ "hotelPriceByCountry.country": {
+  "label": "查看国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "hotelPriceByCountry.room_usd": {
+  "label": "房价",
+  "samples": [
+   "312",
+   "298"
+  ]
+ },
+ "hotelPriceByCountry.taxes_usd": {
+  "label": "税费",
+  "samples": [
+   "41",
+   "52"
+  ]
+ },
+ "hotelPriceByCountry.total_usd": {
+  "label": "总价",
+  "samples": [
+   "353",
+   "350"
+  ]
+ },
+ "hotelPriceByCountry.offer": {
+  "label": "优惠",
+  "samples": [
+   "-",
+   "-8%"
+  ]
+ },
+ "flightPriceByCountry.country": {
+  "label": "销售国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "flightPriceByCountry.first_usd": {
+  "label": "最初价格",
+  "samples": [
+   "412",
+   "398"
+  ]
+ },
+ "flightPriceByCountry.final_usd": {
+  "label": "最终价格",
+  "samples": [
+   "486",
+   "505"
+  ]
+ },
+ "flightPriceByCountry.added": {
+  "label": "增加项目",
+  "samples": [
+   "20 kg 行李、座位",
+   "20 kg 行李、座位、刷卡费"
+  ]
+ },
+ "rankByCountry.country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "rankByCountry.position": {
+  "label": "排名",
+  "samples": [
+   "4",
+   "11"
+  ]
+ },
+ "rankByCountry.our_page": {
+  "label": "我们的页面",
+  "samples": [
+   "/standing-desk",
+   "/"
+  ]
+ },
+ "rankByCountry.above": {
+  "label": "排在上面",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "competitorContentGap.check": {
+  "label": "检查",
+  "samples": [
+   "标题含搜索词",
+   "有来源的事实"
+  ]
+ },
+ "competitorContentGap.result": {
+  "label": "结果",
+  "samples": [
+   "通过",
+   "未通过"
+  ]
+ },
+ "competitorContentGap.evidence": {
+  "label": "证据",
+  "samples": [
+   "书桌高度：指南",
+   "页面没有来源"
+  ]
+ },
+ "pageToTable.name": {
+  "label": "名称",
+  "samples": [
+   "Nord 灯",
+   "Oslo 灯"
+  ]
+ },
+ "pageToTable.price": {
+  "label": "价格",
+  "samples": [
+   "39.00 €",
+   "54.90 €"
+  ]
+ },
+ "pageToTable.rating": {
+  "label": "评分",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "pageToTable.link": {
+  "label": "链接",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "enrichList.company": {
+  "label": "公司",
+  "samples": [
+   "Brightmetal",
+   "Orla Foods"
+  ]
+ },
+ "enrichList.sells": {
+  "label": "销售什么",
+  "samples": [
+   "金属零件",
+   "有机零食"
+  ]
+ },
+ "enrichList.people": {
+  "label": "员工数",
+  "samples": [
+   "51-200",
+   "11-50"
+  ]
+ },
+ "enrichList.country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "enrichList.public_prices": {
+  "label": "公开价格",
+  "samples": [
+   "✓",
+   "-"
+  ]
+ },
+ "googleMapsToExcel.name": {
+  "label": "名称",
+  "samples": [
+   "Café Central",
+   "Garden Café"
+  ]
+ },
+ "googleMapsToExcel.rating": {
+  "label": "评分",
+  "samples": [
+   "4.6",
+   "4.3"
+  ]
+ },
+ "googleMapsToExcel.reviews": {
+  "label": "评价数",
+  "samples": [
+   "812",
+   "140"
+  ]
+ },
+ "googleMapsToExcel.address": {
+  "label": "地址",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "googleMapsToExcel.open_today": {
+  "label": "今天营业",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "googleMapsToExcel.website": {
+  "label": "网站",
+  "samples": [
+   "https://cafe.example",
+   "https://garden.example"
+  ]
+ },
+ "exhibitorListToTable.company": {
+  "label": "公司",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "exhibitorListToTable.booth": {
+  "label": "展位",
+  "samples": [
+   "A12",
+   "B04"
+  ]
+ },
+ "exhibitorListToTable.country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "exhibitorListToTable.does": {
+  "label": "业务",
+  "samples": [
+   "包装机械",
+   "电池"
+  ]
+ },
+ "exhibitorListToTable.fits": {
+  "label": "符合",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "downloadAllPdfs.date": {
+  "label": "日期",
+  "samples": [
+   "2026-11-02",
+   "2025-06-14"
+  ]
+ },
+ "downloadAllPdfs.title": {
+  "label": "标题",
+  "samples": [
+   "维修手册 P40",
+   "数据表 P20"
+  ]
+ },
+ "downloadAllPdfs.size": {
+  "label": "大小",
+  "samples": [
+   "2.4 MB",
+   "310 KB"
+  ]
+ },
+ "downloadAllPdfs.found_on": {
+  "label": "所在页面",
+  "samples": [
+   "/service",
+   "/pumps/p20"
+  ]
+ },
+ "reviewSummary.sentence": {
+  "label": "原文",
+  "samples": [
+   "能用整整一周。",
+   "晚到了两周。"
+  ]
+ },
+ "reviewSummary.theme": {
+  "label": "主题",
+  "samples": [
+   "电池",
+   "物流"
+  ]
+ },
+ "reviewSummary.tone": {
+  "label": "态度",
+  "samples": [
+   "好",
+   "差"
+  ]
+ },
+ "reviewSummary.stars": {
+  "label": "星级",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "reviewSummary.month": {
+  "label": "月份",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "youtubeCommentsToTable.comment": {
+  "label": "评论",
+  "samples": [
+   "那盏灯是哪款？",
+   "声音太小了。"
+  ]
+ },
+ "youtubeCommentsToTable.theme": {
+  "label": "主题",
+  "samples": [
+   "设备",
+   "声音"
+  ]
+ },
+ "youtubeCommentsToTable.tone": {
+  "label": "态度",
+  "samples": [
+   "其他",
+   "差"
+  ]
+ },
+ "youtubeCommentsToTable.likes": {
+  "label": "点赞",
+  "samples": [
+   "41",
+   "12"
+  ]
+ },
+ "youtubeCommentsToTable.answered": {
+  "label": "已回复",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorFeatureTable.point": {
+  "label": "要点",
+  "samples": [
+   "免费套餐",
+   "导出"
+  ]
+ },
+ "competitorFeatureTable.product_1": {
+  "label": "Ledgerly",
+  "samples": [
+   "是",
+   "CSV"
+  ]
+ },
+ "competitorFeatureTable.product_2": {
+  "label": "Billo",
+  "samples": [
+   "否",
+   "PDF"
+  ]
+ },
+ "competitorFeatureTable.product_3": {
+  "label": "Invoicer",
+  "samples": [
+   "是",
+   "CSV、PDF"
+  ]
+ },
+ "googleReviewsToExcel.review": {
+  "label": "评价",
+  "samples": [
+   "又快又热情。",
+   "等了两个小时。"
+  ]
+ },
+ "googleReviewsToExcel.theme": {
+  "label": "主题",
+  "samples": [
+   "服务",
+   "等待"
+  ]
+ },
+ "googleReviewsToExcel.tone": {
+  "label": "态度",
+  "samples": [
+   "好",
+   "差"
+  ]
+ },
+ "googleReviewsToExcel.stars": {
+  "label": "星级",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "googleReviewsToExcel.month": {
+  "label": "月份",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "googleReviewsToExcel.answered": {
+  "label": "已回复",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "websiteChangeMonitor.where": {
+  "label": "位置",
+  "samples": [
+   "价格表",
+   "上方文字"
+  ]
+ },
+ "websiteChangeMonitor.before": {
+  "label": "之前",
+  "samples": [
+   "19.90",
+   "3 天内送达"
+  ]
+ },
+ "websiteChangeMonitor.after": {
+  "label": "现在",
+  "samples": [
+   "17.90",
+   "2 天内送达"
+  ]
+ },
+ "websiteChangeMonitor.matters": {
+  "label": "重要",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "termsChangeMonitor.clause": {
+  "label": "条款",
+  "samples": [
+   "8.2",
+   "14"
+  ]
+ },
+ "termsChangeMonitor.before": {
+  "label": "之前",
+  "samples": [
+   "30 天",
+   "14 天"
+  ]
+ },
+ "termsChangeMonitor.after": {
+  "label": "现在",
+  "samples": [
+   "14 天",
+   "14 天"
+  ]
+ },
+ "termsChangeMonitor.matters": {
+  "label": "重要",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "jobPostingMonitor.job": {
+  "label": "职位",
+  "samples": [
+   "甲公司，产品设计师",
+   "乙公司，UX 文案"
+  ]
+ },
+ "jobPostingMonitor.first_seen": {
+  "label": "首次看到（天前）",
+  "samples": [
+   "2",
+   "31"
+  ]
+ },
+ "jobPostingMonitor.gone": {
+  "label": "已下架（天前）",
+  "samples": [
+   "0",
+   "4"
+  ]
+ },
+ "jobPostingMonitor.state": {
+  "label": "状态",
+  "samples": [
+   "新增",
+   "已下架"
+  ]
+ },
+ "jobPostingMonitor.place": {
+  "label": "地点",
+  "samples": [
+   "Berlin",
+   "EU"
+  ]
+ },
+ "redditKeywordMonitor.post": {
+  "label": "帖子",
+  "samples": [
+   "r/freelance，发票软件？",
+   "r/smallbusiness，报税"
+  ]
+ },
+ "redditKeywordMonitor.asks": {
+  "label": "在问什么",
+  "samples": [
+   "每月十张发票用什么软件",
+   "怎么报税"
+  ]
+ },
+ "redditKeywordMonitor.fits": {
+  "label": "符合",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "redditKeywordMonitor.why": {
+  "label": "原因",
+  "samples": [
+   "在找工具",
+   "别的话题"
+  ]
+ },
+ "brandMentionMonitor.says": {
+  "label": "内容",
+  "samples": [
+   "“Tidewell 帮我省了一小时。”",
+   "“Tidewell 客服没有回复。”"
+  ]
+ },
+ "brandMentionMonitor.kind": {
+  "label": "类型",
+  "samples": [
+   "称赞",
+   "抱怨"
+  ]
+ },
+ "brandMentionMonitor.tone": {
+  "label": "态度",
+  "samples": [
+   "好",
+   "差"
+  ]
+ },
+ "brandMentionMonitor.place": {
+  "label": "地方",
+  "samples": [
+   "Reddit",
+   "Trustpilot"
+  ]
+ },
+ "brandMentionMonitor.date": {
+  "label": "日期",
+  "samples": [
+   "2026-12-28",
+   "2026-12-26"
+  ]
+ },
+ "tenderMonitor.tender": {
+  "label": "招标",
+  "samples": [
+   "办公室保洁，3 处",
+   "学校保洁"
+  ]
+ },
+ "tenderMonitor.buyer": {
+  "label": "采购方",
+  "samples": [
+   "市政府",
+   "区教育局"
+  ]
+ },
+ "tenderMonitor.deadline": {
+  "label": "截止日期",
+  "samples": [
+   "2027-01-18",
+   "2027-01-22"
+  ]
+ },
+ "tenderMonitor.value": {
+  "label": "金额",
+  "samples": [
+   "180000",
+   "640000"
+  ]
+ },
+ "tenderMonitor.fits": {
+  "label": "符合",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "tenderMonitor.why": {
+  "label": "原因",
+  "samples": [
+   "地区和规模合适",
+   "规模太大"
+  ]
+ },
+ "accountLimits.account": {
+  "label": "账号",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountLimits.state": {
+  "label": "状态",
+  "samples": [
+   "良好",
+   "不被推荐"
+  ]
+ },
+ "accountLimits.non_followers": {
+  "label": "非粉丝，%",
+  "samples": [
+   "46",
+   "12"
+  ]
+ },
+ "accountLimits.last_month": {
+  "label": "上个月，%",
+  "samples": [
+   "44",
+   "39"
+  ]
+ },
+ "accountLimits.says": {
+  "label": "Instagram 的说明",
+  "samples": [
+   "-",
+   "一条帖子违反规则"
+  ]
+ },
+ "releaseNotesWatch.date": {
+  "label": "日期",
+  "samples": [
+   "2026-12-18",
+   "2026-12-12"
+  ]
+ },
+ "releaseNotesWatch.release": {
+  "label": "版本",
+  "samples": [
+   "Payments API v4",
+   "Mailer 2.8"
+  ]
+ },
+ "releaseNotesWatch.needs_work": {
+  "label": "需要处理",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "releaseNotesWatch.change": {
+  "label": "变化",
+  "samples": [
+   "旧 webhook 格式停用",
+   "新的仪表板"
+  ]
+ },
+ "releaseNotesWatch.until": {
+  "label": "截止",
+  "samples": [
+   "2027-06-30",
+   "-"
+  ]
+ },
+ "checkoutTestByCountry.country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "checkoutTestByCountry.stopped_at": {
+  "label": "停在",
+  "samples": [
+   "-",
+   "配送"
+  ]
+ },
+ "checkoutTestByCountry.result": {
+  "label": "结果",
+  "samples": [
+   "所有步骤正常",
+   "不寄送到该国"
+  ]
+ },
+ "checkoutTestByCountry.currency": {
+  "label": "货币",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "checkoutTestByCountry.payment": {
+  "label": "付款方式",
+  "samples": [
+   "Visa, PayPal, Klarna",
+   "Visa, Pix"
+  ]
+ },
+ "cookieBannerCheckByCountry.country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "cookieBannerCheckByCountry.banner": {
+  "label": "横幅",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "cookieBannerCheckByCountry.refuse_clicks": {
+  "label": "拒绝点击数",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_before": {
+  "label": "选择前跟踪",
+  "samples": [
+   "0",
+   "6"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_after": {
+  "label": "拒绝后跟踪",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "isMySiteBlocked.country": {
+  "label": "国家",
+  "samples": [
+   "德国",
+   "巴西"
+  ]
+ },
+ "isMySiteBlocked.stage": {
+  "label": "停在",
+  "samples": [
+   "page",
+   "network"
+  ]
+ },
+ "isMySiteBlocked.result": {
+  "label": "结果",
+  "samples": [
+   "能打开",
+   "被屏蔽"
+  ]
+ },
+ "isMySiteBlocked.evidence": {
+  "label": "证据",
+  "samples": [
+   "200 OK",
+   "ERR_CONNECTION_RESET"
+  ]
+ },
+ "clickTestWebApp.check": {
+  "label": "检查",
+  "samples": [
+   "没有结果的搜索",
+   "从购物车返回"
+  ]
+ },
+ "clickTestWebApp.result": {
+  "label": "结果",
+  "samples": [
+   "通过",
+   "未通过"
+  ]
+ },
+ "clickTestWebApp.happened": {
+  "label": "发生了什么",
+  "samples": [
+   "显示提示",
+   "购物车空了"
+  ]
+ },
+ "signupFlowTest.case": {
+  "label": "情况",
+  "samples": [
+   "O'Brien",
+   "64 个字符的密码"
+  ]
+ },
+ "signupFlowTest.stopped_at": {
+  "label": "停在",
+  "samples": [
+   "-",
+   "表单"
+  ]
+ },
+ "signupFlowTest.result": {
+  "label": "结果",
+  "samples": [
+   "正常",
+   "密码太长"
+  ]
+ },
+ "brokenLinkCheck.on_page": {
+  "label": "所在页面",
+  "samples": [
+   "/guide",
+   "/links"
+  ]
+ },
+ "brokenLinkCheck.link": {
+  "label": "链接",
+  "samples": [
+   "尺码表",
+   "维修视频"
+  ]
+ },
+ "brokenLinkCheck.wrong": {
+  "label": "问题",
+  "samples": [
+   "错误页面",
+   "视频已删除"
+  ]
+ },
+ "brokenLinkCheck.better": {
+  "label": "更好的网址",
+  "samples": [
+   "/size-chart",
+   "-"
+  ]
+ },
+ "formValidationTest.form": {
+  "label": "表单",
+  "samples": [
+   "/contact",
+   "/quote"
+  ]
+ },
+ "formValidationTest.stations": {
+  "label": "通过环节",
+  "samples": [
+   "3",
+   "2"
+  ]
+ },
+ "formValidationTest.where": {
+  "label": "邮件在哪里",
+  "samples": [
+   "收件箱",
+   "垃圾邮件"
+  ]
+ },
+ "formValidationTest.state": {
+  "label": "状态",
+  "samples": [
+   "OK",
+   "Spam"
+  ]
+ },
+ "downloadInvoices.supplier": {
+  "label": "供应商",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "downloadInvoices.date": {
+  "label": "日期",
+  "samples": [
+   "2026-12-03",
+   "-"
+  ]
+ },
+ "downloadInvoices.number": {
+  "label": "编号",
+  "samples": [
+   "INV-2041",
+   "-"
+  ]
+ },
+ "downloadInvoices.total": {
+  "label": "总额",
+  "samples": [
+   "84.00 EUR",
+   "-"
+  ]
+ },
+ "downloadInvoices.status": {
+  "label": "状态",
+  "samples": [
+   "已保存",
+   "尚未出具"
+  ]
+ },
+ "downloadAmazonInvoices.date": {
+  "label": "日期",
+  "samples": [
+   "2026-12-04",
+   "2026-12-11"
+  ]
+ },
+ "downloadAmazonInvoices.seller": {
+  "label": "卖家",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "downloadAmazonInvoices.total": {
+  "label": "总额",
+  "samples": [
+   "48.90 EUR",
+   "12.40 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.tax": {
+  "label": "税额",
+  "samples": [
+   "7.81 EUR",
+   "1.98 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.note": {
+  "label": "备注",
+  "samples": [
+   "-",
+   "只有摘要"
+  ]
+ },
+ "spreadsheetToWebForm.name": {
+  "label": "姓名",
+  "samples": [
+   "Hill Bakery",
+   "Café Central"
+  ]
+ },
+ "spreadsheetToWebForm.street": {
+  "label": "街道",
+  "samples": [
+   "12 Mill Lane",
+   "4 Station Road"
+  ]
+ },
+ "spreadsheetToWebForm.postcode": {
+  "label": "邮编",
+  "samples": [
+   "LS1 4AP",
+   "LS2 7QA"
+  ]
+ },
+ "spreadsheetToWebForm.city": {
+  "label": "城市",
+  "samples": [
+   "Leeds",
+   "Leeds"
+  ]
+ },
+ "spreadsheetToWebForm.state": {
+  "label": "状态",
+  "samples": [
+   "已提交",
+   "被拒绝"
+  ]
+ },
+ "amazonOrderHistoryToExcel.month": {
+  "label": "月份",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "amazonOrderHistoryToExcel.spent": {
+  "label": "支出",
+  "samples": [
+   "184.20 EUR",
+   "96.75 EUR"
+  ]
+ },
+ "amazonOrderHistoryToExcel.orders": {
+  "label": "订单数",
+  "samples": [
+   "6",
+   "3"
+  ]
+ },
+ "amazonOrderHistoryToExcel.largest": {
+  "label": "最贵商品",
+  "samples": [
+   "办公椅",
+   "书籍"
+  ]
+ },
+ "replyToGoogleReviews.stars": {
+  "label": "星级",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "replyToGoogleReviews.review": {
+  "label": "评价",
+  "samples": [
+   "全城最好吃的蛋糕。",
+   "等了 40 分钟。"
+  ]
+ },
+ "replyToGoogleReviews.needs_you": {
+  "label": "需要你",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyToGoogleReviews.draft": {
+  "label": "草稿",
+  "samples": [
+   "谢谢，李子蛋糕周五回归。",
+   "抱歉让您久等了。"
+  ]
+ },
+ "companyCheckBeforeInterview.topic": {
+  "label": "主题",
+  "samples": [
+   "规模",
+   "今年"
+  ]
+ },
+ "companyCheckBeforeInterview.fact": {
+  "label": "事实",
+  "samples": [
+   "约 80 人",
+   "里斯本新办公室"
+  ]
+ },
+ "companyCheckBeforeInterview.source": {
+  "label": "来源",
+  "samples": [
+   "kestrel.example/about",
+   "kestrel.example/blog"
+  ]
+ }
+}

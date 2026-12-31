@@ -293,13 +293,16 @@ pub async fn start_vpn_worker_tracked(
     .to_string_lossy()
     .to_string();
 
-  std::fs::write(&config_file_path, &vpn_config.config_data)?;
-
-  #[cfg(unix)]
-  {
-    use std::os::unix::fs::PermissionsExt;
-    let _ = std::fs::set_permissions(&config_file_path, std::fs::Permissions::from_mode(0o600));
+  // It holds the private key. A file that is there already can belong to
+  // another user of this machine.
+  match std::fs::remove_file(&config_file_path) {
+    Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+    _ => {}
   }
+  crate::app_dirs::create_new_owner_only(
+    std::path::Path::new(&config_file_path),
+    vpn_config.config_data.as_bytes(),
+  )?;
 
   let started = std::time::Instant::now();
   let id = generate_vpn_worker_id();

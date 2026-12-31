@@ -2,6 +2,7 @@ use super::engine::SyncEngine;
 use super::entity::EntityKind;
 use super::lease::Ended;
 use super::owed::{self, Work};
+use super::sealed_check;
 use super::subscription::SyncWorkItem;
 use super::types::SyncError;
 use crate::events;
@@ -482,7 +483,11 @@ impl SyncScheduler {
     self.queue_owed().await;
     // A pass with nothing to do leaves the health state alone: the last
     // result, good or bad, still describes sync.
-    if !self.has_ready_work().await || self.setup_wait.lock().await.holds() {
+    if self.setup_wait.lock().await.holds() {
+      return;
+    }
+    let settings_check = sealed_check::take_settings_check();
+    if !settings_check && !self.has_ready_work().await {
       return;
     }
     let _pass = Active::begin(self.clone());
@@ -506,6 +511,13 @@ impl SyncScheduler {
     self.start_pending_profiles(app_handle, &engine).await;
     self.process_pending_deletes(&engine).await;
     self.process_pending_entities(app_handle, &engine).await;
+    if settings_check {
+      tokio::spawn(async move {
+        if let Err(e) = engine.seal_settings().await {
+          log::warn!("Settings not checked for encryption err=\"{e}\"");
+        }
+      });
+    }
   }
 
   /// Whether this pass will transfer anything. A profile queued until its
@@ -640,6 +652,7 @@ impl SyncScheduler {
           .into_iter()
           .find(|p| p.id.to_string() == profile_id)
       });
+    let was_here = local.is_some();
     let result = match local {
       Some(profile) if profile.is_sync_enabled() => {
         emit_row_status(profile_id, "syncing");
@@ -678,12 +691,30 @@ impl SyncScheduler {
         Ended::Saved
       }
       Ok(outcome @ super::ProfileSyncOutcome::Skipped(reason)) => {
-        // What it waits for queues it again.
-        owed::done(&work);
+        if reason == super::engine::OPEN_FILES_LEFT {
+          owed::look_again(&work, sealed_check::AGAIN_SECS, now_secs());
+        } else {
+          // What it waits for queues it again.
+          owed::done(&work);
+        }
         log::debug!("Profile sync skipped profile={profile_id} reason=\"{reason}\"");
         // "syncing" went out when the sync started; without a last status
         // the row pulses for ever.
         emit_row_status(profile_id, outcome.row_status());
+        Ended::Saved
+      }
+      // Deleted in the cloud, or on this device while it synced. Neither is a
+      // failure, and nothing is left to send.
+      Err(e) if matches!(e, SyncError::Deleted) || (was_here && !is_here(profile_id)) => {
+        owed::done(&work);
+        log::info!("Profile sync ended, the profile was deleted profile={profile_id}");
+        emit_row_status(profile_id, "disabled");
+        // The mark of another device's delete removes the copy here.
+        if is_here(profile_id) {
+          self
+            .queue_tombstone(Tombstone::Profile(profile_id.to_string()))
+            .await;
+        }
         Ended::Saved
       }
       Err(e) => {
@@ -810,6 +841,12 @@ impl SetupWait {
 pub enum Tombstone {
   Profile(String),
   Entity(EntityKind, String),
+}
+
+fn is_here(profile_id: &str) -> bool {
+  ProfileManager::instance()
+    .list_profiles()
+    .is_ok_and(|profiles| profiles.iter().any(|p| p.id.to_string() == profile_id))
 }
 
 /// Whether the profile was deleted here.

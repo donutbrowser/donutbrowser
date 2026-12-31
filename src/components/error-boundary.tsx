@@ -2,6 +2,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Component, type ErrorInfo, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCopy, LuRotateCw, LuTriangleAlert } from "react-icons/lu";
+import { BittenDonut } from "@/components/bitten-donut";
 import { Button } from "@/components/ui/button";
 import { logRenderError } from "@/lib/logger";
 import { cn } from "@/lib/utils";
@@ -48,10 +49,11 @@ export function ErrorScreen({
         fill && "h-dvh",
       )}
     >
-      <span className="grid size-10 place-items-center rounded-xl bg-destructive/10 text-destructive-text">
-        <LuTriangleAlert className="size-5" aria-hidden="true" />
-      </span>
-      <h1 className="text-sm font-semibold">{t("errorBoundary.title")}</h1>
+      <LuTriangleAlert
+        className="size-6 text-destructive-text"
+        aria-hidden="true"
+      />
+      <h1 className="text-sm font-medium">{t("errorBoundary.title")}</h1>
       <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
         {t("errorBoundary.description")}
       </p>
@@ -77,6 +79,7 @@ export function ErrorScreen({
           {copied ? t("common.buttons.copied") : t("errorBoundary.copyDetails")}
         </Button>
       </div>
+      <BittenDonut className="mt-6" />
     </div>
   );
 }

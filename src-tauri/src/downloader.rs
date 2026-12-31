@@ -1699,14 +1699,14 @@ mod tests {
   fn test_clear_download_state_for_browser_removes_stuck_keys() {
     // Simulate a download future that was abandoned without running its own cleanup,
     // leaving stuck bookkeeping for a version that differs from the requested one.
-    let key = "wayfern-1.2.3-resolved".to_string();
+    let stuck = "wayfern-1.2.3-resolved".to_string();
     {
       let mut downloading = DOWNLOADING_BROWSERS.lock().unwrap();
-      downloading.insert(key.clone());
+      downloading.insert(stuck.clone());
     }
     {
       let mut tokens = DOWNLOAD_CANCELLATION_TOKENS.lock().unwrap();
-      tokens.insert(key.clone(), CancellationToken::new());
+      tokens.insert(stuck.clone(), CancellationToken::new());
     }
 
     // A different browser's in-progress state must be left untouched.
@@ -1725,7 +1725,7 @@ mod tests {
     {
       let tokens = DOWNLOAD_CANCELLATION_TOKENS.lock().unwrap();
       assert!(
-        !tokens.contains_key(&key),
+        !tokens.contains_key(&stuck),
         "stuck wayfern cancellation token should be cleared"
       );
     }

@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuSearch } from "react-icons/lu";
+import { restingUntil, useBrought } from "@/components/cookie-bot-progress";
 import {
   formatDateTime,
   formatDuration,
@@ -23,6 +24,7 @@ import {
   sessionTone,
   useSecondTicker,
 } from "@/components/cookie-bot-shared";
+import { SlowLoader } from "@/components/slow-loader";
 import { DATA_TABLE_CLASSES } from "@/components/table-controls";
 import {
   AnimatedDisclosureChevron,
@@ -269,7 +271,7 @@ function RunRow({
   profileName: string | null;
   showOperator: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
 
@@ -283,7 +285,14 @@ function RunRow({
         : null;
 
   const countersKnown = hasRunCounters(run);
-  const hasDetail = Boolean(run.outcome_code) || run.sites_failed > 0;
+  const brought = useBrought()(run.brought);
+  const resting = restingUntil(run, i18n.language);
+  const hasDetail =
+    Boolean(run.outcome_code) ||
+    run.sites_failed > 0 ||
+    brought !== null ||
+    run.note === "nothing_new" ||
+    resting !== null;
 
   return (
     <>
@@ -363,6 +372,20 @@ function RunRow({
                 open={expanded}
                 className="mx-2 mb-2 flex flex-col gap-1 rounded-lg bg-foreground/5 px-3 py-2.5 text-xs text-muted-foreground"
               >
+                {brought && (
+                  <span
+                    data-slot="cookie-bot-brought"
+                    className="text-foreground tabular-nums"
+                  >
+                    {brought}
+                  </span>
+                )}
+                {run.note === "nothing_new" && (
+                  <span>{t("cookieBot.brought.nothingNew")}</span>
+                )}
+                {resting && (
+                  <span>{t("cookieBot.plan.resting", { time: resting })}</span>
+                )}
                 {run.outcome_code && (
                   <span className="text-foreground">
                     {t("cookieBot.history.outcome", {
@@ -435,11 +458,12 @@ function LiveSessions({
           {t("cookieBot.live.streamOfflineDetail")}
         </p>
       )}
-      {live.map((session) => (
+      {live.map((session, index) => (
         <LiveSessionRow
           key={session.session_id}
           session={session}
           now={now}
+          picture={index === 0}
           name={sessionDisplayName(
             session,
             profileIndex,
@@ -464,12 +488,15 @@ function LiveSessionRow({
   now,
   name,
   run,
+  picture,
   onChanged,
 }: {
   session: RemoteSessionState;
   now: number;
   name: string | null;
   run: CookieBotRun | undefined;
+  /** Shows the wait for its browser; only one row of a page does. */
+  picture: boolean;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
@@ -521,7 +548,7 @@ function LiveSessionRow({
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <StatusDot tone={tone} pulse={session.state === "provisioning"} />
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
           {name ?? t("cookieBot.live.unnamedSession")}
         </span>
 
@@ -559,32 +586,37 @@ function LiveSessionRow({
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="tabular-nums">
-          {countersKnown && total > 0
-            ? t("cookieBot.live.sitesProgress", { visited, total })
-            : t("cookieBot.live.sitesUnknown")}
-        </span>
-        <span className="tabular-nums">
-          {countersKnown && run
-            ? t("cookieBot.live.consentHandled", {
-                count: run.consent_dismissed,
-              })
-            : t("cookieBot.live.consentUnknown")}
-        </span>
-        <span className="tabular-nums">
-          {session.billed_seconds !== null &&
-          session.billed_seconds !== undefined
-            ? t("cookieBot.live.billed", {
-                duration: formatElapsed(session.billed_seconds),
-              })
-            : t("cookieBot.live.billedUnknown")}
-        </span>
-        {chunks && <span className="tabular-nums">{chunks}</span>}
-        {closeReason && (
-          <span className="text-destructive-text">{closeReason}</span>
-        )}
-      </div>
+      <SlowLoader
+        loading={picture && session.state === "provisioning"}
+        label={phase}
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span className="tabular-nums">
+            {countersKnown && total > 0
+              ? t("cookieBot.live.sitesProgress", { visited, total })
+              : t("cookieBot.live.sitesUnknown")}
+          </span>
+          <span className="tabular-nums">
+            {countersKnown && run
+              ? t("cookieBot.live.consentHandled", {
+                  count: run.consent_dismissed,
+                })
+              : t("cookieBot.live.consentUnknown")}
+          </span>
+          <span className="tabular-nums">
+            {session.billed_seconds !== null &&
+            session.billed_seconds !== undefined
+              ? t("cookieBot.live.billed", {
+                  duration: formatElapsed(session.billed_seconds),
+                })
+              : t("cookieBot.live.billedUnknown")}
+          </span>
+          {chunks && <span className="tabular-nums">{chunks}</span>}
+          {closeReason && (
+            <span className="text-destructive-text">{closeReason}</span>
+          )}
+        </div>
+      </SlowLoader>
 
       {progress !== null && (
         <div className="h-1 overflow-hidden rounded-full bg-foreground/8">

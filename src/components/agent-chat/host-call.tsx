@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuX } from "react-icons/lu";
-import type { PaneSelection } from "@/components/agent-chat/sidebar";
 import {
   ProfilePicker,
   useScheduleWords,
@@ -12,6 +11,7 @@ import {
   repeatOf,
   scheduleOf,
 } from "@/components/agent-tasks/repeat-picker";
+import type { PaneSelection } from "@/components/agent-work/selection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -409,7 +409,10 @@ function HostCallLine({ call, host }: { call: HostCall; host: HostContext }) {
       data-state="done"
       className="flex items-center gap-1.5 text-xs text-muted-foreground"
     >
-      <LuCheck className="size-3 shrink-0 text-success" aria-hidden="true" />
+      <LuCheck
+        className="size-3 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
       {target ? (
         <button
           type="button"

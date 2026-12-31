@@ -15,7 +15,7 @@ fn vault_key_derivation_is_pinned() {
 
 #[test]
 fn salt_encoding_round_trips_without_padding() {
-  let salt = [0u8, 1, 2, 3, 250, 251, 252, 253, 254, 255, 9, 8, 7, 6, 5, 4];
+  let salt: [u8; 16] = rand::random();
   let encoded = encode_salt(&salt);
   assert!(!encoded.contains('='), "PHC B64 carries no padding");
   assert_eq!(decode_salt(&encoded).unwrap(), salt);

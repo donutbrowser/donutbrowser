@@ -6,6 +6,14 @@ use std::path::PathBuf;
 pub struct ProxyConfig {
   pub id: String,
   pub upstream_url: String, // Can be "DIRECT" for direct proxy
+  /// The proxies on the way to `upstream_url`, first hop first. A worker that
+  /// has any is a relay (see `proxy_chain`).
+  #[serde(default)]
+  pub via: Vec<String>,
+  /// The profile whose browser traffic this relay carries. Not `profile_id`:
+  /// that names the one worker the browser itself connects to.
+  #[serde(default)]
+  pub relay_for: Option<String>,
   pub local_port: Option<u16>,
   pub ignore_proxy_certificate: Option<bool>,
   pub local_url: Option<String>,
@@ -60,6 +68,8 @@ impl ProxyConfig {
     Self {
       id,
       upstream_url,
+      via: Vec::new(),
+      relay_for: None,
       local_port,
       ignore_proxy_certificate: None,
       local_url: None,
@@ -78,6 +88,12 @@ impl ProxyConfig {
 
   pub fn with_record_domains(mut self, record_domains: bool) -> Self {
     self.record_domains = record_domains;
+    self
+  }
+
+  pub fn as_relay(mut self, via: Vec<String>, relay_for: Option<String>) -> Self {
+    self.via = via;
+    self.relay_for = relay_for;
     self
   }
 

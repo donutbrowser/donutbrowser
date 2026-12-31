@@ -16,6 +16,7 @@ import {
   RemoteHoursMeter,
   StatusBadge,
 } from "@/components/cookie-bot-shared";
+import { CreditsMeter } from "@/components/credits/credits-meter";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation-dialog";
 import { TeamUsagePanel } from "@/components/team-usage-panel";
 import {
@@ -44,6 +45,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cookieBotScopeFor, useCookieBot } from "@/hooks/use-cookie-bot";
+import { useCredits } from "@/hooks/use-credits";
 import { useSyncPasswordSet } from "@/hooks/use-sync-password";
 import { translateBackendError } from "@/lib/backend-errors";
 import {
@@ -116,6 +118,7 @@ export function CookieBotPage({
     streamConnected,
     refresh: refreshStore,
   } = useCookieBot(unlocked, scope);
+  const { balance } = useCredits(unlocked);
 
   const schedules = useMemo(
     () =>
@@ -279,11 +282,15 @@ export function CookieBotPage({
           </AnimatedTabsList>
 
           <div className="flex items-center gap-4">
-            <RemoteHoursMeter
-              quota={quota}
-              isLoading={isStoreLoading && quota === null}
-              variant="compact"
-            />
+            {balance ? (
+              <CreditsMeter balance={balance} />
+            ) : (
+              <RemoteHoursMeter
+                quota={quota}
+                isLoading={isStoreLoading && quota === null}
+                variant="compact"
+              />
+            )}
             <Tooltip>
               <TooltipTrigger asChild>
                 <RippleButton
@@ -333,6 +340,7 @@ export function CookieBotPage({
             runsComplete={runsComplete}
             live={live}
             quota={quota}
+            balance={balance}
             profiles={profiles}
             isLoading={isLoading}
             currentUserId={cloudUser?.id ?? null}
@@ -459,7 +467,7 @@ function LockedState({ onOpenSignIn }: { onOpenSignIn?: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-      <span className="grid size-12 place-items-center rounded-2xl bg-foreground/5 text-muted-foreground">
+      <span className="text-muted-foreground">
         <LuCookie className="size-6" />
       </span>
       <div className="flex items-center gap-2">

@@ -4,10 +4,10 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  agentBalance,
   appendStep,
   batchProgress,
   batchStatus,
-  creditsLeft,
   cronWords,
   groupRoutineRuns,
   isCron,
@@ -16,7 +16,6 @@ import {
   isWebUrl,
   MAX_CONCURRENCY,
   MAX_PROMPT_CHARS,
-  needsPaidPlan,
   nextRunAt,
   promptTitle,
   REPEAT_PRESETS,
@@ -30,6 +29,7 @@ import {
   TASK_STATUSES,
   taskState,
   upsertBatch,
+  withHeard,
 } from "./agent-tasks.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -84,29 +84,25 @@ test("a status is active, final or queued, and has one tone", () => {
   assert.equal(taskState("missed"), "idle");
 });
 
-test("agent credits come with a paid plan", () => {
-  const free = {
-    allowance: 0,
-    used: 0,
-    extra: 0,
-    balance: 0,
-    periodEnd: null,
-    plan: "free",
+test("the agent's own route gives the same balance", () => {
+  const balance = agentBalance({
+    allowance: 3500,
+    used: 900,
+    extra: 1000,
+    balance: 3600,
+    periodEnd: "2027-01-01T00:00:00Z",
+    plan: "solo",
     unlimited: false,
-  };
-  assert.ok(needsPaidPlan(free));
-  // Credits a free plan bought show as usual.
-  assert.ok(!needsPaidPlan({ ...free, extra: 5000, balance: 5000 }));
-  assert.deepEqual(creditsLeft({ ...free, extra: 5000, balance: 5000 }), {
-    left: 5000,
-    percentUsed: 0,
   });
-  assert.ok(!needsPaidPlan({ ...free, plan: "solo", allowance: 50000 }));
-  // A paid plan with nothing left is out of credits, not on the wrong plan.
-  assert.ok(
-    !needsPaidPlan({ ...free, plan: "pro", allowance: 200000, used: 200000 }),
-  );
-  assert.ok(!needsPaidPlan({ ...free, plan: "enterprise", unlimited: true }));
+  assert.equal(balance.left, 3600);
+  assert.equal(balance.extra, 1000);
+  assert.deepEqual(balance.monthly, {
+    granted: 3500,
+    used: 900,
+    left: 2600,
+    resetsAt: "2027-01-01T00:00:00Z",
+  });
+  assert.equal(balance.rates, null);
 });
 
 test("progress, titles and credits read plainly", () => {
@@ -117,11 +113,6 @@ test("progress, titles and credits read plainly", () => {
   assert.equal(batchProgress({ done: 0, failed: 0, stopped: 0 }, 0), 0);
   assert.equal(promptTitle("Check the inbox\nthen reply"), "Check the inbox");
   assert.equal(promptTitle("x".repeat(100), 10).length, 10);
-  assert.deepEqual(
-    creditsLeft({ allowance: 50000, extra: 0, used: 12500, balance: 37500 }),
-    { left: 37500, percentUsed: 25 },
-  );
-  assert.equal(creditsLeft({ unlimited: true }), null);
   assert.ok(isCron("0 9 * * 1-5"));
   assert.ok(!isCron("daily"));
   assert.ok(!isCron("0 0 9 * * 1-5"), "the cloud takes five fields only");
@@ -281,6 +272,7 @@ test("a run becomes a routine on its profiles, and shows its most urgent state",
     prompt: "Check the inbox",
     startUrl: null,
     maxCredits: 300,
+    autonomy: "ask",
     finished: true,
     tally,
     tasks: [
@@ -289,6 +281,21 @@ test("a run becomes a routine on its profiles, and shows its most urgent state",
     ],
   };
   const draft = routineFromBatch(batch);
+  assert.equal(draft.autonomy, batch.autonomy);
+  assert.equal(
+    routineFromBatch({ ...batch, autonomy: "auto" }).autonomy,
+    "auto",
+    "the choice of the task goes along",
+  );
+  assert.equal(
+    routineFromBatch({
+      ...batch,
+      autonomy: "auto",
+      givenBy: { name: "Codex", via: "mcp" },
+    }).autonomy,
+    "ask",
+    "another agent's task never makes a routine that acts alone",
+  );
   assert.deepEqual(draft.profileIds, ["a", "b"]);
   assert.equal(draft.maxCreditsPerRun, 300);
   assert.equal(batchStatus(batch), "done");
@@ -342,4 +349,19 @@ test("a routine from a template takes the template's name", () => {
     true,
   );
   assert.equal(routineFromPrompt(prompt, ["a"]).profileIds[0], "a");
+});
+
+test("a run that ended while the list was read is not shown as working", () => {
+  const at = (id, finished) => ({ id, finished });
+  const list = [at("b", true), at("a", false)];
+  assert.deepEqual(withHeard(list, new Map()), list);
+  const heard = new Map([
+    ["a", at("a", true)],
+    ["c", at("c", false)],
+  ]);
+  assert.deepEqual(withHeard(list, heard), [
+    at("c", false),
+    at("b", true),
+    at("a", true),
+  ]);
 });

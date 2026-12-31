@@ -2245,6 +2245,101 @@ async fn worker_reaps_itself_when_its_browser_exits(
   Ok(())
 }
 
+/// A proxy that connects through another one, with the real processes: the
+/// browser's worker, the relay behind it, and both proxies. The relay comes
+/// back after a crash and ends with the browser.
+#[tokio::test]
+#[serial]
+async fn a_relay_carries_traffic_through_both_proxies_and_ends_with_its_browser(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+  use donutbrowser_lib::proxy_runner::{
+    recover_proxy_process, start_proxy_process, start_relay_process,
+  };
+
+  let binary_path = setup_test().await?;
+  let mut tracker = ProxyTestTracker::new(binary_path);
+  std::env::set_var(
+    "DONUT_PROXY_WATCHDOG_INTERVAL_MS",
+    TEST_WATCHDOG_INTERVAL_MS,
+  );
+  let (target_port, target) = start_mock_http_server("OVER-BOTH-PROXIES").await;
+  let (second_port, second_seen, second) = start_recording_socks5_server().await;
+  let (first_port, first_seen, first) = start_recording_socks5_server().await;
+
+  let relay = start_relay_process(
+    vec![
+      format!("socks5://127.0.0.1:{first_port}"),
+      format!("socks5://127.0.0.1:{second_port}"),
+    ],
+    Some("relay-test".to_string()),
+  )
+  .await
+  .map_err(|error| error.to_string())?;
+  tracker.track_proxy(relay.id.clone());
+  assert_eq!(relay.profile_id, None, "the browser never connects to it");
+  let worker = start_proxy_process(relay.local_url.clone(), None)
+    .await
+    .map_err(|error| error.to_string())?;
+  tracker.track_proxy(worker.id.clone());
+  let client = reqwest::Client::builder()
+    .proxy(reqwest::Proxy::all(worker.local_url.as_ref().unwrap())?)
+    .timeout(Duration::from_secs(10))
+    .build()?;
+  let url = format!("http://127.0.0.1:{target_port}/");
+  assert_eq!(
+    client.get(&url).send().await?.text().await?,
+    "OVER-BOTH-PROXIES"
+  );
+  assert_eq!(
+    *first_seen.lock().unwrap(),
+    [format!("127.0.0.1:{second_port}")]
+  );
+  assert_eq!(
+    *second_seen.lock().unwrap(),
+    [format!("127.0.0.1:{target_port}")]
+  );
+
+  let mut browser = StubBrowser::spawn();
+  assert!(claim_worker_for(&relay.id, browser.pid()));
+  let crashed = relay.pid.ok_or("the relay did not report a PID")?;
+  let killed = std::process::Command::new(if cfg!(windows) { "taskkill" } else { "kill" })
+    .args(if cfg!(windows) {
+      vec!["/F".to_string(), "/PID".to_string(), crashed.to_string()]
+    } else {
+      vec!["-9".to_string(), crashed.to_string()]
+    })
+    .status()?;
+  assert!(killed.success());
+  for _ in 0..50 {
+    if !donutbrowser_lib::proxy_storage::is_process_running(crashed) {
+      break;
+    }
+    sleep(Duration::from_millis(100)).await;
+  }
+  let recovered = recover_proxy_process(&relay.id)
+    .await
+    .map_err(|error| error.to_string())?
+    .ok_or("a relay of a live browser must come back")?;
+  assert_eq!(recovered.local_port, relay.local_port);
+  assert_eq!(recovered.via, relay.via);
+  assert_eq!(
+    client.get(&url).send().await?.text().await?,
+    "OVER-BOTH-PROXIES"
+  );
+
+  browser.terminate();
+  assert!(
+    wait_for_worker_exit(&relay.id, Duration::from_secs(20)).await,
+    "the relay outlived its browser"
+  );
+
+  tracker.cleanup_all().await;
+  for task in [target, second, first] {
+    task.abort();
+  }
+  Ok(())
+}
+
 /// The orphan users actually reported: the browser is gone but its PID has been
 /// handed to some other process. Existence alone reads as "my browser is alive"
 /// and the worker never exits, so the owner is pinned by start time instead.
@@ -2442,7 +2537,11 @@ async fn test_xray_cli_contract() -> Result<(), Box<dyn std::error::Error + Send
         "settings": { "clients": [{ "id": client_id }], "decryption": "none" },
         "streamSettings": { "network": "tcp" },
       }],
-      "outbounds": [{ "protocol": "freedom" }],
+      // An Xray server refuses private addresses by default, and the origin is on loopback.
+      "outbounds": [{
+        "protocol": "freedom",
+        "settings": { "finalRules": [{ "action": "allow" }] },
+      }],
     })
     .to_string(),
   )?;
@@ -2529,9 +2628,14 @@ async fn test_xray_cli_contract() -> Result<(), Box<dyn std::error::Error + Send
     get_through_authenticated_socks5(local_port, &username, &password, origin_port).await?;
   assert_eq!(body, b"XRAY-CLI-OK");
   assert!(
-    get_through_authenticated_socks5(local_port, &username, "wrong", origin_port)
-      .await
-      .is_err(),
+    get_through_authenticated_socks5(
+      local_port,
+      &username,
+      &uuid::Uuid::new_v4().to_string(),
+      origin_port,
+    )
+    .await
+    .is_err(),
     "the worker accepted the wrong password"
   );
 

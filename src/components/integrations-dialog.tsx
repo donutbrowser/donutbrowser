@@ -13,6 +13,7 @@ import {
   LuSlidersHorizontal,
   LuTrash2,
 } from "react-icons/lu";
+import { AccessPanel } from "@/components/access-panel";
 import {
   type CodeExample,
   CodeExamplesDialog,
@@ -71,7 +72,7 @@ import {
   requestSnippet,
 } from "@/lib/api-examples";
 import { translateBackendError } from "@/lib/backend-errors";
-import { canUseRemoteControl } from "@/lib/entitlements";
+import { canUseRemoteControl, getEntitlements } from "@/lib/entitlements";
 import {
   type AgentCategory,
   CORE_TOOLSET,
@@ -105,6 +106,8 @@ interface IntegrationsDialogProps {
   subPage?: boolean;
   /** Which tab is displayed when the dialog mounts; defaults to "api". */
   initialTab?: IntegrationsTab;
+  /** A new number opens the field for a code. */
+  askCode?: number;
 }
 
 function categoryLabel(
@@ -128,6 +131,7 @@ export function IntegrationsDialog({
   onClose,
   subPage,
   initialTab = "api",
+  askCode = 0,
 }: IntegrationsDialogProps) {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<AppSettings>({
@@ -163,7 +167,7 @@ export function IntegrationsDialog({
   const remoteSwitchId = useId();
   const [activeTab, setActiveTab] = useState<IntegrationsTab>(initialTab);
   // Mod+I re-targets an open dialog through `initialTab`. The tabs are
-  // controlled (see `shownTab`), so a remount would not adopt the new value;
+  // controlled (see `activeTab`), so a remount would not adopt the new value;
   // this is React's adjust-state-on-prop-change form of the same thing.
   const [adoptedInitialTab, setAdoptedInitialTab] = useState(initialTab);
   if (adoptedInitialTab !== initialTab) {
@@ -745,16 +749,6 @@ export function IntegrationsDialog({
     },
   ];
 
-  // Remote control is not something a regular user is told about: the tab
-  // exists only for an account entitled to it, or while the bridge is already
-  // on so it can always be switched off. Nothing else on the page names it.
-  const remoteTabShown =
-    remoteEntitled || settings.mcp_remote_enabled || (remote?.enabled ?? false);
-  // A tab that is not offered cannot be the one displayed, whether the caller
-  // asked for it or it vanished under the user.
-  const shownTab: IntegrationsTab =
-    activeTab === "remote" && !remoteTabShown ? "api" : activeTab;
-
   const renderAgent = (agent: McpAgentInfo) => {
     const busy = busyAgentIds.has(agent.id);
     return (
@@ -771,7 +765,7 @@ export function IntegrationsDialog({
           <AgentIcon id={agent.id} category={agent.category} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{agent.display_name}</p>
-            <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
+            <p className="text-xs font-medium text-muted-foreground">
               {categoryLabel(t, agent.category)}
             </p>
           </div>
@@ -1010,19 +1004,17 @@ export function IntegrationsDialog({
         <div className="-me-3 min-h-0 flex-1 overflow-y-auto pe-3">
           <div className={cn(subPage && "mx-auto w-full max-w-4xl")}>
             <AnimatedTabs
-              value={shownTab}
+              value={activeTab}
               onValueChange={(value) => setActiveTab(value as IntegrationsTab)}
             >
               <AnimatedTabsList>
                 <AnimatedTabsTrigger value="api">
                   {t("integrations.tabApi")}
                 </AnimatedTabsTrigger>
-                {remoteTabShown && (
-                  <AnimatedTabsTrigger value="remote">
-                    <LuCloud className="size-3.5" />
-                    {t("integrations.tabRemote")}
-                  </AnimatedTabsTrigger>
-                )}
+                <AnimatedTabsTrigger value="remote">
+                  <LuCloud className="size-3.5" />
+                  {t("integrations.tabRemote")}
+                </AnimatedTabsTrigger>
               </AnimatedTabsList>
 
               <AnimatedTabsContent value="api" className="@container mt-4">
@@ -1067,7 +1059,7 @@ export function IntegrationsDialog({
 
                 <AnimatedDisclosureContent open={settings.api_enabled}>
                   <div className="flex flex-col gap-4 pt-3">
-                    <SettingsPanel className="divide-y divide-foreground/8 py-3">
+                    <SettingsPanel className="py-3">
                       <SettingsRow
                         label={t("integrations.apiPortLabel")}
                         description={t("integrations.apiPortDescription")}
@@ -1200,258 +1192,268 @@ export function IntegrationsDialog({
                 />
               </AnimatedTabsContent>
 
-              {remoteTabShown && (
-                <AnimatedTabsContent value="remote" className="@container mt-4">
-                  <SettingsPanel>
-                    <div className="flex items-start gap-3">
-                      <FeatureIcon active={remote?.connected ?? false}>
-                        <LuCloud />
-                      </FeatureIcon>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <Label
-                          htmlFor={remoteSwitchId}
-                          className="text-sm font-medium"
-                        >
-                          {t("integrations.remote.enableLabel")}
-                        </Label>
-                        <p className="text-xs leading-relaxed text-muted-foreground">
-                          {t("integrations.remote.enableDescription")}
-                        </p>
-                      </div>
-                      <AnimatedSwitch
-                        id={remoteSwitchId}
-                        checked={remote?.enabled ?? false}
-                        disabled={
-                          !termsAccepted || !isLoggedIn || isRemoteStarting
-                        }
-                        onCheckedChange={(checked) =>
-                          void handleRemoteToggle(checked)
-                        }
-                      />
+              <AnimatedTabsContent value="remote" className="@container mt-4">
+                <SettingsPanel>
+                  <div className="flex items-start gap-3">
+                    <FeatureIcon active={remote?.connected ?? false}>
+                      <LuCloud />
+                    </FeatureIcon>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <Label
+                        htmlFor={remoteSwitchId}
+                        className="text-sm font-medium"
+                      >
+                        {t("integrations.remote.enableLabel")}
+                      </Label>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {t("integrations.remote.enableDescription")}
+                      </p>
                     </div>
+                    <AnimatedSwitch
+                      id={remoteSwitchId}
+                      checked={remote?.enabled ?? false}
+                      disabled={
+                        !termsAccepted || !isLoggedIn || isRemoteStarting
+                      }
+                      onCheckedChange={(checked) =>
+                        void handleRemoteToggle(checked)
+                      }
+                    />
+                  </div>
 
-                    {!isLoggedIn && (
-                      <p className="pt-3 text-xs text-warning-text @md:pl-12">
-                        {t("integrations.remote.signInRequired")}
-                      </p>
-                    )}
-                    {isLoggedIn && !termsAccepted && (
-                      <p className="pt-3 text-xs text-warning-text @md:pl-12">
-                        {t("integrations.mcpAcceptTermsFirst")}
-                      </p>
-                    )}
+                  {!isLoggedIn && (
+                    <p className="pt-3 text-xs text-warning-text @md:pl-12">
+                      {t("integrations.remote.signInRequired")}
+                    </p>
+                  )}
+                  {isLoggedIn && !getEntitlements(user).browserAutomation && (
+                    <p
+                      data-slot="mcp-remote-scope"
+                      className="pt-3 text-xs text-muted-foreground @md:pl-12"
+                    >
+                      {t("integrations.remote.managementOnly")}
+                    </p>
+                  )}
+                  {isLoggedIn && !termsAccepted && (
+                    <p className="pt-3 text-xs text-warning-text @md:pl-12">
+                      {t("integrations.mcpAcceptTermsFirst")}
+                    </p>
+                  )}
 
-                    <AnimatedDisclosureContent open={remote?.enabled ?? false}>
-                      {remote && (
-                        <div className="flex flex-col gap-2 pt-3 @md:pl-12">
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            {/* Three states, not two. A refusal the bridge
+                  <AnimatedDisclosureContent open={remote?.enabled ?? false}>
+                    {remote && (
+                      <div className="flex flex-col gap-2 pt-3 @md:pl-12">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          {/* Three states, not two. A refusal the bridge
                               will keep receiving (an unentitled plan, a taken
                               slot, a dead credential) re-dials for ever
                               without ever connecting, and "Connecting as"
                               over the top of the error underneath it read as
                               a hang rather than an answer. */}
-                            <StatusLight
-                              tone={
-                                remote.connected
-                                  ? "success"
-                                  : remote.lastError
-                                    ? "destructive"
-                                    : "muted"
-                              }
-                              live={remote.connected || !remote.lastError}
-                            />
-                            <span className="text-muted-foreground">
-                              {remote.connected
-                                ? t("integrations.remote.connected")
+                          <StatusLight
+                            tone={
+                              remote.connected
+                                ? "success"
                                 : remote.lastError
-                                  ? t("integrations.remote.notConnected")
-                                  : t("integrations.remote.connecting")}
-                            </span>
-                            {/* Only under a phrase that governs it. "Connected
+                                  ? "destructive"
+                                  : "muted"
+                            }
+                            live={remote.connected || !remote.lastError}
+                          />
+                          <span className="text-muted-foreground">
+                            {remote.connected
+                              ? t("integrations.remote.connected")
+                              : remote.lastError
+                                ? t("integrations.remote.notConnected")
+                                : t("integrations.remote.connecting")}
+                          </span>
+                          {/* Only under a phrase that governs it. "Connected
                               as" and "Connecting as" are open phrases; "Not
                               connected" is closed, and the id dangling after
                               it read as a sentence fragment in all ten
                               locales. */}
-                            {!(remote.lastError && !remote.connected) && (
-                              <code className="rounded-md bg-foreground/5 px-2 py-0.5 font-mono text-[11px]">
-                                {remote.instanceId}
-                              </code>
-                            )}
-                          </div>
-                          {!remote.connected && remote.lastError && (
-                            <p className="text-xs text-destructive-text">
-                              {translateBackendError(t, remote.lastError)}
-                            </p>
+                          {!(remote.lastError && !remote.connected) && (
+                            <code className="rounded-md bg-foreground/5 px-2 py-0.5 font-mono text-[11px]">
+                              {remote.instanceId}
+                            </code>
                           )}
                         </div>
-                      )}
-                    </AnimatedDisclosureContent>
-                  </SettingsPanel>
+                        {!remote.connected && remote.lastError && (
+                          <p className="text-xs text-destructive-text">
+                            {translateBackendError(t, remote.lastError)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </AnimatedDisclosureContent>
+                </SettingsPanel>
 
-                  {/* Gated on entitlement: handing an unentitled customer a
+                {isLoggedIn &&
+                  (remoteEntitled || getEntitlements(user).agent) && (
+                    <AccessPanel
+                      remoteOn={remote?.enabled ?? false}
+                      askCode={askCode}
+                    />
+                  )}
+
+                {/* Gated on entitlement: handing an unentitled customer a
                     URL, a credential or an "Add" button that can only answer
                     402 is the same wrong-diagnosis trap as telling them their
                     desktop is offline. */}
-                  <AnimatedDisclosureContent
-                    open={
-                      (remote?.enabled ?? false) &&
-                      (remoteEntitled || !remoteEntitlementKnown)
-                    }
-                  >
-                    <div className="flex flex-col gap-4 pt-3">
-                      <SettingsPanel className="divide-y divide-foreground/8 py-3">
-                        <SettingsRow
-                          label={t("integrations.remote.credentialLabel")}
-                          description={t("integrations.remote.credentialHint")}
-                        >
-                          {credentialPresent ? (
-                            credentialPrefix && (
-                              <div
-                                data-slot="mcp-credential"
-                                className={cn(
-                                  "flex items-center gap-0.5 rounded-md bg-foreground/5 font-mono text-[11px]",
-                                  remoteKey
-                                    ? "py-0.5 pr-0.5 pl-2"
-                                    : "px-2 py-1",
-                                )}
-                              >
-                                <code>{exampleBearer}</code>
-                                {remoteKey && (
-                                  <CopyToClipboard
-                                    text={remoteKey}
-                                    variant="subtle"
-                                    className="size-6 rounded-md"
-                                    aria-label={t(
-                                      "integrations.remote.credentialCopy",
-                                    )}
-                                    successMessage={t(
-                                      "integrations.remote.credentialCopied",
-                                    )}
-                                  />
-                                )}
-                              </div>
-                            )
-                          ) : (
-                            <p className="text-xs text-muted-foreground">
-                              {t("integrations.remote.credentialNone")}
-                            </p>
-                          )}
-                          <LoadingButton
-                            size="sm"
-                            variant="soft"
-                            className="h-8 shrink-0 gap-1.5 rounded-lg text-xs"
-                            isLoading={isRotatingCredential}
-                            onClick={() => void handleRotateCredential()}
-                          >
-                            {credentialPresent && (
-                              <LuRefreshCw className="size-3.5" />
-                            )}
-                            {credentialPresent
-                              ? t("integrations.remote.credentialRotate")
-                              : t("integrations.remote.credentialCreate")}
-                          </LoadingButton>
-                          {credentialPresent && (
-                            <Button
-                              size="sm"
-                              variant="subtle"
-                              data-slot="mcp-credential-forget"
-                              className="h-8 shrink-0 gap-1.5 rounded-lg text-xs hover:bg-destructive/10 hover:text-destructive-text"
-                              disabled={
-                                isRotatingCredential || isForgettingCredential
-                              }
-                              onClick={() => setForgetCredentialOpen(true)}
+                <AnimatedDisclosureContent
+                  open={
+                    (remote?.enabled ?? false) &&
+                    (remoteEntitled || !remoteEntitlementKnown)
+                  }
+                >
+                  <div className="flex flex-col gap-4 pt-3">
+                    <SettingsPanel className="py-3">
+                      <SettingsRow
+                        label={t("integrations.remote.credentialLabel")}
+                        description={t("integrations.remote.credentialHint")}
+                      >
+                        {credentialPresent ? (
+                          credentialPrefix && (
+                            <div
+                              data-slot="mcp-credential"
+                              className={cn(
+                                "flex items-center gap-0.5 rounded-md bg-foreground/5 font-mono text-[11px]",
+                                remoteKey ? "py-0.5 pr-0.5 pl-2" : "px-2 py-1",
+                              )}
                             >
-                              <LuKeyRound
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                              {t("integrations.remote.credentialForget")}
-                            </Button>
-                          )}
-                        </SettingsRow>
-                        <SettingsRow
-                          label={t("integrations.remote.endpointLabel")}
-                          description={t(
-                            "integrations.remote.endpointDescription",
-                          )}
+                              <code>{exampleBearer}</code>
+                              {remoteKey && (
+                                <CopyToClipboard
+                                  text={remoteKey}
+                                  variant="subtle"
+                                  className="size-6 rounded-md"
+                                  aria-label={t(
+                                    "integrations.remote.credentialCopy",
+                                  )}
+                                  successMessage={t(
+                                    "integrations.remote.credentialCopied",
+                                  )}
+                                />
+                              )}
+                            </div>
+                          )
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            {t("integrations.remote.credentialNone")}
+                          </p>
+                        )}
+                        <LoadingButton
+                          size="sm"
+                          variant="soft"
+                          className="h-8 shrink-0 gap-1.5 rounded-lg text-xs"
+                          isLoading={isRotatingCredential}
+                          onClick={() => void handleRotateCredential()}
                         >
-                          <CodeSnippet
-                            code={REMOTE_MCP_URL}
-                            copyLabel={t("integrations.remote.endpointLabel")}
-                            successMessage={t(
-                              "integrations.remote.endpointCopied",
-                            )}
-                            className="w-full @xl:w-auto"
-                          />
-                        </SettingsRow>
-                      </SettingsPanel>
-
-                      <section className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className={SECTION_LABEL_CLASS}>
-                            {t("integrations.remote.exampleRequest")}
-                          </h3>
-                          {examplesButton(() => {
-                            setRemoteExamplesOpen(true);
-                          })}
-                        </div>
+                          {credentialPresent && (
+                            <LuRefreshCw className="size-3.5" />
+                          )}
+                          {credentialPresent
+                            ? t("integrations.remote.credentialRotate")
+                            : t("integrations.remote.credentialCreate")}
+                        </LoadingButton>
+                        {credentialPresent && (
+                          <Button
+                            size="sm"
+                            variant="subtle"
+                            data-slot="mcp-credential-forget"
+                            className="h-8 shrink-0 gap-1.5 rounded-lg text-xs hover:bg-destructive/10 hover:text-destructive-text"
+                            disabled={
+                              isRotatingCredential || isForgettingCredential
+                            }
+                            onClick={() => setForgetCredentialOpen(true)}
+                          >
+                            <LuKeyRound
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
+                            {t("integrations.remote.credentialForget")}
+                          </Button>
+                        )}
+                      </SettingsRow>
+                      <SettingsRow
+                        label={t("integrations.remote.endpointLabel")}
+                        description={t(
+                          "integrations.remote.endpointDescription",
+                        )}
+                      >
                         <CodeSnippet
-                          prompt
-                          data-testid="integrations-remote-example"
-                          code={oneLine(
-                            curlSnippet(remoteQuickStart, remoteTarget),
+                          code={REMOTE_MCP_URL}
+                          copyLabel={t("integrations.remote.endpointLabel")}
+                          successMessage={t(
+                            "integrations.remote.endpointCopied",
                           )}
-                          copyText={oneLine(
-                            curlSnippet(remoteQuickStart, remoteCopyTarget),
-                          )}
-                          highlights={[exampleBearer]}
-                          copyLabel={t("integrations.remote.exampleRequest")}
-                          successMessage={t("common.buttons.copied")}
+                          className="w-full @xl:w-auto"
                         />
-                      </section>
+                      </SettingsRow>
+                    </SettingsPanel>
 
-                      {clientsGrid}
-                    </div>
-                  </AnimatedDisclosureContent>
+                    <section className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className={SECTION_LABEL_CLASS}>
+                          {t("integrations.remote.exampleRequest")}
+                        </h3>
+                        {examplesButton(() => {
+                          setRemoteExamplesOpen(true);
+                        })}
+                      </div>
+                      <CodeSnippet
+                        prompt
+                        data-testid="integrations-remote-example"
+                        code={oneLine(
+                          curlSnippet(remoteQuickStart, remoteTarget),
+                        )}
+                        copyText={oneLine(
+                          curlSnippet(remoteQuickStart, remoteCopyTarget),
+                        )}
+                        highlights={[exampleBearer]}
+                        copyLabel={t("integrations.remote.exampleRequest")}
+                        successMessage={t("common.buttons.copied")}
+                      />
+                    </section>
 
-                  <IntegrationDiagnostics
-                    key={`${credentialPrefixOf(credential)}:${remote?.enabled}`}
-                    target="remote"
-                    className="mt-4"
-                  />
+                    {clientsGrid}
+                  </div>
+                </AnimatedDisclosureContent>
 
-                  <DeleteConfirmationDialog
-                    isOpen={forgetCredentialOpen}
-                    onClose={() => setForgetCredentialOpen(false)}
-                    onConfirm={handleForgetCredential}
-                    title={t("integrations.remote.credentialForgetTitle")}
-                    description={t(
-                      "integrations.remote.credentialForgetDescription",
-                    )}
-                    confirmButtonText={t(
-                      "integrations.remote.credentialForget",
-                    )}
-                    isLoading={isForgettingCredential}
-                  />
+                <IntegrationDiagnostics
+                  key={`${credentialPrefixOf(credential)}:${remote?.enabled}`}
+                  target="remote"
+                  className="mt-4"
+                />
 
-                  <CodeExamplesDialog
-                    open={remoteExamplesOpen}
-                    onOpenChange={setRemoteExamplesOpen}
-                    title={t("integrations.examples.remoteTitle")}
-                    description={t("integrations.examples.remoteDescription")}
-                    examples={remoteExamples}
-                    highlights={[exampleBearer]}
-                    note={
-                      remoteKey
-                        ? t("integrations.examples.credentialIncluded")
-                        : !credentialPresent &&
-                          t("integrations.remote.credentialNone")
-                    }
-                    copyMessage={t("common.buttons.copied")}
-                  />
-                </AnimatedTabsContent>
-              )}
+                <DeleteConfirmationDialog
+                  isOpen={forgetCredentialOpen}
+                  onClose={() => setForgetCredentialOpen(false)}
+                  onConfirm={handleForgetCredential}
+                  title={t("integrations.remote.credentialForgetTitle")}
+                  description={t(
+                    "integrations.remote.credentialForgetDescription",
+                  )}
+                  confirmButtonText={t("integrations.remote.credentialForget")}
+                  isLoading={isForgettingCredential}
+                />
+
+                <CodeExamplesDialog
+                  open={remoteExamplesOpen}
+                  onOpenChange={setRemoteExamplesOpen}
+                  title={t("integrations.examples.remoteTitle")}
+                  description={t("integrations.examples.remoteDescription")}
+                  examples={remoteExamples}
+                  highlights={[exampleBearer]}
+                  note={
+                    remoteKey
+                      ? t("integrations.examples.credentialIncluded")
+                      : !credentialPresent &&
+                        t("integrations.remote.credentialNone")
+                  }
+                  copyMessage={t("common.buttons.copied")}
+                />
+              </AnimatedTabsContent>
             </AnimatedTabs>
           </div>
         </div>

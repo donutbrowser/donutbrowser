@@ -46,7 +46,7 @@ export function AppUpdateToast({
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-semibold text-foreground">
+            <span className="text-sm font-medium text-foreground">
               {updateReady
                 ? t("appUpdate.toast.updateReady")
                 : isUpdating

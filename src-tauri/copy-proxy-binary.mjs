@@ -34,20 +34,12 @@ const HOST_TARGET = getHostTarget();
 const isWindows = TARGET.includes("windows");
 
 // Determine source directory
+const targetDir = process.env.CARGO_TARGET_DIR || join(MANIFEST_DIR, "target");
 let srcDir;
 if (TARGET === HOST_TARGET || TARGET === "unknown") {
-  srcDir = join(
-    MANIFEST_DIR,
-    "target",
-    PROFILE === "release" ? "release" : "debug",
-  );
+  srcDir = join(targetDir, PROFILE === "release" ? "release" : "debug");
 } else {
-  srcDir = join(
-    MANIFEST_DIR,
-    "target",
-    TARGET,
-    PROFILE === "release" ? "release" : "debug",
-  );
+  srcDir = join(targetDir, TARGET, PROFILE === "release" ? "release" : "debug");
 }
 
 const destDir = join(MANIFEST_DIR, "binaries");

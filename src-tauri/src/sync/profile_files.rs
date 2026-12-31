@@ -132,10 +132,15 @@ pub(super) fn is_safe_manifest_path(path: &str) -> bool {
       .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
 }
 
-/// How a resume record names an uploaded file: by its content too, so a file
-/// that changed since is sent again.
-fn transfer_done_key(file: &ManifestFileEntry) -> String {
-  format!("{}\n{}", file.path, file.hash)
+/// The name of some content in storage. The hash of an encrypted profile's
+/// file would tell the server which known file it is, so there it is keyed.
+pub(super) fn content_name(key: Option<&[u8; 32]>, hash: &str) -> String {
+  match key {
+    Some(key) => blake3::keyed_hash(key, hash.as_bytes())
+      .to_hex()
+      .to_string(),
+    None => hash.to_string(),
+  }
 }
 
 /// The files an interrupted upload already sent. (A download keeps its files
@@ -442,6 +447,19 @@ enum Moved<T> {
   Never(String),
 }
 
+/// Files with the same content share one object, and a batch may name an object
+/// once: the first file of each object, and the others. A file that goes to its
+/// own path is always a first one.
+fn first_of_each_object(
+  files: Vec<ManifestFileEntry>,
+) -> (Vec<ManifestFileEntry>, Vec<ManifestFileEntry>) {
+  let mut seen = HashSet::new();
+  files.into_iter().partition(|file| match &file.object {
+    Some(object) => seen.insert(object.clone()),
+    None => true,
+  })
+}
+
 impl ProfileFiles<'_> {
   fn stop_if_cancelled(&self) -> SyncResult<()> {
     if self.cancel.load(Ordering::Relaxed) {
@@ -465,7 +483,7 @@ impl ProfileFiles<'_> {
       .iter()
       .map(|file| self.placed(file, target))
       .partition(|file| match target {
-        Target::Live => record.completed_files.contains(&transfer_done_key(file)),
+        Target::Live => record.completed_files.contains(&self.done_key(file)),
         Target::Objects(present) => {
           present.contains(&file.storage_key(self.key_prefix, self.profile_id))
         }
@@ -485,37 +503,64 @@ impl ProfileFiles<'_> {
     let mut critical: Vec<Failure> = Vec::new();
     let mut left_out: Vec<Failure> = Vec::new();
     let mut outcome = Ok(());
-    let urls = Urls::of(self, &todo);
-    let sends: Vec<_> = self
-      .groups(&todo, "upload-batch")
-      .into_iter()
-      .map(|group| self.send_group(group, &urls).boxed())
-      .collect();
-    let mut sends = futures_util::stream::iter(sends).buffer_unordered(FILES_AT_ONCE);
-    'all: while let Some(group) = sends.next().await {
-      for (file, sent) in group {
-        match sent {
-          Ok(Moved::Done(())) => {
-            progress.moved(file.size);
-            record.completed_files.insert(transfer_done_key(file));
-            uploaded.stored.push(file.clone());
-          }
-          Ok(Moved::Absent) => progress.moved(0),
-          Ok(Moved::Never(cause)) => {
-            progress.failed();
-            if is_critical_file(&file.path) {
-              critical.push((file.path.clone(), cause));
-            } else {
-              left_out.push((file.path.clone(), cause));
+    let mut left = todo;
+    'all: while !left.is_empty() {
+      let (now, twins) = first_of_each_object(left);
+      let urls = Urls::of(self, &now);
+      let sends: Vec<_> = self
+        .groups(&now, "upload-batch")
+        .into_iter()
+        .map(|group| self.send_group(group, &urls).boxed())
+        .collect();
+      let mut sends = futures_util::stream::iter(sends).buffer_unordered(FILES_AT_ONCE);
+      let mut sent_objects: HashSet<&str> = HashSet::new();
+      while let Some(group) = sends.next().await {
+        for (file, sent) in group {
+          match sent {
+            Ok(Moved::Done(())) => {
+              progress.moved(file.size);
+              record.completed_files.insert(self.done_key(file));
+              sent_objects.extend(file.object.as_deref());
+              uploaded.stored.push(file.clone());
             }
-          }
-          Err(e) => {
-            progress.failed();
-            outcome = Err(e);
-            break 'all;
+            Ok(Moved::Absent) => progress.moved(0),
+            // The cloud copy goes next. A request that is open now could write
+            // after that, so each one ends first. No new one starts.
+            Err(SyncError::Cancelled) if super::engine::is_ending(self.profile_id) => {
+              outcome = Err(SyncError::Cancelled);
+            }
+            Ok(Moved::Never(cause)) => {
+              progress.failed();
+              if is_critical_file(&file.path) {
+                critical.push((file.path.clone(), cause));
+              } else {
+                left_out.push((file.path.clone(), cause));
+              }
+            }
+            Err(e) => {
+              progress.failed();
+              outcome = Err(e);
+              break 'all;
+            }
           }
         }
       }
+      if outcome.is_err() {
+        break;
+      }
+      // The content of a twin is there with the file that brought it. When that
+      // file was gone or refused, the next one with the same content tries.
+      let (with_it, next): (Vec<_>, Vec<_>) = twins.into_iter().partition(|twin| {
+        twin
+          .object
+          .as_deref()
+          .is_some_and(|o| sent_objects.contains(o))
+      });
+      for twin in with_it {
+        progress.moved(twin.size);
+        uploaded.stored.push(twin);
+      }
+      left = next;
     }
     if matches!(target, Target::Live) {
       record.save(self.profile_dir);
@@ -550,15 +595,15 @@ impl ProfileFiles<'_> {
     }
   }
 
-  /// The name of some content in storage. The hash of an encrypted profile's
-  /// file would tell the server which known file it is, so there it is keyed.
   pub fn content_name(&self, hash: &str) -> String {
-    match &self.key {
-      Some(key) => blake3::keyed_hash(key, hash.as_bytes())
-        .to_hex()
-        .to_string(),
-      None => hash.to_string(),
-    }
+    content_name(self.key.as_ref(), hash)
+  }
+
+  /// How a resume record names an uploaded file: by its content and its
+  /// encryption, so a file that changed, or went up open before the profile's
+  /// mode changed, is sent again.
+  fn done_key(&self, file: &ManifestFileEntry) -> String {
+    format!("{}\n{}", file.path, self.content_name(&file.hash))
   }
 
   /// Splits files into requests: small ones share one, when the server has
@@ -595,6 +640,9 @@ impl ProfileFiles<'_> {
   ) -> Vec<(&'f ManifestFileEntry, SyncResult<Moved<()>>)> {
     let mut results = Vec::with_capacity(group.len());
     let mut ready = Vec::with_capacity(group.len());
+    if let Err(e) = self.stop_if_cancelled() {
+      return vec![(group[0], Err(e))];
+    }
     for file in group {
       match self.sealed(file).await {
         Ok(Moved::Done(data)) => ready.push((file, data)),
@@ -665,6 +713,7 @@ impl ProfileFiles<'_> {
           for (i, sent) in left.into_iter().zip(sent) {
             match sent {
               Ok(()) => results[i] = Some(Ok(Moved::Done(()))),
+              Err(SyncError::Deleted) => return Err(SyncError::Deleted),
               Err(e) if e.is_refusal() => results[i] = Some(Ok(Moved::Never(e.to_string()))),
               Err(e) => last = Some(e),
             }
@@ -729,6 +778,7 @@ impl ProfileFiles<'_> {
       };
       match sent.await {
         Ok(()) => return Ok(Moved::Done(())),
+        Err(SyncError::Deleted) => return Err(SyncError::Deleted),
         Err(e) if e.is_refusal() => return Ok(Moved::Never(e.to_string())),
         Err(e) => tries.again(e).await?,
       }
@@ -860,10 +910,14 @@ impl ProfileFiles<'_> {
       .iter()
       .map(|file| file.storage_key(self.key_prefix, self.profile_id))
       .collect();
+    // Files with the same content share a key.
+    let mut asked = keys.clone();
+    asked.sort_unstable();
+    asked.dedup();
     let mut tries = Tries::of("batch");
-    let mut stored = loop {
+    let stored = loop {
       self.stop_if_cancelled()?;
-      match self.client.download_batch(&keys).await {
+      match self.client.download_batch(&asked).await {
         Ok(Some(stored)) => break stored,
         Ok(None) => return Ok((Vec::new(), files.to_vec())),
         Err(e) => tries.again(e).await?,
@@ -872,9 +926,9 @@ impl ProfileFiles<'_> {
     let mut results = Vec::with_capacity(files.len());
     let mut left = Vec::new();
     for (file, key) in files.iter().zip(&keys) {
-      match stored.remove(key) {
+      match stored.get(key) {
         Some(BatchFile::Data(data)) => {
-          let (data, hash) = self.open(data).await?;
+          let (data, hash) = self.open(data.clone(), &file.hash).await?;
           if hash == file.hash {
             results.push((*file, self.stage(file, &data, hash, incoming).map(Some)));
           } else {
@@ -929,7 +983,7 @@ impl ProfileFiles<'_> {
       };
       let error = match got.await {
         Ok(data) => {
-          let (data, hash) = self.open(data).await?;
+          let (data, hash) = self.open(data, &file.hash).await?;
           if hash == file.hash {
             break (data, hash);
           }
@@ -951,20 +1005,35 @@ impl ProfileFiles<'_> {
     self.stage(file, &data, hash, incoming).map(Some)
   }
 
-  /// The plain bytes of a stored file and their hash.
-  async fn open(&self, data: Vec<u8>) -> SyncResult<(Vec<u8>, String)> {
+  /// The plain bytes of a stored file and their hash. A file of an encrypted
+  /// profile that lies open in the cloud is taken when it is the one the
+  /// manifest names, and the next sync encrypts it there.
+  async fn open(&self, data: Vec<u8>, wanted: &str) -> SyncResult<(Vec<u8>, String)> {
     let key = self.key;
-    tokio::task::spawn_blocking(move || {
-      let data = match key {
-        Some(key) => encryption::decrypt_bytes(&key, &data)
-          .map_err(|e| SyncError::InvalidData(format!("Failed to decrypt a file: {e}")))?,
-        None => data,
+    let wanted = wanted.to_string();
+    let (data, hash, was_open) = tokio::task::spawn_blocking(move || {
+      let hash_of = |data: &[u8]| blake3::hash(data).to_hex().to_string();
+      let Some(key) = key else {
+        let hash = hash_of(&data);
+        return Ok((data, hash, false));
       };
-      let hash = blake3::hash(&data).to_hex().to_string();
-      Ok((data, hash))
+      match encryption::decrypt_bytes(&key, &data) {
+        Ok(plain) => {
+          let hash = hash_of(&plain);
+          Ok((plain, hash, false))
+        }
+        Err(_) if hash_of(&data) == wanted => Ok((data, wanted, true)),
+        Err(e) => Err(SyncError::InvalidData(format!(
+          "Failed to decrypt a file: {e}"
+        ))),
+      }
     })
     .await
-    .map_err(|e| SyncError::IoError(format!("File task failed: {e}")))?
+    .map_err(|e| SyncError::IoError(format!("File task failed: {e}")))??;
+    if was_open {
+      super::sealed_check::look_again(self.profile_id);
+    }
+    Ok((data, hash))
   }
 }
 
@@ -1281,6 +1350,47 @@ mod tests {
     assert!(matches!(fetch, Err(SyncError::Cancelled)));
   }
 
+  #[tokio::test]
+  async fn a_deleted_profile_ends_the_upload_at_once() {
+    let fixture = Fixture::new().await;
+    let gone =
+      ResponseTemplate::new(410).set_body_string("<Error><Code>ProfileDeleted</Code></Error>");
+    fixture.answer("PUT", "Default/Cookies", gone).await;
+    let file = fixture.write("Default/Cookies", "a");
+    let upload = fixture
+      .files()
+      .upload(std::slice::from_ref(&file), &Target::Live)
+      .await;
+    assert!(matches!(upload, Err(SyncError::Deleted)), "{upload:?}");
+    assert_eq!(fixture.requests("Default/Cookies").await, 1, "no retry");
+  }
+
+  #[tokio::test]
+  async fn an_upload_of_a_profile_that_goes_ends_after_its_open_requests() {
+    let fixture = Fixture::new().await;
+    let slow = std::time::Duration::from_millis(400);
+    fixture
+      .answer("PUT", "slow", ResponseTemplate::new(200).set_delay(slow))
+      .await;
+    // It fails and asks again, so it is the first to see the stop.
+    fixture
+      .answer("PUT", "busy", ResponseTemplate::new(500))
+      .await;
+    let files = [fixture.write("slow", "a"), fixture.write("busy", "b")];
+    let id = fixture.files().profile_id.to_string();
+    let started = std::time::Instant::now();
+    let stop = async {
+      tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+      super::super::engine::ending().insert(id.clone());
+      fixture.cancel.store(true, Ordering::SeqCst);
+    };
+    let transfer = fixture.files();
+    let (upload, ()) = tokio::join!(transfer.upload(&files, &Target::Live), stop);
+    super::super::engine::ending().remove(&id);
+    assert!(matches!(upload, Err(SyncError::Cancelled)), "{upload:?}");
+    assert!(started.elapsed() >= slow, "the open request was waited for");
+  }
+
   /// A server with batches: it keeps what they store, and fails a key as
   /// often as it is told to.
   #[derive(Clone, Default)]
@@ -1301,6 +1411,11 @@ mod tests {
       if request.url.path().ends_with("/upload-batch") {
         let compressed = request.headers.get("content-encoding").is_some();
         let sent = frames::read_all(&request.body, compressed, |s: &Sent| s.size).unwrap();
+        let mut keys = HashSet::new();
+        if !sent.iter().all(|(sent, _)| keys.insert(sent.key.clone())) {
+          return ResponseTemplate::new(400)
+            .set_body_json(json!({ "message": "a key is in the batch twice" }));
+        }
         let mut failing = self.failing.lock().unwrap();
         let items: Vec<serde_json::Value> = sent
           .into_iter()
@@ -1388,6 +1503,63 @@ mod tests {
   }
 
   #[tokio::test]
+  async fn files_with_the_same_content_go_up_once_and_all_count_as_stored() {
+    let (fixture, batches) = Fixture::with_batches().await;
+    let mut files: Vec<ManifestFileEntry> = (0..11)
+      .map(|i| fixture.write(&format!("Local Storage/{i}"), "the same"))
+      .collect();
+    files.push(fixture.write("Preferences", "another"));
+    files.push(fixture.write("Bookmarks", "a third"));
+
+    let uploaded = fixture
+      .files()
+      .upload(&files, &Target::Objects(&HashSet::new()))
+      .await
+      .unwrap();
+    assert_eq!(uploaded.stored.len(), files.len());
+    assert_eq!(uploaded.left_out, 0);
+    assert_eq!(batches.stored.lock().unwrap().len(), 3);
+    assert_eq!(fixture.calls("upload-batch").await, 1);
+
+    let other = Fixture {
+      dir: tempfile::TempDir::new().unwrap(),
+      ..fixture
+    };
+    let fetched = other.files().fetch(&uploaded.stored).await.unwrap();
+    assert_eq!(fetched.staged.len(), files.len());
+    assert_eq!(other.calls("download-batch").await, 1);
+    assert_eq!(other.calls("presign-download-batch").await, 0);
+    super::super::profile_sync::install(other.dir.path(), fetched, Vec::new()).unwrap();
+    assert_eq!(other.read("Local Storage/10").unwrap(), "the same");
+  }
+
+  #[tokio::test]
+  async fn the_next_file_with_the_same_content_goes_when_the_first_is_gone() {
+    let (fixture, batches) = Fixture::with_batches().await;
+    Mock::given(method("PUT"))
+      .respond_with(ResponseTemplate::new(200))
+      .mount(&fixture.server)
+      .await;
+    let files = [
+      fixture.write("a", "the same"),
+      fixture.write("b", "the same"),
+      fixture.write("c", "other"),
+      fixture.write("d", "a third"),
+    ];
+    std::fs::remove_file(fixture.dir.path().join("a")).unwrap();
+
+    let uploaded = fixture
+      .files()
+      .upload(&files, &Target::Objects(&HashSet::new()))
+      .await
+      .unwrap();
+    let mut stored: Vec<&str> = uploaded.stored.iter().map(|f| f.path.as_str()).collect();
+    stored.sort_unstable();
+    assert_eq!(stored, ["b", "c", "d"]);
+    assert_eq!(batches.stored.lock().unwrap().len(), 2);
+  }
+
+  #[tokio::test]
   async fn a_server_without_batches_is_asked_once_and_gets_files_one_by_one() {
     let fixture = Fixture::new().await;
     let files = [fixture.write("a", "a"), fixture.write("b", "b")];
@@ -1404,6 +1576,43 @@ mod tests {
   }
 
   #[tokio::test]
+  async fn an_open_file_of_an_encrypted_profile_is_taken_only_when_the_manifest_names_it() {
+    let fixture = Fixture::new().await;
+    let _dirs = crate::app_dirs::set_test_data_dir(fixture.dir.path().join("data"));
+    let open = ResponseTemplate::new(200).set_body_string("plain");
+    fixture.answer("GET", "a", open.clone()).await;
+    fixture.answer("GET", "b", open).await;
+    let mut files = fixture.files();
+    files.key = Some(rand::random());
+
+    let fetched = files.fetch(&[entry("a", "plain")]).await.unwrap();
+    assert_eq!(fetched.staged[0].hash, fetched.staged[0].wanted);
+    let refused = files.fetch(&[entry("b", "other")]).await;
+    assert!(matches!(refused, Err(SyncError::InvalidData(_))));
+  }
+
+  #[test]
+  fn an_upload_record_of_open_files_says_nothing_about_encrypted_ones() {
+    let (client, cancel) = (
+      SyncClient::new("http://unused.invalid".to_string(), String::new()),
+      Arc::default(),
+    );
+    let mut files = ProfileFiles {
+      client: &client,
+      profile_id: "p1",
+      profile_name: "p1",
+      profile_dir: Path::new("unused"),
+      key: None,
+      key_prefix: "",
+      cancel: &cancel,
+    };
+    let file = entry("a", "one");
+    let open = files.done_key(&file);
+    files.key = Some(rand::random());
+    assert_ne!(open, files.done_key(&file));
+  }
+
+  #[tokio::test]
   async fn files_sent_beside_the_live_copy_are_named_by_content_and_sent_once() {
     let (fixture, batches) = Fixture::with_batches().await;
     Mock::given(method("PUT"))
@@ -1412,7 +1621,7 @@ mod tests {
       .await;
     let files = [fixture.write("a", "one"), fixture.write("b", "two")];
     let mut sealed = fixture.files();
-    sealed.key = Some([7; 32]);
+    sealed.key = Some(rand::random());
     let object = |file: &ManifestFileEntry| {
       format!("profiles/p1/{OBJECTS}{}", sealed.content_name(&file.hash))
     };

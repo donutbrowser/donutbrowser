@@ -20,31 +20,31 @@ import {
 const EXPECTED_ASSETS = {
   "aarch64-apple-darwin": [
     "Xray-macos-arm64-v8a.zip",
-    "2e93a67e8aa1936ecefb307e120830fcbd4c643ab9b1c46a2d0838d5f8409eaf",
+    "9b99a351febe31b7e0c7f22deeb1577a1da0b98aaa51aec7fd17832e68cf63d6",
   ],
   "x86_64-unknown-linux-gnu": [
     "Xray-linux-64.zip",
-    "23cd9af937744d97776ee35ecad4972cf4b2109d1e0fe6be9930467608f7c8ae",
+    "8195d909f1109b8f3d99eefe401a3c451d7bf4af71f24d3815420f77e5dd2a40",
   ],
   "aarch64-unknown-linux-gnu": [
     "Xray-linux-arm64-v8a.zip",
-    "4d30283ae614e3057f730f67cd088a42be6fdf91f8639d82cb69e48cde80413c",
+    "f5698bb218ada3b4022db26fafc39601c5f53b46b19eb76c9616325985807501",
   ],
   "x86_64-pc-windows-msvc": [
     "Xray-windows-64.zip",
-    "d004c39288ce9ada487c6f398c7c545f7d749e44bdfdd59dbc9f865afba4e1ad",
+    "c7172078fca4711bcd92a4774dcd1822544579c58816197575c47533317fd8d1",
   ],
   "aarch64-pc-windows-msvc": [
     "Xray-windows-arm64-v8a.zip",
-    "35d4ed6ec21224fb22b07c2c3f672e2350cd536f2c74d309150175a76365ea88",
+    "2d61646f79fdc6724e68a41eb235f6a7253cfac2809caa736ad065f6c10e14a2",
   ],
 };
 
 test("pins the official Xray-core release and supported assets", () => {
-  assert.equal(XRAY_VERSION, "v26.3.27");
+  assert.equal(XRAY_VERSION, "v26.7.28");
   assert.equal(
     XRAY_SOURCE_URL,
-    "https://github.com/XTLS/Xray-core/tree/v26.3.27",
+    "https://github.com/XTLS/Xray-core/tree/v26.7.28",
   );
   assert.deepEqual(
     Object.fromEntries(
@@ -60,7 +60,7 @@ test("pins the official Xray-core release and supported assets", () => {
     assert.match(asset.sha256, /^[a-f0-9]{64}$/);
     assert.equal(
       xrayDownloadUrl(asset.name),
-      `https://github.com/XTLS/Xray-core/releases/download/v26.3.27/${asset.name}`,
+      `https://github.com/XTLS/Xray-core/releases/download/v26.7.28/${asset.name}`,
     );
   }
 });

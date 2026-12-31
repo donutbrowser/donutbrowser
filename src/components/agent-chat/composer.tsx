@@ -21,6 +21,7 @@ import {
   RepeatPicker,
   repeatInvalid,
 } from "@/components/agent-tasks/repeat-picker";
+import { ColumnsRow } from "@/components/agent-work/columns-row";
 import { Button } from "@/components/ui/button";
 import {
   type AgentChat,
@@ -28,7 +29,11 @@ import {
   composerMode,
   isTurnActive,
 } from "@/lib/agent-chat";
-import { MAX_PROMPT_CHARS } from "@/lib/agent-tasks";
+import {
+  type AgentColumn,
+  type AgentEffort,
+  MAX_PROMPT_CHARS,
+} from "@/lib/agent-tasks";
 import { nextBlank, templateBlanks } from "@/lib/agent-templates";
 import { cn } from "@/lib/utils";
 
@@ -45,22 +50,31 @@ export interface ComposerSend {
   settings: RunSettings;
   /** The template's title, as a routine's name. */
   name: string | null;
+  /** The result columns of the person's own template, for a routine. */
+  columns: AgentColumn[];
 }
 
 /** Words, a repeat and a name for the box, from a template. */
 export interface ComposerFill {
   text: string;
+  /** What the person must fill. Without it, each "[blank]" of the text. */
+  blanks?: string[];
   repeat: Repeat;
   name: string;
+  /** Null keeps the effort of the box. */
+  effort: AgentEffort | null;
+  columns: AgentColumn[];
   nonce: number;
 }
 
 export function composerTarget(
   profileCount: number,
   repeat: Repeat,
+  columns = 0,
 ): ComposerTarget {
   if (repeat.kind !== "once") return "routine";
-  return profileCount > 1 ? "run" : "chat";
+  // A result with columns is a table, also for one profile.
+  return profileCount > 1 || columns > 0 ? "run" : "chat";
 }
 
 /**
@@ -76,8 +90,10 @@ export function Composer({
   focusKey,
   onSend,
   onControl,
+  onEmptyChange,
   hero = false,
   leading,
+  reason = null,
   fill,
 }: {
   chat: AgentChat | null;
@@ -89,10 +105,14 @@ export function Composer({
   focusKey: string;
   onSend: (send: ComposerSend) => Promise<boolean>;
   onControl: (action: ChatControl) => void;
+  /** The box got its first word, or lost its last. */
+  onEmptyChange?: (empty: boolean) => void;
   /** The large box of a new chat, with its controls under the words. */
   hero?: boolean;
   /** Controls before the others, such as the profile chips. */
   leading?: ReactNode;
+  /** Why the task cannot start yet, next to the button. */
+  reason?: string | null;
   /** A template to put in the box; a new nonce puts it again. */
   fill?: ComposerFill | null;
 }) {
@@ -106,12 +126,21 @@ export function Composer({
   // The blanks of the template in the box, "[site]" and the like.
   const [blanks, setBlanks] = useState<string[]>([]);
   const [name, setName] = useState<string | null>(null);
+  const [columns, setColumns] = useState<AgentColumn[]>([]);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const empty = !text.trim();
+  useEffect(() => {
+    onEmptyChange?.(empty);
+  }, [empty, onEmptyChange]);
   const openBlanks = blanks.filter((blank) => text.includes(blank));
   const mode = composerMode(chat);
   const target: ComposerTarget = chat
     ? "chat"
-    : composerTarget(profileCount, repeat);
+    : composerTarget(
+        profileCount,
+        repeat,
+        columns.filter((column) => column.name.trim()).length,
+      );
   const turn = chat?.turns.at(-1) ?? null;
   const running = isTurnActive(turn);
   const blocked =
@@ -176,13 +205,18 @@ export function Composer({
     };
   }, [focusKey]);
 
+  const blanksRef = useRef(blanks);
+  blanksRef.current = blanks;
   const [filled, setFilled] = useState<number | null>(null);
   if (fill && fill.nonce !== filled) {
     setFilled(fill.nonce);
     setText(fill.text);
     setRepeat(fill.repeat);
-    setBlanks(templateBlanks(fill.text));
+    setBlanks(fill.blanks ?? templateBlanks(fill.text));
     setName(fill.name);
+    setColumns(fill.columns);
+    const { effort } = fill;
+    if (effort) setSettings((current) => ({ ...current, effort }));
   }
   useEffect(() => {
     if (filled === null) return;
@@ -190,7 +224,7 @@ export function Composer({
     if (!box) return;
     box.focus();
     // A template's first "[site]" is for the person to fill: select it.
-    const blank = nextBlank(box.value, templateBlanks(box.value));
+    const blank = nextBlank(box.value, blanksRef.current);
     if (blank) box.setSelectionRange(blank.start, blank.end);
     else box.setSelectionRange(box.value.length, box.value.length);
   }, [filled]);
@@ -201,15 +235,25 @@ export function Composer({
       selectBlank(0);
       return;
     }
-    if (!value || sending || disabled || blocked) return;
+    if (!value || sending || disabled || reason || blocked) return;
     setSending(true);
-    const ok = await onSend({ text: value, target, repeat, settings, name });
+    const ok = await onSend({
+      text: value,
+      target,
+      repeat,
+      settings,
+      name,
+      columns: columns
+        .map((column) => ({ ...column, name: column.name.trim() }))
+        .filter((column) => column.name),
+    });
     setSending(false);
     if (ok) {
       setText("");
       setRepeat({ kind: "once" });
       setBlanks([]);
       setName(null);
+      setColumns([]);
     }
     ref.current?.focus();
   };
@@ -247,10 +291,10 @@ export function Composer({
             ? t("agent.chat.placeholderRoutine")
             : t("agent.chat.placeholderStart");
   const sendLabel =
-    target === "run"
-      ? t("agent.tasks.runOn", { count: profileCount })
-      : target === "routine"
-        ? t("agent.chat.saveRoutine")
+    target === "routine"
+      ? t("agent.chat.saveRoutine")
+      : hero
+        ? t("agent.work.start")
         : t("agent.chat.send");
 
   const controls = (
@@ -260,7 +304,7 @@ export function Composer({
           <RunOptions
             value={settings}
             onChange={setSettings}
-            autonomy={target === "run"}
+            autonomy={target !== "chat"}
             paceOnly={target === "chat"}
             creditCapLabel={
               target === "routine"
@@ -334,6 +378,7 @@ export function Composer({
         size="sm"
         disabled={
           disabled ||
+          reason !== null ||
           sending ||
           !text.trim() ||
           (blocked && openBlanks.length === 0)
@@ -343,12 +388,12 @@ export function Composer({
         aria-label={sendLabel}
         title={sendLabel}
         className={
-          target === "chat"
+          !hero
             ? "size-8 rounded-xl p-0"
             : "h-8 gap-1.5 rounded-xl px-3 text-xs"
         }
       >
-        {target === "chat" ? (
+        {!hero ? (
           <LuArrowUp className="size-4" aria-hidden="true" />
         ) : (
           sendLabel
@@ -371,7 +416,11 @@ export function Composer({
       onKeyDown={onKeyDown}
       onChange={(event) => {
         setText(event.target.value);
-        if (!event.target.value.trim()) setName(null);
+        if (!event.target.value.trim() && name !== null) {
+          // The suggestion leaves with its words, and its columns too.
+          setName(null);
+          setColumns([]);
+        }
       }}
       className={cn(
         "min-w-0 resize-none bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
@@ -400,12 +449,21 @@ export function Composer({
         {placeholder}
       </label>
       {hero ? (
-        <div className="flex flex-col gap-2 rounded-3xl bg-foreground/5 p-2 transition-colors duration-150 focus-within:bg-foreground/8 motion-reduce:transition-none">
+        <div className="flex flex-col gap-2 rounded-2xl bg-foreground/6 p-2 transition-colors duration-150 focus-within:bg-foreground/8 motion-reduce:transition-none">
           {input}
+          <ColumnsRow columns={columns} onChange={setColumns} />
           <div className="flex min-w-0 items-center gap-1">
             <div className="flex min-w-0 flex-1 items-center gap-1">
               {leading}
             </div>
+            {reason && (
+              <span
+                data-slot="ask-reason"
+                className="mr-1 truncate text-xs text-muted-foreground"
+              >
+                {reason}
+              </span>
+            )}
             {controls}
           </div>
         </div>

@@ -1,5 +1,6 @@
 use super::*;
 use crate::profile::BrowserProfile;
+use crate::test_secrets::{new_password, password, wrong_password};
 use tempfile::TempDir;
 
 fn make_profile(name: &str) -> BrowserProfile {
@@ -87,8 +88,6 @@ impl Drop for Scratch {
   }
 }
 
-const PASSWORD: &str = "hunter2!";
-
 /// A protected profile with `populate_plaintext_dir` content, unlocked.
 fn protected_profile(name: &str) -> (BrowserProfile, PathBuf) {
   let profile = make_profile(name);
@@ -98,10 +97,7 @@ fn protected_profile(name: &str) -> (BrowserProfile, PathBuf) {
   fresh_test_state(&profile.id);
   tokio::runtime::Runtime::new()
     .unwrap()
-    .block_on(set_profile_password(
-      profile.id.to_string(),
-      PASSWORD.into(),
-    ))
+    .block_on(set_profile_password(profile.id.to_string(), password()))
     .unwrap();
   (load_profile(&profile.id).unwrap(), store)
 }
@@ -115,7 +111,7 @@ fn browser_writes(path: &Path, contents: impl AsRef<[u8]>) {
 
 /// What the sealed copy decrypts to, by relpath.
 fn sealed_files(profile: &BrowserProfile, store: &Path) -> HashMap<String, Vec<u8>> {
-  let key = derive_profile_key(PASSWORD, profile.encryption_salt.as_deref().unwrap()).unwrap();
+  let key = derive_profile_key(&password(), profile.encryption_salt.as_deref().unwrap()).unwrap();
   let out = TempDir::new().unwrap();
   let decrypted = crate::profile::encryption::decrypt_profile_dir(&key, store, out.path()).unwrap();
   assert_eq!(decrypted.unreadable, 0, "the sealed copy has damaged files");
@@ -146,11 +142,8 @@ fn integration_set_password_encrypts_dir() {
   fresh_test_state(&profile.id);
 
   let rt = tokio::runtime::Runtime::new().unwrap();
-  rt.block_on(set_profile_password(
-    profile.id.to_string(),
-    "hunter2!".into(),
-  ))
-  .unwrap();
+  rt.block_on(set_profile_password(profile.id.to_string(), password()))
+    .unwrap();
 
   profile = ProfileManager::instance()
     .list_profiles()
@@ -191,11 +184,8 @@ fn integration_full_lifecycle_persists_data() {
   fresh_test_state(&profile.id);
 
   let rt = tokio::runtime::Runtime::new().unwrap();
-  rt.block_on(set_profile_password(
-    profile.id.to_string(),
-    "hunter2!".into(),
-  ))
-  .unwrap();
+  rt.block_on(set_profile_password(profile.id.to_string(), password()))
+    .unwrap();
 
   let mut profile = ProfileManager::instance()
     .list_profiles()
@@ -240,11 +230,11 @@ fn integration_full_lifecycle_persists_data() {
   );
 
   // Wrong password rejected
-  let r = rt.block_on(unlock_profile(profile.id.to_string(), "wrong".into()));
+  let r = rt.block_on(unlock_profile(profile.id.to_string(), wrong_password()));
   assert!(r.is_err());
 
   // Correct password unlocks
-  rt.block_on(unlock_profile(profile.id.to_string(), "hunter2!".into()))
+  rt.block_on(unlock_profile(profile.id.to_string(), password()))
     .unwrap();
 
   // Re-launch and verify the modification persisted
@@ -284,11 +274,8 @@ fn integration_keep_decrypted_keeps_ephemeral_but_still_re_encrypts() {
   fresh_test_state(&profile.id);
 
   let rt = tokio::runtime::Runtime::new().unwrap();
-  rt.block_on(set_profile_password(
-    profile.id.to_string(),
-    "hunter2!".into(),
-  ))
-  .unwrap();
+  rt.block_on(set_profile_password(profile.id.to_string(), password()))
+    .unwrap();
 
   let profile = ProfileManager::instance()
     .list_profiles()
@@ -338,11 +325,8 @@ fn integration_change_and_remove_password() {
   fresh_test_state(&profile.id);
   let rt = tokio::runtime::Runtime::new().unwrap();
 
-  rt.block_on(set_profile_password(
-    profile.id.to_string(),
-    "hunter2!".into(),
-  ))
-  .unwrap();
+  rt.block_on(set_profile_password(profile.id.to_string(), password()))
+    .unwrap();
   let salt_v1 = ProfileManager::instance()
     .list_profiles()
     .unwrap()
@@ -356,16 +340,16 @@ fn integration_change_and_remove_password() {
   // Wrong old password should fail
   let r = rt.block_on(change_profile_password(
     profile.id.to_string(),
-    "wrong".into(),
-    "newpassword!".into(),
+    wrong_password(),
+    new_password(),
   ));
   assert!(r.is_err());
 
   // Correct old password works, salt should change
   rt.block_on(change_profile_password(
     profile.id.to_string(),
-    "hunter2!".into(),
-    "newpassword!".into(),
+    password(),
+    new_password(),
   ))
   .unwrap();
   let salt_v2 = ProfileManager::instance()
@@ -381,18 +365,15 @@ fn integration_change_and_remove_password() {
 
   // Old password rejected, new accepted
   assert!(rt
-    .block_on(unlock_profile(profile.id.to_string(), "hunter2!".into()))
+    .block_on(unlock_profile(profile.id.to_string(), password()))
     .is_err());
-  rt.block_on(unlock_profile(
-    profile.id.to_string(),
-    "newpassword!".into(),
-  ))
-  .unwrap();
+  rt.block_on(unlock_profile(profile.id.to_string(), new_password()))
+    .unwrap();
 
   // Remove password: data should be plaintext again
   rt.block_on(remove_profile_password(
     profile.id.to_string(),
-    "newpassword!".into(),
+    new_password(),
   ))
   .unwrap();
 
@@ -427,11 +408,8 @@ fn integration_empty_profile_session_survives_restart() {
   fresh_test_state(&profile.id);
 
   let rt = tokio::runtime::Runtime::new().unwrap();
-  rt.block_on(set_profile_password(
-    profile.id.to_string(),
-    "hunter2!".into(),
-  ))
-  .unwrap();
+  rt.block_on(set_profile_password(profile.id.to_string(), password()))
+    .unwrap();
 
   // After encrypting an empty profile, only the verifier file lives on disk
   let on_disk_count = std::fs::read_dir(&plain_dir).unwrap().count();
@@ -483,7 +461,7 @@ fn integration_empty_profile_session_survives_restart() {
   fresh_test_state(&profile.id);
 
   // Unlock with same password
-  rt.block_on(unlock_profile(profile.id.to_string(), "hunter2!".into()))
+  rt.block_on(unlock_profile(profile.id.to_string(), password()))
     .unwrap();
 
   // Re-launch — session must come back
@@ -520,30 +498,27 @@ fn integration_progressive_backoff_on_wrong_password() {
   clear_failed_attempts(&profile.id);
 
   let rt = tokio::runtime::Runtime::new().unwrap();
-  rt.block_on(set_profile_password(
-    profile.id.to_string(),
-    "hunter2!".into(),
-  ))
-  .unwrap();
+  rt.block_on(set_profile_password(profile.id.to_string(), password()))
+    .unwrap();
   drop_cached_key(&profile.id);
 
   // First 4 wrong attempts produce the INCORRECT_PASSWORD code
   for _ in 0..4 {
     let err = rt
-      .block_on(unlock_profile(profile.id.to_string(), "wrong".into()))
+      .block_on(unlock_profile(profile.id.to_string(), wrong_password()))
       .unwrap_err();
     assert_eq!(parse_err_code(&err), Some("INCORRECT_PASSWORD"));
   }
 
   // 5th wrong attempt also returns the code, but the next one will be locked out
   let err = rt
-    .block_on(unlock_profile(profile.id.to_string(), "wrong".into()))
+    .block_on(unlock_profile(profile.id.to_string(), wrong_password()))
     .unwrap_err();
   assert_eq!(parse_err_code(&err), Some("INCORRECT_PASSWORD"));
 
   // 6th attempt is rate-limited regardless of password correctness
   let err = rt
-    .block_on(unlock_profile(profile.id.to_string(), "hunter2!".into()))
+    .block_on(unlock_profile(profile.id.to_string(), password()))
     .unwrap_err();
   assert_eq!(parse_err_code(&err), Some("LOCKED_OUT"));
   let secs = parse_err_param(&err, "seconds")
@@ -566,7 +541,7 @@ fn integration_progressive_backoff_on_wrong_password() {
   }
 
   // Correct password now succeeds, clearing the failure history
-  rt.block_on(unlock_profile(profile.id.to_string(), "hunter2!".into()))
+  rt.block_on(unlock_profile(profile.id.to_string(), password()))
     .unwrap();
   let post = FAILED_ATTEMPTS
     .lock()
@@ -593,16 +568,13 @@ fn integration_lockout_survives_restart() {
   clear_failed_attempts(&profile.id);
 
   let rt = tokio::runtime::Runtime::new().unwrap();
-  rt.block_on(set_profile_password(
-    profile.id.to_string(),
-    "hunter2!".into(),
-  ))
-  .unwrap();
+  rt.block_on(set_profile_password(profile.id.to_string(), password()))
+    .unwrap();
   drop_cached_key(&profile.id);
 
   // 5 wrong attempts to trigger lockout
   for _ in 0..5 {
-    let _ = rt.block_on(unlock_profile(profile.id.to_string(), "wrong".into()));
+    let _ = rt.block_on(unlock_profile(profile.id.to_string(), wrong_password()));
   }
 
   // Sidecar file should now exist
@@ -616,7 +588,7 @@ fn integration_lockout_survives_restart() {
 
   // Lockout should still apply because state was loaded from disk
   let err = rt
-    .block_on(unlock_profile(profile.id.to_string(), "hunter2!".into()))
+    .block_on(unlock_profile(profile.id.to_string(), password()))
     .unwrap_err();
   assert_eq!(
     parse_err_code(&err),
@@ -682,11 +654,8 @@ fn integration_lock_drops_key() {
   fresh_test_state(&profile.id);
 
   let rt = tokio::runtime::Runtime::new().unwrap();
-  rt.block_on(set_profile_password(
-    profile.id.to_string(),
-    "hunter2!".into(),
-  ))
-  .unwrap();
+  rt.block_on(set_profile_password(profile.id.to_string(), password()))
+    .unwrap();
   assert!(get_cached_key(&profile.id).is_some());
   assert!(!rt
     .block_on(is_profile_locked(profile.id.to_string()))
@@ -711,7 +680,7 @@ fn a_quit_both_callers_seal_is_sealed_once_and_intact() {
     if !has_cached_key(&profile.id) {
       tokio::runtime::Runtime::new()
         .unwrap()
-        .block_on(unlock_profile(profile.id.to_string(), PASSWORD.into()))
+        .block_on(unlock_profile(profile.id.to_string(), password()))
         .unwrap();
     }
     let copy = prepare_for_launch(&profile).unwrap();
@@ -810,7 +779,7 @@ fn changes_from_a_quit_without_the_key_are_sealed_after_unlock() {
 
   tokio::runtime::Runtime::new()
     .unwrap()
-    .block_on(unlock_profile(profile.id.to_string(), PASSWORD.into()))
+    .block_on(unlock_profile(profile.id.to_string(), password()))
     .unwrap();
   let relaunched = prepare_for_launch(&profile).unwrap();
   assert_eq!(
@@ -884,15 +853,12 @@ fn lock_and_password_removal_seal_a_pending_copy_first() {
     b"before-lock"
   );
 
-  rt.block_on(unlock_profile(profile.id.to_string(), PASSWORD.into()))
+  rt.block_on(unlock_profile(profile.id.to_string(), password()))
     .unwrap();
   let copy = prepare_for_launch(&profile).unwrap();
   browser_writes(&copy.join("Default/Cookies"), b"before-removal");
-  rt.block_on(remove_profile_password(
-    profile.id.to_string(),
-    PASSWORD.into(),
-  ))
-  .unwrap();
+  rt.block_on(remove_profile_password(profile.id.to_string(), password()))
+    .unwrap();
   assert!(crate::ephemeral_dirs::get_ephemeral_dir(&profile.id.to_string()).is_none());
   assert!(!copy.exists(), "no plaintext copy may outlive the password");
   assert_eq!(
@@ -913,17 +879,14 @@ fn a_password_change_seals_a_pending_copy_with_the_old_key() {
   browser_writes(&copy.join("Default/Cookies"), b"pending");
   rt.block_on(change_profile_password(
     profile.id.to_string(),
-    PASSWORD.into(),
-    "another password".into(),
+    password(),
+    new_password(),
   ))
   .unwrap();
 
   let profile = load_profile(&profile.id).unwrap();
-  let key = derive_profile_key(
-    "another password",
-    profile.encryption_salt.as_deref().unwrap(),
-  )
-  .unwrap();
+  let key =
+    derive_profile_key(&new_password(), profile.encryption_salt.as_deref().unwrap()).unwrap();
   let out = TempDir::new().unwrap();
   crate::profile::encryption::decrypt_profile_dir(&key, &store, out.path()).unwrap();
   assert_eq!(

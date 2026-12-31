@@ -214,7 +214,7 @@ export function ImportProfileArchive({
       </LoadingButton>
 
       {manifest && (
-        <div className="space-y-3 rounded-lg border p-4">
+        <div className="space-y-3 rounded-lg bg-foreground/5 p-4">
           <div className="space-y-1 text-sm">
             <p className="font-medium">{manifest.profile_name}</p>
             <p className="text-muted-foreground">

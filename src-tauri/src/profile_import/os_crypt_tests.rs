@@ -1,10 +1,11 @@
 use super::*;
+use crate::test_secrets::{password, wrong_password};
 use tempfile::TempDir;
 
 #[test]
 fn empty_password_key_matches_chromium_constant() {
   // Locks the constant against the value Chromium hardcodes in encryptor.cc.
-  assert_eq!(derive_key(b"", POSIX_ITERATIONS), EMPTY_PASSWORD_KEY);
+  assert_eq!(derive_key(&[], POSIX_ITERATIONS), EMPTY_PASSWORD_KEY);
 }
 
 #[test]
@@ -33,8 +34,9 @@ fn key_bytes(key: &CryptoKey) -> Vec<u8> {
 
 #[test]
 fn the_key_file_format_and_the_tag_choose_the_key_on_every_host() {
-  let raw = [0x42u8; GCM_KEY_LEN];
-  let password = b"bG9jYWwtcGFzc3dvcmQhIQ==";
+  let raw: [u8; GCM_KEY_LEN] = rand::random();
+  let password = password();
+  let password = password.as_bytes();
 
   assert!(matches!(key_for_tag(&raw, b"v10"), Some(CryptoKey::Aes256Gcm(k)) if k == raw));
   assert!(matches!(
@@ -55,7 +57,7 @@ fn the_key_file_format_and_the_tag_choose_the_key_on_every_host() {
     Some(CryptoKey::Aes128Cbc(_))
   ));
   assert!(key_for_tag(&raw, b"v20").is_none());
-  assert!(key_for_tag(b"", b"v10").is_none());
+  assert!(key_for_tag(&[], b"v10").is_none());
 }
 
 #[test]
@@ -72,7 +74,7 @@ fn every_key_carries_chromiums_fallbacks() {
   );
   // A raw key file's v10 records can be AES-128-CBC under PBKDF2 of the raw
   // bytes, or under Linux's fixed password.
-  let raw = [1u8; 32];
+  let raw: [u8; GCM_KEY_LEN] = rand::random();
   let keys: Vec<Vec<u8>> = CryptoKey::Aes256Gcm(raw)
     .with_fallbacks()
     .iter()
@@ -92,8 +94,8 @@ fn every_key_carries_chromiums_fallbacks() {
 fn a_key_file_from_another_os_is_kept_and_written_with() {
   // Both Chromium formats, on whichever host runs this: a profile synced from
   // another OS must keep its key, or every record it already holds is lost.
-  let raw = vec![0x42u8; GCM_KEY_LEN];
-  let password = b"bG9jYWwtcGFzc3dvcmQhIQ==".to_vec();
+  let raw = rand::random::<[u8; GCM_KEY_LEN]>().to_vec();
+  let password = password().into_bytes();
   for contents in [raw, password] {
     let dir = TempDir::new().unwrap();
     std::fs::write(dir.path().join(KEY_FILE_NAME), &contents).unwrap();
@@ -125,14 +127,14 @@ fn an_empty_key_file_is_replaced_with_a_new_one() {
 
 #[test]
 fn cbc_round_trip() {
-  let key = CryptoKey::Aes128Cbc(derive_key(b"hunter2", MAC_ITERATIONS));
+  let key = CryptoKey::Aes128Cbc(derive_key(password().as_bytes(), MAC_ITERATIONS));
   let sealed = key.encrypt(b"session-token").expect("encrypt");
   assert_eq!(key.decrypt(&sealed).expect("decrypt"), b"session-token");
 }
 
 #[test]
 fn cbc_round_trip_empty_plaintext() {
-  let key = CryptoKey::Aes128Cbc(derive_key(b"hunter2", MAC_ITERATIONS));
+  let key = CryptoKey::Aes128Cbc(derive_key(password().as_bytes(), MAC_ITERATIONS));
   let sealed = key.encrypt(b"").expect("encrypt");
   // PKCS7 always emits a full padding block, so this must not be empty.
   assert_eq!(sealed.len(), 16);
@@ -261,7 +263,10 @@ fn empty_password_fallback_recovers_the_record() {
   stored.extend_from_slice(&sealed_body);
 
   let keyring = SourceKeyring {
-    v10: Some(CryptoKey::Aes128Cbc(derive_key(b"a different key", 1003))),
+    v10: Some(CryptoKey::Aes128Cbc(derive_key(
+      wrong_password().as_bytes(),
+      1003,
+    ))),
     ..Default::default()
   };
   match keyring.decrypt(&stored) {
@@ -279,7 +284,10 @@ fn peanuts_fallback_recovers_the_record() {
   stored.extend_from_slice(&sealed_body);
 
   let keyring = SourceKeyring {
-    v10: Some(CryptoKey::Aes128Cbc(derive_key(b"a different key", 1003))),
+    v10: Some(CryptoKey::Aes128Cbc(derive_key(
+      wrong_password().as_bytes(),
+      1003,
+    ))),
     ..Default::default()
   };
   match keyring.decrypt(&stored) {

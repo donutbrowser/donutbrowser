@@ -20,7 +20,7 @@ import { MOTION_EASE_OUT, MOTION_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { TrafficSnapshot } from "@/types";
 
-function formatBandwidth(bytes: number): string {
+export function formatBandwidth(bytes: number): string {
   if (bytes <= 0) return "0 B/s";
   if (bytes < 1024) return `${bytes} B/s`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB/s`;
@@ -72,7 +72,10 @@ export function useTrafficPolling(
 }
 
 /** One profile's snapshot; re-renders only when that snapshot changes. */
-function useTrafficSnapshot(store: TrafficSnapshotStore, profileId: string) {
+export function useTrafficSnapshot(
+  store: TrafficSnapshotStore,
+  profileId: string,
+) {
   const subscribe = React.useCallback(
     (listener: () => void) => store.subscribe(profileId, listener),
     [store, profileId],

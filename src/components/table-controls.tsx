@@ -37,6 +37,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { FittingText } from "@/components/ui/fitting-text";
 import { FOCUS_RING } from "@/components/ui/focus-ring";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,6 +45,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { ScrollStrip } from "@/components/ui/scroll-strip";
 import {
   Select,
   SelectContent,
@@ -93,6 +95,9 @@ export const DATA_TABLE_CLASSES = {
   cell: "py-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
 } as const;
 
+/** In a toolbar that is too narrow the tools show their icons only. */
+export const TOOL_LABEL = "truncate @max-[440px]/tools:sr-only";
+
 export interface TableColumnLabel {
   id: string;
   label: string;
@@ -115,6 +120,7 @@ export function TableFilterControls({
   onReset,
   showSearch = true,
   tableId,
+  countTexts,
 }: {
   query: string;
   onQueryChange: (value: string) => void;
@@ -127,15 +133,53 @@ export function TableFilterControls({
   showSearch?: boolean;
   /** Offers the table's saved views next to the filters. */
   tableId?: TableId;
+  /**
+   * Keeps everything in one line of one height: the filters scroll sideways,
+   * and the count says itself in the longest of these texts that has room.
+   */
+  countTexts?: readonly string[];
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const active =
     Object.values(values).some((items) => items.length > 0) || query.length > 0;
+  const chips = facets.flatMap((facet) =>
+    (values[facet.id] ?? []).map((value) => {
+      const label =
+        facet.options.find((option) => option.value === value)?.label ?? value;
+      return (
+        <Button
+          key={`${facet.id}:${value}`}
+          variant="soft"
+          size="sm"
+          data-strip-item=""
+          className="h-7 max-w-64 shrink-0 gap-1 rounded-full bg-primary/10 pr-2 pl-2.5 text-xs hover:bg-primary/12"
+          aria-label={t("tables.removeFilter", {
+            filter: `${facet.label}: ${label}`,
+          })}
+          onClick={() =>
+            onValuesChange({
+              ...values,
+              [facet.id]: values[facet.id].filter((item) => item !== value),
+            })
+          }
+        >
+          <span className="truncate">
+            <span className="text-muted-foreground">{facet.label}:</span>{" "}
+            {label}
+          </span>
+          <LuX className="size-3 shrink-0 opacity-60" />
+        </Button>
+      );
+    }),
+  );
   return (
     <div
       data-slot="table-filters"
-      className="flex min-w-0 flex-wrap items-center gap-1.5"
+      className={cn(
+        "flex min-w-0 items-center gap-1.5",
+        countTexts ? "flex-1" : "flex-wrap",
+      )}
     >
       {tableId && (
         <SavedViewsMenu
@@ -171,7 +215,7 @@ export function TableFilterControls({
               className="h-8 gap-1.5 rounded-lg px-2.5 text-xs"
             >
               <LuListFilter className="size-3.5" />
-              {t("tables.filters")}
+              <span className={TOOL_LABEL}>{t("tables.filters")}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-72 p-0">
@@ -225,53 +269,46 @@ export function TableFilterControls({
           </PopoverContent>
         </Popover>
       )}
-      {facets.flatMap((facet) =>
-        (values[facet.id] ?? []).map((value) => {
-          const label =
-            facet.options.find((option) => option.value === value)?.label ??
-            value;
-          return (
-            <Button
-              key={`${facet.id}:${value}`}
-              variant="soft"
-              size="sm"
-              className="h-7 max-w-64 gap-1 rounded-full bg-primary/10 pr-2 pl-2.5 text-xs hover:bg-primary/12"
-              aria-label={t("tables.removeFilter", {
-                filter: `${facet.label}: ${label}`,
-              })}
-              onClick={() =>
-                onValuesChange({
-                  ...values,
-                  [facet.id]: values[facet.id].filter((item) => item !== value),
-                })
-              }
-            >
-              <span className="truncate">
-                <span className="text-muted-foreground">{facet.label}:</span>{" "}
-                {label}
-              </span>
-              <LuX className="size-3 shrink-0 opacity-60" />
-            </Button>
-          );
-        }),
+      {!countTexts || chips.length === 0 ? (
+        chips
+      ) : (
+        <ScrollStrip
+          data-slot="table-filter-strip"
+          wholeItems
+          className="shrink-[999]"
+          stripClassName="gap-1.5"
+          scrollLeftLabel={t("tables.scrollFiltersLeft")}
+          scrollRightLabel={t("tables.scrollFiltersRight")}
+        >
+          {chips}
+        </ScrollStrip>
       )}
       {active && (
         <Button
           variant="subtle"
           size="sm"
-          className="h-7 rounded-lg px-2 text-xs"
+          className="h-7 shrink-0 rounded-lg px-2 text-xs"
           onClick={onReset}
         >
           {t("tables.clearFilters")}
         </Button>
       )}
-      <span
-        data-slot="table-result-count"
-        role="status"
-        className="px-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-      >
-        {t("tables.results", { shown: count, count: total })}
-      </span>
+      {countTexts ? (
+        <FittingText
+          data-slot="table-result-count"
+          role="status"
+          texts={countTexts}
+          className="px-1 text-xs text-muted-foreground tabular-nums"
+        />
+      ) : (
+        <span
+          data-slot="table-result-count"
+          role="status"
+          className="px-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+        >
+          {t("tables.results", { shown: count, count: total })}
+        </span>
+      )}
     </div>
   );
 }
@@ -406,14 +443,14 @@ function SavedViewsMenu({
           variant="soft"
           size="sm"
           data-slot="table-views-trigger"
-          className="h-8 max-w-56 gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs"
+          className="h-8 max-w-56 min-w-8 shrink gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs"
           disabled={!view.loaded}
         >
           <LuBookmark className="size-3.5 shrink-0" />
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={current?.id ?? ""}
-              className="truncate"
+              className={TOOL_LABEL}
               initial={swap.initial}
               animate={{ opacity: 1, y: 0 }}
               exit={swap.exit}
@@ -606,10 +643,13 @@ export function TableViewControls<T extends RowData>({
   table,
   view,
   labels,
+  columns = true,
 }: {
   table: Table<T>;
   view: TableView;
   labels: TableColumnLabel[];
+  /** False where the rows show as something else than a table: only the sort. */
+  columns?: boolean;
 }) {
   const { t } = useTranslation();
   const motionAllowed = useMotionAllowed();
@@ -662,7 +702,7 @@ export function TableViewControls<T extends RowData>({
             variant="soft"
             size="sm"
             data-slot="table-sort-trigger"
-            className="h-8 max-w-72 gap-1.5 rounded-lg px-2.5 text-xs"
+            className="h-8 max-w-72 min-w-8 shrink gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs"
             disabled={!view.loaded}
             title={
               primarySort
@@ -674,7 +714,7 @@ export function TableViewControls<T extends RowData>({
             }
           >
             <LuArrowUpDown className="size-3.5 shrink-0" />
-            <span className="truncate">
+            <span className={TOOL_LABEL}>
               {primarySort ? name(primarySort.id) : t("tables.sort")}
             </span>
             {primarySort && (
@@ -822,119 +862,121 @@ export function TableViewControls<T extends RowData>({
           </div>
         </PopoverContent>
       </Popover>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            data-slot="table-view-trigger"
-            variant="soft"
-            size="sm"
-            className="h-8 gap-1.5 rounded-lg px-2.5 text-xs"
-            disabled={!view.loaded}
-          >
-            <LuSettings2 className="size-3.5" />
-            {t("tables.view")}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 space-y-3 p-3">
-          <div className="space-y-1">
-            <p className="px-1 text-xs font-medium text-muted-foreground">
-              {t("tables.columns")}
-            </p>
-            <div className="max-h-64 space-y-0.5 overflow-y-auto">
-              {listed.map((label, index) => (
-                <motion.div
-                  key={label.id}
-                  data-column-id={label.id}
-                  layout={motionAllowed ? "position" : false}
-                  transition={MOTION_SPRING.position}
-                  className="flex min-h-8 items-center gap-0.5 rounded-md pr-0.5 transition-colors duration-100 hover:bg-foreground/8"
-                >
-                  <label
-                    htmlFor={`table-visible-${view.id}-${label.id}`}
-                    className={cn(
-                      "flex min-h-8 min-w-0 flex-1 items-center gap-2 px-1.5",
-                      label.hideable !== false && "cursor-pointer",
-                    )}
-                  >
-                    <Checkbox
-                      id={`table-visible-${view.id}-${label.id}`}
-                      checked={
-                        table.getColumn(label.id)?.getIsVisible() ?? false
-                      }
-                      disabled={label.hideable === false}
-                      onCheckedChange={(checked) =>
-                        view.setVisibility((prev) => ({
-                          ...prev,
-                          [label.id]: !!checked,
-                        }))
-                      }
-                    />
-                    <span className="truncate text-sm">{label.label}</span>
-                  </label>
-                  {(
-                    [
-                      [-1, "tables.moveColumnLeft", LuArrowLeft],
-                      [1, "tables.moveColumnRight", LuArrowRight],
-                    ] as const
-                  ).map(([delta, key, Icon]) => {
-                    const end =
-                      delta < 0 ? index === 0 : index === listed.length - 1;
-                    return (
-                      <Button
-                        key={key}
-                        size="icon"
-                        variant="subtle"
-                        className="size-6 shrink-0 rounded-md aria-disabled:pointer-events-none aria-disabled:opacity-35"
-                        aria-label={t(key, { column: label.label })}
-                        title={t(key, { column: label.label })}
-                        aria-disabled={end || !view.loaded || undefined}
-                        onClick={() => {
-                          if (!end) move(label.id, delta);
-                        }}
-                      >
-                        <Icon className="size-3.5" />
-                      </Button>
-                    );
-                  })}
-                </motion.div>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1">
-            <p className="px-1 text-xs font-medium text-muted-foreground">
-              {t("tables.rowHeight")}
-            </p>
-            <Select
-              value={view.preferences.density}
-              onValueChange={(value: "compact" | "comfortable") =>
-                view.setDensity(value)
-              }
+      {columns && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              data-slot="table-view-trigger"
+              variant="soft"
+              size="sm"
+              className="h-8 gap-1.5 rounded-lg px-2.5 text-xs"
+              disabled={!view.loaded}
             >
-              <SelectTrigger
-                variant="soft"
-                aria-label={t("tables.rowHeight")}
-                className="h-8 w-full text-xs"
+              <LuSettings2 className="size-3.5" />
+              <span className={TOOL_LABEL}>{t("tables.view")}</span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-72 space-y-3 p-3">
+            <div className="space-y-1">
+              <p className="px-1 text-xs font-medium text-muted-foreground">
+                {t("tables.columns")}
+              </p>
+              <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                {listed.map((label, index) => (
+                  <motion.div
+                    key={label.id}
+                    data-column-id={label.id}
+                    layout={motionAllowed ? "position" : false}
+                    transition={MOTION_SPRING.position}
+                    className="flex min-h-8 items-center gap-0.5 rounded-md pr-0.5 transition-colors duration-100 hover:bg-foreground/8"
+                  >
+                    <label
+                      htmlFor={`table-visible-${view.id}-${label.id}`}
+                      className={cn(
+                        "flex min-h-8 min-w-0 flex-1 items-center gap-2 px-1.5",
+                        label.hideable !== false && "cursor-pointer",
+                      )}
+                    >
+                      <Checkbox
+                        id={`table-visible-${view.id}-${label.id}`}
+                        checked={
+                          table.getColumn(label.id)?.getIsVisible() ?? false
+                        }
+                        disabled={label.hideable === false}
+                        onCheckedChange={(checked) =>
+                          view.setVisibility((prev) => ({
+                            ...prev,
+                            [label.id]: !!checked,
+                          }))
+                        }
+                      />
+                      <span className="truncate text-sm">{label.label}</span>
+                    </label>
+                    {(
+                      [
+                        [-1, "tables.moveColumnLeft", LuArrowLeft],
+                        [1, "tables.moveColumnRight", LuArrowRight],
+                      ] as const
+                    ).map(([delta, key, Icon]) => {
+                      const end =
+                        delta < 0 ? index === 0 : index === listed.length - 1;
+                      return (
+                        <Button
+                          key={key}
+                          size="icon"
+                          variant="subtle"
+                          className="size-6 shrink-0 rounded-md aria-disabled:pointer-events-none aria-disabled:opacity-35"
+                          aria-label={t(key, { column: label.label })}
+                          title={t(key, { column: label.label })}
+                          aria-disabled={end || !view.loaded || undefined}
+                          onClick={() => {
+                            if (!end) move(label.id, delta);
+                          }}
+                        >
+                          <Icon className="size-3.5" />
+                        </Button>
+                      );
+                    })}
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <p className="px-1 text-xs font-medium text-muted-foreground">
+                {t("tables.rowHeight")}
+              </p>
+              <Select
+                value={view.preferences.density}
+                onValueChange={(value: "compact" | "comfortable") =>
+                  view.setDensity(value)
+                }
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="compact">{t("tables.compact")}</SelectItem>
-                <SelectItem value="comfortable">
-                  {t("tables.comfortable")}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Button
-            variant="subtle"
-            size="sm"
-            className="h-8 w-full rounded-lg text-xs"
-            onClick={view.reset}
-          >
-            {t("tables.resetView")}
-          </Button>
-        </PopoverContent>
-      </Popover>
+                <SelectTrigger
+                  variant="soft"
+                  aria-label={t("tables.rowHeight")}
+                  className="h-8 w-full text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">{t("tables.compact")}</SelectItem>
+                  <SelectItem value="comfortable">
+                    {t("tables.comfortable")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              variant="subtle"
+              size="sm"
+              className="h-8 w-full rounded-lg text-xs"
+              onClick={view.reset}
+            >
+              {t("tables.resetView")}
+            </Button>
+          </PopoverContent>
+        </Popover>
+      )}
       {view.error && (
         <span
           role="alert"

@@ -153,7 +153,7 @@ export function DebugEndpointBlock({
 
   return (
     <div data-slot="profile-debug-endpoint" className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-sm font-semibold">
+      <div className="flex items-center gap-2 text-sm font-medium">
         <LuTerminal className="size-4" />
         <h3>{t("profileInfo.debug.title")}</h3>
       </div>

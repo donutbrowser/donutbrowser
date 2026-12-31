@@ -8,18 +8,22 @@ import {
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuArrowRight, LuLoaderCircle } from "react-icons/lu";
 import { RestingClip } from "@/components/feature-clip";
+import { ViewChoice } from "@/components/profile-view/view-choice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { StepDots } from "@/components/ui/step-dots";
 import { StepTransition } from "@/components/ui/step-transition";
 import { usePermissions } from "@/hooks/use-permissions";
+import { type ProfilesView, setProfilesView } from "@/hooks/use-profiles-view";
+import { translateBackendError } from "@/lib/backend-errors";
+import { showErrorToast } from "@/lib/toast-utils";
 
-type WelcomeStep = "intro" | "license" | "permissions";
+type WelcomeStep = "intro" | "license" | "view" | "permissions";
 
 function StepHeading({ title, body }: { title: ReactNode; body: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 text-center">
-      <h2 className="text-2xl font-semibold text-balance">{title}</h2>
+      <h2 className="text-2xl font-medium text-balance">{title}</h2>
       <p className="mx-auto max-w-[52ch] text-base/7 text-pretty text-muted-foreground sm:text-sm/6">
         {body}
       </p>
@@ -28,8 +32,8 @@ function StepHeading({ title, body }: { title: ReactNode; body: ReactNode }) {
 }
 
 /**
- * The first-run welcome: the intro, the licensing terms and, on macOS while a
- * permission is missing, the microphone and camera request. The browser
+ * The first-run welcome: the intro, the licensing terms, the view of the
+ * profiles and, on macOS while a permission is missing, the microphone and camera request. The browser
  * downloads in the background meanwhile; finishing or skipping hands over to
  * the app.
  *
@@ -40,13 +44,20 @@ function StepHeading({ title, body }: { title: ReactNode; body: ReactNode }) {
  */
 export function WelcomeDialog({
   isOpen,
-  onComplete,
+  onComplete: onDone,
 }: {
   isOpen: boolean;
   /** Finished or skipped: either way the welcome is done. */
   onComplete: () => void;
 }) {
   const { t } = useTranslation();
+  const [view, setView] = useState<ProfilesView>("grid");
+  const onComplete = useCallback(() => {
+    setProfilesView(view).catch((error: unknown) => {
+      showErrorToast(translateBackendError(t, error));
+    });
+    onDone();
+  }, [view, onDone, t]);
   const {
     requestPermission,
     isMicrophoneAccessGranted,
@@ -65,6 +76,7 @@ export function WelcomeDialog({
   const visibleSteps: WelcomeStep[] = [
     "intro",
     "license",
+    "view",
     ...(showPermissionsStep ? (["permissions"] as const) : []),
   ];
   const currentStepIndex = Math.max(0, visibleSteps.indexOf(step));
@@ -108,7 +120,7 @@ export function WelcomeDialog({
     onComplete,
   ]);
 
-  const acceptLicense = () => {
+  const acceptView = () => {
     if (requiresSystemPermissions && !(isInitialized && permissionsGranted)) {
       go("permissions");
     } else {
@@ -195,9 +207,32 @@ export function WelcomeDialog({
           ref={primaryRef}
           size="sm"
           className="gap-1.5"
-          onClick={acceptLicense}
+          onClick={() => go("view")}
         >
           {t("welcome.license.agree")}
+          <LuArrowRight className="size-4 shrink-0" />
+        </Button>
+      );
+      break;
+
+    case "view":
+      body = (
+        <>
+          <StepHeading
+            title={t("welcome.view.title")}
+            body={t("welcome.view.body")}
+          />
+          <ViewChoice value={view} onChange={setView} />
+        </>
+      );
+      primary = (
+        <Button
+          ref={primaryRef}
+          size="sm"
+          className="gap-1.5"
+          onClick={acceptView}
+        >
+          {t("welcome.next")}
           <LuArrowRight className="size-4 shrink-0" />
         </Button>
       );

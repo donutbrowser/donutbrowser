@@ -1,5 +1,6 @@
 use super::*;
 use crate::profile_import::os_crypt::TargetKey;
+use crate::test_secrets::{new_password, password, wrong_password};
 
 fn key(issuer: Option<&str>) -> TotpKey {
   TotpKey {
@@ -38,10 +39,10 @@ fn sites_match_by_their_registered_part() {
 #[test]
 fn a_task_gets_the_site_s_accounts_and_its_2fa_key() {
   let rows = vec![
-    saved("https://github.com/session", "alice", "pw1"),
-    saved("https://github.com/login", "alice", "pw1-old"),
-    saved("https://gist.github.com/", "bob", "pw2"),
-    saved("https://gitlab.com/", "carol", "pw3"),
+    saved("https://github.com/session", "alice", &password()),
+    saved("https://github.com/login", "alice", &wrong_password()),
+    saved("https://gist.github.com/", "bob", &new_password()),
+    saved("https://gitlab.com/", "carol", &new_password()),
     saved("https://github.com/", "", ""),
   ];
   let keys = vec![
@@ -51,7 +52,7 @@ fn a_task_gets_the_site_s_accounts_and_its_2fa_key() {
   let logins = select(rows, &keys, "github.com");
   let users: Vec<_> = logins.iter().map(|l| l.username.as_deref()).collect();
   assert_eq!(users, vec![Some("alice"), Some("bob")]);
-  assert_eq!(logins[0].password.as_deref(), Some("pw1"));
+  assert_eq!(logins[0].password, Some(password()));
   assert!(logins[0].totp.is_some(), "the key named for the site");
   assert!(logins[1].totp.is_none());
   let wire = serde_json::to_value(&logins[0]).unwrap();
@@ -71,7 +72,7 @@ fn a_2fa_key_alone_still_goes_and_nothing_goes_for_another_site() {
   assert!(logins[0].username.is_none() && logins[0].totp.is_some());
   assert!(select(Vec::new(), &keys, "mail.example").is_empty());
   let many: Vec<Saved> = (0..9)
-    .map(|i| saved("https://a.example/", &format!("u{i}"), "p"))
+    .map(|i| saved("https://a.example/", &format!("u{i}"), &password()))
     .collect();
   assert_eq!(select(many, &[], "a.example").len(), MAX_LOGINS);
 }

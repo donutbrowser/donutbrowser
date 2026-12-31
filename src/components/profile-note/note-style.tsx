@@ -62,11 +62,11 @@ const TEXT: Record<NoteColor, string> = {
   success: "text-success-text",
   warning: "text-warning-text",
   destructive: "text-destructive-text",
-  "chart-1": "text-chart-1",
-  "chart-2": "text-chart-2",
-  "chart-3": "text-chart-3",
-  "chart-4": "text-chart-4",
-  "chart-5": "text-chart-5",
+  "chart-1": "text-note-1",
+  "chart-2": "text-note-2",
+  "chart-3": "text-note-3",
+  "chart-4": "text-note-4",
+  "chart-5": "text-note-5",
 };
 
 const FILL: Record<NoteColor, string> = {
@@ -74,11 +74,11 @@ const FILL: Record<NoteColor, string> = {
   success: "bg-success",
   warning: "bg-warning",
   destructive: "bg-destructive",
-  "chart-1": "bg-chart-1",
-  "chart-2": "bg-chart-2",
-  "chart-3": "bg-chart-3",
-  "chart-4": "bg-chart-4",
-  "chart-5": "bg-chart-5",
+  "chart-1": "bg-note-1",
+  "chart-2": "bg-note-2",
+  "chart-3": "bg-note-3",
+  "chart-4": "bg-note-4",
+  "chart-5": "bg-note-5",
 };
 
 /**

@@ -22,7 +22,7 @@ pub(super) fn tools() -> Vec<McpTool> {
   vec![
     tool(
       "set_profile_cloud_sync",
-      "Turn cloud sync on or off for a profile. Regular sync is what run_profile_remote and the Cookie Bot need: a remote host gets the profile from the cloud. Encrypted sync needs the account's sync password and cannot run remotely. The browser must be stopped to turn sync on. The answer says whether the profile can now run remotely and in the Cookie Bot, and why not. The first upload starts at once and can take minutes; remote runs wait for it.",
+      "Turn cloud sync on or off for a profile. Regular sync is what run_profile_remote and the Cookie Bot need: a remote host gets the profile from the cloud. Encrypted sync needs the account's sync password and cannot run remotely. The browser must be stopped to turn sync on. In Donut cloud a profile costs credits once when its sync starts, and its storage costs credits each month, so ask the person before you turn on many. A sync server of the account's own costs nothing. The answer says whether the profile can now run remotely and in the Cookie Bot, and why not. The first upload starts at once and can take minutes; remote runs wait for it. credits is what this start cost.",
       json!({
         "type": "object",
         "properties": {
@@ -30,7 +30,7 @@ pub(super) fn tools() -> Vec<McpTool> {
           "mode": {
             "type": "string",
             "enum": ["Regular", "Encrypted", "Disabled"],
-            "description": "Regular: synced and runnable remotely. Encrypted: end-to-end encrypted, this computer only. Disabled: not synced."
+            "description": "Regular: synced and runnable remotely. Encrypted: end-to-end encrypted, this computer only; restore points made before are deleted, because they are not encrypted. Disabled: not synced."
           }
         },
         "required": ["profile_id", "mode"]
@@ -321,6 +321,16 @@ impl McpServer {
       )
       .await?;
     }
+    let off = ProfileManager::instance()
+      .find_profile(profile_id)
+      .is_ok_and(|profile| !profile.is_sync_enabled());
+    let quote = if off && mode != "Disabled" {
+      crate::cloud_profiles::quote(&[profile_id.to_string()])
+        .await
+        .map_err(failed)?
+    } else {
+      None
+    };
     crate::sync::set_profile_sync_mode(self.app().await?, profile_id.to_string(), mode.to_string())
       .await
       .map_err(failed)?;
@@ -340,6 +350,7 @@ impl McpServer {
     Self::json_content(&json!({
       "profile_id": profile_id,
       "mode": mode,
+      "credits": quote.map_or(0.0, |quote| quote.credits),
       "remote_launchable": remote.is_none(),
       "remote_blocked_reason": remote,
       "cookie_bot_ready": cookie_bot.is_none(),

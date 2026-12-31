@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuDownload, LuUpload } from "react-icons/lu";
+import { BigImportLoader } from "@/components/big-import-loader";
 import { LoadingButton } from "@/components/loading-button";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -274,39 +275,41 @@ export function TableResultStep({ table }: { table: TableImport }) {
           </p>
         </div>
       )}
-      {finished && (
-        <div className="flex flex-wrap items-center gap-2">
-          <h3
-            data-slot="table-import-summary"
-            className="mr-auto text-sm font-semibold"
-          >
-            {tableSummary(t, results)}
-          </h3>
-          {failed + cancelled > 0 && (
-            <>
-              <Button
-                variant="subtle"
-                size="sm"
-                data-slot="table-import-save-rest"
-                onClick={() => void table.saveRest()}
-              >
-                <LuDownload className="size-3.5" />
-                {t("importTable.saveRest")}
-              </Button>
-              <Button
-                variant="soft"
-                size="sm"
-                data-slot="table-import-retry"
-                onClick={() => void table.runImport()}
-              >
-                {cancelled > 0
-                  ? t("importProfile.importRemaining")
-                  : t("common.buttons.retry")}
-              </Button>
-            </>
-          )}
-        </div>
-      )}
+      <BigImportLoader running={isImporting} total={progress.total}>
+        {finished && (
+          <div className="flex flex-wrap items-center gap-2">
+            <h3
+              data-slot="table-import-summary"
+              className="mr-auto text-sm font-medium"
+            >
+              {tableSummary(t, results)}
+            </h3>
+            {failed + cancelled > 0 && (
+              <>
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  data-slot="table-import-save-rest"
+                  onClick={() => void table.saveRest()}
+                >
+                  <LuDownload className="size-3.5" />
+                  {t("importTable.saveRest")}
+                </Button>
+                <Button
+                  variant="soft"
+                  size="sm"
+                  data-slot="table-import-retry"
+                  onClick={() => void table.runImport()}
+                >
+                  {cancelled > 0
+                    ? t("importProfile.importRemaining")
+                    : t("common.buttons.retry")}
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+      </BigImportLoader>
       <TableRows
         rows={preview.rows}
         results={results}

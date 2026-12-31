@@ -293,6 +293,50 @@ pub async fn handle_socks5_connection(
   }
 }
 
+/// One connection to a relay: TCP to the target over `route`. UDP is refused,
+/// because it would have to leave past the first proxies of the route.
+pub(crate) async fn relay_connection(mut stream: TcpStream, route: Arc<crate::proxy_chain::Route>) {
+  let _ = stream.set_nodelay(true);
+  if let Err(e) = negotiate_method(&mut stream).await {
+    log::debug!("SOCKS5 method negotiation failed err=\"{e}\"");
+    return;
+  }
+  let request = match read_request(&mut stream).await {
+    Ok(request) => request,
+    Err(e) => {
+      log::debug!("SOCKS5 request parse failed err=\"{e}\"");
+      let _ = send_reply(&mut stream, REP_GENERAL_FAILURE, unspecified()).await;
+      return;
+    }
+  };
+  if request.cmd != CMD_CONNECT {
+    let _ = send_reply(&mut stream, REP_COMMAND_NOT_SUPPORTED, unspecified()).await;
+    return;
+  }
+  // The dial error is not `Send`, so it ends inside this match.
+  let target = match route.dial(&request.host, request.port).await {
+    Ok(target) => Some(target),
+    Err(e) => {
+      crate::proxy_server::warn_upstream_failure(
+        "Relay dial failed",
+        &e.to_string(),
+        Some(&request.host),
+      );
+      None
+    }
+  };
+  let Some(target) = target else {
+    let _ = send_reply(&mut stream, REP_GENERAL_FAILURE, unspecified()).await;
+    return;
+  };
+  if send_reply(&mut stream, REP_SUCCEEDED, unspecified())
+    .await
+    .is_ok()
+  {
+    tunnel_streams(stream, target, request.host).await;
+  }
+}
+
 /// Read the SOCKS5 greeting and select the no-auth method. The local proxy is
 /// loopback-only, so no authentication is required (Chromium offers no-auth).
 async fn negotiate_method(stream: &mut TcpStream) -> std::io::Result<()> {

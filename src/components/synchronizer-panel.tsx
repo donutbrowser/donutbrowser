@@ -66,7 +66,7 @@ export function SynchronizerPanel({
               data-slot="synchronizer-session"
               data-session-id={session.id}
               data-paused={session.paused || undefined}
-              className="rounded-lg border bg-card p-3"
+              className="rounded-lg bg-foreground/5 p-3"
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div className="min-w-0 flex-1">

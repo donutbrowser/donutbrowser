@@ -21,9 +21,11 @@ import {
   LuShieldCheck,
   LuTrash2,
   LuUpload,
+  LuWaypoints,
   LuWifi,
 } from "react-icons/lu";
 import { toast } from "sonner";
+import { ConnectThroughDialog } from "@/components/connect-through-dialog";
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -77,6 +79,7 @@ import { useEntityTrash } from "@/hooks/use-trash-events";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { parseBackendError, translateBackendError } from "@/lib/backend-errors";
 import { type CheckFilterLabels, checkFilters } from "@/lib/entity-checks";
+import { firstHopUsers } from "@/lib/proxy-chain";
 import { runProxyCheck, useProxyCheckFacts } from "@/lib/proxy-check-store";
 import { rotateProxyIps } from "@/lib/proxy-rotation";
 import { isFirstHopEncrypted, proxyProtocolToken } from "@/lib/proxy-string";
@@ -196,6 +199,7 @@ export function ProxyManagementDialog({
     }
   }, [isOpen]);
 
+  const [showConnectThrough, setShowConnectThrough] = useState(false);
   // Bulk delete state
   const [isBulkDeletingProxies, setIsBulkDeletingProxies] = useState(false);
   const [showBulkDeleteProxiesDialog, setShowBulkDeleteProxiesDialog] =
@@ -499,6 +503,11 @@ export function ProxyManagementDialog({
       ),
     [storedProxies],
   );
+  const proxyNames = useMemo(
+    () => new Map(storedProxies.map(({ id, name }) => [id, name])),
+    [storedProxies],
+  );
+  const hopUsers = useMemo(() => firstHopUsers(storedProxies), [storedProxies]);
   const proxyColumns = useMemo<ColumnDef<StoredProxy>[]>(
     () => [
       { id: "select", size: 36, enableSorting: false },
@@ -512,17 +521,32 @@ export function ProxyManagementDialog({
             label={t("common.labels.name")}
           />
         ),
-        cell: ({ row }) => (
-          <button
-            type="button"
-            className="block max-w-full min-w-0 truncate rounded-sm text-left font-medium hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            onClick={() => {
-              handleEditProxy(row.original);
-            }}
-          >
-            {row.original.name}
-          </button>
-        ),
+        cell: ({ row }) => {
+          const through = row.original.via_proxy_id;
+          return (
+            <div className="flex min-w-0 items-baseline gap-2">
+              <button
+                type="button"
+                className="block max-w-full min-w-0 truncate rounded-sm text-left font-medium hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => {
+                  handleEditProxy(row.original);
+                }}
+              >
+                {row.original.name}
+              </button>
+              {through && (
+                <span
+                  data-slot="proxy-through"
+                  className="min-w-0 shrink-[2] truncate text-xs text-muted-foreground"
+                >
+                  {t("proxies.chain.through", {
+                    name: proxyNames.get(through) ?? t("proxies.chain.missing"),
+                  })}
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "protocol",
@@ -666,6 +690,7 @@ export function ProxyManagementDialog({
         cell: ({ row }) => {
           const proxy = row.original;
           const usage = proxyUsage[proxy.id] ?? 0;
+          const behind = hopUsers.get(proxy.id);
           return (
             <RowActions>
               {proxy.rotation_url && (
@@ -691,11 +716,13 @@ export function ProxyManagementDialog({
                 tooltip={
                   usage > 0
                     ? t("proxies.management.cannotDelete", { count: usage })
-                    : undefined
+                    : behind
+                      ? t("backendErrors.proxyChainInUse", { proxy: behind })
+                      : undefined
                 }
                 icon={<LuTrash2 />}
                 tone="destructive"
-                disabled={usage > 0}
+                disabled={usage > 0 || behind !== undefined}
                 onClick={() => {
                   void handleDeleteProxy(proxy);
                 }}
@@ -708,6 +735,8 @@ export function ProxyManagementDialog({
     [
       t,
       hasRotation,
+      hopUsers,
+      proxyNames,
       protocolWidth,
       hostPortWidth,
       checkWidth,
@@ -1319,6 +1348,13 @@ export function ProxyManagementDialog({
         </DialogContent>
       </Dialog>
 
+      <ConnectThroughDialog
+        isOpen={showConnectThrough}
+        onClose={() => {
+          setShowConnectThrough(false);
+        }}
+        proxies={selectedProxies}
+      />
       <ProxyFormDialog
         isOpen={showProxyForm}
         onClose={handleProxyFormClose}
@@ -1396,6 +1432,13 @@ export function ProxyManagementDialog({
             onClick={() => void handleBulkToggleProxiesSync()}
           >
             <LuRefreshCw />
+          </DataTableActionBarAction>
+          <DataTableActionBarAction
+            data-slot="proxy-connect-through"
+            tooltip={t("proxies.chain.label")}
+            onClick={() => setShowConnectThrough(true)}
+          >
+            <LuWaypoints />
           </DataTableActionBarAction>
           <DataTableActionBarAction
             tooltip={t("proxies.rotation.action")}

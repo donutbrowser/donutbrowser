@@ -372,6 +372,15 @@ pub fn set_browser_pid(worker_id: &str, browser_pid: u32) -> bool {
   persist_browser_identity(&mut config, browser_pid, browser_pid_start_time)
 }
 
+/// Records the new process of `profile_id`'s browser on its workers.
+pub fn follow_browser(profile_id: &str, browser_pid: u32) {
+  for config in list_xray_worker_configs() {
+    if config.profile_id.as_deref() == Some(profile_id) {
+      set_browser_pid(&config.id, browser_pid);
+    }
+  }
+}
+
 fn persist_browser_identity(
   config: &mut XrayWorkerConfig,
   browser_pid: u32,

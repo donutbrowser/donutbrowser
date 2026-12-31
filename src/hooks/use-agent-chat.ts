@@ -37,17 +37,22 @@ export function useAgentChats(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
-    reload();
+    let cancelled = false;
     const offTurn = listen<ChatTurnEvent>("agent-chat-turn", (event) => {
       setChats((current) => applyTurnToList(current, event.payload));
       const { turn } = event.payload;
       if (turn.taskId && !isTurnActive(turn)) setEnded((n) => n + 1);
     });
     const offList = listen("agent-chats-changed", reload);
+    // A turn that ends before the app listens would look busy for ever.
+    void Promise.allSettled([offTurn, offList]).then(() => {
+      if (!cancelled) reload();
+    });
     watchAgentChats(true).catch((error: unknown) => {
       console.warn("Failed to watch agent chats:", error);
     });
     return () => {
+      cancelled = true;
       void watchAgentChats(false).catch(() => undefined);
       for (const off of [offTurn, offList]) {
         void off.then((stop) => {
@@ -118,7 +123,13 @@ export function useAgentChat(chatId: string | null) {
 
 /** Whether this device waits for the account's chat key, live. */
 export function useAgentChatSync() {
-  const [sync, setSync] = useState<AgentChatSync>({ locked: false });
+  const [sync, setSync] = useState<AgentChatSync>({
+    locked: false,
+    code: null,
+    usedUp: false,
+    replaced: false,
+    unsigned: false,
+  });
 
   useEffect(() => {
     let cancelled = false;

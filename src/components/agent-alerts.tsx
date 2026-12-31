@@ -1,4 +1,10 @@
-import { type ReactNode, useId, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useId,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuAppWindow,
@@ -10,6 +16,7 @@ import {
   LuUndo2,
 } from "react-icons/lu";
 import { useNow, useTimeFormat } from "@/components/agent-console-parts";
+import { useTilesInView } from "@/components/profile-grid/tiles-in-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,6 +63,9 @@ function rowsOf(alerts: AgentAlert[], waits: readonly AgentWait[]): Row[] {
   ];
 }
 
+/** One line for each row, where the page below needs the room. */
+const Compact = createContext(false);
+
 function AlertRow({
   testId,
   asks,
@@ -77,11 +87,14 @@ function AlertRow({
   actions: ReactNode;
 }) {
   const { relative } = useTimeFormat();
+  const compact = useContext(Compact);
   return (
     <li
       data-testid={testId}
+      data-compact={compact || undefined}
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl py-2 pr-2 pl-3",
+        "flex flex-wrap items-center gap-x-3 rounded-xl pl-3",
+        compact ? "gap-y-1 py-1 pr-1" : "gap-y-2 py-2 pr-2",
         asks ? "bg-warning/10" : "bg-foreground/5",
       )}
     >
@@ -94,15 +107,22 @@ function AlertRow({
       >
         {icon}
       </span>
-      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 basis-64",
+          compact ? "items-baseline gap-2" : "flex-col gap-0.5",
+        )}
+      >
         <p className="flex min-w-0 items-baseline gap-1.5">
           <span className="truncate text-sm font-medium">{title}</span>
-          <time
-            dateTime={new Date(at).toISOString()}
-            className="shrink-0 text-xs text-muted-foreground"
-          >
-            {relative(at, now)}
-          </time>
+          {!compact && (
+            <time
+              dateTime={new Date(at).toISOString()}
+              className="shrink-0 text-xs text-muted-foreground"
+            >
+              {relative(at, now)}
+            </time>
+          )}
         </p>
         {children}
       </div>
@@ -114,6 +134,13 @@ function AlertRow({
 }
 
 function Body({ children }: { children: ReactNode }) {
+  if (useContext(Compact)) {
+    return (
+      <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+        {children}
+      </p>
+    );
+  }
   return (
     <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">
       {children}
@@ -122,6 +149,7 @@ function Body({ children }: { children: ReactNode }) {
 }
 
 function Hint({ children }: { children: ReactNode }) {
+  if (useContext(Compact)) return null;
   return <p className="text-xs text-muted-foreground">{children}</p>;
 }
 
@@ -456,8 +484,11 @@ export function AgentAlerts({
   waits,
   nameOf,
   onOpenWait,
+  compact = false,
 }: {
   agentConsole: AgentConsole;
+  /** The page below shows the profiles as tiles, and needs the room. */
+  compact?: boolean;
   /** What the agent's own chats and runs wait for. */
   waits: readonly AgentWait[];
   nameOf: (profileId: string) => string;
@@ -466,9 +497,11 @@ export function AgentAlerts({
   const { t } = useTranslation();
   const now = useNow();
   const [expanded, setExpanded] = useState(false);
+  const inView = useTilesInView();
   const rows = rowsOf(
     agentAlerts(agentConsole.thread, agentConsole.holds, agentConsole.paused),
-    waits,
+    // An amber tile on the screen says it, and leads to the same place.
+    compact ? waits.filter((wait) => !inView.has(wait.profileId)) : waits,
   );
   if (rows.length === 0) return null;
   // The pause is one short line and never hides a request.
@@ -480,82 +513,84 @@ export function AgentAlerts({
   ).length;
 
   return (
-    <section
-      data-testid="agent-alerts"
-      aria-label={t("agent.alerts.label")}
-      className="flex shrink-0 flex-col gap-1.5 px-3 pt-2.5"
-    >
-      <p className="sr-only" aria-live="polite">
-        {t("agent.request.waitingCount", { count: asking })}
-      </p>
-      <ul
-        className={cn(
-          "flex flex-col gap-1.5",
-          expanded && "max-h-[45vh] overflow-y-auto",
-        )}
+    <Compact.Provider value={compact}>
+      <section
+        data-testid="agent-alerts"
+        aria-label={t("agent.alerts.label")}
+        className="flex shrink-0 flex-col gap-1.5 px-3 pt-2.5"
       >
-        {shown.map((row) => {
-          const key = rowKey(row);
-          switch (row.kind) {
-            case "request":
-              return (
-                <RequestRow
-                  key={key}
-                  item={row.item}
-                  agentConsole={agentConsole}
-                  nameOf={nameOf}
-                  now={now}
-                />
-              );
-            case "hold":
-              return (
-                <HoldRow
-                  key={key}
-                  hold={row.hold}
-                  agentConsole={agentConsole}
-                  nameOf={nameOf}
-                  now={now}
-                />
-              );
-            case "paused":
-              return (
-                <PausedRow
-                  key={key}
-                  pause={row.pause}
-                  agentConsole={agentConsole}
-                  now={now}
-                />
-              );
-            case "wait":
-              return (
-                <WaitRow
-                  key={key}
-                  wait={row.wait}
-                  nameOf={nameOf}
-                  onOpenWait={onOpenWait}
-                  now={now}
-                />
-              );
-          }
-        })}
-      </ul>
-      {folds && (
-        <Button
-          type="button"
-          variant="subtle"
-          size="sm"
-          aria-expanded={expanded}
-          className="self-start rounded-lg text-xs"
-          data-testid="agent-alerts-more"
-          onClick={() => {
-            setExpanded((value) => !value);
-          }}
+        <p className="sr-only" aria-live="polite">
+          {t("agent.request.waitingCount", { count: asking })}
+        </p>
+        <ul
+          className={cn(
+            "flex flex-col gap-1.5",
+            expanded && "max-h-[45vh] overflow-y-auto",
+          )}
         >
-          {expanded
-            ? t("agent.alerts.showLess")
-            : t("agent.alerts.showMore", { count: rows.length - limit })}
-        </Button>
-      )}
-    </section>
+          {shown.map((row) => {
+            const key = rowKey(row);
+            switch (row.kind) {
+              case "request":
+                return (
+                  <RequestRow
+                    key={key}
+                    item={row.item}
+                    agentConsole={agentConsole}
+                    nameOf={nameOf}
+                    now={now}
+                  />
+                );
+              case "hold":
+                return (
+                  <HoldRow
+                    key={key}
+                    hold={row.hold}
+                    agentConsole={agentConsole}
+                    nameOf={nameOf}
+                    now={now}
+                  />
+                );
+              case "paused":
+                return (
+                  <PausedRow
+                    key={key}
+                    pause={row.pause}
+                    agentConsole={agentConsole}
+                    now={now}
+                  />
+                );
+              case "wait":
+                return (
+                  <WaitRow
+                    key={key}
+                    wait={row.wait}
+                    nameOf={nameOf}
+                    onOpenWait={onOpenWait}
+                    now={now}
+                  />
+                );
+            }
+          })}
+        </ul>
+        {folds && (
+          <Button
+            type="button"
+            variant="subtle"
+            size="sm"
+            aria-expanded={expanded}
+            className="self-start rounded-lg text-xs"
+            data-testid="agent-alerts-more"
+            onClick={() => {
+              setExpanded((value) => !value);
+            }}
+          >
+            {expanded
+              ? t("agent.alerts.showLess")
+              : t("agent.alerts.showMore", { count: rows.length - limit })}
+          </Button>
+        )}
+      </section>
+    </Compact.Provider>
   );
 }

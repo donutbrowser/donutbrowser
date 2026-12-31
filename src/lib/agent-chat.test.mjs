@@ -10,6 +10,7 @@ import {
   composerMode,
   isExternalLink,
   isTurnActive,
+  turnCredits,
 } from "./agent-chat.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -150,4 +151,11 @@ test("turn kinds match the Rust wire names", () => {
     m[1].replace(/[A-Z]/g, (c, i) => (i ? "_" : "") + c.toLowerCase()),
   );
   assert.deepEqual(variants, ["start", "follow_up", "fresh"]);
+});
+
+test("a turn from the time of the smaller credits is shown in today's", () => {
+  assert.equal(turnCredits({ creditsUsed: 42, creditUnit: 2 }), 42);
+  assert.equal(turnCredits({ creditsUsed: 42 }), 4);
+  assert.equal(turnCredits({ creditsUsed: 3, creditUnit: 0 }), 1);
+  assert.equal(turnCredits({ creditsUsed: 0 }), 0);
 });

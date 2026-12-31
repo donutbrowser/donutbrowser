@@ -1,0 +1,200 @@
+en|who undercut my price|competitor-price-tracker,map-price-monitor,amazon-buy-box-tracker
+en|answer angry customers|google-review-reply,product-review-replies,support-ticket-triage,amazon-buyer-messages,auto-reply-comments
+en|which invoices are missing|download-invoices-from-portals,amazon-invoices-download,unpaid-invoice-check
+en|put the same picture on all my accounts|post-to-multiple-accounts
+en|does my newsletter land in spam|email-delivery-check
+en|cheap flights to tokyo|flight-price-alert,flight-price-by-country
+en|find a new apartment|rental-listing-alert,property-listings-to-table
+en|copy a table from a website into a spreadsheet|web-page-to-table,directory-to-sheet
+en|am i shadow banned|instagram-shadowban-check
+en|what do my rivals advertise|competitor-ads,search-ads-by-country
+en|is my proxy leaking|dns-webrtc-leak-check,proxy-fingerprint-match
+en|people who never wrote back|follow-up-reminders
+en|spell check my homepage|website-proofreading
+en|dead links|broken-link-checker,help-center-check,affiliate-link-checker
+en|leads from google maps|google-maps-to-excel
+en|get my product back from people who stole my photos|marketplace-copycat-monitor
+en|when is my rubbish visa needed for japan|visa-requirements
+en|who still has access to our workspace|team-access-review
+en|sneakers in my size again available|back-in-stock-alert
+en|money left in the ad budget|ad-spend-tracker,ad-spend-report
+de|welche Rechnungen fehlen|download-invoices-from-portals,amazon-invoices-download,unpaid-invoice-check
+de|wer ist billiger als ich|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+de|Bewertungen beantworten|google-review-reply,product-review-replies
+de|neue Wohnung finden|rental-listing-alert,property-listings-to-table
+de|gebrauchtes Auto kaufen|used-car-price-tracker
+de|warum wurde meine Anzeige abgelehnt|disapproved-ads-checker
+de|Kundenanfragen nach Dringlichkeit ordnen|support-ticket-triage
+de|Lager fast leer|low-stock-alert
+de|Seite auf Rechtschreibfehler prüfen|website-proofreading
+de|Stromanbieter vergleichen|tariff-comparison
+de|Termin beim Bürgeramt|appointment-slot-watch
+de|wo bleibt mein Paket|parcel-tracking,order-status-replies
+de|Tabelle aufräumen|sheet-cleanup
+de|öffentliche Ausschreibungen|tender-alerts
+de|Kommentare unter meinen Bildern|instagram-comments-to-excel,auto-reply-comments,ad-comments-check
+de|Newsletter abbestellen|unsubscribe-newsletters
+de|bin ich bei Google auf Seite eins|google-rank-by-country,google-results-by-country,local-rank-check
+de|Zug nach München günstig|train-ticket-compare
+es|quién vende más barato que yo|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+es|responder reseñas malas|google-review-reply,product-review-replies
+es|facturas del mes|download-invoices-from-portals,amazon-invoices-download,unpaid-invoice-check
+es|vuelos baratos|flight-price-alert,flight-price-by-country
+es|piso de alquiler nuevo|rental-listing-alert,property-listings-to-table,rent-price-by-area
+es|enlaces rotos|broken-link-checker,help-center-check
+es|buscar trabajo desde casa|remote-jobs-by-country,job-search-table
+es|publicar en varias cuentas a la vez|post-to-multiple-accounts,content-calendar-posting
+es|qué anuncios tiene la competencia|competitor-ads,search-ads-by-country
+es|pedidos que tengo que enviar hoy|late-shipments,marketplace-orders
+es|becas para estudiar fuera|scholarship-search
+es|marca registrada|trademark-check
+es|correos sin contestar|follow-up-reminders,check-multiple-gmail-accounts
+es|mi web no abre en otros países|website-block-check
+es|rellenar un formulario con datos de excel|fill-web-form-from-excel
+es|entradas para un concierto|event-ticket-watch
+es|devoluciones de clientes|amazon-returns-report,refund-request-list
+es|cuánto gana un programador|salary-research
+fr|qui vend moins cher que moi|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+fr|répondre aux avis clients|google-review-reply,product-review-replies
+fr|factures impayées|unpaid-invoice-check
+fr|billet de train pas cher|train-ticket-compare
+fr|trouver un appartement à louer|rental-listing-alert,property-listings-to-table
+fr|appels d'offres|tender-alerts
+fr|surveiller une page web|website-change-monitor,page-word-alert,competitor-website-monitor
+fr|mes publicités refusées|disapproved-ads-checker
+fr|combien d'abonnés j'ai|social-stats-table,youtube-channel-stats
+fr|rupture de stock bientôt|low-stock-alert
+fr|table libre au restaurant ce soir|restaurant-table-watch
+fr|formulaire de contact cassé|contact-form-test
+fr|mots clés que les gens tapent|search-suggestions-by-country,keyword-ideas-by-country,search-term-review
+fr|le bandeau cookies est-il conforme|cookie-banner-checker
+fr|comparer les prix des courses|grocery-price-comparison
+fr|voiture d'occasion|used-car-price-tracker
+fr|entreprises d'un annuaire|directory-to-sheet,company-register-lookup,company-list-enrichment
+fr|dates limites de mes devoirs|course-deadlines
+pt|quem vende mais barato que eu|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+pt|responder clientes irritados|google-review-reply,product-review-replies,support-ticket-triage,amazon-buyer-messages
+pt|baixar notas fiscais|download-invoices-from-portals,amazon-invoices-download
+pt|passagem aérea barata|flight-price-alert,flight-price-by-country
+pt|vagas de emprego|job-search-table,job-posting-tracker,remote-jobs-by-country
+pt|links quebrados no site|broken-link-checker,help-center-check
+pt|o que falam da minha marca|brand-mention-monitoring,press-coverage-list,mentions-and-tags,ai-answer-mentions
+pt|perfil está vazando ip real|dns-webrtc-leak-check,proxy-fingerprint-match
+pt|estoque acabando|low-stock-alert
+pt|copiar lista de um site para planilha|web-page-to-table,directory-to-sheet
+pt|quanto gastei em anúncios ontem|ad-spend-report,ad-spend-tracker
+pt|cupom que funciona|coupon-code-check
+pt|quando chega minha encomenda|parcel-tracking,order-status-replies
+pt|apagar posts antigos|old-posts-cleanup
+pt|preço da netflix em outros países|subscription-price-by-country
+pt|agenda da semana|calendar-week-overview
+pt|concorrentes no instagram|competitor-social-tracker
+pt|domínio vai vencer|domain-expiry-check
+ru|кто продаёт дешевле меня|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+ru|ответить на плохие отзывы|google-review-reply,product-review-replies
+ru|скачать счета за месяц|download-invoices-from-portals,amazon-invoices-download
+ru|дешёвые авиабилеты|flight-price-alert,flight-price-by-country
+ru|снять квартиру|rental-listing-alert,property-listings-to-table,rent-price-by-area
+ru|битые ссылки|broken-link-checker,help-center-check
+ru|прогреть аккаунт|warm-up-profile
+ru|утечка айпи|dns-webrtc-leak-check,proxy-fingerprint-match
+ru|какую рекламу крутят конкуренты|competitor-ads,search-ads-by-country
+ru|выложить пост во все аккаунты|post-to-multiple-accounts,content-calendar-posting
+ru|где моя посылка|parcel-tracking,order-status-replies
+ru|сколько платят дизайнеру в Берлине|salary-research
+ru|товар заканчивается на складе|low-stock-alert
+ru|парсинг сайта в таблицу|web-page-to-table,directory-to-sheet
+ru|письма попадают в спам|email-delivery-check
+ru|тендеры и госзакупки|tender-alerts
+ru|позиция сайта в гугле|google-rank-by-country,google-results-by-country
+ru|почему отклонили объявление|disapproved-ads-checker
+ja|競合より安いか調べたい|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+ja|怒っているお客様に返信|google-review-reply,product-review-replies,support-ticket-triage,amazon-buyer-messages
+ja|請求書をまとめてダウンロード|download-invoices-from-portals,amazon-invoices-download
+ja|安い航空券|flight-price-alert,flight-price-by-country
+ja|賃貸の新着|rental-listing-alert,property-listings-to-table
+ja|リンク切れ|broken-link-checker,help-center-check
+ja|在庫が少ない商品|low-stock-alert
+ja|再入荷したら知らせて|back-in-stock-alert
+ja|検索順位を調べる|google-rank-by-country,google-results-by-country,local-rank-check
+ja|荷物の追跡|parcel-tracking
+ja|複数アカウントに同時投稿|post-to-multiple-accounts,content-calendar-posting
+ja|広告が不承認になった|disapproved-ads-checker
+ja|サイトの表をエクセルに|web-page-to-table,directory-to-sheet
+ja|誤字を見つける|website-proofreading
+ja|今週の予定|calendar-week-overview
+ja|IPが漏れていないか|dns-webrtc-leak-check,proxy-fingerprint-match
+ja|中古車の値段|used-car-price-tracker
+ja|求人を探す|job-search-table,remote-jobs-by-country,job-posting-tracker
+ko|누가 나보다 싸게 파나|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+ko|나쁜 리뷰에 답글 달기|google-review-reply,product-review-replies
+ko|세금계산서 내려받기|download-invoices-from-portals,amazon-invoices-download
+ko|항공권 싸게 사기|flight-price-alert,flight-price-by-country
+ko|월세 방 구하기|rental-listing-alert,property-listings-to-table,rent-price-by-area
+ko|깨진 링크 찾기|broken-link-checker,help-center-check
+ko|재고 부족 알림|low-stock-alert
+ko|택배 어디쯤 왔나|parcel-tracking
+ko|여러 계정에 글 올리기|post-to-multiple-accounts,content-calendar-posting
+ko|경쟁사 광고 보기|competitor-ads,search-ads-by-country
+ko|구글 검색 순위|google-rank-by-country,google-results-by-country,local-rank-check
+ko|웹사이트 표를 엑셀로|web-page-to-table,directory-to-sheet
+ko|유튜브 댓글 정리|youtube-comments-to-excel
+ko|이력서 지원 현황|job-application-status
+ko|메일이 스팸으로 가는지|email-delivery-check
+ko|맞춤법 검사|website-proofreading
+ko|콘서트 티켓 예매|event-ticket-watch
+ko|중고차 시세|used-car-price-tracker
+tr|kim benden ucuza satıyor|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+tr|kızgın müşterilere cevap|google-review-reply,product-review-replies,support-ticket-triage,amazon-buyer-messages
+tr|faturaları indir|download-invoices-from-portals,amazon-invoices-download
+tr|ucuz uçak bileti|flight-price-alert,flight-price-by-country
+tr|kiralık ev|rental-listing-alert,property-listings-to-table,rent-price-by-area
+tr|kırık bağlantılar|broken-link-checker,help-center-check
+tr|stok bitiyor|low-stock-alert
+tr|kargom nerede|parcel-tracking,order-status-replies
+tr|tüm hesaplarda paylaşım yap|post-to-multiple-accounts,content-calendar-posting
+tr|rakiplerin reklamları|competitor-ads,search-ads-by-country
+tr|google sıralamam|google-rank-by-country,google-results-by-country,local-rank-check
+tr|siteden excele veri çek|web-page-to-table,directory-to-sheet
+tr|yazım hatalarını bul|website-proofreading
+tr|iş ilanları|job-search-table,remote-jobs-by-country,job-posting-tracker,job-ad-visibility
+tr|ihale takibi|tender-alerts
+tr|reklamım neden reddedildi|disapproved-ads-checker
+tr|ikinci el araba|used-car-price-tracker
+tr|marka adı alınmış mı|trademark-check
+vi|ai bán rẻ hơn tôi|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+vi|trả lời khách hàng tức giận|google-review-reply,product-review-replies,support-ticket-triage,amazon-buyer-messages
+vi|tải hóa đơn|download-invoices-from-portals,amazon-invoices-download
+vi|vé máy bay giá rẻ|flight-price-alert,flight-price-by-country
+vi|thuê căn hộ|rental-listing-alert,property-listings-to-table,rent-price-by-area
+vi|liên kết hỏng|broken-link-checker,help-center-check
+vi|hàng sắp hết|low-stock-alert
+vi|đơn hàng của tôi ở đâu|parcel-tracking,order-status-replies
+vi|đăng bài lên nhiều tài khoản|post-to-multiple-accounts,content-calendar-posting
+vi|quảng cáo của đối thủ|competitor-ads,search-ads-by-country
+vi|thứ hạng google|google-rank-by-country,google-results-by-country,local-rank-check
+vi|lấy dữ liệu web ra excel|web-page-to-table,directory-to-sheet
+vi|lỗi chính tả|website-proofreading
+vi|tìm việc làm|job-search-table,remote-jobs-by-country,job-posting-tracker
+vi|bị bóp tương tác instagram|instagram-shadowban-check
+vi|lộ ip thật|dns-webrtc-leak-check,proxy-fingerprint-match
+vi|hủy nhận bản tin|unsubscribe-newsletters
+vi|nuôi tài khoản mới|warm-up-profile
+zh|谁卖得比我便宜|competitor-price-tracker,map-price-monitor,cheapest-shop-finder
+zh|回复生气的顾客|google-review-reply,product-review-replies,support-ticket-triage,amazon-buyer-messages
+zh|下载发票|download-invoices-from-portals,amazon-invoices-download
+zh|便宜机票|flight-price-alert,flight-price-by-country
+zh|租房|rental-listing-alert,property-listings-to-table,rent-price-by-area
+zh|死链检查|broken-link-checker,help-center-check
+zh|快没库存了|low-stock-alert
+zh|快递到哪了|parcel-tracking
+zh|一键发布到多个账号|post-to-multiple-accounts,content-calendar-posting
+zh|竞争对手的广告|competitor-ads,search-ads-by-country
+zh|谷歌排名|google-rank-by-country,google-results-by-country,local-rank-check
+zh|网页数据导出表格|web-page-to-table,directory-to-sheet
+zh|错别字|website-proofreading
+zh|找工作|job-search-table,remote-jobs-by-country,job-posting-tracker
+zh|养号|warm-up-profile
+zh|真实IP泄露|dns-webrtc-leak-check,proxy-fingerprint-match
+zh|广告被拒原因|disapproved-ads-checker
+zh|二手车价格|used-car-price-tracker

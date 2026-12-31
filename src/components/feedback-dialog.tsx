@@ -318,13 +318,19 @@ export function FeedbackDialog({
                         "flex cursor-pointer flex-col items-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 outline-none",
                         "bg-foreground/5 text-muted-foreground hover:bg-foreground/8 hover:text-foreground",
                         "focus-visible:ring-2 focus-visible:ring-ring",
-                        "data-[state=checked]:bg-primary/10 data-[state=checked]:text-foreground data-[state=checked]:inset-ring data-[state=checked]:inset-ring-primary/50",
+                        "relative data-[state=checked]:row-chosen data-[state=checked]:row-text",
                       )}
                     >
                       <Icon className="size-4" aria-hidden="true" />
                       <span className="max-w-full truncate">
                         {t(`feedback.kinds.${id}.label`)}
                       </span>
+                      {kind === id && (
+                        <LuCheck
+                          className="absolute top-2 right-2 size-3"
+                          aria-hidden="true"
+                        />
+                      )}
                     </RadioGroupPrimitive.Item>
                   ))}
                 </RadioGroupPrimitive.Root>

@@ -9,7 +9,7 @@ across multiple operating systems and installation methods.
 ### macOS
 - **Format**: DMG files
 - **Installation**: Replaces the .app bundle in place
-- **Architecture**: Supports both x64 and aarch64 (Apple Silicon)
+- **Architecture**: Apple Silicon
 
 ### Windows
 - **Formats**: MSI (preferred), EXE, ZIP
@@ -18,7 +18,7 @@ across multiple operating systems and installation methods.
   - EXE: Silent installation with multiple fallback flags (NSIS, Inno Setup)
   - ZIP: Binary replacement
   - Portable ZIP: files swapped at restart, data kept (`portable_update.rs`)
-- **Architecture**: Supports both x64 and x86_64
+- **Architecture**: x64 and ARM64. An x64 Donut on an ARM PC moves to the ARM64 build
 
 ### Linux
 - **Formats**: DEB, RPM, AppImage, TAR.GZ
@@ -27,7 +27,7 @@ across multiple operating systems and installation methods.
   - **RPM**: Uses rpm, dnf, yum, or zypper with pkexec
   - **AppImage**: Direct replacement or installation to ~/.local/bin
   - **TAR.GZ**: Binary extraction and replacement
-- **Architecture**: Supports x64, x86_64, amd64, aarch64, arm64
+- **Architecture**: x64 and ARM64
 
 ## Linux Installation Detection
 
@@ -324,7 +324,9 @@ impl AppAutoUpdater {
         .collect()
     };
 
-    let Some(latest_release) = filtered_releases.first().copied() else {
+    let Some(latest_release) = newest_for_this_system(&filtered_releases, |assets| {
+      self.get_download_url_for_platform(assets).is_some()
+    }) else {
       return (
         None,
         "-".to_string(),
@@ -333,7 +335,13 @@ impl AppAutoUpdater {
     };
     let latest = latest_release.tag_name.clone();
 
-    if !self.should_update(&current_version, &latest_release.tag_name, is_nightly) {
+    if !self.should_update(&current_version, &latest_release.tag_name, is_nightly)
+      && !moves_to_native_build(
+        crate::browser_version_manager::is_emulated(),
+        &current_version,
+        latest_release,
+      )
+    {
       return (None, latest, "none".to_string());
     }
 
@@ -711,7 +719,10 @@ impl AppAutoUpdater {
 
     #[cfg(target_os = "windows")]
     {
-      let archs = windows_asset_archs(&crate::browser_version_manager::host_platform().1);
+      let archs = windows_asset_archs(
+        &crate::browser_version_manager::host_platform().1,
+        crate::browser_version_manager::is_emulated(),
+      );
       if crate::app_dirs::is_portable() {
         return archs
           .iter()
@@ -1035,16 +1046,16 @@ impl AppAutoUpdater {
     Ok(())
   }
 
-  /// Download the update file without progress tracking (silent download)
   /// Where an update is downloaded. A portable copy keeps it on its own drive.
+  #[cfg(target_os = "windows")]
   fn download_dir() -> PathBuf {
-    #[cfg(target_os = "windows")]
     if let Some(install_dir) = crate::app_dirs::portable_dir() {
       return crate::portable_update::update_dir(install_dir);
     }
     std::env::temp_dir().join("donut_app_update")
   }
 
+  /// Download the update file without progress tracking (silent download)
   async fn download_update_silent(
     &self,
     download_url: &str,
@@ -1115,8 +1126,18 @@ impl AppAutoUpdater {
     update_info: &AppUpdateInfo,
     stage: &mut &'static str,
   ) -> Result<(String, u64, &'static str), Box<dyn std::error::Error + Send + Sync>> {
+    #[cfg(target_os = "windows")]
     let temp_dir = Self::download_dir();
+    #[cfg(target_os = "windows")]
     fs::create_dir_all(&temp_dir)?;
+    // A new name each time: with a fixed one, another user of the machine could
+    // make the folder first and change the file after its checksum was checked.
+    #[cfg(not(target_os = "windows"))]
+    let download = tempfile::Builder::new()
+      .prefix("donut_app_update-")
+      .tempdir()?;
+    #[cfg(not(target_os = "windows"))]
+    let temp_dir = download.path().to_path_buf();
 
     let filename = update_info
       .download_url
@@ -1982,6 +2003,22 @@ impl AppAutoUpdater {
     Ok(())
   }
 
+  /// Starts `app_path` once process `pid` has exited. The script is an argument:
+  /// as a file in the temp folder, another user could change it before it runs.
+  #[cfg(unix)]
+  fn relaunch_after_exit(pid: u32, app_path: &Path) -> Command {
+    const SCRIPT: &str = if cfg!(target_os = "macos") {
+      r#"while kill -0 "$1" 2>/dev/null; do sleep 0.5; done; sleep 1; open "$2""#
+    } else {
+      r#"while kill -0 "$1" 2>/dev/null; do sleep 0.5; done; sleep 1; "$2" &"#
+    };
+    let mut command = Command::new("sh");
+    command
+      .args(["-c", SCRIPT, "donut-restart", &pid.to_string()])
+      .arg(app_path);
+    command
+  }
+
   /// Restart the application
   async fn restart_application(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     #[cfg(target_os = "macos")]
@@ -1989,43 +2026,7 @@ impl AppAutoUpdater {
       let app_path = self.get_current_app_path()?;
       let current_pid = std::process::id();
 
-      // Create a temporary restart script
-      let temp_dir = std::env::temp_dir();
-      let script_path = temp_dir.join("donut_restart.sh");
-
-      // Create the restart script content
-      let script_content = format!(
-        r#"#!/bin/sh
-# Wait for the current process to exit
-while kill -0 {} 2>/dev/null; do
-  sleep 0.5
-done
-
-# Wait a bit more to ensure clean exit
-sleep 1
-
-# Start the new application
-open "{}"
-
-# Clean up this script
-rm "{}"
-"#,
-        current_pid,
-        app_path.to_str().unwrap(),
-        script_path.to_str().unwrap()
-      );
-
-      // Write the script to file
-      fs::write(&script_path, script_content)?;
-
-      // Make the script executable
-      let _ = Command::new("chmod")
-        .args(["+x", script_path.to_str().unwrap()])
-        .output();
-
-      // Execute the restart script in the background
-      let mut cmd = Command::new("sh");
-      cmd.arg(script_path.to_str().unwrap());
+      let mut cmd = Self::relaunch_after_exit(current_pid, &app_path);
 
       // Detach the process completely
       use std::os::unix::process::CommandExt;
@@ -2156,43 +2157,7 @@ rm "{}"
       let app_path = self.get_current_app_path()?;
       let current_pid = std::process::id();
 
-      // Create a temporary restart script
-      let temp_dir = std::env::temp_dir();
-      let script_path = temp_dir.join("donut_restart.sh");
-
-      // Create the restart script content
-      let script_content = format!(
-        r#"#!/bin/sh
-# Wait for the current process to exit
-while kill -0 {} 2>/dev/null; do
-  sleep 0.5
-done
-
-# Wait a bit more to ensure clean exit
-sleep 1
-
-# Start the new application
-"{}" &
-
-# Clean up this script
-rm "{}"
-"#,
-        current_pid,
-        app_path.to_str().unwrap(),
-        script_path.to_str().unwrap()
-      );
-
-      // Write the script to file
-      fs::write(&script_path, script_content)?;
-
-      // Make the script executable
-      let _ = Command::new("chmod")
-        .args(["+x", script_path.to_str().unwrap()])
-        .output();
-
-      // Execute the restart script in the background
-      let mut cmd = Command::new("sh");
-      cmd.arg(script_path.to_str().unwrap());
+      let mut cmd = Self::relaunch_after_exit(current_pid, &app_path);
 
       // Detach the process completely
       use std::os::unix::process::CommandExt;
@@ -2420,16 +2385,43 @@ enum PendingUpdate {
 #[cfg(target_os = "windows")]
 static PENDING_UPDATE: std::sync::Mutex<Option<PendingUpdate>> = std::sync::Mutex::new(None);
 
-/// The CPU names in the Windows assets this machine runs, best first. Windows
-/// on ARM runs the x64 build too, which keeps it updated from a release with
-/// no ARM64 build, and an x64 Donut on ARM moves to the ARM64 build.
+/// The CPU names in the Windows assets this copy takes, best first. An x64
+/// Donut on an ARM PC moves to the ARM64 build, and keeps getting x64 updates
+/// from a release that has none. An ARM64 Donut never goes back to emulation.
 #[cfg(any(target_os = "windows", test))]
-fn windows_asset_archs(native_arch: &str) -> &'static [&'static str] {
-  if native_arch == "arm64" {
-    &["arm64", "x64"]
-  } else {
-    &["x64"]
+fn windows_asset_archs(native_arch: &str, emulated: bool) -> &'static [&'static str] {
+  match (native_arch, emulated) {
+    ("arm64", true) => &["arm64", "x64"],
+    ("arm64", false) => &["arm64"],
+    _ => &["x64"],
   }
+}
+
+/// The newest release with a file for this copy. A release can go out without
+/// one system when its build failed. It has its checksums by then, so one
+/// without them is still being built and is waited for. When no release has a
+/// file, as for an AppImage, the newest one is still worth telling about.
+fn newest_for_this_system<'a>(
+  releases: &[&'a AppRelease],
+  has_file: impl Fn(&[AppReleaseAsset]) -> bool,
+) -> Option<&'a AppRelease> {
+  releases
+    .iter()
+    .find(|release| {
+      has_file(&release.assets) || AppAutoUpdater::find_checksums_url(&release.assets).is_none()
+    })
+    .or(releases.first())
+    .copied()
+}
+
+/// Whether an emulated x64 copy should install the release it already has once
+/// more, now as the ARM64 build.
+fn moves_to_native_build(emulated: bool, current_version: &str, release: &AppRelease) -> bool {
+  emulated
+    && release.tag_name == current_version
+    && release.assets.iter().any(|asset| {
+      asset.name.ends_with("_arm64-setup.exe") || asset.name.ends_with("_arm64-portable.zip")
+    })
 }
 
 /// The commit date of a nightly tag without its `nightly-` prefix
@@ -2642,7 +2634,7 @@ mod tests {
   }
 
   #[test]
-  fn windows_on_arm_takes_the_arm64_build_and_falls_back_to_x64() {
+  fn windows_on_arm_moves_to_the_arm64_build_and_never_back() {
     let assets = |names: &[&str]| -> Vec<AppReleaseAsset> {
       names
         .iter()
@@ -2654,8 +2646,8 @@ mod tests {
         })
         .collect()
     };
-    let pick = |assets: &[AppReleaseAsset], native: &str| {
-      windows_asset_archs(native)
+    let pick = |assets: &[AppReleaseAsset], native: &str, emulated: bool| {
+      windows_asset_archs(native, emulated)
         .iter()
         .find_map(|arch| crate::portable_update::asset_url(assets, arch))
     };
@@ -2663,21 +2655,74 @@ mod tests {
       "Donut_0.38.0_x64-portable.zip",
       "Donut_0.38.0_arm64-portable.zip",
     ]);
+    for emulated in [true, false] {
+      assert_eq!(
+        pick(&both, "arm64", emulated).as_deref(),
+        Some("https://example.invalid/Donut_0.38.0_arm64-portable.zip")
+      );
+    }
     assert_eq!(
-      pick(&both, "arm64").as_deref(),
-      Some("https://example.invalid/Donut_0.38.0_arm64-portable.zip")
-    );
-    assert_eq!(
-      pick(&both, "x64").as_deref(),
+      pick(&both, "x64", false).as_deref(),
       Some("https://example.invalid/Donut_0.38.0_x64-portable.zip")
     );
     let x64_only = assets(&["Donut_0.37.3_x64-portable.zip"]);
     assert_eq!(
-      pick(&x64_only, "arm64").as_deref(),
+      pick(&x64_only, "arm64", true).as_deref(),
       Some("https://example.invalid/Donut_0.37.3_x64-portable.zip")
     );
+    assert_eq!(pick(&x64_only, "arm64", false), None);
     let arm64_only = assets(&["Donut_0.38.0_arm64-portable.zip"]);
-    assert_eq!(pick(&arm64_only, "x64"), None);
+    assert_eq!(pick(&arm64_only, "x64", false), None);
+  }
+
+  #[test]
+  fn an_emulated_copy_takes_its_own_release_again_as_arm64() {
+    let release = |names: &[&str]| AppRelease {
+      assets: names
+        .iter()
+        .map(|name| AppReleaseAsset {
+          name: name.to_string(),
+          browser_download_url: String::new(),
+          size: 1,
+          digest: None,
+        })
+        .collect(),
+      ..listed("v0.39.0", "2027-01-10T00:00:00Z", true)
+    };
+    let both = release(&["Donut_0.39.0_x64-setup.exe", "Donut_0.39.0_arm64-setup.exe"]);
+    assert!(moves_to_native_build(true, "v0.39.0", &both));
+    assert!(!moves_to_native_build(false, "v0.39.0", &both));
+    assert!(!moves_to_native_build(true, "v0.40.0", &both));
+    let x64_only = release(&["Donut_0.39.0_x64-setup.exe"]);
+    assert!(!moves_to_native_build(true, "v0.39.0", &x64_only));
+  }
+
+  #[test]
+  fn a_release_without_this_system_is_passed_over() {
+    let day = "2027-01-10T00:00:00Z";
+    let without = AppRelease {
+      assets: listed("v0.40.0", day, true)
+        .assets
+        .into_iter()
+        .filter(|asset| asset.name == AppAutoUpdater::CHECKSUMS_ASSET_NAME)
+        .collect(),
+      ..listed("v0.40.0", day, true)
+    };
+    let with = listed("v0.39.0", day, true);
+    let has_file =
+      |assets: &[AppReleaseAsset]| assets.iter().any(|asset| asset.name.ends_with(".dmg"));
+    let pick = |releases: &[&AppRelease]| {
+      newest_for_this_system(releases, has_file).map(|release| release.tag_name.clone())
+    };
+    assert_eq!(pick(&[&without, &with]).as_deref(), Some("v0.39.0"));
+
+    let building = AppRelease {
+      assets: Vec::new(),
+      ..listed("v0.41.0", day, false)
+    };
+    assert_eq!(pick(&[&building, &with]).as_deref(), Some("v0.41.0"));
+    assert_eq!(pick(&[&without]).as_deref(), Some("v0.40.0"));
+    assert_eq!(pick(&[]), None);
   }
 
   #[test]
@@ -2703,6 +2748,12 @@ mod tests {
       AppReleaseAsset {
         name: "Donut_0.1.0_x64-setup.exe".to_string(),
         browser_download_url: "https://example.com/x64-setup.exe".to_string(),
+        size: 12345,
+        digest: None,
+      },
+      AppReleaseAsset {
+        name: "Donut_0.1.0_arm64-setup.exe".to_string(),
+        browser_download_url: "https://example.com/arm64-setup.exe".to_string(),
         size: 12345,
         digest: None,
       },
@@ -2761,6 +2812,31 @@ mod tests {
         "Linux should prefer DEB, RPM, AppImage, or TAR.GZ files"
       );
     }
+  }
+
+  #[cfg(target_os = "linux")]
+  #[test]
+  fn the_app_starts_again_once_the_old_process_is_gone() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let app = dir.path().join("Donut \"$(false)\" app");
+    let started = dir.path().join("started");
+    std::fs::write(&app, format!("#!/bin/sh\ntouch '{}'\n", started.display())).unwrap();
+    std::fs::set_permissions(&app, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let mut old = Command::new("sleep").arg("60").spawn().unwrap();
+    let mut relaunch = AppAutoUpdater::relaunch_after_exit(old.id(), &app)
+      .spawn()
+      .unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    assert!(!started.exists(), "the old process still runs");
+    old.kill().unwrap();
+    old.wait().unwrap();
+    assert!(relaunch.wait().unwrap().success());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !started.exists() && std::time::Instant::now() < deadline {
+      std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert!(started.exists());
   }
 
   #[test]
@@ -2879,6 +2955,12 @@ mod tests {
       AppReleaseAsset {
         name: "Donut.Browser_0.1.0_x64.msi".to_string(),
         browser_download_url: "https://example.com/x64.msi".to_string(),
+        size: 12345,
+        digest: None,
+      },
+      AppReleaseAsset {
+        name: "Donut.Browser_0.1.0_arm64.msi".to_string(),
+        browser_download_url: "https://example.com/arm64.msi".to_string(),
         size: 12345,
         digest: None,
       },

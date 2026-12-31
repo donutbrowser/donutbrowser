@@ -54,14 +54,8 @@ export function TitleCard({
         <motion.p
           className="text-lg font-medium"
           initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 1, 0.45, 1] }}
-          transition={{
-            delay: 0.7,
-            duration: 2.4,
-            times: [0, 0.2, 0.6, 1],
-            repeat: Number.POSITIVE_INFINITY,
-            repeatType: "reverse",
-          }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.7, duration: 0.4 }}
         >
           {text("start")}
         </motion.p>

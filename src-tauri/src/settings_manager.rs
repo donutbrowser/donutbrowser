@@ -338,6 +338,14 @@ pub struct AppSettings {
   /// copy is always re-encrypted regardless of this flag.
   #[serde(default)]
   pub keep_decrypted_profiles_in_ram: bool,
+  /// Whether running profiles show live pictures. None, on, until the person
+  /// chose.
+  /// Written by the commands of `live_view` only, as is the list below.
+  #[serde(default)]
+  pub live_pictures: Option<bool>,
+  /// Ids of the profiles that show no picture.
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub live_pictures_hidden: Vec<String>,
   /// Feature tips. Whether a tip may appear on the Profiles page, at most
   /// one a day. Off is the user's choice, made in the tips catalog or on the
   /// tip itself.
@@ -450,6 +458,15 @@ pub struct AppSettings {
   /// Written only by `set_interface_zoom`.
   #[serde(default = "default_interface_zoom")]
   pub interface_zoom: u16,
+  /// How the Profiles page shows the profiles. None until the person chose:
+  /// a new install starts with the grid, an older one keeps its table and is
+  /// asked once. Written only by `set_profiles_view`.
+  #[serde(default)]
+  pub profiles_view: Option<ProfilesView>,
+  /// The width of a tile of the grid in pixels. Written only by
+  /// `set_profiles_tile_size`.
+  #[serde(default = "default_profiles_tile_size")]
+  pub profiles_tile_size: u16,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
@@ -558,6 +575,71 @@ pub fn set_interface_zoom(app_handle: tauri::AppHandle, zoom: u16) -> Result<u16
   Ok(zoom)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProfilesView {
+  Grid,
+  Table,
+}
+
+/// Tile widths of the grid, the same as in
+/// `src/components/profile-grid/grid-layout.ts`.
+pub const MIN_PROFILES_TILE_SIZE: u16 = 118;
+pub const MAX_PROFILES_TILE_SIZE: u16 = 300;
+pub const DEFAULT_PROFILES_TILE_SIZE: u16 = 150;
+
+fn default_profiles_tile_size() -> u16 {
+  DEFAULT_PROFILES_TILE_SIZE
+}
+
+/// What the Profiles page needs to draw itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfilesViewState {
+  view: ProfilesView,
+  tile_size: u16,
+  /// An install from before the grid that was not asked yet.
+  undecided: bool,
+}
+
+fn profiles_view_state(settings: &AppSettings) -> ProfilesViewState {
+  let undecided = settings.profiles_view.is_none() && settings.onboarding_completed;
+  ProfilesViewState {
+    view: settings.profiles_view.unwrap_or(if undecided {
+      ProfilesView::Table
+    } else {
+      ProfilesView::Grid
+    }),
+    tile_size: settings
+      .profiles_tile_size
+      .clamp(MIN_PROFILES_TILE_SIZE, MAX_PROFILES_TILE_SIZE),
+    undecided,
+  }
+}
+
+#[tauri::command]
+pub fn get_profiles_view() -> Result<ProfilesViewState, String> {
+  SettingsManager::instance()
+    .load_settings()
+    .map(|settings| profiles_view_state(&settings))
+    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))
+}
+
+#[tauri::command]
+pub fn set_profiles_view(view: ProfilesView) -> Result<(), String> {
+  SettingsManager::instance()
+    .edit(|settings| settings.profiles_view = Some(view))
+    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))
+}
+
+#[tauri::command]
+pub fn set_profiles_tile_size(size: u16) -> Result<(), String> {
+  let size = size.clamp(MIN_PROFILES_TILE_SIZE, MAX_PROFILES_TILE_SIZE);
+  SettingsManager::instance()
+    .edit(|settings| settings.profiles_tile_size = size)
+    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))
+}
+
 fn default_system_notifications() -> bool {
   true
 }
@@ -635,6 +717,8 @@ impl Default for AppSettings {
       onboarding_completed: false,
       disable_auto_updates: false,
       keep_decrypted_profiles_in_ram: false,
+      live_pictures: None,
+      live_pictures_hidden: Vec::new(),
       tips_auto_show: true,
       tips_seen: Vec::new(),
       tips_last_auto_shown_at: None,
@@ -663,6 +747,8 @@ impl Default for AppSettings {
       launch_at_login: false,
       reopen_running_profiles: false,
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
+      profiles_view: None,
+      profiles_tile_size: DEFAULT_PROFILES_TILE_SIZE,
     }
   }
 }
@@ -1068,6 +1154,12 @@ pub async fn save_app_settings(
       keep_tips_state(&mut settings, current);
       settings.window_resize_warning_dismissed = current.window_resize_warning_dismissed;
       settings.interface_zoom = current.interface_zoom;
+      settings.profiles_view = current.profiles_view;
+      settings.profiles_tile_size = current.profiles_tile_size;
+      settings.live_pictures = current.live_pictures;
+      settings
+        .live_pictures_hidden
+        .clone_from(&current.live_pictures_hidden);
       settings.mcp_remote_enabled = current.mcp_remote_enabled;
       settings.mcp_remote_key_id = current.mcp_remote_key_id.clone();
       settings.feedback_sent_at = current.feedback_sent_at;
@@ -2005,6 +2097,40 @@ mod tests {
   }
 
   #[test]
+  fn a_new_install_starts_with_the_grid_and_an_older_one_is_asked_once() {
+    let mut settings = AppSettings::default();
+    let new = profiles_view_state(&settings);
+    assert_eq!((new.view, new.undecided), (ProfilesView::Grid, false));
+
+    settings.onboarding_completed = true;
+    let older = profiles_view_state(&settings);
+    assert_eq!((older.view, older.undecided), (ProfilesView::Table, true));
+
+    for choice in [ProfilesView::Grid, ProfilesView::Table] {
+      settings.profiles_view = Some(choice);
+      let asked = profiles_view_state(&settings);
+      assert_eq!((asked.view, asked.undecided), (choice, false));
+    }
+  }
+
+  #[test]
+  fn a_tile_size_outside_the_slider_is_brought_back() {
+    let settings = AppSettings {
+      profiles_tile_size: 4,
+      ..Default::default()
+    };
+    assert_eq!(
+      profiles_view_state(&settings).tile_size,
+      MIN_PROFILES_TILE_SIZE
+    );
+    let old: AppSettings = serde_json::from_str("{}").expect("an older settings file");
+    assert_eq!(
+      profiles_view_state(&old).tile_size,
+      DEFAULT_PROFILES_TILE_SIZE
+    );
+  }
+
+  #[test]
   fn test_unreadable_table_preferences_reset_to_defaults() {
     let (manager, _temp_dir, _guard) = create_test_settings_manager();
     let directory = manager.get_settings_dir();
@@ -2246,6 +2372,8 @@ mod tests {
       onboarding_completed: false,
       disable_auto_updates: false,
       keep_decrypted_profiles_in_ram: false,
+      live_pictures: None,
+      live_pictures_hidden: Vec::new(),
       tips_auto_show: true,
       tips_seen: Vec::new(),
       tips_last_auto_shown_at: None,
@@ -2274,6 +2402,8 @@ mod tests {
       launch_at_login: false,
       reopen_running_profiles: false,
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
+      profiles_view: None,
+      profiles_tile_size: DEFAULT_PROFILES_TILE_SIZE,
     };
 
     let save_result = manager.save_settings(&test_settings);

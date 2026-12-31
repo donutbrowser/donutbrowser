@@ -120,6 +120,14 @@ pub fn forget(profile_id: &str) {
   update(|store| store.remove(profile_id).is_some());
 }
 
+/// How often each profile was launched on this device, by its id.
+pub fn launches() -> BTreeMap<String, u64> {
+  read_store()
+    .into_iter()
+    .map(|(id, activity)| (id, activity.launches))
+    .collect()
+}
+
 /// The activity of one profile on this device; zero when it never ran here.
 #[tauri::command]
 pub fn get_profile_activity(profile_id: String) -> ProfileActivity {

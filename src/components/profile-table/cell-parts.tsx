@@ -1,3 +1,4 @@
+import { LuCheck } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,4 +37,16 @@ export function EmptyCellValue({
 /** Names an editable cell's control for screen readers: "Tags for X: ". */
 export function CellLabel({ text }: { text: string }) {
   return <span className="sr-only">{`${text}: `}</span>;
+}
+
+/** The mark of the chosen entry of a list. It keeps its room, so no name moves. */
+export function PickMark({ on = false }: { on?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-3.5 shrink-0 place-items-center"
+    >
+      {on && <LuCheck className="size-3.5" />}
+    </span>
+  );
 }

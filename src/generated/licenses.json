@@ -840,6 +840,10 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
+    "name": "cron",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
     "name": "crossbeam-channel",
     "license": "Apache-2.0 OR MIT"
   },
@@ -1696,6 +1700,10 @@
     "license": "MIT"
   },
   {
+    "name": "Lucide",
+    "license": "ISC"
+  },
+  {
     "name": "lzma-rust2",
     "license": "Apache-2.0"
   },
@@ -2296,6 +2304,10 @@
     "license": "BSD-3-Clause OR Apache-2.0"
   },
   {
+    "name": "qrcodegen",
+    "license": "MIT"
+  },
+  {
     "name": "quick-error",
     "license": "Apache-2.0 OR MIT"
   },
@@ -2612,6 +2624,10 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
+    "name": "Simple Icons",
+    "license": "CC0-1.0"
+  },
+  {
     "name": "siphasher",
     "license": "Apache-2.0 OR MIT"
   },
@@ -2694,6 +2710,10 @@
   {
     "name": "supports-color",
     "license": "MIT"
+  },
+  {
+    "name": "SVG Logos",
+    "license": "CC0-1.0"
   },
   {
     "name": "swift-rs",

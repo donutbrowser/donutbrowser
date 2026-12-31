@@ -117,7 +117,10 @@ pub fn end_pass() {
 }
 
 pub fn record_failure(error: &SyncError) {
-  if matches!(error, SyncError::Cancelled | SyncError::NotConfigured) {
+  if matches!(
+    error,
+    SyncError::Cancelled | SyncError::NotConfigured | SyncError::Deleted
+  ) {
     return;
   }
   let state = if error.is_offline() {

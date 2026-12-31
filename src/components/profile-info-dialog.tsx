@@ -39,6 +39,7 @@ import {
   LuUsers,
   LuX,
 } from "react-icons/lu";
+import { useCreditFormat } from "@/components/credits/credit-format";
 import { DnsServerField } from "@/components/dns-server-field";
 import { LogViewer } from "@/components/log-viewer";
 import { NetworkRequestsPanel } from "@/components/network-requests-panel";
@@ -116,6 +117,7 @@ import { useTeamRights } from "@/hooks/use-team-rights";
 import { confirmLeave, useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { translateBackendError } from "@/lib/backend-errors";
 import { getProfileIcon, getProfileNativeOs } from "@/lib/browser-utils";
+import { getCloudProfileSize, setProfileSync } from "@/lib/cloud-profiles";
 import { linesFromText } from "@/lib/lines";
 import { MOTION_DURATION, MOTION_EASE_OUT, MOTION_SPRING } from "@/lib/motion";
 import { rotateProxyIps } from "@/lib/proxy-rotation";
@@ -128,6 +130,7 @@ import type {
   BrowserProfile,
   ProfileGroup,
   StoredProxy,
+  SyncMode,
   VpnConfig,
   WayfernConfig,
 } from "@/types";
@@ -485,6 +488,9 @@ function WindowColorSwatch({ profile }: { profile: BrowserProfile }) {
   const { t } = useTranslation();
   const [color, setColor] = React.useState(profile.window_color);
   const { saved, flash } = useSavedFlash();
+  // The picker stays mounted while the popup closes and can still report a
+  // color, rounded once more. Only a color chosen while it is open counts.
+  const picking = React.useRef(false);
 
   React.useEffect(() => {
     setColor(profile.window_color);
@@ -510,6 +516,7 @@ function WindowColorSwatch({ profile }: { profile: BrowserProfile }) {
     <div className="flex shrink-0 flex-col items-center gap-1">
       <Popover
         onOpenChange={(open) => {
+          picking.current = open;
           if (!open && color && color !== profile.window_color)
             void persist(color);
         }}
@@ -531,6 +538,7 @@ function WindowColorSwatch({ profile }: { profile: BrowserProfile }) {
             className="rounded-md border bg-background p-3 shadow-sm"
             value={color ?? DEFAULT_SWATCH_COLOR}
             onColorChange={([r, g, b]) => {
+              if (!picking.current) return;
               setColor(Color({ r, g, b }).hex().toLowerCase());
             }}
           >
@@ -1307,7 +1315,7 @@ function ProfileInfoLayout({
       {/* Top bar */}
       <div className="flex min-h-11 shrink-0 items-center gap-1.5 px-3 py-2">
         <p
-          className="min-w-0 flex-1 truncate px-1 text-xs font-semibold"
+          className="min-w-0 flex-1 truncate px-1 text-xs font-medium"
           title={profile.name}
         >
           {profile.name}
@@ -1447,7 +1455,7 @@ function ProfileInfoLayout({
                   <ProfileIcon className="size-7 shrink-0 text-foreground" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="break-words text-base font-semibold">
+                      <h3 className="break-words text-base font-medium">
                         {profile.name}
                       </h3>
                     </div>
@@ -2025,15 +2033,11 @@ function SyncSectionInline({
   const [error, setError] = React.useState<string | null>(null);
   const { saved, flash } = useSavedFlash();
 
-  const onChangeMode = async (mode: string) => {
+  const onChangeMode = async (mode: SyncMode) => {
     setIsSaving(true);
     setError(null);
     try {
-      await invoke("set_profile_sync_mode", {
-        profileId: profile.id,
-        syncMode: mode,
-      });
-      flash();
+      if (await setProfileSync(profile, mode)) flash();
     } catch (e) {
       setError(translateBackendError(t as never, e));
     } finally {
@@ -2059,7 +2063,7 @@ function SyncSectionInline({
           value={syncMode}
           disabled={isDisabled || isSaving}
           onValueChange={(v) => {
-            void onChangeMode(v);
+            void onChangeMode(v as SyncMode);
           }}
         >
           <SelectTrigger
@@ -2087,16 +2091,54 @@ function SyncSectionInline({
           </p>
           {syncStatus.error && (
             <p className="mt-1 text-xs text-destructive-text">
-              {syncStatus.error}
+              {translateBackendError(t as never, syncStatus.error)}
             </p>
           )}
         </div>
       )}
       {syncMode !== "Disabled" && (
-        <RestorePoints profileId={profile.id} isDisabled={isDisabled} />
+        <>
+          <CloudSize profileId={profile.id} status={syncStatus?.status} />
+          <RestorePoints profileId={profile.id} isDisabled={isDisabled} />
+        </>
       )}
       {error && <p className="text-xs text-destructive-text">{error}</p>}
     </div>
+  );
+}
+
+/** What the profile stores in Donut cloud. Nothing for a server of one's own. */
+function CloudSize({
+  profileId,
+  status,
+}: {
+  profileId: string;
+  status: string | undefined;
+}) {
+  const { t } = useTranslation();
+  const format = useCreditFormat();
+  const [bytes, setBytes] = React.useState<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a sync that ends changes the size
+  React.useEffect(() => {
+    let live = true;
+    getCloudProfileSize(profileId).then(
+      (size) => {
+        if (live) setBytes(size);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [profileId, status]);
+  if (bytes === null) return null;
+  return (
+    <p
+      data-slot="cloud-size"
+      className="text-xs text-muted-foreground tabular-nums"
+    >
+      {t("cloudProfiles.size", { size: format.size(bytes) })}
+    </p>
   );
 }
 

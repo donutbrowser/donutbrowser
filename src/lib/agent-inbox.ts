@@ -41,6 +41,7 @@ export function newWaits(
 /** What the agent page shows when asked to open a wait. */
 export type AgentFocus =
   | { kind: "inbox" }
+  | { kind: "telegram" }
   | { kind: "chat"; id: string }
   | { kind: "run"; id: string; profileId: string };
 

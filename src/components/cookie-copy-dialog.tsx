@@ -460,7 +460,7 @@ export function CookieCopyDialog({
                     : t("cookies.copy.noFound")}
                 </div>
               ) : (
-                <ScrollArea className="h-[clamp(150px,35vh,450px)] rounded-md border">
+                <ScrollArea className="h-[clamp(150px,35vh,450px)] rounded-lg bg-foreground/5">
                   <div className="space-y-1 p-2">
                     {filteredDomains.map((domain) => (
                       <DomainRow
@@ -546,7 +546,7 @@ function DomainRow({
 
   return (
     <AnimatedDisclosureItem>
-      <div className="flex items-center gap-2 rounded p-2 hover:bg-muted">
+      <div className="flex items-center gap-2 rounded p-2 hover:bg-foreground/5">
         <Checkbox
           checked={isAllSelected || isPartial}
           onCheckedChange={() => {
@@ -580,7 +580,7 @@ function DomainRow({
           return (
             <div
               key={`${domain.domain}-${cookie.name}`}
-              className="flex items-center gap-2 rounded p-1 text-sm hover:bg-accent/30"
+              className="flex items-center gap-2 rounded p-1 text-sm hover:bg-foreground/5"
             >
               <Checkbox
                 checked={isSelected || isAllSelected}

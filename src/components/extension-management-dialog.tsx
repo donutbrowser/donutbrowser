@@ -1295,7 +1295,7 @@ export function ExtensionManagementDialog({
               {visibleExts.map((ext) => (
                 <Tooltip key={ext.id}>
                   <TooltipTrigger asChild>
-                    <span className="grid size-6 shrink-0 place-items-center rounded-md bg-foreground/5">
+                    <span className="grid size-6 shrink-0 place-items-center">
                       {renderExtensionIcon(ext, "sm")}
                     </span>
                   </TooltipTrigger>
@@ -1643,7 +1643,7 @@ export function ExtensionManagementDialog({
                         <div className="flex items-start gap-3">
                           <span
                             aria-hidden="true"
-                            className="grid size-9 shrink-0 place-items-center rounded-lg bg-foreground/8 text-muted-foreground [&_svg]:size-4"
+                            className="mt-0.5 shrink-0 text-muted-foreground [&_svg]:size-4"
                           >
                             {pendingSource.kind === "folder" ? (
                               <LuFolder />
@@ -2099,7 +2099,7 @@ export function ExtensionManagementDialog({
                   )}
                 {/* Metadata from manifest.json */}
                 <div className="space-y-2 rounded-xl bg-foreground/5 p-3">
-                  <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                  <p className="text-xs font-medium text-muted-foreground">
                     {t("extensions.metadata")}
                   </p>
                   <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">

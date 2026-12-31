@@ -1,5 +1,9 @@
 import type { AgentChat, ChatTurn, ChatTurnEvent } from "@/lib/agent-chat";
-import type { AgentBatch, AgentTaskStatus } from "@/lib/agent-tasks";
+import type {
+  AgentBatch,
+  AgentPartial,
+  AgentTaskStatus,
+} from "@/lib/agent-tasks";
 
 /**
  * What the agent did last in each profile, for the profile table's Agent
@@ -19,6 +23,8 @@ export interface AgentRowState {
   /** The page it opened last. */
   url: string | null;
   result: string | null;
+  /** The result is not complete. */
+  partial?: AgentPartial | null;
   error: string | null;
   /** When it last changed, in ms. */
   at: number;
@@ -57,6 +63,7 @@ export function chatRowState(
     url: lastUrl(turn.steps),
     result: turn.result,
     error: turn.error,
+    partial: turn.partial ?? null,
     at: turn.finishedAt ?? turn.startedAt ?? updatedAt,
   };
 }
@@ -74,6 +81,7 @@ export function runRowStates(
       url: task.lastStep?.url ?? null,
       result: task.result,
       error: task.error,
+      partial: task.partial ?? null,
       at: task.finishedAt ?? task.startedAt ?? batch.createdAt,
     },
   ]);
@@ -100,6 +108,7 @@ export function sameRow(a: AgentRowState | undefined, b: AgentRowState) {
     a.url === b.url &&
     a.result === b.result &&
     a.error === b.error &&
+    a.partial === b.partial &&
     a.at === b.at
   );
 }

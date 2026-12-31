@@ -143,8 +143,13 @@ pub struct CookieBotSchedule {
   #[serde(default)]
   pub slots: Vec<CookieBotSlot>,
   pub timezone: String,
-  /// Server-issued preset id. Opaque here — what it expands to is the server's.
-  pub preset: String,
+  /// Server-issued preset id. Opaque here: what it expands to is the server's.
+  /// `None` for an enrolment that says only its length.
+  #[serde(default)]
+  pub preset: Option<String>,
+  /// A warm-up plan with an end, when the enrolment has one.
+  #[serde(default)]
+  pub warmup: Option<CookieBotWarmup>,
   /// The template the sites came from, or `None` for the user's own list.
   ///
   /// A built-in id (`low-intent-purchaser`) means `sites` is EMPTY on purpose:
@@ -208,6 +213,103 @@ pub struct CookieBotSchedule {
   pub updated_at: Option<String>,
 }
 
+/// A field that was sent, also when it was `null`.
+pub(crate) fn present<'de, D: serde::Deserializer<'de>>(
+  value: D,
+) -> Result<Option<Option<u32>>, D::Error> {
+  Option::deserialize(value).map(Some)
+}
+
+/// One day of a warm-up plan. No minutes is a day of rest.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CookieBotWarmupDay {
+  pub date: String,
+  #[serde(default)]
+  pub minutes: u32,
+  #[serde(default)]
+  pub run_at_minute: Option<u16>,
+}
+
+/// A plan that grows to the enrolment's length and then turns itself off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CookieBotWarmup {
+  pub days: u32,
+  /// Today, counted from 1.
+  #[serde(default)]
+  pub day: u32,
+  #[serde(default)]
+  pub started_on: Option<String>,
+  #[serde(default)]
+  pub ends_on: Option<String>,
+  /// `active` or `done`.
+  #[serde(default)]
+  pub state: String,
+  #[serde(default)]
+  pub plan: Vec<CookieBotWarmupDay>,
+}
+
+/// The most that a schedule can cost. A visit often ends earlier.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CookieBotEstimate {
+  #[serde(default)]
+  pub credits_per_visit: Option<f64>,
+  #[serde(default)]
+  pub visits_per_month: Option<f64>,
+  #[serde(default)]
+  pub credits_per_month: Option<f64>,
+  /// The whole plan, when the schedule is a warm-up.
+  #[serde(default)]
+  pub warmup_credits: Option<f64>,
+}
+
+/// What one visit added to the profile. A value that nobody measured is
+/// `None`, never zero.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CookieBotBrought {
+  #[serde(default)]
+  pub cookies_before: Option<i64>,
+  #[serde(default)]
+  pub cookies_after: Option<i64>,
+  #[serde(default)]
+  pub cookies_gained: Option<i64>,
+  #[serde(default)]
+  pub pages_read: Option<u32>,
+  #[serde(default)]
+  pub seconds_on_pages: Option<u64>,
+  /// Sites that got their first cookie in this profile.
+  #[serde(default)]
+  pub sites_new: Option<u32>,
+  #[serde(default)]
+  pub seconds_in_session: Option<u64>,
+}
+
+/// One week of visits, Monday in UTC.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CookieBotWeek {
+  pub week: String,
+  #[serde(default)]
+  pub visits: u32,
+  #[serde(default)]
+  pub minutes: f64,
+  #[serde(default)]
+  pub cookies_gained: i64,
+  #[serde(default)]
+  pub pages_read: u32,
+  #[serde(default)]
+  pub sites_new: u32,
+  /// What the profile had after its last visit of the week. `None` for all
+  /// profiles together, and for a week in which nobody counted.
+  #[serde(default)]
+  pub cookies: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CookieBotProgress {
+  /// Every week, oldest first, also one without a visit.
+  #[serde(default)]
+  pub weeks: Vec<CookieBotWeek>,
+}
+
 /// What the desktop sends when enrolling or editing.
 ///
 /// `next_run_at` is absent by design: the server recomputes it and ignores any
@@ -231,7 +333,17 @@ pub struct CookieBotScheduleInput {
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub slots: Option<Vec<CookieBotSlot>>,
   pub timezone: String,
-  pub preset: String,
+  /// Required by a server without `lengths`, and left out for one with them.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub preset: Option<String>,
+  /// The days of a warm-up plan. Absent keeps the stored plan, `null` ends it.
+  #[serde(
+    default,
+    skip_serializing_if = "Option::is_none",
+    deserialize_with = "present"
+  )]
+  #[schema(value_type = Option<u32>)]
+  pub warmup_days: Option<Option<u32>>,
   /// A browsing template instead of a typed site list.
   ///
   /// Mutually exclusive with a non-empty `sites`: the server refuses a write
@@ -375,6 +487,15 @@ pub struct CookieBotRun {
   pub outcome_code: Option<String>,
   #[serde(default)]
   pub session_id: Option<String>,
+  /// The end of a break between two sessions of this visit.
+  #[serde(default)]
+  pub resting_until: Option<String>,
+  /// `nothing_new`: it went well and ended early, with nothing left to see.
+  #[serde(default)]
+  pub note: Option<String>,
+  /// `None` for a run that never opened a browser, and from an older server.
+  #[serde(default)]
+  pub brought: Option<CookieBotBrought>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -455,6 +576,15 @@ pub struct CookieBotLimits {
   pub max_template_name_length: Option<u32>,
 }
 
+/// How long a visit takes, by a name the app translates.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct CookieBotLength {
+  pub id: String,
+  pub minutes: u32,
+  #[serde(default)]
+  pub credits: Option<f64>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct CookieBotPresetList {
   #[serde(default)]
@@ -467,6 +597,12 @@ pub struct CookieBotPresetList {
   /// added server-side appears without a desktop release.
   #[serde(default)]
   pub templates: Vec<CookieBotTemplate>,
+  /// The lengths on offer. None from a server that still asks for a preset.
+  #[serde(default)]
+  pub lengths: Vec<CookieBotLength>,
+  /// The days a warm-up plan can take.
+  #[serde(default)]
+  pub warmups: Vec<u32>,
   /// The server's own bounds, when it publishes them. The desktop mirrors a
   /// copy for offline form validation; these win where they disagree.
   #[serde(default)]
@@ -540,6 +676,10 @@ pub struct RemoteHoursQuota {
   /// The full roster for an owner or admin; just the caller otherwise.
   #[serde(default)]
   pub members: Vec<RemoteHoursMember>,
+  /// The account's credits, which pay for these hours. `null` for a cloud
+  /// without them, or when they could not be read.
+  #[serde(default)]
+  pub credits: Option<crate::credits_api::Credits>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -554,6 +694,9 @@ pub struct CookieBotUsageMember {
   pub bot_hours: f64,
   #[serde(default)]
   pub used_hours: f64,
+  /// What it cost in credits; absent when the cloud has none.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub credits_used: Option<f64>,
   #[serde(default)]
   pub sessions: u32,
   #[serde(default)]
@@ -571,6 +714,9 @@ pub struct CookieBotUsageProfile {
   pub owner_email: Option<String>,
   #[serde(default)]
   pub bot_hours: f64,
+  /// What it cost in credits; absent when the cloud has none.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub credits_used: Option<f64>,
   #[serde(default)]
   pub runs: u32,
   /// How many of those runs did not do what they were asked. Its sibling on the
@@ -600,6 +746,9 @@ pub struct CookieBotUsage {
   pub granted_hours: f64,
   #[serde(default)]
   pub used_hours: f64,
+  /// What it cost in credits; absent when the cloud has none.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub credits_used: Option<f64>,
   #[serde(default)]
   pub remaining_hours: f64,
   #[serde(default)]
@@ -684,6 +833,9 @@ pub fn bot_precondition(
       "COOKIE_BOT_PROXY_KIND_UNSUPPORTED",
       &[("kind", kind.as_str())],
     ));
+  }
+  if matches!(exit, crate::remote_exit::ExitReachability::Chained) {
+    return Err(error("PROXY_CHAIN_LOCAL_ONLY", &[]));
   }
   if !exit.is_remote() {
     return Err(error("COOKIE_BOT_REQUIRES_REMOTE_EXIT_NODE", &[]));
@@ -770,12 +922,8 @@ pub fn exit_reachability(profile: &BrowserProfile) -> crate::remote_exit::ExitRe
   use crate::remote_exit::{classify_proxy, classify_wireguard_endpoint, ExitReachability};
 
   if let Some(proxy_id) = profile.proxy_id.as_deref() {
-    let stored = crate::proxy_manager::PROXY_MANAGER
-      .get_stored_proxies()
-      .into_iter()
-      .find(|candidate| candidate.id == proxy_id);
-    return match stored {
-      Some(proxy) => classify_proxy(&proxy.proxy_settings),
+    return match crate::proxy_manager::PROXY_MANAGER.get_proxy_settings_by_id(proxy_id) {
+      Some(settings) => classify_proxy(&settings),
       // Referenced but missing. Fail closed: a dangling id is not evidence of a
       // reachable exit, and the launch would fail anyway.
       None => ExitReachability::Unknown {
@@ -1303,6 +1451,61 @@ pub async fn list_presets() -> Result<CookieBotPresetList, CookieBotError> {
   .await
 }
 
+/// `None` when the server has no such route.
+fn known<T>(answer: Result<T, CookieBotError>) -> Result<Option<T>, CookieBotError> {
+  match answer {
+    Ok(value) => Ok(Some(value)),
+    Err(e) if e.status() == 404 => Ok(None),
+    Err(e) => Err(e),
+  }
+}
+
+/// What a schedule can cost, before anything is written.
+pub async fn estimate(
+  profile_id: &str,
+  input: &CookieBotScheduleInput,
+) -> Result<Option<CookieBotEstimate>, CookieBotError> {
+  let mut body = serde_json::to_value(input).map_err(|e| {
+    CookieBotError(cloud_errors::transport_failure(&format!(
+      "encode schedule: {e}"
+    )))
+  })?;
+  // Each profile has a warm-up plan of its own.
+  body["profile_id"] = profile_id.into();
+  known(
+    request(
+      reqwest::Method::POST,
+      format!("{}/estimate", base()),
+      Vec::new(),
+      Some(body),
+      SCHEDULE_CODES,
+    )
+    .await,
+  )
+}
+
+/// What the visits brought week by week, of one profile or of all that the
+/// caller sees.
+pub async fn progress(
+  profile_id: Option<&str>,
+  weeks: u32,
+) -> Result<Option<CookieBotProgress>, CookieBotError> {
+  let mut query = vec![("weeks".to_string(), weeks.clamp(1, 26).to_string())];
+  if let Some(id) = profile_id {
+    query.push(("profile_id".to_string(), id.to_string()));
+  }
+  known(
+    request(
+      reqwest::Method::GET,
+      format!("{}/progress", base()),
+      query,
+      None,
+      REPORT_CODES,
+    )
+    .await,
+  )
+}
+
 // --- User-defined templates -------------------------------------------------
 //
 // The caller's own saved site lists. Unlike every other route in this file
@@ -1426,6 +1629,26 @@ fn command_error(context: &str, err: CookieBotError) -> String {
     err.status()
   );
   err.to_error_json()
+}
+
+#[tauri::command]
+pub async fn estimate_cookie_bot(
+  profile_id: String,
+  schedule: CookieBotScheduleInput,
+) -> Result<Option<CookieBotEstimate>, String> {
+  estimate(&profile_id, &schedule)
+    .await
+    .map_err(|e| command_error("estimate", e))
+}
+
+#[tauri::command]
+pub async fn get_cookie_bot_progress(
+  profile_id: Option<String>,
+  weeks: u32,
+) -> Result<Option<CookieBotProgress>, String> {
+  progress(profile_id.as_deref(), weeks)
+    .await
+    .map_err(|e| command_error("progress", e))
 }
 
 /// Every site list this user has saved.
@@ -2113,7 +2336,7 @@ mod tests {
       run_at_minute: 120,
       days_mask: 127,
       timezone: "Europe/Berlin".to_string(),
-      preset: "balanced".to_string(),
+      preset: Some("balanced".to_string()),
       max_minutes: 45,
       sites: vec!["https://example.com".to_string()],
       ..Default::default()
@@ -2158,7 +2381,7 @@ mod tests {
       run_at_minute: 120,
       days_mask: 127,
       timezone: "UTC".to_string(),
-      preset: "balanced".to_string(),
+      preset: Some("balanced".to_string()),
       max_minutes: 45,
       sites: Vec::new(),
       template_id: Some("low-intent-purchaser".to_string()),
@@ -2314,7 +2537,7 @@ mod tests {
       run_at_minute: 120,
       days_mask: 127,
       timezone: "Europe/Berlin".to_string(),
-      preset: "balanced".to_string(),
+      preset: Some("balanced".to_string()),
       max_minutes: 45,
       sites: vec!["https://example.com".to_string()],
       jitter_seconds: None,
@@ -2431,6 +2654,52 @@ mod tests {
       "https://api.example.com/runs",
       "an empty query must not leave a dangling separator"
     );
+  }
+
+  #[test]
+  fn a_plan_is_kept_ended_or_set_by_what_the_write_says() {
+    let sent = |warmup_days| {
+      let input = CookieBotScheduleInput {
+        warmup_days,
+        ..Default::default()
+      };
+      let sent = serde_json::to_value(&input).unwrap();
+      let read: CookieBotScheduleInput = serde_json::from_value(sent.clone()).unwrap();
+      assert_eq!(
+        read.warmup_days, warmup_days,
+        "it reads back as it was sent"
+      );
+      sent
+    };
+    assert!(sent(None).get("warmup_days").is_none());
+    assert!(
+      sent(None).get("preset").is_none(),
+      "no preset is not a null"
+    );
+    assert!(sent(Some(None))["warmup_days"].is_null());
+    assert!(sent(Some(None)).get("warmup_days").is_some());
+    assert_eq!(sent(Some(Some(14)))["warmup_days"], 14);
+  }
+
+  #[test]
+  fn what_a_visit_brought_says_only_what_was_measured() {
+    let brought: CookieBotBrought =
+      serde_json::from_str(r#"{"cookies_gained":214,"pages_read":null}"#).unwrap();
+    assert_eq!(brought.cookies_gained, Some(214));
+    assert_eq!((brought.pages_read, brought.sites_new), (None, None));
+    let list: CookieBotPresetList = serde_json::from_str(
+      r#"{"presets":[],"lengths":[{"id":"short","minutes":20,"credits":10}],"warmups":[7,14,30]}"#,
+    )
+    .unwrap();
+    assert_eq!(list.lengths[0].minutes, 20);
+    assert_eq!(list.warmups, [7, 14, 30]);
+    let plan: CookieBotWarmup = serde_json::from_str(
+      r#"{"days":14,"day":3,"started_on":"2026-12-29","ends_on":"2027-01-11","state":"active",
+          "plan":[{"date":"2026-12-29","minutes":12,"run_at_minute":1135},
+                  {"date":"2026-12-30","minutes":0,"run_at_minute":null}]}"#,
+    )
+    .unwrap();
+    assert_eq!(plan.plan[1].run_at_minute, None);
   }
 
   #[test]

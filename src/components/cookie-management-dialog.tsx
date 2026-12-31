@@ -441,7 +441,7 @@ export function CookieManagementDialog({
         <AnimatedTabs
           defaultValue={initialTab}
           onValueChange={handleTabChange}
-          className="w-full"
+          className="w-full min-w-0"
         >
           <AnimatedTabsList className="flex w-full">
             <AnimatedTabsTrigger value="import" className="flex-1">
@@ -612,7 +612,7 @@ export function CookieManagementDialog({
                   <div className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 </div>
               ) : !exportCookieData || exportCookieData.domains.length === 0 ? (
-                <div className="rounded-md border p-4 text-center text-sm text-muted-foreground">
+                <div className="rounded-lg bg-foreground/5 p-4 text-center text-sm text-muted-foreground">
                   {t("cookies.management.noCookies")}
                 </div>
               ) : (
@@ -692,7 +692,7 @@ function ExportDomainRow({
 
   return (
     <AnimatedDisclosureItem>
-      <div className="flex items-center gap-2 rounded p-1.5 hover:bg-muted">
+      <div className="flex items-center gap-2 rounded p-1.5 hover:bg-foreground/5">
         <Checkbox
           checked={isAllSelected || isPartial}
           onCheckedChange={() => {
@@ -726,7 +726,7 @@ function ExportDomainRow({
           return (
             <div
               key={`${domain.domain}-${cookie.name}`}
-              className="flex items-center gap-2 rounded p-1 text-sm hover:bg-accent/30"
+              className="flex items-center gap-2 rounded p-1 text-sm hover:bg-foreground/5"
             >
               <Checkbox
                 checked={isSelected || isAllSelected}

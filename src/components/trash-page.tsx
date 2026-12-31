@@ -73,6 +73,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useDonutCloud } from "@/hooks/use-donut-cloud";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { useTablePreferences } from "@/hooks/use-table-preferences";
 import { useTableFilters } from "@/hooks/use-table-tools";
@@ -286,6 +287,11 @@ export function TrashPage({ isOpen, onClose, subPage }: TrashPageProps) {
   const [isPurging, setIsPurging] = useState(false);
   const [emptyConfirmOpen, setEmptyConfirmOpen] = useState(false);
   const [isEmptying, setIsEmptying] = useState(false);
+  const { cloud } = useDonutCloud(rowsToPurge.length > 0 || emptyConfirmOpen);
+  const lastCopies = (rows: TrashRow[]) =>
+    cloud && rows.some((row) => row.kind === "profile" && row.sync_enabled)
+      ? ` ${t("sync.lastCopies")}`
+      : "";
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
   useEffect(() => {
@@ -880,11 +886,13 @@ export function TrashPage({ isOpen, onClose, subPage }: TrashPageProps) {
         onConfirm={handlePurge}
         title={t("trash.confirmDeleteForeverTitle")}
         description={
-          rowsToPurge.length === 1
+          (rowsToPurge.length === 1
             ? t("trash.confirmDeleteForeverDescription", {
                 name: rowsToPurge[0].name,
               })
-            : t("trash.confirmEmptyDescription", { count: rowsToPurge.length })
+            : t("trash.confirmEmptyDescription", {
+                count: rowsToPurge.length,
+              })) + lastCopies(rowsToPurge)
         }
         confirmButtonText={t("trash.deleteForever")}
         isLoading={isPurging}
@@ -897,9 +905,10 @@ export function TrashPage({ isOpen, onClose, subPage }: TrashPageProps) {
         }}
         onConfirm={handleEmptyTrash}
         title={t("trash.confirmEmptyTitle")}
-        description={t("trash.confirmEmptyDescription", {
-          count: allRows.length,
-        })}
+        description={
+          t("trash.confirmEmptyDescription", { count: allRows.length }) +
+          lastCopies(allRows)
+        }
         confirmButtonText={t("trash.emptyTrash")}
         isLoading={isEmptying}
       />

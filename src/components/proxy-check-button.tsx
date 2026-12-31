@@ -395,13 +395,10 @@ export function ProxyCheckButton({
                   {checking ? (
                     <span className="size-3 animate-spin rounded-full border border-current border-t-transparent motion-reduce:animate-none" />
                   ) : result?.is_valid && result.country_code ? (
-                    <span className="relative inline-flex items-center justify-center">
-                      <FlagIcon
-                        countryCode={result.country_code}
-                        className="h-2.5"
-                      />
-                      <FiCheck className="absolute right-[-4px] bottom-[-6px]" />
-                    </span>
+                    <FlagIcon
+                      countryCode={result.country_code}
+                      className="h-2.5 rounded-[2px]"
+                    />
                   ) : result && !result.is_valid ? (
                     <FiX className="size-3 text-destructive-text" />
                   ) : result?.is_valid ? (

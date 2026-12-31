@@ -39,7 +39,7 @@ const PLAN_CAPABILITIES: Record<string, Capabilities> = {
     cloudBackup: true,
     teamCollaboration: false,
     cookieBot: true,
-    remoteInteractive: false,
+    remoteInteractive: true,
     remoteControl: true,
     scheduledAutomation: true,
   },
@@ -76,8 +76,6 @@ const PLAN_CAPABILITIES: Record<string, Capabilities> = {
 };
 
 // Unknown paid plan -> pro-level (never team), the conservative reading.
-// remoteControl is the one exception and is withheld: an unrecognised plan
-// string must not open an internet-facing hook into this machine.
 const DEFAULT_PAID: Capabilities = {
   browserAutomation: true,
   crossOsFingerprints: true,
@@ -85,7 +83,7 @@ const DEFAULT_PAID: Capabilities = {
   teamCollaboration: false,
   cookieBot: true,
   remoteInteractive: true,
-  remoteControl: false,
+  remoteControl: true,
   scheduledAutomation: false,
 };
 
@@ -131,7 +129,14 @@ export function getEntitlements(
   const active =
     user.plan !== "free" &&
     (user.subscriptionStatus === "active" || user.planPeriod === "lifetime");
-  if (!active) return NONE;
+  if (!active) {
+    return {
+      ...NONE,
+      remoteControl: true,
+      agent: true,
+      agentIntegrations: true,
+    };
+  }
 
   const caps = PLAN_CAPABILITIES[user.plan] ?? DEFAULT_PAID;
   return {
@@ -144,8 +149,8 @@ export function getEntitlements(
     remoteInteractive: caps.remoteInteractive,
     remoteControl: caps.remoteControl,
     scheduledAutomation: caps.scheduledAutomation,
-    // A hidden rollout flag: only the server grants it, never the plan.
-    agent: false,
+    agent: true,
+    agentIntegrations: true,
     profileLimit: user.profileLimit,
     requestsPerHour: caps.browserAutomation ? DEFAULT_REQUESTS_PER_HOUR : 0,
     remoteBrowserHours: 0,
@@ -177,16 +182,13 @@ export function canUseScheduledAutomation(
   return entitlements.active && entitlements.scheduledAutomation;
 }
 
-/**
- * Whether the account has the agent rollout flag. Any plan, including free;
- * signed out is never.
- */
+/** The agent: every signed-in account, on any plan. Credits limit it. */
 export function hasAgentAccess(user: CloudUser | null | undefined): boolean {
   if (!user) return false;
   return getEntitlements(user).agent;
 }
 
-/** Agent webhooks and result subscriptions: a rollout flag on top of the agent. */
+/** Agent webhooks and result subscriptions. */
 export function hasAgentIntegrations(
   user: CloudUser | null | undefined,
 ): boolean {
@@ -201,7 +203,8 @@ export function canUseCookieBot(user: CloudUser | null | undefined): boolean {
 }
 
 /**
- * Whether this user may drive this desktop from donutbrowser.com.
+ * Whether this user may reach this desktop over remote MCP: every signed-in
+ * account, on any plan. An older cloud still says no to a free one.
  *
  * The bridge itself does not read this, the server decides who may send work,
  * and a cached entitlement that is a refresh cycle out of date must not be what
@@ -211,8 +214,7 @@ export function canUseCookieBot(user: CloudUser | null | undefined): boolean {
 export function canUseRemoteControl(
   user: CloudUser | null | undefined,
 ): boolean {
-  const entitlements = getEntitlements(user);
-  return entitlements.active && entitlements.remoteControl;
+  return getEntitlements(user).remoteControl;
 }
 
 /**

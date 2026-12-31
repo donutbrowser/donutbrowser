@@ -5,30 +5,32 @@ import type * as React from "react";
 import { FOCUS_RING, PRESS } from "@/components/ui/focus-ring";
 import { cn } from "@/lib/utils";
 
+const SOFT =
+  "bg-foreground/8 text-foreground hover:bg-foreground/12 aria-expanded:bg-foreground/12";
+
 const buttonVariants = cva(
-  `inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap ${FOCUS_RING} disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4`,
+  `inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap ${FOCUS_RING} disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4`,
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground shadow-xs hover:shadow-sm",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:shadow-sm focus-visible:ring-destructive",
-        outline:
-          "border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:shadow-sm",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
         // Tinted from the theme's own foreground, so the fill stays quiet in
         // themes whose accent or secondary color is loud.
-        soft: "bg-foreground/8 text-foreground hover:bg-foreground/12 aria-expanded:bg-foreground/12",
+        outline: SOFT,
+        ghost: "hover:bg-foreground/8 aria-expanded:bg-foreground/8",
+        soft: SOFT,
         subtle:
           "text-muted-foreground hover:bg-foreground/8 hover:text-foreground aria-expanded:bg-foreground/8 aria-expanded:text-foreground",
         link: "text-primary-text underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        sm: "h-8 gap-1.5 px-3 has-[>svg]:px-2.5",
+        lg: "h-10 px-6 has-[>svg]:px-4",
         icon: "size-9",
       },
     },

@@ -352,26 +352,19 @@ impl DownloadedBrowsersRegistry {
     Ok(cleaned_up)
   }
 
-  /// Get all browsers and versions referenced by active profiles
-  /// Every (browser, version) something still needs.
+  /// The browsers and versions that profiles use.
   ///
-  /// A TRASHED profile counts. Its browser directory is exactly what a restore
-  /// puts back into use, and removing the binary underneath it would turn an
-  /// undo into a gigabyte download, quietly, days after the delete.
+  /// A profile in the trash does not count: the newest version of each browser
+  /// always stays, and a restored profile moves to it. An old version costs
+  /// gigabytes for as long as the trash keeps the profile.
   pub fn get_active_browser_versions(
     &self,
     profiles: &[crate::profile::BrowserProfile],
   ) -> Vec<(String, String)> {
-    let mut versions: Vec<(String, String)> = profiles
+    profiles
       .iter()
       .map(|profile| (profile.browser.clone(), profile.version.clone()))
-      .collect();
-    versions.extend(
-      crate::profile::trash::list_entries(&crate::profile::trash::trash_dir())
-        .into_iter()
-        .map(|(profile, _)| (profile.browser, profile.version)),
-    );
-    versions
+      .collect()
   }
 
   /// Verify that all registered browsers actually exist on disk and clean up stale entries
@@ -1054,11 +1047,17 @@ mod tests {
   use super::*;
 
   #[test]
-  fn a_trashed_profile_still_counts_as_a_reason_to_keep_its_browser() {
+  fn a_profile_in_the_trash_keeps_no_old_browser() {
     let root = tempfile::tempdir().unwrap();
     let _guard = crate::app_dirs::set_test_data_dir(root.path().to_path_buf());
     let registry = DownloadedBrowsersRegistry::new();
-    assert!(registry.get_active_browser_versions(&[]).is_empty());
+    for version in ["152.0.7977.64", "159.0.8154.64"] {
+      registry.add_browser(DownloadedBrowserInfo {
+        browser: "wayfern".to_string(),
+        version: version.to_string(),
+        file_path: PathBuf::from(format!("/test/wayfern/{version}")),
+      });
+    }
 
     // What `trash_profile` leaves behind: one directory per profile holding
     // the profile it archived.
@@ -1087,10 +1086,14 @@ mod tests {
     )
     .unwrap();
 
-    assert_eq!(
-      registry.get_active_browser_versions(&[]),
-      vec![("wayfern".to_string(), "152.0.7977.64".to_string())],
-      "removing the binary under a trashed profile turns an undo into a download"
+    let active = registry.get_active_browser_versions(&[]);
+    let cleaned = registry
+      .cleanup_unused_binaries_internal(&active, &[], &[])
+      .expect("cleanup should succeed");
+    assert_eq!(cleaned, vec!["wayfern 152.0.7977.64".to_string()]);
+    assert!(
+      registry.is_browser_registered("wayfern", "159.0.8154.64"),
+      "a restored profile needs no download"
     );
   }
 

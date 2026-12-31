@@ -319,9 +319,10 @@ impl SyncEngine {
   ) -> SyncResult<()> {
     let profile = self.reconcile_profile_metadata(profile).await?;
     if let Some(proxy_id) = &profile.proxy_id {
-      let _ = self
-        .sync_entity(app_handle, EntityKind::Proxy, proxy_id)
-        .await;
+      let before = crate::proxy_manager::PROXY_MANAGER.proxies_before(proxy_id);
+      for id in before.iter().chain([proxy_id]) {
+        let _ = self.sync_entity(app_handle, EntityKind::Proxy, id).await;
+      }
     }
     if let Some(group_id) = &profile.group_id {
       let _ = self

@@ -42,6 +42,8 @@ export function RecipeRecorder({
   const [profileId, setProfileId] = useState<string | null>(null);
   const [steps, setSteps] = useState<RecipeStep[]>([]);
   const [isRecording, setIsRecording] = useState(false);
+  /** A recording ended here, so an empty one can say that it is empty. */
+  const [hasEnded, setHasEnded] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const unlisten = useRef<UnlistenFn[]>([]);
 
@@ -76,6 +78,7 @@ export function RecipeRecorder({
       });
       const ended = await onRecordingEnded(() => {
         setIsRecording(false);
+        setHasEnded(true);
       });
       if (cancelled) {
         step();
@@ -97,6 +100,7 @@ export function RecipeRecorder({
     try {
       const status = await startRecipeRecording(profileId);
       setSteps(status.steps);
+      setHasEnded(false);
       setIsRecording(true);
     } catch (error) {
       showErrorToast(translateBackendError(t, error));
@@ -110,6 +114,7 @@ export function RecipeRecorder({
     try {
       const status = await stopRecipeRecording();
       setIsRecording(false);
+      setHasEnded(true);
       setSteps(status.steps);
       if (status.steps.length > 0) onRecorded(status.steps);
     } catch (error) {
@@ -164,7 +169,10 @@ export function RecipeRecorder({
             <Select
               value={profileId ?? ""}
               disabled={isBusy || runnable.length === 0}
-              onValueChange={setProfileId}
+              onValueChange={(id) => {
+                setProfileId(id);
+                setHasEnded(false);
+              }}
             >
               <SelectTrigger
                 id="agent-recorder-profile"
@@ -197,7 +205,7 @@ export function RecipeRecorder({
         </div>
       )}
 
-      {!isRecording && steps.length === 0 && profileId && (
+      {!isRecording && hasEnded && steps.length === 0 && (
         <p className="text-xs text-muted-foreground">
           {t("agent.recipes.recording.empty")}
         </p>

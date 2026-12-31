@@ -1,0 +1,26 @@
+{
+  "account": "44444444-4444-4444-8444-444444444444",
+  "code": "482913",
+  "id": "AwoRGB8mLTQ7QklQV15lbA",
+  "deviceId": "22222222-2222-4222-8222-222222222222",
+  "deviceLinkKey": "twkAHKzukP6toa49f0kdtuBtwPAsN892MZpt_c-mvA8",
+  "secrets": {
+    "computer": "AQ4bKDVCT1xpdoOQnaq3xNHe6_gFEh8sOUZTYG16hwQ",
+    "device": "CRorPE1eb4CRorPE1eb3CBkqO0xdbn-QobLD1OX2Bwg"
+  },
+  "hello": {
+    "computerId": "11111111-1111-4111-8111-111111111111",
+    "linkKey": "u1D_noKldM-_gg6X9g-5wUPsdBXPUU-M_Zjv9Z4FlhQ",
+    "nonce": "BRAbJjE8R1JdaHN-iZSfqg",
+    "share": "iIMDCa8wbz9tudG9KiTEWx2jtofbg1U_JMEvXiGzVEU"
+  },
+  "answer": {
+    "share": "MtEXxyNnQEVd8gM2_FAmaqxpbq4cWMt8Yw4JOBJFVi0",
+    "tag": "ocN5tLOp4guAgnnZMCTOPJySK6bCQAHfe96k6v_UExLvPqM_zY2uLfCpFnFjV1GfVzxpyhWJITbjVFGEdheUsw"
+  },
+  "finish": {
+    "tag": "5NvuaWM1B2SoBBU_t436zrTYb_QkBRxDR-G0az6Fp7piC9c8Llrbre17ngqVa0vQH8A6htmY9hxcl0H8YmC4kQ",
+    "keys": "v1.DAsKCQgHBgUEAwIB.DOhiA6CbcfMGaubvixHgICCsmZ2jXg4Cdf0O00zc_o55yKDUA2mU1G5U894lzM7q8SUYN6dpmzfLxgZney-My0PLr_rDEgDTwgHoaCtgpsAMv0c4TVuVGgOmOxc0j_hZY6aJBFIiuBnEmDgy"
+  },
+  "keys": "{\"chat\":{\"id\":\"AAECAwQFBgcICQoLDA0ODw\",\"key\":\"__z59vPw7ern5OHe29jV0s_MycbDwL26t7SxrquopaI\"}}"
+}

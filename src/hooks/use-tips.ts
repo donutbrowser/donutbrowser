@@ -10,6 +10,7 @@ import {
   getEntitlements,
   isTeamLauncher,
 } from "@/lib/entitlements";
+import { onFeatureUsed } from "@/lib/feature-use";
 import { getCurrentOS } from "@/lib/platform";
 import { parseProfileSearch } from "@/lib/profile-search";
 import {
@@ -398,6 +399,7 @@ export function useTips({
     },
     [used],
   );
+  useEffect(() => onFeatureUsed(noteFeature), [noteFeature]);
   const fieldSearch = useMemo(
     () => searchUsesFields(activity.searchQuery),
     [activity.searchQuery],

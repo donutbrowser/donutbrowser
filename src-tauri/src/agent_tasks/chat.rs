@@ -22,6 +22,8 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 /// Steps kept per turn, in memory and on disk. The oldest go first.
 pub const MAX_TURN_STEPS: usize = 120;
+/// The credits a new turn counts in: one is worth one cent at list price.
+const CREDIT_UNIT: u8 = 2;
 /// Turns kept per chat. The oldest go first.
 const MAX_TURNS: usize = 200;
 /// Steers kept per turn.
@@ -62,6 +64,10 @@ pub struct Turn {
   /// What the engine had counted for this task before the turn.
   #[serde(default)]
   pub credits_base: u64,
+  /// Which credits this turn counts in. A turn without it is from the time
+  /// when ten credits were what one is now.
+  #[serde(default)]
+  pub credit_unit: u8,
   /// Changes the engine asked for in the app, open or answered.
   #[serde(default)]
   pub host_calls: Vec<HostCall>,
@@ -78,6 +84,12 @@ pub struct Chat {
   /// The profile's name when the chat last synced, for a device without it.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub profile_name: Option<String>,
+  /// The device that runs, or ran, the last turn.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub computer: Option<String>,
+  /// Written on the account page, not at this window.
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  pub from_account: bool,
   pub created_at: u64,
   pub updated_at: u64,
   /// Credits the engine counts for the current task, all turns together.
@@ -96,6 +108,7 @@ pub struct ChatSummary {
   title: String,
   profile_id: String,
   profile_name: Option<String>,
+  from_account: bool,
   created_at: u64,
   updated_at: u64,
   status: Option<TaskStatus>,
@@ -133,6 +146,7 @@ impl Turn {
       kind,
       steers: Vec::new(),
       credits_base,
+      credit_unit: CREDIT_UNIT,
       host_calls: Vec::new(),
       task,
     }
@@ -146,6 +160,8 @@ impl Chat {
       title: title_of(&text),
       profile_id: profile_id.to_string(),
       profile_name: None,
+      computer: None,
+      from_account: false,
       created_at: now,
       updated_at: now,
       task_credits: 0,
@@ -160,6 +176,7 @@ impl Chat {
       title: self.title.clone(),
       profile_id: self.profile_id.clone(),
       profile_name: self.profile_name.clone(),
+      from_account: self.from_account,
       created_at: self.created_at,
       updated_at: self.updated_at,
       status: self.turns.last().map(|turn| turn.task.status),
@@ -216,12 +233,14 @@ impl Chat {
     let event = match event {
       EngineEvent::Credits(used) => EngineEvent::Credits(turn_credits(used, base)),
       EngineEvent::Finished {
+        partial,
         status,
         result,
         error,
         credits_used,
         data,
       } => EngineEvent::Finished {
+        partial,
         status,
         result,
         error,
@@ -482,6 +501,15 @@ pub(super) fn busy(profile_id: &str, except: Option<&str>) -> bool {
   })
 }
 
+/// When the turn that runs here on the profile began.
+pub(super) fn working_since(profile_id: &str) -> Option<u64> {
+  chats()
+    .chats
+    .values_mut()
+    .filter(|chat| chat.profile_id == profile_id && super::chat_sync::runs_here(chat))
+    .find_map(|chat| chat.current_mut()?.task.started_at)
+}
+
 /// Returns whether a chat here took the event.
 pub(super) fn on_engine_event(profile_id: &str, task_id: &str, event: EngineEvent) -> bool {
   let mut store = chats();
@@ -506,6 +534,7 @@ pub(super) fn on_engine_event(profile_id: &str, task_id: &str, event: EngineEven
   drop(store);
   if let Some(task) = ended {
     log_end(&id, &task);
+    crate::credits::changed();
   }
   true
 }
@@ -536,6 +565,7 @@ pub(super) fn on_link_closed(profile_id: &str) {
 }
 
 fn log_end(chat_id: &str, task: &Task) {
+  super::web::keep_picture(task);
   let elapsed = task
     .started_at
     .zip(task.finished_at)
@@ -627,7 +657,7 @@ async fn link_for(
   if in_a_run || busy(profile_id, Some(chat_id)) {
     return Err(crate::backend_error("AGENT_BUSY"));
   }
-  let (link, _) = attach(&profile, false).await?;
+  let (link, _) = attach(&profile, false, false).await?;
   Ok((profile, link))
 }
 
@@ -675,7 +705,10 @@ async fn run_turn(chat_id: String, turn_id: String) {
       let reply = link
         .call(
           "Wayfern.agentMessage",
-          json!({ "taskId": task_id, "text": text }),
+          json!({
+            "taskId": task_id,
+            "text": super::prompt::follow_up(&text, &super::briefing::now_in(&profile)),
+          }),
         )
         .await;
       match follow_up_plan(&reply) {
@@ -697,7 +730,8 @@ async fn run_turn(chat_id: String, turn_id: String) {
       options,
       ..Brief::default()
     };
-    let start = briefing::prepare(&task_id, &profile, &words, site.as_deref(), &brief).await?;
+    let start =
+      briefing::prepare(&task_id, &profile, &words, site.as_deref(), &brief, true).await?;
     if let Err(e) = link
       .call("Wayfern.agentStart", start_params(&task_id, &start))
       .await
@@ -867,8 +901,37 @@ pub async fn create_agent_chat(
   load_profile(&profile_id)?;
   let mut chat = Chat::new(&profile_id, text, now_ms());
   chat.options = options.unwrap_or_default().checked();
+  Ok(begin(chat))
+}
+
+/// The same chat, written on the account page, which gave it its id.
+pub(super) fn create_from_account(
+  id: &str,
+  profile_id: &str,
+  text: &str,
+  options: RunOptions,
+) -> Result<(), String> {
+  let text = checked_text(text)?;
+  load_profile(profile_id)?;
+  let mut chat = Chat::new(profile_id, text, now_ms());
+  chat.id = id.to_string();
+  chat.from_account = true;
+  chat.options = options.checked();
+  begin(chat);
+  Ok(())
+}
+
+/// Whether a chat with this id is here.
+pub(super) fn exists(chat_id: &str) -> bool {
+  chats().chats.contains_key(chat_id)
+}
+
+/// Keep a new chat and start its first turn.
+fn begin(mut chat: Chat) -> Chat {
+  chat.computer = super::web::computer_id();
   let turn_id = chat.turns[0].id.clone();
   let id = chat.id.clone();
+  let profile_id = chat.profile_id.clone();
   {
     let mut store = chats();
     store.chats.insert(id.clone(), chat.clone());
@@ -877,7 +940,7 @@ pub async fn create_agent_chat(
   log::info!("Agent chat created chat={id} profile={profile_id}");
   let _ = crate::events::emit_empty("agent-chats-changed");
   tokio::spawn(run_turn(id, turn_id));
-  Ok(chat)
+  chat
 }
 
 /// A message in a chat: a steer while a turn runs, else the next turn.
@@ -935,6 +998,7 @@ pub async fn send_agent_chat_message(chat_id: String, text: String) -> Result<Ch
   let (view, turn_id) = {
     let mut store = chats();
     let chat = store.get_mut(&chat_id)?;
+    chat.computer = super::web::computer_id();
     let turn_id = chat.push_turn(text, now_ms()).id.clone();
     let view = chat.clone();
     store.changed(&chat_id, false);
@@ -991,6 +1055,7 @@ pub async fn answer_agent_chat_approval(
 ) -> Result<(), String> {
   ensure_entitled().await?;
   let (link, task_id) = running_turn(&chat_id)?;
+  let answer = super::answers::claim(super::answers::key(&task_id, &approval_id))?;
   let mut params = json!({ "taskId": task_id, "approvalId": approval_id, "approve": approve });
   if let Some(text) = text.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
     params["text"] = Value::from(super::checked_steer(Some(text))?);
@@ -999,6 +1064,7 @@ pub async fn answer_agent_chat_approval(
     .call("Wayfern.agentAnswer", params)
     .await
     .map_err(|e| e.code())?;
+  answer.delivered();
   let mut store = chats();
   let chat = store.get_mut(&chat_id)?;
   if chat
@@ -1112,6 +1178,23 @@ pub(super) fn waiting() -> Vec<(String, String, String, Turn)> {
     .collect()
 }
 
+/// The chats with a turn running here: id, title and profile, with the turn.
+pub(super) fn running() -> Vec<(String, String, String, Turn)> {
+  chats()
+    .chats
+    .values()
+    .filter(|chat| chat.is_active() && super::chat_sync::runs_here(chat))
+    .filter_map(|chat| {
+      Some((
+        chat.id.clone(),
+        chat.title.clone(),
+        chat.profile_id.clone(),
+        chat.current()?.clone(),
+      ))
+    })
+    .collect()
+}
+
 /// Each chat's id, last change and whether a turn runs.
 pub(super) fn stamps() -> Vec<(String, u64, bool)> {
   chats()
@@ -1145,6 +1228,7 @@ mod tests {
 
   fn step(index: u64) -> EngineEvent {
     EngineEvent::Step(Step {
+      point: None,
       index: Some(index),
       kind: "act".into(),
       text: format!("step {index}"),
@@ -1156,6 +1240,7 @@ mod tests {
 
   fn finished(credits_used: u64) -> EngineEvent {
     EngineEvent::Finished {
+      partial: None,
       status: TaskStatus::Done,
       result: Some("**Done**".into()),
       error: None,
@@ -1360,6 +1445,7 @@ mod tests {
     chat.apply(
       "t1",
       EngineEvent::Finished {
+        partial: None,
         status: TaskStatus::Done,
         result: Some("TAP at 9:40, 120 EUR".into()),
         error: None,

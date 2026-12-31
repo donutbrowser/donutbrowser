@@ -102,7 +102,10 @@
       "light": "Açık",
       "dark": "Koyu",
       "system": "Sistem",
-      "interfaceSize": "Arayüz boyutu"
+      "interfaceSize": "Arayüz boyutu",
+      "profilesView": "Profiller",
+      "livePictures": "Canlı görüntüler",
+      "livePicturesDescription": "Açık bir profilin kutucuğu sayfasını gösterir. Donut bu görüntüleri saklamaz ve göndermez."
     },
     "language": {
       "title": "Dil",
@@ -397,7 +400,9 @@
       "emptyFilteredHint": "Bu grup veya aramayla eşleşen profil yok. Başka bir filtre deneyin veya yeni bir profil oluşturun.",
       "bot": "Bot",
       "profileId": "ID",
-      "runningFor": "{{duration}} süredir çalışıyor"
+      "runningFor": "{{duration}} süredir çalışıyor",
+      "emptyDownload": "Tarayıcı indiriliyor: %{{percent}}",
+      "system": "Sistem"
     },
     "actions": {
       "launch": "Başlat",
@@ -468,7 +473,7 @@
       "runCount": "{{count}} çalıştır",
       "stopCount": "{{count}} durdur",
       "enableSync": "Eşitlemeyi aç",
-      "runTask": "Ajan görevi çalıştır"
+      "runTask": "Görev ver"
     },
     "launchHook": {
       "placeholder": "https://example.com/track-launch"
@@ -766,6 +771,16 @@
       "requestedMany_other": "{{count}} proxy için yeni IP istendi",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "Bu proxy'lerin hiçbirinde IP değiştirme bağlantısı yok. Bir proxy'yi düzenlerken ekleyin."
+    },
+    "chain": {
+      "label": "Şunun üzerinden bağlan",
+      "direct": "Başka proxy yok",
+      "missing": "bu bilgisayarda olmayan bir proxy",
+      "hint": "İsteğe bağlı. Donut önce o proxy'ye bağlanır ve bu proxy'ye onun üzerinden ulaşır. Web siteleri bu proxy'nin IP'sini görür. Bu yolda UDP kullanılamaz.",
+      "through": "{{name}} üzerinden",
+      "bulkTitle": "Başka bir proxy üzerinden bağlan",
+      "bulkHint": "Donut önce o proxy'ye bağlanır ve seçili proxy'lere onun üzerinden ulaşır. Web siteleri seçili proxy'lerin IP'lerini görür.",
+      "saved": "Kaydedildi. Değişen proxy sayısı: {{changed}}."
     }
   },
   "groups": {
@@ -849,7 +864,6 @@
       "connected": "Bağlı",
       "plan": "Plan",
       "profiles": "Profiller",
-      "profileUsage": "{{used}} / {{limit}}",
       "manageAccount": "Hesabı yönet",
       "logout": "Çıkış yap",
       "loginSuccess": "Giriş yapıldı",
@@ -881,7 +895,18 @@
     "enabledDescription": "Değişiklikler artık diğer cihazlarınızla eşitleniyor.",
     "disabledDescription": "Değişiklikler bu cihazda kalır.",
     "bulkEnabledToast": "{{count}} profil için eşitleme açık",
-    "bulkEnableNone": "Seçili profiller için eşitleme zaten açık."
+    "bulkEnableNone": "Seçili profiller için eşitleme zaten açık.",
+    "stop": {
+      "title": "\"{{name}}\" için eşitleme kapatılsın mı?",
+      "description": "Profil bu cihazda kalır. Buluttaki kopyası ve tüm geri yükleme noktaları silinir, diğer cihazlarınızdan da kaldırılır.",
+      "confirm": "Eşitlemeyi kapat"
+    },
+    "lastCopies": "Bulut, son kopyalarını 7 gün içinde kaldırır.",
+    "encrypt": {
+      "title": "\"{{name}}\" uçtan uca şifrelensin mi?",
+      "description": "Önceki geri yükleme noktaları şifrelenmemiş oldukları için silinir.",
+      "confirm": "Şifrele"
+    }
   },
   "integrations": {
     "title": "Entegrasyonlar",
@@ -1078,7 +1103,42 @@
       "credentialForgetTitle": "Kimlik bilgisi unutulsun mu?",
       "credentialForgetDescription": "Donut kimlik bilgisini iptal eder ve bu bilgisayardan kaldırır. Onu kullanan istemciler, yenisini oluşturana kadar çalışmaz.",
       "credentialForgotten": "Kimlik bilgisi unutuldu",
-      "credentialForgetFailed": "Kimlik bilgisi unutulamadı"
+      "credentialForgetFailed": "Kimlik bilgisi unutulamadı",
+      "managementOnly": "Ajanınız profilleri yönetebilir ve görev verebilir. Tarayıcı kontrolü Pro ve Team planlarındadır."
+    },
+    "access": {
+      "label": "Bu bilgisayarda izin verilenler",
+      "description": "donutbrowser.com'u açan bir tarayıcı, bir aracı ve diğer bilgisayarınız ilk seferde bir kod gösterir. İzin vermek için kodu buraya girin.",
+      "enterCode": "Kodu gir",
+      "codeLabel": "Kod",
+      "codeHint": "Yalnızca kendi sayfanızda veya bilgisayarınızda gördüğünüz bir kodu girin.",
+      "waits": "kodunu bekliyor",
+      "browser": "Tarayıcı",
+      "used": "son kullanım: {{time}}",
+      "remove": "Kaldır",
+      "removeLabel": "{{name}} kaldır",
+      "browserAllowed": "{{name}} bu bilgisayarda görev başlatabilir",
+      "agentAllowed": "{{name}} bu bilgisayarı kullanabilir",
+      "computerAllowed": "Diğer bilgisayarınız görevlerinizi alıyor",
+      "needsRemote": "Bu bilgisayara yalnızca uzaktan kontrol açıkken ulaşabilirler.",
+      "wanted": {
+        "browser": {
+          "title": "Hesap sayfanız kodunu bekliyor",
+          "body": "Yalnızca o sayfa sizde açıksa girin."
+        },
+        "agent": {
+          "title": "{{name}} kodunu bekliyor",
+          "body": "Yalnızca bağlantıyı siz kurduysanız girin. Kod hesap sayfanızdadır."
+        },
+        "computer": {
+          "title": "Başka bir bilgisayar kodunu bekliyor",
+          "body": "Yalnızca o bilgisayar sizinse girin."
+        }
+      },
+      "computer": "Bilgisayar",
+      "removeComputerTitle": "{{name}} kaldırılsın mı?",
+      "removeUnnamedComputerTitle": "Diğer bilgisayar kaldırılsın mı?",
+      "removeComputerBody": "Hesabınızdan artık yeni bir şey almaz. Diğer bilgisayarlarınız ve tarayıcılarınız yeniden kod ister."
     }
   },
   "import": {
@@ -2265,7 +2325,10 @@
       "askAgent": "Ajana sor",
       "showWindow": "Pencereyi göster",
       "pin": "Sabitle",
-      "unpin": "Sabitlemeyi kaldır"
+      "unpin": "Sabitlemeyi kaldır",
+      "change": "Değiştir",
+      "hidePicture": "Canlı görüntüyü gizle",
+      "showPicture": "Canlı görüntüyü göster"
     },
     "emptyGroupTitle": "Bu grup boş",
     "emptyGroupHint": "Bu grupta bir profil oluşturun veya mevcut profilleri buraya taşıyın.",
@@ -2481,7 +2544,7 @@
     "remoteRateLimited": "Çok fazla istek. Biraz bekleyip yeniden deneyin.",
     "remoteNoCapacity": "Şu anda boş uzak makine yok. Birkaç dakika sonra yeniden deneyin.",
     "remoteNotEntitled": "Planınız uzak oturumları içermiyor.",
-    "remoteInteractiveNotEntitled": "Planınızdaki uzak saatler yalnızca Cookie Bot içindir. Kendiniz uzak oturum açamazsınız.",
+    "remoteInteractiveNotEntitled": "Planınız bulut tarayıcılarını kendiniz açmanıza izin vermiyor. Cookie Bot bunları kullanmaya devam edebilir.",
     "remoteRequiresRemoteExitNode": "Bu profilin proxy'si yalnızca bu bilgisayarda veya ev ağınızda çalışır (örneğin 127.0.0.1). Uzak oturum için genel adresi olan bir proxy gerekir.",
     "remoteProxyKindUnsupported": "Uzak makineler {{kind}} proxy kullanamaz. Bu profile bir HTTP, HTTPS veya SOCKS proxy ya da bir WireGuard VPN atayın.",
     "remoteSessionRefused": "Uzak makine bu oturumu reddetti.",
@@ -2550,7 +2613,7 @@
     "tooManyBrowsersRunning": "Devam etmek için bir tarayıcı penceresini kapatın.",
     "wayfernPlanCheckUnavailable": "Planınız şu anda kontrol edilemedi. Kısa süre sonra yeniden deneyin.",
     "wayfernCustomFingerprintRequiresPlan": "Planınız özel parmak izlerini içermiyor.",
-    "wayfernGenerationUnavailable": "Şu anda parmak izi oluşturulamadı. Daha sonra yeniden deneyin.",
+    "wayfernGenerationUnavailable": "Şu anda parmak izi oluşturulamadı. Oturumunuz kapalıysa Donut hesabınıza giriş yapın. Açıksa daha sonra yeniden deneyin.",
     "profileGenerationLimitReached": "Planınızın yeni profil sınırına ulaştınız. Yenisini oluşturmadan önce yaklaşık {{minutes}} dakika bekleyin.",
     "wayfernBrowserBusy": "Tarayıcı meşguldü. Tekrar deneyin.",
     "wayfernBrowserExited": "Tarayıcı başlatılırken kapandı. {{detail}}",
@@ -2734,11 +2797,15 @@
     "vpnUnreachable": "VPN sunucusu yanıt vermiyor. Ağınız WireGuard'ı engelliyorsa VPN sağlayıcınızdan bir AmneziaWG yapılandırması isteyin.",
     "entityInUse": "{{count}} profil kullanıyor. Önce onları başka bir proxy'ye veya VPN'e geçirin.",
     "syncPasswordBlocksRemoteRun": "Eşitleme şifrelemesi parolası bu profilin eşitlenen ayarlarını şifreler ve uzak makine bunların şifresini çözemez. Uzakta çalıştırmak için parolayı Eşitleme şifrelemesi ayarlarından kaldırın.",
+    "agentNotAnswered": "Yanıt gelmedi, bu yüzden ajan o adımdan önce durdu.",
     "agentNotEntitled": "Ajan bu hesapta kullanılamıyor.",
-    "noCredits": "Ajan için kredi kalmadı.",
-    "agentPlanRequired": "Ajan kredileri ücretli planlarla gelir.",
+    "noCredits": "Kredi kalmadı. Devam etmek için kredi satın alın.",
+    "agentPlanRequired": "Ajan için kredi gerekir. Kredi satın alın veya kredi içeren bir plan seçin.",
     "taskBudget": "Görev kredi sınırına ulaştı.",
     "agentUnsupported": "Bu tarayıcı sürümü ajanı çalıştıramaz. Wayfern'i güncelleyin.",
+    "agentUpdateBrowser": "Ajanı kullanmak için tarayıcıyı güncelleyin.",
+    "agentNoBrowserUpdate": "Henüz daha yeni bir tarayıcı yok. Daha sonra yeniden deneyin.",
+    "agentBrowserUpdateFailed": "Tarayıcı güncellenmedi. Bağlantınızı kontrol edip yeniden deneyin.",
     "agentBusy": "Bu profil zaten bir görev çalıştırıyor.",
     "agentTokenRequired": "Ajan oturum açamadı. Yeniden deneyin.",
     "agentEngineFailed": "Ajan bunu yapamadı.",
@@ -2747,6 +2814,7 @@
     "agentApprovalClosed": "Bu soru artık açık değil.",
     "agentBrowserUnreachable": "Profilin tarayıcısı yanıt vermedi.",
     "agentBrowserClosed": "Tarayıcı, görev bitmeden kapandı.",
+    "agentAppClosed": "Görev bitmeden Donut kapandı.",
     "agentTaskSilent": "Ajan 15 dakika boyunca hiçbir şey göndermedi, bu yüzden görev sonlandırıldı.",
     "agentPromptEmpty": "Önce bir görev yazın.",
     "agentStartUrlInvalid": "Başlangıç sayfası bir http veya https adresi olmalı.",
@@ -2768,7 +2836,7 @@
     "extensionNotFromStore": "Bu uzantı Chrome Web Mağazası'ndan gelmedi.",
     "extensionUpdateNeedsConsent": "Yeni sürüm daha fazla erişim istiyor: {{permissions}}",
     "bookmarksFileInvalid": "Donut bu dosyadan yer imlerini okuyamıyor. Chrome'un Bookmarks dosyasını veya dışa aktarılmış bir HTML dosyasını kullanın.",
-    "previewsNotEntitled": "Canlı önizlemeler için Pro veya üstü plan gerekir.",
+    "previewsNotEntitled": "Donut içinde bir pencereyi kullanmak için Pro veya üstü plan gerekir. İzlemek ücretsizdir.",
     "agentRoutineLimit": "En fazla rutin sayısına ulaştınız. Yeni bir rutin eklemek için birini silin.",
     "agentScheduleTooOften": "Bir rutin en fazla 5 dakikada bir çalışabilir.",
     "desktopOffline": "Donut planlanan saatte açık değildi.",
@@ -2827,7 +2895,40 @@
     "tableCookiesNeedSite": "Çerezlerin sitesi yok. Tablonun üstünde girin.",
     "tableCookiesExpired": "Bu satırdaki tüm çerezlerin süresi dolmuş.",
     "tableSaveFailed": "Tablo oraya kaydedilemedi. Başka bir klasör seçin.",
-    "systemNotificationFailed": "Sistem bildirimi göstermedi."
+    "systemNotificationFailed": "Sistem bildirimi göstermedi.",
+    "noCreditsUntil": "Kredi kalmadı. Kredi satın alın veya {{date}} tarihine kadar bekleyin.",
+    "telegramTokenInvalid": "Bu bir bot token'ı değil. Token'ın tamamını @BotFather'dan kopyalayın.",
+    "telegramTokenRefused": "Telegram bu token'ı kabul etmiyor. @BotFather'dan yeni bir token alın.",
+    "telegramUnreachable": "Donut Telegram'a ulaşamıyor. İnternet bağlantısını kontrol edin.",
+    "telegramBotShared": "Bu botu başka bir program kullanıyor. İkinci bilgisayarınız değilse @BotFather'da /revoke ile yeni bir token oluşturun.",
+    "telegramWebhookSet": "Bu botun mesajlarını {{host}} alıyor.",
+    "telegramBlocked": "Botu Telegram'da engellediniz. Orada engeli kaldırın, sonra ona /help gönderin.",
+    "telegramRefused": "Telegram mesajı kabul etmedi. Yeniden deneyin.",
+    "telegramNotConnected": "Önce bir Telegram botu bağlayın ve telefonunuzu eşleştirin.",
+    "templateReadOnly": "Bu şablonu yalnızca oluşturan kişi veya ekibin sahibi ya da yöneticisi değiştirebilir.",
+    "templateLimit": "Ekibinizin 200 paylaşılan şablonu var, bu en yüksek sayı. Önce birini silin.",
+    "agentTemplateInvalid": "Şablon kaydedilemedi. Adını, görevini ve alanlarını kontrol edin.",
+    "agentTemplatesUnreadable": "Kendi şablonlarınız bu bilgisayarda okunamadı.",
+    "accountClosed": "Ücretsiz krediler kötüye kullanıldığı için bu hesap kapatıldı. contact@donutbrowser.com adresine yazın, bir kişi inceleyecek.",
+    "storageOpen": "Depolama henüz ödenmediği için bulutta yeni profil başlatılamıyor.",
+    "cloudProfilesNotEntitled": "Bulut profilleri Solo, Pro ve Team planlarındadır.",
+    "cloudProfilesUnavailable": "Donut bulutu yanıt vermedi. Yeniden deneyin.",
+    "cloudSyncHasPrice": "Fiyatı görmek için bu profilin eşitlemesini açın.",
+    "profileDeleted": "Bu profil buluttan silindi.",
+    "webCodeWrong": "Bu kodu gösteren bir şey yok. Tarayıcı veya bilgisayar her denemeden sonra yeni bir kod gösterir.",
+    "webCodeWait": "Çok fazla yanlış kod girildi. 10 dakika sonra yeniden deneyin.",
+    "accessListUnavailable": "Donut kod bekleyenleri okuyamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+    "agentPlanAsks": "Başka bir cihazda oluşturuldu. Önce Donut'u açıp izin verin.",
+    "agentNotDue": "Rutinin zamanı gelmemişti, bu yüzden Donut onu başlatmadı.",
+    "webCodesTooMany": "Şu anda 3'ten fazla cihaz kod gösteriyor, bu yüzden hiçbiri denenmedi. Hesap sayfasını gerekmeyen yerlerde kapatın. Bu cihazlar sizin değilse hesap sayfasında diğer cihazlarınızın oturumunu kapatın.",
+    "accessCodeElsewhere": "Bu bilgisayarın kendisi bir kod istiyor. Önce Ajan sayfasındaki kodu diğer bilgisayarınıza girin.",
+    "proxyChainBroken": "Bu proxy, bu bilgisayarda olmayan bir proxy üzerinden bağlanıyor. Düzenleyip başka birini seçin.",
+    "proxyChainShareLink": "Paylaşım bağlantılı bir proxy başka bir proxy üzerinden bağlanamaz. Yoldaki ilk proxy olabilir.",
+    "proxyChainLoop": "Bu proxy'ler birbirleri üzerinden döngü oluştururdu.",
+    "proxyChainTooLong": "Bir yolda en fazla {{max}} proxy olabilir.",
+    "proxyChainInUse": "\"{{proxy}}\" bu proxy üzerinden bağlanıyor. Önce onu değiştirin.",
+    "proxyChainHopFailed": "Bu proxy'ye \"{{proxy}}\" üzerinden ulaşılamıyor. Önce \"{{proxy}}\" proxy'sini denetleyin.",
+    "proxyChainLocalOnly": "Bu profilin proxy'si başka bir proxy üzerinden bağlanıyor ve bu yalnızca bu bilgisayarda çalışır. Uzak bir makineye doğrudan bağlanan bir proxy gerekir."
   },
   "rail": {
     "profiles": "Profiller",
@@ -2847,9 +2948,7 @@
       "tips": "İpuçları",
       "tipsHint": "Özellik turları",
       "feedback": "Geri bildirim gönder",
-      "feedbackHint": "Hata bildirin veya fikir paylaşın",
-      "previews": "Canlı önizlemeler",
-      "previewsHint": "Çalışan tüm profiller tek bakışta"
+      "feedbackHint": "Hata bildirin veya fikir paylaşın"
     },
     "network": "Ağ",
     "integrations": "Entegrasyonlar",
@@ -2871,8 +2970,7 @@
     "shortcuts": "Klavye kısayolları",
     "cookieBot": "Cookie Bot",
     "trash": "Çöp kutusu",
-    "agent": "Ajan",
-    "previews": "Canlı önizlemeler"
+    "agent": "Ajan"
   },
   "encryption": {
     "required": {
@@ -2901,7 +2999,6 @@
     "refreshed": "Hesap yenilendi",
     "loggedOut": "Çıkış yapıldı",
     "signedOut": "Oturum kapatıldı",
-    "signedOutDescription": "Bulut eşitlemesi, şifreli profiller ve ekip özelliklerini etkinleştirmek için oturum açın.",
     "plan": "{{plan}} planı · {{period}}",
     "teamSeat": "{{team}} ekibinde {{role}} koltuğu",
     "teamSeatUnnamed": "Bir ekipte {{role}} koltuğu",
@@ -2970,11 +3067,20 @@
     "seePlans": "Planları gör",
     "manageSubscription": "Aboneliği yönet",
     "hoursLeftOf": "{{total}} saatten {{left}} saat kaldı",
-    "benefits": {
-      "sync": "Profilleri, proxy'leri ve grupları cihazlarınız arasında eşitleyin",
-      "backup": "Profillerinizin şifreli bir kopyasını bulutta saklayın",
-      "team": "Profilleri ekibinizle paylaşın",
-      "remote": "Profilleri bulutta çalıştırın ve çerezlerini Cookie Bot ile canlı tutun"
+    "hours": {
+      "unit": "saat bulut tarayıcısı kaldı",
+      "body": "Bu saatleri Cookie Bot ve bulut tarayıcıları kullanır. Bu bilgisayardaki kendi tarayıcılarınız ücretsizdir.",
+      "amount": "{{hours}} sa"
+    },
+    "toCome": {
+      "title": "Krediler buluttaki işleri öder",
+      "body": "Ajanın görevleri, Cookie Bot ve bulut tarayıcıları kredi harcar. Bu hesapta henüz kredi yok. Bu bilgisayardaki kendi tarayıcılarınız ücretsizdir."
+    },
+    "out": {
+      "title": "Her hafta {{n}} ücretsiz kredi",
+      "body": "Oturum açın ve ajana bir görev verin. Sayfaları profillerinizde açar, işi yapar ve yanıtı getirir.",
+      "planTitle": "Profilleriniz bulutta çalışsın",
+      "planBody": "Bir planla profilleriniz bulut tarayıcılarında çalışır, tüm bilgisayarlarınızda eşitlenir ve takımınız için açılır. Bu bilgisayardaki tarayıcılar hesap istemez."
     }
   },
   "shortcutsPage": {
@@ -3008,7 +3114,8 @@
       "createProfile": "Profil oluştur",
       "about": "Donut Browser Hakkında",
       "agentChat": "Yeni ajan sohbeti",
-      "showWindow": "{{name}} penceresini göster"
+      "showWindow": "{{name}} penceresini göster",
+      "sortIntoGroups": "Gruplara ayır"
     },
     "pages": {
       "launch": {
@@ -3083,7 +3190,12 @@
       "window": "pencere göster öne getir geçiş",
       "zoomIn": "yakınlaştır büyüt boyut ölçek",
       "zoomOut": "uzaklaştır küçült boyut ölçek",
-      "zoomReset": "yakınlaştırma sıfırla varsayılan boyut 100"
+      "zoomReset": "yakınlaştırma sıfırla varsayılan boyut 100",
+      "toggleProfilesView": "ızgara tablo görünüm kutucuk liste düzen profiller",
+      "tilesLarger": "kutucuk ızgara büyük boyut",
+      "tilesSmaller": "kutucuk ızgara küçük boyut",
+      "tilesReset": "kutucuk ızgara normal boyut",
+      "sortIntoGroups": "düzenle sırala gruplar öner ata"
     }
   },
   "shortcuts": {
@@ -3109,7 +3221,11 @@
     "goBack": "Profiller'e dön",
     "zoomIn": "Arayüzü büyüt",
     "zoomOut": "Arayüzü küçült",
-    "zoomReset": "Varsayılan arayüz boyutu"
+    "zoomReset": "Varsayılan arayüz boyutu",
+    "toggleProfilesView": "Izgara veya tablo",
+    "tilesLarger": "Daha büyük kutucuklar (ızgara)",
+    "tilesSmaller": "Daha küçük kutucuklar (ızgara)",
+    "tilesReset": "Normal kutucuklar (ızgara)"
   },
   "closeConfirm": {
     "title": "Donut Browser kapatılsın mı?",
@@ -3129,7 +3245,7 @@
   },
   "welcome": {
     "title": "Donut Browser'a hoş geldiniz",
-    "tagline": "Birçok kimliği aynı anda kullanmak için açık kaynaklı bir anti-detect tarayıcı.",
+    "tagline": "Her profilin kendi parmak izi, çerezleri ve proxy'si vardır.",
     "skip": "Atla",
     "next": "İleri",
     "permissions": {
@@ -3147,7 +3263,11 @@
       "commercialTitle": "Ticari kullanım",
       "commercialDesc": "2 hafta ücretsiz. Sonrasında ücretli bir plan gerekir."
     },
-    "progress": "Kurulum ilerlemesi"
+    "progress": "Kurulum ilerlemesi",
+    "view": {
+      "title": "Profillerinizi nasıl görmek istersiniz?",
+      "body": "İstediğiniz zaman değiştirebilirsiniz."
+    }
   },
   "wayfernBlocked": {
     "title": "Birincil cihazınız değil",
@@ -3373,17 +3493,8 @@
       "continue_other": "{{count}} ile devam et"
     },
     "enrol": {
-      "titleOne": "{{name}} profilini kaydet",
-      "titleCount_one": "{{count}} profili kaydet",
-      "titleCount_other": "{{count}} profili kaydet",
       "editTitle": "Zamanlamayı düzenle",
       "description": "Cookie Bot, profili uzak bir makinede açar ve listelediğiniz sitelerde gezinir. Bilgisayarınız kapalı olabilir.",
-      "summaryNightly": "Her gün {{time}} saatinde, her seferinde en fazla {{minutes}} dk çalışır.",
-      "summaryWeeknights": "Pazartesiden cumaya {{time}} saatinde, her seferinde en fazla {{minutes}} dk çalışır.",
-      "summaryAlternate": "Gün aşırı {{time}} saatinde, her seferinde en fazla {{minutes}} dk çalışır.",
-      "summaryCustom_one": "Haftada {{count}} gün {{time}} saatinde, her seferinde en fazla {{minutes}} dk çalışır.",
-      "summaryCustom_other": "Haftada {{count}} gün {{time}} saatinde, her seferinde en fazla {{minutes}} dk çalışır.",
-      "confirm": "Kaydet",
       "confirmSome": "{{total}} profilden {{eligible}} tanesini kaydet",
       "fixFirst": "Önce bunları düzeltin",
       "saving": "Kaydediliyor…",
@@ -3406,12 +3517,6 @@
       "sitesHint_other": "{{count}} site. Yalnızca burada listelediğiniz sayfalar ziyaret edilir.",
       "sitesTooMany": "En fazla {{max}} site.",
       "presetsUnavailable": "Derinlik ön ayarları yüklenemedi. Birazdan yeniden deneyin.",
-      "confirmBulkTitle_one": "{{count}} profil Cookie Bot'a kaydedilsin mi?",
-      "confirmBulkTitle_other": "{{count}} profil Cookie Bot'a kaydedilsin mi?",
-      "confirmBulkDescription_one": "Bu, ortak uzak saatlerinizi günde bir çalışma için kullanır. Saati ve siteleri sonraki adımda seçersiniz.",
-      "confirmBulkDescription_other": "Bu, ortak uzak saatlerinizi günde {{count}} çalışma için kullanır. Saati ve siteleri sonraki adımda seçersiniz.",
-      "confirmBulkButton_one": "{{count}} profille devam et",
-      "confirmBulkButton_other": "{{count}} profille devam et",
       "sitesRequired": "En az bir site ekleyin.",
       "addSitesFirst": "Önce bir site ekleyin",
       "presetsMissing": "Derinlik ön ayarları kullanılamıyor",
@@ -3443,14 +3548,10 @@
       "duplicateSlot": "İki satırın günleri ve saati aynı",
       "listSites_one": "{{count}} site",
       "listSites_other": "{{count}} site",
-      "summarySlots_one": "Haftada {{count}} kez, her seferinde en fazla {{minutes}} dk çalışır.",
-      "summarySlots_other": "Haftada {{count}} kez, her seferinde en fazla {{minutes}} dk çalışır.",
       "templateNameInvalidNoMax": "Bu ad kayıtlı bir liste için kullanılamaz.",
       "shuffleTime": "Başka bir saat seç",
       "ownTimes": "Her profil için farklı bir saat",
-      "timeRandom": "Profil başına rastgele",
-      "summaryOwnTimes_one": "Her profil haftada {{count}} kez kendi rastgele saatinde, her seferinde en fazla {{minutes}} dk çalışır.",
-      "summaryOwnTimes_other": "Her profil haftada {{count}} kez kendi rastgele saatinde, her seferinde en fazla {{minutes}} dk çalışır."
+      "timeRandom": "Profil başına rastgele"
     },
     "preset": {
       "light": "Hafif",
@@ -3478,7 +3579,7 @@
     },
     "conflict": {
       "title": "{{email}} bu profili zaten {{time}} saatinde ısıtıyor",
-      "detail": "Tek profildeki iki zamanlama saatlerinizi iki kez harcar ve aynı anda çalışabilir.",
+      "detail": "Bir profil için iki zamanlama iki kat krediye mal olur ve aynı anda çalışabilir.",
       "keepTheirs": "Onun zamanlamasını kullan",
       "replace": "Benimkiyle değiştir",
       "replaceForbidden": "Başkasının zamanlamasını yalnızca ekip sahibi veya yöneticisi değiştirebilir.",
@@ -3513,10 +3614,6 @@
       "hours": "{{hours}} sa",
       "legendBot": "Cookie Bot",
       "legendInteractive": "Etkileşimli",
-      "columnMember": "Üye",
-      "columnRuns": "Çalışmalar",
-      "columnHours": "Saat",
-      "columnShare": "Pay",
       "noActivity": "Bu dönemde uzak oturum yok.",
       "soloNote": "Şimdilik yalnızca kendi kullanımınız. Havuzun üyelere göre dağılımını görmek için ekip arkadaşlarınızı davet edin.",
       "runsFailed": "· {{n}} başarısız"
@@ -3536,7 +3633,7 @@
       "touchFingerprint": "Dokunmatik parmak izleri desteklenmiyor",
       "platformUnsupported": "Bu profilin işletim sistemini çalıştıran uzak makine yok",
       "noSites": "Ziyaret edilecek site yok",
-      "quotaExhausted": "Uzak saatler tükendi",
+      "quotaExhausted": "Kredi kalmamıştı",
       "profileLocked": "Profil başka bir yerde açıktı",
       "noCapacity": "Boş makine yoktu",
       "cloudBrowserUpdating": "Bulut tarayıcısı Wayfern sürümünüze güncelleniyordu",
@@ -3566,6 +3663,51 @@
       "dueSoon_other": "Önümüzdeki 24 saatte {{count}} profil",
       "nothingScheduled": "Zamanlanmış bir şey yok",
       "blocked": "Hiçbir profil çalışamıyor. Aşağıdaki listeye bakın."
+    },
+    "plan": {
+      "titleOne": "{{name}} için Cookie Bot",
+      "titleCount_one": "{{count}} profil için Cookie Bot",
+      "titleCount_other": "{{count}} profil için Cookie Bot",
+      "label": "Plan",
+      "keep": "Her zaman",
+      "days_one": "{{count}} gün",
+      "days_other": "{{count}} gün",
+      "keepHint": "Ziyaretler siz durdurana kadar sürer.",
+      "warmupHint_one": "Ziyaretler kısa başlar ve uzar. Plan {{count}} gün sonra biter.",
+      "warmupHint_other": "Ziyaretler kısa başlar ve uzar. Plan {{count}} gün sonra biter.",
+      "length": "Her ziyaret",
+      "ownTimes": "Her profil kendi saatinde",
+      "timesAWeek_one": "Haftada {{count}} kez",
+      "timesAWeek_other": "Haftada {{count}} kez",
+      "pickSites": "Site seç",
+      "perMonth_one": "Ayda en fazla {{n}} kredi",
+      "perMonth_other": "Ayda en fazla {{n}} kredi",
+      "perPlan_one": "Plan için en fazla {{n}} kredi",
+      "perPlan_other": "Plan için en fazla {{n}} kredi",
+      "start": "Başlat",
+      "warmupDay": "Isınma, gün {{day}}/{{days}}",
+      "warmupDone": "Isınma bitti",
+      "resting": "{{time}} saatine kadar ara",
+      "waits": "Ziyaret, yer açıldığında başlar"
+    },
+    "brought": {
+      "column": "Sonuç",
+      "cookies_one": "{{n}} çerez",
+      "cookies_other": "{{n}} çerez",
+      "pages_one": "{{n}} sayfa",
+      "pages_other": "{{n}} sayfa",
+      "newSites_one": "{{n}} yeni site",
+      "newSites_other": "{{n}} yeni site",
+      "nothingNew": "Erken bitti, sitelerde yeni bir şey yoktu"
+    },
+    "progress": {
+      "title": "Haftalık çerezler",
+      "total_one": "{{count}} haftada {{n}}",
+      "total_other": "{{count}} haftada {{n}}",
+      "visits_one": "{{count}} ziyaret",
+      "visits_other": "{{count}} ziyaret",
+      "weekOf": "{{date}} haftası",
+      "held": "Profildeki çerezler"
     }
   },
   "prelaunchGate": {
@@ -3698,7 +3840,7 @@
     "confirmed": "Evet",
     "unavailable": "Hayır",
     "apiProbeScope": "Çalışan yerel API kayıtlı kimlik bilgisiyle kontrol edilir. Profil başlatılmaz.",
-    "remoteProbeScope": "Yalnızca kayıtlı MCP kimlik bilgisini kontrol eder. Uzaktan kontrol için bağlı bir cihaz ve bunu içeren bir plan da gerekir.",
+    "remoteProbeScope": "Yalnızca kayıtlı MCP kimlik bilgisini kontrol eder. Uzaktan kontrol için bağlı bir cihaz da gerekir.",
     "probeNotConfigured": "Kayıtlı kimlik bilgisi yok.",
     "probeUnreachable": "Sunucu yanıt vermedi.",
     "probeRefused": "Sunucu kimlik bilgisini reddetti.",
@@ -3802,6 +3944,27 @@
     "deletedMany_other": "{{count}} öğe silindi"
   },
   "agent": {
+    "approval": {
+      "effects": {
+        "post": "Gönderi yayınla",
+        "message": "Mesaj gönder",
+        "payment": "Öde",
+        "delete": "Bir şeyi sil",
+        "account": "Hesabı değiştir",
+        "other": "Bir işlemi onayla"
+      },
+      "content": "Bu metin gönderilecek",
+      "more": "Metnin devamı var. Onaylamak için sonuna kadar kaydırın.",
+      "noContent": "Donut metni bilmiyor. Önce pencereye bakın.",
+      "button": "Düğme: {{name}}"
+    },
+    "partial": {
+      "actions": "Tamamlanmadı: bugünkü işlem sınırında durdu",
+      "steps": "Tamamlanmadı: {{n}} adımdan sonra durdu",
+      "budget": "Tamamlanmadı: belirlediğiniz kredide durdu",
+      "credits": "Tamamlanmadı: krediler bitti",
+      "early": "Tamamlanmadı: ajan erken durdu"
+    },
     "tabs": {
       "conversation": "Konuşma",
       "profiles": "Profiller",
@@ -3825,9 +3988,8 @@
       "resumedToast": "Ajanlar devam ediyor"
     },
     "setup": {
-      "signedOutTitle": "Ajanınızla çalışmak için giriş yapın",
-      "signedOutBody": "Ajanınız Donut'a Donut hesabınız üzerinden ulaşır. Bağlamak için giriş yapın.",
-      "signedOutAction": "Hesabı aç",
+      "signedOutTitle": "Profillerinizde çalışan bir ajan",
+      "signedOutAction": "Oturum aç",
       "planTitle": "Uzaktan kontrol planınıza dahil değil",
       "planBody": "Kendi ajanınızı bağlamak için uzaktan kontrol içeren bir plan gerekir.",
       "planAction": "Hesabı aç",
@@ -4078,12 +4240,6 @@
         "secretRotated": "Yeni imza anahtarı oluşturuldu."
       }
     },
-    "credits": {
-      "unlimited": "Sınırsız kredi",
-      "detail": "Bu dönemde {{total}} kredinin {{used}} tanesi kullanıldı",
-      "left": "{{n}} kredi kaldı",
-      "meter": "Bu dönemde kalan kredi"
-    },
     "tasks": {
       "status": {
         "queued": "Sırada",
@@ -4125,36 +4281,27 @@
       "approvalTitle": "Ajan soruyor",
       "decline": "Reddet",
       "approve": "Onayla",
-      "endedNoCredits": "Durduruldu: kredi kalmadı.",
       "endedBudget": "Kredi sınırında durduruldu.",
       "streamLabel": "{{name}} üzerindeki adımlar",
-      "credits": "{{n}} kredi",
+      "credits_one": "{{n}} kredi",
+      "credits_other": "{{n}} kredi",
       "resume": "Devam et",
       "pause": "Duraklat",
       "stop": "Durdur",
       "launching": "Tarayıcı başlatılıyor…",
       "waitingFirstStep": "İlk adım bekleniyor…",
-      "steerLabel": "Ajana mesaj",
-      "steerPlaceholder": "Ajanı yönlendirin, örneğin: yalnızca okunmamışlar",
-      "steerSend": "Gönder",
       "needsYou": "Yanıtınızı bekliyor",
       "unknownProfile": "Silinmiş profil",
       "progress": "{{total}} görevin {{done}} tanesi bitti",
-      "fromRoutine": "Rutin",
-      "stopAll": "Tümünü durdur",
       "retryFailed": "Başarısızları yeniden dene",
-      "dismiss": "Listeden kaldır",
-      "runOn_one": "{{count}} profilde çalıştır",
-      "runOn_other": "{{count}} profilde çalıştır",
       "profileCount_one": "{{count}} profil",
       "profileCount_other": "{{count}} profil",
       "stepCount_one": "{{count}} adım",
-      "stepCount_other": "{{count}} adım",
-      "filterLabel": "Profilleri duruma göre göster",
-      "rowsLabel": "Bu çalıştırmadaki profiller",
-      "allProfilesBack": "Tüm profillere dön"
+      "stepCount_other": "{{count}} adım"
     },
     "routines": {
+      "asksNow": "Bu rutin artık paylaşmadan, ödemeden, göndermeden veya silmeden önce size sorar.",
+      "keepAsking": "Sormaya devam et",
       "updated": "Rutin kaydedildi",
       "created": "Rutin oluşturuldu",
       "name": "Ad",
@@ -4188,8 +4335,6 @@
     },
     "chat": {
       "chooseProfile": "Profil seçin",
-      "newChat": "Yeni sohbet",
-      "chats": "Sohbetler",
       "justNow": "Şimdi",
       "delete": "Sohbeti sil",
       "confirmDelete": "Silmek için yeniden tıklayın",
@@ -4204,8 +4349,6 @@
       "replyLabel": "Ajana yanıt verin",
       "replyPlaceholder": "Yanıt (isteğe bağlı)",
       "fresh": "Ajan önceki göreve devam edemedi ve baştan başlıyor. Önceki mesajları görmez.",
-      "noCreditsTitle": "Kredi kalmadı",
-      "noCreditsBody": "Ajan bir sonraki döneme veya kredi satın alana kadar durur.",
       "worked_one": "{{count}} adım tamamlandı",
       "worked_other": "{{count}} adım tamamlandı",
       "groups": "Gruplar",
@@ -4242,11 +4385,17 @@
         "declined": "İptal edildi"
       },
       "sync": {
-        "locked": "Sohbetlerinizi buraya eşitlemek için Donut'u onların bulunduğu bir bilgisayarda açın.",
-        "erase": "Eşitlenen sohbetleri sil",
-        "eraseTitle": "Eşitlenen sohbetler silinsin mi?",
-        "eraseBody": "Tüm cihazlardan kaldırılırlar. Bu bilgisayardaki sohbetler kalır.",
-        "eraseConfirm": "Sil"
+        "locked": "Görevlerinizi buraya almak için bu kodu diğer bilgisayarınızdaki Donut'a girin: Entegrasyonlar, Uzak MCP.",
+        "connecting": "Görevleriniz diğer bilgisayarınızda. Onları almak için gereken kod birazdan burada görünür.",
+        "startNew": "Başka bilgisayar yok mu? Yeniden başla",
+        "startNewTitle": "Yeniden başlansın mı?",
+        "startNewBody": "Bu, bu bilgisayarda olmayan eşitlenmiş görevleri siler. Diğer bilgisayarlarınız ve tarayıcılarınız yeniden kod ister.",
+        "eraseConfirm": "Sil",
+        "replaced": "Eşitlenen görevleriniz başka bir cihazda silindi. Bunu siz yaptıysanız bu kodu diğer bilgisayarınızdaki Donut'a girin: Entegrasyonlar, Uzak MCP. O bilgisayarın görevleri buradakilerin yerini alır. Siz yapmadıysanız onları koruyun.",
+        "keep": "Koru",
+        "usedUp": "Yanlış bir kod 3 kez girildi. Bunu siz yapmadıysanız hesabınızı başka biri kullanıyor.",
+        "newCode": "Yeni kod göster",
+        "unsigned": "Başka bir bilgisayardan rutinleriniz veya kılavuzlarınız var. Onları burada soru olmadan kullanmak için bu kodu o bilgisayardaki Donut'a girin: Entegrasyonlar, Uzak MCP."
       },
       "fillBlank": "{{blank}} yerine kendi sözcüklerinizi yazın. Tab sonraki boşluğa geçer."
     },
@@ -4255,13 +4404,11 @@
       "showSidebar": "Kenar çubuğunu göster"
     },
     "sidebar": {
-      "live": "Şu anda çalışıyor",
       "noMatch": "Eşleşen bir şey yok.",
       "nextRun": "Sonraki {{when}}"
     },
     "console": {
-      "title": "Bağlı ajanlar",
-      "back": "Sohbetlere dön"
+      "title": "Bağlı ajanlar"
     },
     "home": {
       "title": "Profilleriniz ne yapsın?"
@@ -4272,196 +4419,84 @@
     "templates": {
       "title": "Şablonlar",
       "all": "Tüm şablonlar",
-      "search": "Şablonlarda ara",
+      "search": "Göreve, siteye veya sonuca göre ara",
       "categoriesLabel": "Kategoriler",
       "allCategories": "Tümü",
-      "noMatch": "Eşleşen şablon yok",
-      "asksFirst": "Ajan paylaşmadan, göndermeden, ödeme yapmadan veya ayar değiştirmeden önce size sorar",
+      "yours": "Sizinkiler",
+      "team": "Ekibinizden",
+      "recent": "Son kullanılanlar",
+      "eachOnly": "Her profilde çalışır",
+      "asksFirst": "Önce sorar",
+      "asksFirstHint": "Ajan bir şey paylaşmadan, göndermeden, silmeden veya değiştirmeden önce size sorar.",
+      "new": "Yeni şablon",
+      "saveAs": "Şablon olarak kaydet",
+      "back": "Şablonlara dön",
+      "use": "Şablonu kullan",
+      "prompt": "Görev",
+      "result": "Örnek sonuç",
+      "sample": "Örnek veriler",
+      "listHint": "Her satıra bir tane",
+      "optional": "İsteğe bağlı",
+      "searchCountry": "Ülke ara",
+      "noCountry": "Böyle bir ülke yok",
+      "noMatch": "\"{{query}}\" için sonuç yok",
+      "noEach": "Burada her profilde çalışan şablon yok",
+      "showAll": "Tüm şablonları göster",
+      "write": "Görevi kendiniz yazın",
+      "emptyYours": "Henüz kendi şablonunuz yok",
+      "emptyTeam": "Ekibiniz henüz şablon paylaşmadı",
+      "name": "Ad",
+      "description": "Açıklama",
+      "promptHint": "Değişen kısımları köşeli ayraç içine yazın, örneğin [şehir].",
+      "fields": "Alanlar",
+      "fieldType": "{{name}} alanının türü",
+      "tooManyFields": "Bir şablonda en fazla {{max}} alan olabilir.",
+      "columns": "Sonuç sütunları",
+      "saved": "Şablon kaydedildi",
+      "savedLocal": "Bu bilgisayarda kalır",
+      "savedShared": "Ekibiniz değişikliği görür",
+      "share": "Ekiple paylaş",
+      "shareHint": "Paylaşılan şablon Donut bulutunda saklanır ve ekibiniz onu kullanabilir.",
+      "sharedToast": "Ekibiniz artık bu şablonu kullanabilir",
+      "unsharedToast": "Şablon artık yalnızca bu bilgisayarda",
+      "by": "Paylaşan: {{author}}",
+      "deleteTitle": "\"{{name}}\" silinsin mi?",
+      "deleteLocal": "Şablon yalnızca bu bilgisayarda. Onunla yapılan görevler kalır.",
+      "deleteShared": "Ekibiniz de onu kaybeder. Onunla yapılan görevler kalır.",
+      "linkUnknown": "Bu Donut sürümünde o şablon yok. Daha yeni bir sürümde olabilir.",
       "scope": {
-        "one": "Tek profil",
-        "each": "Her profil"
+        "one": "Tek profilde çalışır",
+        "each": "Seçtiğiniz her profilde çalışır"
+      },
+      "fieldTypes": {
+        "text": "Metin",
+        "url": "Bağlantı",
+        "list": "Liste",
+        "country": "Ülke",
+        "number": "Sayı"
       },
       "categories": {
         "accounts": "Hesaplar",
-        "social": "Sosyal medya",
-        "sellers": "Satıcılar",
-        "ads": "Reklam ve affiliate",
+        "social": "Sosyal",
+        "sellers": "Satış",
+        "ads": "Reklam",
+        "prices": "Fiyatlar",
+        "travel": "Seyahat",
+        "search": "SEO",
         "research": "Araştırma",
         "monitoring": "İzleme",
-        "health": "Profil sağlığı"
+        "testing": "Test",
+        "office": "Ofis",
+        "support": "Destek",
+        "jobs": "İş",
+        "property": "Emlak",
+        "learning": "Eğitim",
+        "health": "Profiller"
       },
-      "items": {
-        "accountStatus": {
-          "title": "Hesap durumunu kontrol et",
-          "description": "Oturum açık, kısıtlı veya kilitli",
-          "prompt": "[site] adresini açın ve bu profildeki hesabı kontrol edin. Tek satırda bildirin: hesap adı, oturumun açık olup olmadığı ve sayfadaki her uyarı, örneğin bir limit, kilit, doğrulama isteği veya ödenmemiş fatura. Oturum kapalıysa ve tarayıcıda parola kayıtlıysa yeniden giriş yapın. Kod veya captcha isterse durun ve bana söyleyin. Hiçbir ayarı değiştirmeyin."
-        },
-        "warmUp": {
-          "title": "Profili ısıt",
-          "description": "Gerçek bir ziyaretçi gibi gezinme",
-          "prompt": "Bu profili yaklaşık 15 dakika ısıtın. Bu profilin proxy ülkesindeki popüler haber, hava durumu, video ve alışveriş sitelerini ziyaret edin. Çerez bildirimlerini kabul edin, sayfaları kaydırın, birkaç makale ve ürün sayfası açın ve bir videonun bir kısmını izleyin. [konu] araması yapın ve iki sonucu açın. Giriş yapmayın, kayıt olmayın ve hiçbir şey satın almayın. Sonunda ziyaret ettiğiniz siteleri listeleyin."
-        },
-        "sessionCheck": {
-          "title": "Oturumları ve 2FA'yı kontrol et",
-          "description": "Oturum açık cihazlar ve iki adımlı doğrulama",
-          "prompt": "[site] üzerindeki hesabımın güvenlik sayfasını açın. Oturum açık her oturumu veya cihazı konumu, cihaz türü ve son etkinliğiyle listeleyin ve iki adımlı doğrulamanın açık olup olmadığını söyleyin. Bu profilin proxy ülkesinden olmayan her oturumu işaretleyin. Bir oturumu kapatmadan veya bir güvenlik ayarını değiştirmeden önce bana sorun."
-        },
-        "passwordAge": {
-          "title": "Parola değiştirme hatırlatıcısı",
-          "description": "90 günden eski parolaları bulur",
-          "prompt": "[site] üzerindeki hesabımın güvenlik ayarlarını açın ve parolanın en son ne zaman değiştirildiğini bulun. 90 günden uzun süre önceyse veya sayfa bunu göstermiyorsa bana söyleyin. Parolayı değiştirmeden önce bana sorun ve yalnızca benim verdiğim yeni parolayı kullanın."
-        },
-        "platformNotices": {
-          "title": "Platform bildirimlerini oku",
-          "description": "Siteden gelen uyarılar ve istekler",
-          "prompt": "[site] adresini bu profilin hesabında açın ve son 7 günde diğer kullanıcılardan değil, platformun kendisinden gelen bildirimleri ve mesajları okuyun. İşlem isteyen her bildirimi listeleyin: tarih, konu, ne istediği ve son tarih. Hiçbir şeye yanıt vermeyin, onay vermeyin veya itiraz etmeyin."
-        },
-        "postAcross": {
-          "title": "Her hesapta paylaş",
-          "description": "Her hesap için yazılmış bir gönderi",
-          "prompt": "[site] adresini bu profilin hesabında açın ve son 5 gönderisini okuyun. [konu] hakkında aynı ton ve dilde, 280 karakterden kısa yeni bir gönderi yazın. Metni bana gösterin ve paylaşmadan önce bana sorun. Paylaştıktan sonra bana bağlantıyı verin."
-        },
-        "dailyPost": {
-          "title": "Listeden paylaş",
-          "description": "Sıradaki gönderiyi bir belgeden alır",
-          "prompt": "[bağlantı] adresindeki belgeyi açın ve tamamlandı olarak işaretlenmemiş ilk gönderiyi bulun. Bu gönderiyi, görseli varsa onunla birlikte, bu profilin hesabından [site] üzerinde paylaşın. Paylaşmadan önce bana sorun. Sonra gönderiyi belgede tamamlandı olarak işaretleyin ve bana gönderinin bağlantısını verin."
-        },
-        "replyComments": {
-          "title": "Yorumları yanıtla",
-          "description": "Yeni yorumlar için yanıt taslakları",
-          "prompt": "Bu profilin [site] üzerindeki hesabının son 3 gönderisini açın ve son 24 saatin yorumlarını okuyun. Her soruya veya şikâyete kısa ve nazik bir yanıt yazın. Spam'i ve hesabın zaten yanıtladığı yorumları atlayın. Tüm yanıtları bana liste olarak gösterin ve paylaşmadan önce bana sorun."
-        },
-        "inboxDigest": {
-          "title": "Gelen kutusu özeti",
-          "description": "Okunmamış mesajlar, acil olanlar önce",
-          "prompt": "Bu profilin [site] üzerindeki hesabının gelen kutusunu açın. Okunmamış her konuşma için göndereni, tek satırlık bir özeti ve bugün, daha sonra veya hiç yanıt gerekip gerekmediğini yazın. Bugün yanıt gerekenleri en başa koyun. Kimseye yanıt vermeyin."
-        },
-        "followerStats": {
-          "title": "Takipçi istatistikleri",
-          "description": "Takipçiler ve erişim bir tabloda",
-          "prompt": "Bu profilin [site] üzerindeki hesabının profil sayfasını ve istatistiklerini açın. Şu sütunlarla bir tablo yapın: hesap, takipçi, takip edilen, gönderi, 7 günlük takipçi değişimi, son 10 gönderinin ortalama beğenisi. Sitenin göstermediği bir değer için \"yok\" yazın. Kimseyi takip etmeyin, hiçbir şeyi beğenmeyin veya paylaşmayın."
-        },
-        "newOrders": {
-          "title": "Yeni siparişler",
-          "description": "Son 24 saatin siparişleri",
-          "prompt": "Bu profilin mağazası için [pazaryeri] satıcı panelini açın. Son 24 saatin siparişlerini şu sütunlarla bir tabloda listeleyin: sipariş numarası, tarih, ürün, adet, toplam, alıcı ülkesi, durum. Tablonun altına sipariş sayısını ve toplam satışı yazın. Hiçbir siparişi onaylamayın, iptal etmeyin veya kargoya vermeyin."
-        },
-        "listingHealth": {
-          "title": "İlan sağlığı",
-          "description": "Pasif, gizlenmiş veya işaretlenmiş ilanlar",
-          "prompt": "Bu profilin mağazası için [pazaryeri] üzerindeki ilanlar veya stok sayfasını açın. Pasif, gizlenmiş, stokta olmayan veya politika uyarısı olan ilanları bulun. Şu sütunlarla bir tablo yapın: ilan başlığı, SKU, sorun, sayfanın düzeltmek için söyledikleri. İlanları düzenlemeyin veya silmeyin."
-        },
-        "reviewReplies": {
-          "title": "Yanıtlanacak yorumlar",
-          "description": "Yanıt taslaklarıyla yeni değerlendirmeler",
-          "prompt": "Bu profilin mağazası için [pazaryeri] üzerindeki değerlendirmeler sayfasını açın. Son 7 günün yanıtsız değerlendirmelerini listeleyin: tarih, puan, ürün, değerlendirme metni. 3 yıldız veya altındaki her değerlendirme için yardım öneren kibar bir yanıt yazın. Herhangi bir yanıtı paylaşmadan önce bana sorun."
-        },
-        "buyerMessages": {
-          "title": "Alıcı mesajları",
-          "description": "Yanıt taslaklarıyla açık sorular",
-          "prompt": "Bu profilin mağazası için [pazaryeri] üzerindeki alıcı mesajlarını açın. Yanıtsız her mesaj için sipariş numarasını, tek satırda soruyu ve sipariş bilgilerine dayanan kısa bir yanıtı yazın. Herhangi bir yanıtı göndermeden önce bana sorun. İade veya indirim yapmayın."
-        },
-        "listingPrice": {
-          "title": "Pazaryerine göre fiyat ve stok",
-          "description": "Teklifiniz, diğerlerinin yanında",
-          "prompt": "Bu profilin hesabında [pazaryeri] üzerindeki [ürün] ilanımı açın. Şu sütunlarla tek bir satır verin: pazaryeri, fiyatım, kargo, stok, satıcı sayısı, diğer satıcıların en düşük fiyatı, en iyi teklif benim (evet veya hayır). Fiyatı veya stoku değiştirmeyin."
-        },
-        "adsByCountry": {
-          "title": "Ülkeye göre arama reklamları",
-          "description": "Her profilin ülkesinde kim reklam veriyor",
-          "prompt": "Bu profilde Google'da [anahtar kelimeler] araması yapın. Ülkeyi profilin proxy'si belirler. İlk sayfadaki reklamları şu sütunlarla bir tabloda listeleyin: sıra, reklamveren, başlık, görünen URL. Tablonun altına Google'ın sayfanın en altında gösterdiği ülkeyi ve dili yazın. Hiçbir reklama tıklamayın."
-        },
-        "landingByCountry": {
-          "title": "Ülkeye göre açılış sayfası",
-          "description": "Her ülkedeki yönlendirmeler, dil ve engeller",
-          "prompt": "[bağlantı] adresini bu profilde açın ve tüm yönlendirmeleri izleyin. Son URL'yi, yönlendirme zincirinin her adımını, sayfanın dilini, gösterilen para birimini ve saniye cinsinden yüklenme süresini bildirin. Sayfa engelliyse, captcha gösteriyorsa veya onay istiyorsa bana söyleyin. Sayfada form doldurmayın ve düğmelere tıklamayın."
-        },
-        "offerLinks": {
-          "title": "Teklif bağlantılarını kontrol et",
-          "description": "Kırık veya süresi dolmuş affiliate bağlantıları",
-          "prompt": "Bu listedeki her bağlantıyı sırayla açın: [bağlantılar]. Şu sütunlarla bir tablo yapın: bağlantı, yönlendirmelerden sonraki son URL, varsa hata, teklif aktif (evet veya hayır), sayfanın hedeflediği ülke. Sayfa bir fiyat veya kayıt formu gösteriyorsa teklif aktiftir. Form doldurmayın ve hiçbir şey satın almayın."
-        },
-        "competitorAds": {
-          "title": "Rakip reklamları",
-          "description": "Bir markanın reklam kitaplığındaki aktif reklamları",
-          "prompt": "[platform] genel reklam kitaplığını açın ve [marka] araması yapın. Her aktif reklam için başlangıç tarihini, biçimi, başlığı, tek satırda ana metni, harekete geçirici mesajı ve açılış sayfası alan adını not edin. Bunları en yeniler önce, en fazla 20 satırlık bir tabloya koyun. Giriş yapmayın."
-        },
-        "adSpend": {
-          "title": "Reklam hesabı harcaması",
-          "description": "Dünün harcaması ve uyarıları",
-          "prompt": "Bu profilin hesabında [platform] reklam yöneticisini açın. Dün için kampanya başına bir satır ve şu sütunlarla bir tablo yapın: kampanya, durum, harcama, gösterim, tıklama, sonuç, sonuç başına maliyet. Tablonun altına hesaptaki her uyarıyı veya reddedilen reklamı listeleyin. Bütçeleri, teklifleri veya reklamları değiştirmeyin."
-        },
-        "pageToTable": {
-          "title": "Sayfadan tabloya",
-          "description": "Bir sayfadaki liste, satırlar hâlinde",
-          "prompt": "[bağlantı] adresini açın ve ana listesindeki her öğeyi şu sütunlarla bir tabloya toplayın: ad, fiyat, puan, değerlendirme sayısı, bağlantı. 50 satıra ulaşana veya başka sayfa kalmayana kadar sonraki sayfa bağlantılarını izleyin. Giriş yapmayın ve sepete hiçbir şey eklemeyin."
-        },
-        "serpByCountry": {
-          "title": "Ülkeye göre arama sonuçları",
-          "description": "Her profilin ülkesinde ilk 10",
-          "prompt": "Bu profilde Google'da [anahtar kelimeler] araması yapın. Ülkeyi profilin proxy'si belirler. İlk 10 organik sonucu şu sütunlarla bir tabloya koyun: sıra, başlık, alan adı, URL. Reklamları, haritaları ve videoları atlayın ama tablonun altında hangilerinin çıktığını yazın. Sonuçları açmayın."
-        },
-        "pricesByCountry": {
-          "title": "Ülkeler arasında fiyat karşılaştır",
-          "description": "Tek ürün, her profilin ülkesinden",
-          "prompt": "[ürün bağlantısı] adresini bu profilde açın. Sitenin seçtiği ülkeyi ve para birimini koruyun. Şu sütunlarla tek bir satır verin: ülke, fiyat, para birimi, kargo, indirim. Sepete hiçbir şey eklemeyin."
-        },
-        "enrichList": {
-          "title": "Listeyi zenginleştir",
-          "description": "Bir ad listesi için siteler ve iletişim bilgileri",
-          "prompt": "Bu listedeki her şirket için web sitesini, merkezinin bulunduğu ülkeyi, LinkedIn sayfasını ve kendi sitesindeki bir iletişim e-postasını bulun: [şirketler]. Şu sütunlarla bir tablo yapın: şirket, web sitesi, ülke, LinkedIn, e-posta, kaynak sayfa. Eksik bir değer için \"bulunamadı\" yazın. Tahmin etmeyin."
-        },
-        "reviewSummary": {
-          "title": "Değerlendirmeleri özetle",
-          "description": "Alıcıların sevdiği ve sevmediği şeyler",
-          "prompt": "[ürün bağlantısı] adresini açın ve değerlendirmelerini okuyun: o kadar varsa en az 50, iyi ve kötü. En sık geçen 5 övgüyü ve en sık geçen 5 şikâyeti, her biri ne sıklıkla geçtiği ve kısa bir alıntıyla verin. Ortalama puan ve değerlendirme sayısıyla bitirin."
-        },
-        "priceDrop": {
-          "title": "Fiyat düşüşü",
-          "description": "Bir fiyat düştüğünde haber verir",
-          "prompt": "[ürün bağlantısı] adresini açın ve güncel fiyatı okuyun. Fiyat [hedef fiyat] veya altındaysa yanıtınıza \"Fiyat düştü\" ile başlayın ve fiyatı, satıcıyı ve bağlantıyı verin. Değilse tek satırda fiyatı yazın. Hiçbir şey satın almayın."
-        },
-        "pageWatch": {
-          "title": "Sayfada kelime izle",
-          "description": "Bir sayfa onlardan bahsettiğinde haber verir",
-          "prompt": "[bağlantı] adresini açın ve sayfada [kelimeler] arayın. Geçiyorsa yanıtınıza \"Bulundu\" ile başlayın, onları içeren her cümleyi alıntılayın ve bağlantıyı verin. Geçmiyorsa tek satırda \"Bulunamadı\" yazın. Sayfada hiçbir şeye tıklamayın."
-        },
-        "backInStock": {
-          "title": "Yeniden stokta",
-          "description": "Satın alabilene kadar her saat kontrol eder",
-          "prompt": "[ürün bağlantısı] adresini açın ve [beden veya seçenek] şu anda satın alınabiliyor mu kontrol edin. Alınabiliyorsa yanıtınıza \"Stokta\" ile başlayın ve fiyatı ve bağlantıyı verin. Alınamıyorsa tek satırda \"Stokta yok\" yazın. Sepete eklemeyin ve satın almayın."
-        },
-        "rankByCountry": {
-          "title": "Ülkeye göre sıralama",
-          "description": "Sitenizin her ülkedeki sırası",
-          "prompt": "Bu profilde Google'da [anahtar kelimeler] araması yapın. Ülkeyi profilin proxy'si belirler. İlk 5 sayfada [alan adınız] adresinden gelen ilk sonucu bulun. Şu sütunlarla tek bir satır verin: ülke, anahtar kelime, sıra, sıralanan URL. İlk 50 sonuçta yoksa \"ilk 50'de değil\" yazın. Sonuçlara tıklamayın."
-        },
-        "accountLimits": {
-          "title": "Hesap limitleri",
-          "description": "Hesap başına kotalar ve kısıtlamalar",
-          "prompt": "Bu profilin [site] üzerindeki hesabının hesap sağlığı, limitler veya kalite sayfasını açın. Sayfanın gösterdiği her limiti güncel kullanımıyla listeleyin, örneğin günlük mesaj, harcama, gönderi veya ilan. Yüzde 80'in üzerindeki her limiti ve her yeni kısıtlamayı işaretleyin. Ayarları değiştirmeyin ve itiraz etmeyin."
-        },
-        "proxyMatch": {
-          "title": "Proxy ve parmak izi uyumu",
-          "description": "IP ülkesi, saat dilimi ve dil",
-          "prompt": "Bu profilde https://ipinfo.io/json adresini açın ve IP adresini, ülkeyi, şehri, saat dilimini ve kuruluşu not edin. Sonra tarayıcının saat dilimini ve dillerini gösteren bir sayfa açın. Şu sütunlarla tek bir satır verin: IP, ülke, IP saat dilimi, tarayıcı saat dilimi, tarayıcı dili, uyumlu (evet veya hayır). Uyumlu değilse nedenini söyleyin."
-        },
-        "stillSignedIn": {
-          "title": "Oturum hâlâ açık",
-          "description": "Kullandığınız sitelerdeki oturumlar",
-          "prompt": "Bu sitelerin her birini bu profilde açın: [siteler]. Her birinde, yeniden giriş yapmadan bir hesabın oturumunun açık olup olmadığını kontrol edin. Şu sütunlarla bir tablo yapın: site, oturum açık (evet veya hayır), görünen hesap adı, doğrulama isteği gibi notlar. Giriş veya çıkış yapmayın ve yeni koşulları kabul etmeyin."
-        },
-        "blockedPages": {
-          "title": "Engeller ve captcha'lar",
-          "description": "Bu profili engelleyen siteler",
-          "prompt": "Bu sitelerin her birini bu profilde açın: [siteler]. Her biri için sayfanın normal yüklenip yüklenmediğini ya da captcha, erişim reddedildi veya olağan dışı trafik sayfası ya da çerez duvarı gösterip göstermediğini söyleyin. Şu sütunlarla bir tablo yapın: site, sonuç, sayfa başlığı, sayfanın istediği. Captcha çözmeyin."
-        },
-        "leakCheck": {
-          "title": "DNS ve WebRTC sızıntıları",
-          "description": "Hiçbir şeyin proxy'yi atlamadığını kontrol eder",
-          "prompt": "Bu profilde bir DNS sızıntı testi sayfası açın ve standart testini çalıştırın. Her DNS sunucusunu ülkesi ve sahibiyle not edin. Sonra bir WebRTC sızıntı testi sayfası açın ve bulduğu her IP adresini not edin. Şu sütunlarla tek bir satır verin: proxy IP, DNS ülkeleri, WebRTC IP'leri, sızıntı (evet veya hayır). Sızıntı, proxy ülkesi dışındaki bir DNS sunucusu veya IP adresidir."
-        }
-      }
+      "found_one": "{{count}} şablon bulundu",
+      "found_other": "{{count}} şablon bulundu",
+      "featured": "Öne çıkanlar",
+      "nearest": "Tam uyan yok. En yakın olanlar bunlar."
     },
     "options": {
       "effort": "Çaba",
@@ -4525,6 +4560,7 @@
       "hookHint": "Bir webhook'a yapılan POST bu rutini çalıştırır ve gövdeyi ona girdi olarak verir.",
       "hookCreate": "Webhook oluştur",
       "hookUse": "Bu adrese yapılan POST rutini çalıştırır ve gövdeyi ona girdi olarak verir.",
+      "hookAnybody": "Bu adrese sahip olan herkes rutini başlatabilir.",
       "hookRotate": "Yeni adres",
       "hookDelete": "Webhook'u sil",
       "copy": "Kopyala",
@@ -4552,8 +4588,6 @@
       "secret": "İmza anahtarı, bir kez gösterilir:"
     },
     "inbox": {
-      "title": "Gelen kutusu",
-      "empty": "Sizi bekleyen bir şey yok.",
       "notifyQuestion": "{{name}} sizi bekliyor",
       "notifyChange": "{{name}} uygulamada değişiklik istiyor",
       "changes": {
@@ -4593,6 +4627,106 @@
       "paused": "Ajanlar duraklatıldı",
       "showMore": "{{count}} tane daha göster",
       "showLess": "Daha az göster"
+    },
+    "work": {
+      "noProxy": "Proxy yok",
+      "newTab": "Yeni sekme",
+      "needsYou": "Sizi bekliyor",
+      "inProfiles_one": "{{count}} profilde",
+      "inProfiles_other": "{{count}} profilde",
+      "pickOne": "En az bir profil seçin",
+      "start": "Görevi başlat",
+      "youGet": "Alacağınız:",
+      "oneAnswer": "her profil için bir yanıt",
+      "all": "Tümü",
+      "place": "Şehir ve proxy",
+      "system": "Sistem",
+      "state": "Durum",
+      "lastTask": "Son görev",
+      "open": "Açık",
+      "closed": "Kapalı",
+      "results": "Sonuçlar",
+      "tell": "Ajana bir şey söyleyin",
+      "tellOne": "Ajana {{name}} hakkında bir şey söyleyin",
+      "askMore": "Daha fazlasını isteyin",
+      "exportCsv": "CSV olarak dışa aktar",
+      "repeatDaily": "Her gün tekrarla",
+      "copied": "Yanıt kopyalandı",
+      "answerDone_one": "{{count}} profilden {{done}} tanesi tamamlandı",
+      "answerDone_other": "{{count}} profilden {{done}} tanesi tamamlandı",
+      "answerFailed_one": "{{count}} profil tamamlanamadı",
+      "answerFailed_other": "{{count}} profil tamamlanamadı",
+      "newTask": "Yeni görev",
+      "tasks": "Görevler",
+      "listLabel": "Listede ne gösterilir",
+      "settings": "Ajan ayarları",
+      "emptyList": "Görevleriniz burada görünür.",
+      "columns": {
+        "orders": "Yeni siparişler",
+        "problems": "Sorunlar",
+        "account": "Hesap",
+        "signedIn": "Oturum açık",
+        "notices": "Bildirimler",
+        "ip": "IP",
+        "country": "Ülke",
+        "match": "Uyumlu"
+      },
+      "suggestions": {
+        "orders": {
+          "title": "Mağazalarımdaki yeni siparişleri kontrol et",
+          "prompt": "Bu profilin mağazasının satıcı panelini aç. Son 24 saatin siparişlerini say ve eksik adres ya da iade talebi gibi sorunu olan her siparişi not al. Hiçbir şeyi değiştirme."
+        },
+        "signedIn": {
+          "title": "Her hesapta oturumun açık olduğunu kontrol et",
+          "prompt": "Bu profilin en çok kullandığı siteyi aç ve hesapta oturumun hâlâ açık olduğunu kontrol et. Gösterdiği her uyarıyı ve sınırı not al. Oturum açma ve hiçbir şeyi değiştirme."
+        },
+        "match": {
+          "title": "Proxy ile parmak izinin uyumlu olduğunu kontrol et",
+          "prompt": "https://ipinfo.io/json adresini aç. Ülkeyi ve saat dilimini bu tarayıcının saat dilimi ve dilleriyle karşılaştır. Uyumlu olup olmadıklarını söyle."
+        }
+      },
+      "answerIn_one": "{{count}} profilde {{facts}}",
+      "answerIn_other": "{{count}} profilde {{facts}}",
+      "problems_one": "{{count}} sorun",
+      "problems_other": "{{count}} sorun",
+      "noProblems": "sorun yok",
+      "progress_one": "{{done}}/{{count}} tamamlandı",
+      "progress_other": "{{done}}/{{count}} tamamlandı",
+      "answer": "Yanıtınız",
+      "startsNext": "Sırada bu var",
+      "rows_one": "{{count}} satır",
+      "rows_other": "{{count}} satır",
+      "nothingFound": "Hiçbir şey bulunamadı",
+      "searchRows": "Satırlarda ara",
+      "listCut_one": "{{count}} liste daha uzun. Donut en fazla ilk {{n}} satırı saklar.",
+      "listCut_other": "{{count}} liste daha uzun. Donut her birinin en fazla ilk {{n}} satırını saklar.",
+      "elsewhere": "Başka bir bilgisayarda çalışıyor"
+    },
+    "approve": {
+      "label": "Adımları benim yerime onaylayabilir",
+      "hint": "Bu ajanın Donut'a verdiği görevlerde ödemeleri, paylaşımları, mesajları ve silmeleri size sormadan onaylayabilir. Ajanın bağlantısı kesilince sona erer."
+    },
+    "updateBrowser": {
+      "action": "Tarayıcıyı güncelle",
+      "done": "Tarayıcı güncellendi",
+      "next": "Açık profilleri durdurun, sonra görevi yeniden başlatın."
+    },
+    "foreign": {
+      "title": "Başka bir cihazda oluşturuldu",
+      "body": "Bu bilgisayar onu yalnızca siz izin verirseniz kullanır. Bir değişiklikten sonra Donut yeniden sorar.",
+      "notice_one": "Başka bir cihazda oluşturulan bir öğe onayınızı bekliyor.",
+      "notice_other": "Başka cihazlarda oluşturulan {{count}} öğe onayınızı bekliyor.",
+      "look": "Göster",
+      "kinds": {
+        "routine": "Rutin: {{name}}",
+        "recipe": "Tarif: {{name}}",
+        "schedule": "Zamanlama: {{name}}",
+        "playbook": "Kılavuz: {{name}}"
+      },
+      "when": "Ne zaman",
+      "profiles": "Profiller",
+      "runHere": "Burada kullan",
+      "notHere": "Burada değil"
     }
   },
   "proxyDistribution": {
@@ -4650,20 +4784,44 @@
       "dnsBlocklist": {
         "label": "DNS engelleme",
         "title": "Reklamları ve izleyicileri yüklenmeden engelleyin",
-        "body": "DNS sütunundan her profil için bir engel listesi seçin. Yüksek düzeyler izleyicileri ve kötü amaçlı siteleri de engeller.",
+        "body": "Her profil için bir engel listesi seçin. Yüksek düzeyler izleyicileri ve kötü amaçlı siteleri de engeller.",
         "action": "DNS ayarlarını aç"
       },
       "proxyCheck": {
         "label": "Proxy kontrolü",
         "title": "Başlatmadan önce proxy'yi kontrol edin",
-        "body": "Kontrol, proxy'nin IP adresini, ülkesini, gecikmesini ve UDP'nin çalışıp çalışmadığını gösterir. Ağ sayfasından veya bir profil satırından çalıştırın. Geçmiş kontroller, bir proxy'nin ne zaman kötüleştiğini gösterir.",
+        "body": "Kontrol, proxy'nin IP adresini, ülkesini, gecikmesini ve UDP'nin çalışıp çalışmadığını gösterir. Ağ sayfasından veya bir profilden çalıştırın. Geçmiş kontroller, bir proxy'nin ne zaman kötüleştiğini gösterir.",
         "action": "Ağ'ı aç"
+      },
+      "livePictures": {
+        "label": "Canlı pencereler",
+        "title": "Açık her profilin ne gösterdiğini görün",
+        "body": "Açık bir profilin kutucuğu penceresini gösterir. Büyük görmek için kutucuğa tıklayın.",
+        "action": "Izgarayı göster"
+      },
+      "longPress": {
+        "label": "Basılı tutarak seçme",
+        "title": "Birkaç profili tek harekette seçin",
+        "body": "Bir kutucuğu yarım saniye basılı tutun. Sonra diğerlerinin üzerinden geçerek onları da seçin. Ya da boş bir yerden bir kutu çizin: dokunduğu her kutucuk seçilir.",
+        "action": "Izgarayı göster"
+      },
+      "tileSize": {
+        "label": "Kutucuk boyutu",
+        "title": "Kutucukları büyütün veya küçültün",
+        "body": "Profillerin üstündeki kaydırıcıyı hareket ettirin. Küçük kutucuklar daha çok profil, büyükler her pencereden daha fazlasını gösterir.",
+        "action": "Izgarayı göster"
       },
       "groups": {
         "label": "Gruplar",
         "title": "Gruplar arasında klavyeyle geçin",
         "body": "İlgili profilleri bir gruba koyun. Gruplar arasında geçiş yapmak için {{mod}}+1 ile {{mod}}+9 arasındaki tuşlara basın.",
         "action": "Grupları aç"
+      },
+      "sortGroups": {
+        "label": "Gruplara ayır",
+        "title": "Donut profillerinizi gruplara ayırsın",
+        "body": "Donut adlara, etiketlere, proxy'lere ve sitelere yalnızca bu bilgisayarda bakar. Önce her grubu görürsünüz, siz onaylamadan hiçbir şey taşınmaz.",
+        "action": "Gruplara ayır"
       },
       "commandPalette": {
         "label": "Komut paleti",
@@ -4728,7 +4886,7 @@
       "cloudBackup": {
         "label": "Bulut eşitleme",
         "title": "Profilleriniz her cihazda",
-        "body": "Bulut eşitleme profilleri, proxy'leri ve grupları yedekler ve diğer bilgisayarlarınızda geri yükler. Her profil için eşitleme sütunundan açın.",
+        "body": "Bulut eşitleme profilleri, proxy'leri ve grupları yedekler ve diğer bilgisayarlarınızda geri yükler. Her profil için ayrı ayrı açın.",
         "action": "Hesabı aç"
       },
       "cookieBot": {
@@ -4788,7 +4946,7 @@
       "statuses": {
         "label": "Durumlar",
         "title": "Her hesabın durumunu işaretleyin",
-        "body": "Durum sütununda profile Aktif veya Yasaklı gibi bir durum verin. Her durumun bir rengi vardır ve diğer cihazlarınızla eşitlenir.",
+        "body": "Bir profile Aktif veya Yasaklı gibi bir durum verin. Her durumun bir rengi vardır ve diğer cihazlarınızla eşitlenir.",
         "action": "Profilleri aç"
       },
       "templates": {
@@ -4824,25 +4982,25 @@
       "agentChat": {
         "label": "Profilde sohbet",
         "title": "Ajana bir profilde iş verin",
-        "body": "İhtiyacınızı kendi sözlerinizle yazın. Ajan profilin tarayıcısında çalışır ve siz canlı izlersiniz. Önemli adımlardan önce sorar.",
+        "body": "İhtiyacınızı kendi sözlerinizle yazın.",
         "action": "Ajanı aç"
       },
       "agentRun": {
         "label": "Tek görev, çok profil",
         "title": "Bir görevi birçok profilde çalıştırın",
-        "body": "Profilleri seçin, ardından tablonun altındaki çubukta Ajan'ı seçin. Her satırın görevinin gidişatı Ajan sütununda görünür.",
+        "body": "Profilleri seçin, ardından alttaki çubukta “Görev ver” düğmesine basın.",
         "action": "Profilleri aç"
       },
       "agentRoutine": {
         "label": "Rutinler",
         "title": "Bir görevi rutinle tekrarlayın",
-        "body": "Bir görevi rutin olarak kaydedin, sonra elle ya da zamanlamayla çalıştırın. Her çalıştırma her profil için sonucunu saklar.",
+        "body": "Bir görevi rutin olarak kaydedin, sonra elle ya da zamanlamayla çalıştırın.",
         "action": "Ajanı aç"
       },
       "agentTemplates": {
         "label": "Şablonlar",
         "title": "Bir şablonla başlayın",
-        "body": "Hesaplar, mağazalar, reklamlar, araştırma ve profil sağlığı için hazır görevler. Birini seçip boşlukları doldurun.",
+        "body": "Hesaplar, mağazalar, reklamlar, araştırma ve profil sağlığı için hazır görevler.",
         "action": "Şablonlara göz atın"
       }
     },
@@ -4867,7 +5025,8 @@
       "gotIt": "Anladım",
       "announce": "İpucu: {{title}}"
     },
-    "showMe": "Göster"
+    "showMe": "Göster",
+    "agentLine": "Donut'ta profillerinizde görev yapan bir ajan da var. Göster"
   },
   "paidWelcome": {
     "title": "{{plan}} planına hoş geldiniz",
@@ -4930,7 +5089,9 @@
     "selectRowNamed": "{{name}} öğesini seç",
     "rowAction": "{{action}}: {{name}}",
     "invertSelection": "Seçimi tersine çevir",
-    "dragToReorder": "Sırayı değiştirmek için sürükleyin"
+    "dragToReorder": "Sırayı değiştirmek için sürükleyin",
+    "scrollFiltersLeft": "Filtreleri sola kaydır",
+    "scrollFiltersRight": "Filtreleri sağa kaydır"
   },
   "feedback": {
     "title": "Geri bildirim gönder",
@@ -5147,7 +5308,12 @@
     "kind": {
       "auto": "Günlük",
       "manual": "Elle"
-    }
+    },
+    "open": "Şifrelenmemiş",
+    "openFound": "Bulutta \"{{name}}\" profilinin şifrelenmemiş geri yükleme noktaları var.",
+    "openDelete": "Sil",
+    "openKeep": "Kalsın",
+    "openDeleted": "Geri yükleme noktaları silindi."
   },
   "entities": {
     "empty": {
@@ -5306,17 +5472,6 @@
     "confirm": "Devral",
     "lost": "{{device}}, {{profile}} profilini devraldı. Burada yapılan değişiklikler eşitlenmeyecek."
   },
-  "previews": {
-    "description": "Bir pencereyi burada kullanmak için tıklayın.",
-    "back": "Tüm pencereler",
-    "showWindow": "Pencereyi göster",
-    "liveWindowLabel": "{{name}} sayfası",
-    "useHere": "{{name}} penceresini burada kullan",
-    "locked": "Çalışan profillerin canlı önizlemeleri Pro ve üstü planlara dahildir.",
-    "seePlans": "Planları gör",
-    "empty": "Çalışan profil yok",
-    "emptyBody": "Penceresini burada görmek için bir profil çalıştırın."
-  },
   "whatsNew": {
     "updated": "{{version}} sürümüne güncellendi",
     "open": "Yenilikler",
@@ -5329,30 +5484,26 @@
     "copyDetails": "Ayrıntıları kopyala"
   },
   "agentIntro": {
-    "notNow": "Şimdi değil",
     "hide": "Gizle",
     "done": "Tamam",
     "offer": {
       "title": "Ajanınızı deneyin",
-      "body": "Bu profilin kendi tarayıcısında çalışır. Gerçek bir görev deneyin: proxy ile parmak izinin eşleştiğini kontrol edin.",
       "start": "Çalıştır"
     },
     "working": {
-      "title": "Ajan çalışıyor",
-      "body": "Bu, canlı penceresidir. Çalışmaya devam edebilirsiniz: Ajan sütunu gidişatı gösterir."
+      "title": "Ajan çalışıyor"
     },
     "result": {
-      "title": "Bulduğu sonuç",
-      "body": "İstediğiniz profillerde yeniden ya da bir zamanlamayla çalıştırmak için rutin olarak kaydedin."
+      "title": "Bulduğu sonuç"
     },
     "ended": {
       "title": "Görev tamamlanmadı"
     },
     "saved": {
       "title": "Rutin kaydedildi",
-      "body": "Tabloda profilleri seçip Ajan menüsünden çalıştırın ya da Ajan sayfasında bir zamanlama verin.",
       "open": "Rutini aç"
-    }
+    },
+    "skip": "Atla"
   },
   "create": {
     "tooltip": "Profil, grup, proxy veya VPN oluştur",
@@ -5465,5 +5616,331 @@
     "unsupported": "Donut bunu çeviremiyor: {{from}} → {{to}}.",
     "blocked": "Bu sayfa çevrilemez.",
     "failed": "Çeviri başarısız oldu."
+  },
+  "credits": {
+    "title": "Krediler",
+    "loading": "Kredileriniz yükleniyor",
+    "leftLabel": "kredi kaldı",
+    "left_one": "{{n}} kredi kaldı",
+    "left_other": "{{n}} kredi kaldı",
+    "meter": "Kalan kredi oranı",
+    "unlimited": "Sınırsız kredi",
+    "unlimitedBody_one": "Sözleşmenizde kredi sınırı yok. Bu ay {{n}} kredi kullandınız.",
+    "unlimitedBody_other": "Sözleşmenizde kredi sınırı yok. Bu ay {{n}} kredi kullandınız.",
+    "ofTotal": "/ {{total}}",
+    "resets": "{{date}} tarihinde yenilenir",
+    "boughtNote": "Süresi dolmaz",
+    "giftNote": "{{date}} tarihine kadar",
+    "buy": "Kredi satın al",
+    "ownerBuys": "Kredileri takım sahibi satın alır.",
+    "added_one": "{{n}} kredi eklendi",
+    "added_other": "{{n}} kredi eklendi",
+    "outTitle": "Kredi kalmadı",
+    "outAskOwner": "Takımınızın sahibinden kredi almasını isteyin.",
+    "botPaused": "Duraklatıldı: kredi yok",
+    "botWaits": "Kredi kalmadı. Kredi aldığınızda zamanlamalar devam eder.",
+    "botWaitsUntil": "Kredi kalmadı. Zamanlamalar {{date}} tarihinde veya kredi aldığınızda devam eder.",
+    "botWeek_one": "Haftada yaklaşık {{n}} kredi",
+    "botWeek_other": "Haftada yaklaşık {{n}} kredi",
+    "botWeekOf_one": "Haftada yaklaşık {{n}} kredi. {{left}} krediniz kaldı.",
+    "botWeekOf_other": "Haftada yaklaşık {{n}} kredi. {{left}} krediniz kaldı.",
+    "botWeekOver_one": "Haftada yaklaşık {{n}} kredi gerekiyor, yalnızca {{left}} kaldı",
+    "botWeekOver_other": "Haftada yaklaşık {{n}} kredi gerekiyor, yalnızca {{left}} kaldı",
+    "kinds": {
+      "agent": "Ajan",
+      "cookieBot": "Cookie Bot",
+      "cloudBrowser": "Bulut tarayıcısı",
+      "recipes": "Tarifler",
+      "cloudProfiles": "Bulut profilleri"
+    },
+    "usage": {
+      "title": "Kullanım",
+      "range": "Dönem",
+      "days_one": "{{count}} gün",
+      "days_other": "{{count}} gün",
+      "total_one": "Son {{count}} günde {{credits}}",
+      "total_other": "Son {{count}} günde {{credits}}",
+      "byKind": "Türe göre kullanım",
+      "chart": "Güne göre krediler",
+      "keys": "Her günü okumak için ok tuşlarını kullanın.",
+      "day": "Gün",
+      "ring_one": "Bir halka {{n}} kredi",
+      "ring_other": "Bir halka {{n}} kredi"
+    },
+    "history": {
+      "title": "Geçmiş",
+      "purchase": "Satın alma",
+      "grant": "Kredi eklendi",
+      "refund": "İade",
+      "other": "Değişiklik",
+      "more": "Daha fazla göster",
+      "free": "Haftanın ücretsiz kredileri",
+      "earlierPlan": "Önceki planınızdan"
+    },
+    "team": {
+      "title": "Üyeye göre krediler",
+      "empty": "Bu dönemde kimse kredi kullanmadı.",
+      "cloudTitle": "Aya göre bulut tarayıcıları",
+      "runs_one": "{{count}} çalışma",
+      "runs_other": "{{count}} çalışma"
+    },
+    "topUp": {
+      "name": "Otomatik yükleme",
+      "off": "Otomatik yükleme kapalı.",
+      "on": "Otomatik yükleme açık.",
+      "onDetail_one": "Otomatik yükleme açık: krediniz {{below}} altına düştüğünde {{n}} kredi alınır.",
+      "onDetail_other": "Otomatik yükleme açık: krediniz {{below}} altına düştüğünde {{n}} kredi alınır.",
+      "declined": "Otomatik yükleme durdu: kart reddedildi.",
+      "approval": "Otomatik yükleme durdu: bankanız ödemeyi onaylamanızı istiyor.",
+      "monthlyMax": "Otomatik yükleme bu ayki üst sınırınıza ulaştı.",
+      "problem": "Otomatik yükleme durdu. Web sitesinden kontrol edin.",
+      "change": "Değiştir",
+      "setUp": "Ayarla"
+    },
+    "free": {
+      "terms": "Her bilgisayar için bir ücretsiz hesap. İkinci bir hesap, buradaki ücretsiz kredileri 24 saat durdurur. Bunu bilgisayarınızın bir koduyla kontrol ederiz.",
+      "privacy": "Gizlilik politikası",
+      "ready_one": "{{n}} ücretsiz kredi. Hafta, ilk kullanımla başlar.",
+      "ready_other": "{{n}} ücretsiz kredi. Hafta, ilk kullanımla başlar.",
+      "starts": "Hafta, ilk kullanımla başlar.",
+      "left_one": "{{n}} ücretsiz kredi kaldı, yenileri {{day}} tarihinde",
+      "left_other": "{{n}} ücretsiz kredi kaldı, yenileri {{day}} tarihinde",
+      "usedUp": "Yenileri {{date}} tarihinde gelir.",
+      "otherAccount": "Bu bilgisayardaki ücretsiz kredileri başka bir hesap kullandı. {{date}} tarihinde geri gelir.",
+      "blocked": "Birden fazla hesap istediği için ücretsiz krediler bu bilgisayarda {{date}} tarihine kadar durduruldu.",
+      "networkLimit": "Bu ağı çok sayıda ücretsiz hesap kullanıyor. Gelecek hafta yeniden deneyin ya da kredi satın alın.",
+      "updateBrowser": "Ücretsiz kredileri kullanmak için tarayıcıyı güncelleyin.",
+      "next": "Yenileri {{day}} tarihinde"
+    },
+    "renewsLate": "Kredileriniz ödeme ulaşınca yenilenir",
+    "heaps": {
+      "month": "Bu ay",
+      "week": "Ücretsiz",
+      "gift": "Hediye",
+      "bought": "Satın alınan"
+    },
+    "worth_one": "Ajan için yaklaşık {{n}} görev",
+    "worth_other": "Ajan için yaklaşık {{n}} görev",
+    "outBody": "Siz yeni kredi alana kadar ajan, Cookie Bot ve bulut tarayıcıları bekler.",
+    "tasks": {
+      "title": "En büyük görevler"
+    }
+  },
+  "telegram": {
+    "title": "Telegram",
+    "stepBot": "Telegram'da @BotFather'ı açın ve /newbot gönderin. Bota örneğin “Donut ajanım” adını verin.",
+    "openBotFather": "@BotFather'ı aç",
+    "stepToken": "@BotFather'ın verdiği token'ı yapıştırın.",
+    "token": "Bot token'ı",
+    "connect": "Bağlan",
+    "connecting": "Bağlanıyor…",
+    "safety": "Donut, Telegram'da asla bot token'ı, parola veya giriş kodu istemez.",
+    "limits": "Donut bu bilgisayarda açık olmalıdır. Telegram bir botun mesajlarını okuyabilir.",
+    "webhook": "Bu botun mesajlarını şu anda {{host}} alıyor. Botu Donut kullanırsa {{host}} artık mesaj almaz.",
+    "useBot": "Donut için kullan",
+    "pairTitle": "Telefonunuzu eşleştirin",
+    "pairBody": "Kodu telefonunuzla tarayın, sonra Telegram'da Başlat'a dokunun.",
+    "qrLabel": "Botunuzun bağlantısını içeren QR kodu",
+    "openLink": "Telegram'da aç",
+    "expires": "Kod bir kez, saat {{time}} olana kadar geçerlidir.",
+    "showCode": "Kodu göster",
+    "pairFailed": "Kod çok fazla kez yanlış denendi. Yeni bir kod oluşturun.",
+    "writesTo": "Bir ajanın size ihtiyacı olduğunda Donut şu kişiye yazar: {{name}}.",
+    "bot": "Bot: @{{username}}",
+    "fullText": "Soruyu hemen gönder",
+    "fullTextHint": "Kapalıyken mesaj yalnızca hangi profilin sizi beklediğini söyler, soruyu dokununca görürsünüz.",
+    "ends": "Çalıştırma bitince haber ver",
+    "sendTest": "Deneme mesajı gönder",
+    "testSent": "Deneme mesajı gönderildi",
+    "unpair": "Bu telefonu kaldır",
+    "disconnect": "Bağlantıyı kes",
+    "disconnectTitle": "Telegram bağlantısı kesilsin mi?",
+    "disconnectBody": "Donut botu ve token'ını unutur. Token'ı geçersiz kılmak için @BotFather'a /revoke gönderin.",
+    "shared": "Bu botu başka bir program kullanıyor. İkinci bilgisayarınız değilse @BotFather'da /revoke ile yeni bir token oluşturun.",
+    "sharedSince": "İlk görülme: {{when}}.",
+    "newToken": "Yeni token yapıştır",
+    "mySecondComputer": "Bu benim ikinci bilgisayarım",
+    "answered": "{{name}}: Telegram'da yanıtlandı",
+    "phone": {
+      "notComplete": "Bu yanıt tam değil.",
+      "lookFirst": "Metnin tamamı Donut'ta. Orada okuyup onaylayın.",
+      "someAgent": "Bir ajan",
+      "show": "Soruyu göster",
+      "stop": "Görevi durdur",
+      "replyHint": "Kendi sözlerinizle yanıtlamak için bu mesajı yanıtlayın.",
+      "atComputer": "Bunun için bilgisayarda Donut'ta olmanız gerekir. Bitince Geri ver'e dokunun.",
+      "onlyInDonut": "Captcha veya oturum açma yalnızca bilgisayarda, Donut'ta yapılabilir.",
+      "cut": "Metnin devamı var. Kalanını Donut'ta okuyun.",
+      "approved": "Onayladınız.",
+      "declined": "Reddettiniz.",
+      "answered": "Yanıtınız: {{answer}}",
+      "stopped": "Görevi durdurdunuz.",
+      "handedBack": "Profili geri verdiniz.",
+      "dismissed": "İsteği kapattınız.",
+      "answeredInDonut": "Donut'ta yanıtlandı.",
+      "over": "Bu artık sizi beklemiyor.",
+      "notOpen": "Bu soru Donut'ta açık değil.",
+      "openAgain": "Hiçbir şey yanıtlanmadı. Bir soruyu yanıtlayın veya düğmesine dokunun.",
+      "useButtons": "Bu sorunun düğmelerini kullanın.",
+      "nothingWaits": "Sizi bekleyen bir şey yok.",
+      "moreWait": "Donut'ta daha fazla soru: {{count}}",
+      "failed": "Olmadı. Donut'a bakın.",
+      "profiles": "Profiller: {{names}}",
+      "schedule": "Zamanlama: {{schedule}}",
+      "aRun": "Bir çalıştırma",
+      "endDone": "{{name}}: bitti",
+      "endFailed": "{{name}}: başarısız oldu",
+      "endStopped": "{{name}}: durduruldu",
+      "endNoCredits": "{{name}}: durduruldu, kredi kalmadı",
+      "endBudget": "{{name}}: kredi sınırında durduruldu",
+      "endMany": "Bir çalıştırma sona erdi",
+      "endCounts": "Biten: {{done}}. Başarısız: {{failed}}. Durdurulan: {{stopped}}.",
+      "seeWhy": "Nedenini Donut gösterir.",
+      "working": "Şu anda çalışıyor",
+      "workingNone": "Şu anda çalışan bir şey yok.",
+      "waiting": "Sizi bekleyen: {{count}}",
+      "stopOne": "Durdur: {{name}}",
+      "stopping": "Görev durduruluyor.",
+      "paired": "Bağlandı. Bir ajanın size ihtiyacı olduğunda Donut buraya yazar.\n\nDüğmelerle ya da bir soruyu yanıtlayarak cevap verin. /status şu anda çalışanları gösterir, /stop bir görevi durdurur.\n\nParola veya kod göndermeyin: Telegram bu sohbeti okuyabilir. Captcha veya oturum açma için bilgisayarda Donut'ta olmanız gerekir.",
+      "help": "Bir ajanın size ihtiyacı olduğunda Donut buraya yazar. Düğmelerle ya da bir soruyu yanıtlayarak cevap verin.\n\n/status şu anda çalışanları gösterir\n/stop bir görevi durdurur\n\nDonut bilgisayarınızda açık olmalıdır.",
+      "removed": "Bu sohbet artık Donut'a bağlı değil.",
+      "test": "Bu, Donut'tan bir deneme.",
+      "commandStatus": "Şu anda çalışanları göster",
+      "commandStop": "Bir görevi durdur",
+      "commandHelp": "Nasıl yanıt verilir",
+      "yesWords": "evet, e, tamam, ok, onayla, yes",
+      "noWords": "hayır, hayir, h, reddet, no"
+    },
+    "needsLook": "Telegram'ı kontrol edin"
+  },
+  "agentTasks": {
+    "givenBy": "Gönderen: {{name}}",
+    "givenByApi": "Yerel API'den",
+    "fromAccount": "Hesabınızdan"
+  },
+  "cloudProfiles": {
+    "title_one": "{{count}} profili buluta eşitle",
+    "title_other": "{{count}} profili buluta eşitle",
+    "once_one": "Her profil için bir kez. {{left}} krediniz var.",
+    "once_other": "Her profil için bir kez. {{left}} krediniz var.",
+    "freeOnes_one": "{{count}} profil daha önce buluttaydı ve ücretsiz",
+    "freeOnes_other": "{{count}} profil daha önce buluttaydı ve ücretsiz",
+    "storage_one": "Depolama: her GB için ayda {{n}} kredi",
+    "storage_other": "Depolama: her GB için ayda {{n}} kredi",
+    "start_one": "Eşitle, {{n}} kredi",
+    "start_other": "Eşitle, {{n}} kredi",
+    "blocked": {
+      "plan": "Bulut profilleri Solo, Pro ve Team planlarındadır.",
+      "role": "Takımdaki rolünüz bulutta profil başlatamaz.",
+      "storage_one": "Depolama için {{n}} kredi henüz ödenmedi. Ödenince yeni profiller başlayabilir. Buluttaki profiller eşitlenmeye devam eder.",
+      "storage_other": "Depolama için {{n}} kredi henüz ödenmedi. Ödenince yeni profiller başlayabilir. Buluttaki profiller eşitlenmeye devam eder.",
+      "credits_one": "Bunun ücreti {{n}} kredi, sizde {{left}} kredi var.",
+      "credits_other": "Bunun ücreti {{n}} kredi, sizde {{left}} kredi var.",
+      "other": "Şu anda bulutta yeni profil başlatılamıyor."
+    },
+    "name": "Bulut profilleri",
+    "count_one": "{{count}} profil",
+    "count_other": "{{count}} profil",
+    "perMonth_one": "Depolama için ayda yaklaşık {{n}} kredi",
+    "perMonth_other": "Depolama için ayda yaklaşık {{n}} kredi",
+    "openNote_one": "Depolama için {{n}} kredi henüz ödenmedi. Sonraki aylık kredileriniz öder.",
+    "openNote_other": "Depolama için {{n}} kredi henüz ödenmedi. Sonraki aylık kredileriniz öder.",
+    "size": "Bulutta {{size}}"
+  },
+  "profileGrid": {
+    "view": {
+      "label": "Profillerin görünümü",
+      "grid": "Izgara",
+      "table": "Tablo"
+    },
+    "size": "Kutucukların boyutu",
+    "count_one": "{{count}} profil",
+    "count_other": "{{count}} profil",
+    "countOf_one": "{{count}} profilden {{shown}} tanesi",
+    "countOf_other": "{{count}} profilden {{shown}} tanesi",
+    "open_one": "{{count}} açık",
+    "open_other": "{{count}} açık",
+    "cloud": "Bulutta çalışıyor",
+    "elsewhere": "Başka bir cihazda",
+    "foreign": "{{os}} üzerinde oluşturuldu",
+    "window": "{{name}} sayfası",
+    "offer": {
+      "title": "Profilleriniz için yeni bir görünüm",
+      "body": "Izgara veya tablo: birini seçin. İstediğiniz zaman değiştirebilirsiniz.",
+      "grid": "Her profil bir kutucuktur. Profil açıkken sayfasını gösterebilir.",
+      "table": "Her profil için bir satır, seçtiğiniz sütunlarla.",
+      "use": "Bu görünümü kullan"
+    },
+    "holder": {
+      "asked": "İstek gitti: {{name}}.",
+      "waiting": "Bekleniyor.",
+      "agreed": "{{name}} kabul etti.",
+      "saving": "Kaydediliyor."
+    }
+  },
+  "groupSuggestions": {
+    "line_one": "{{count}} profil bir gruba uyuyor. Düzenlensin mi?",
+    "line_other": "{{count}} profil gruplara uyuyor. Düzenlensin mi?",
+    "title_one": "{{count}} profili düzenle",
+    "title_other": "{{count}} profili düzenle",
+    "move_one": "{{count}} profili taşı",
+    "move_other": "{{count}} profili taşı",
+    "moved_one": "{{count}} profil taşındı",
+    "moved_other": "{{count}} profil taşındı",
+    "action": "Gruplara ayır",
+    "review": "İncele",
+    "dismiss": "Bu satırı gizle",
+    "notNow": "Şimdi değil",
+    "never": "Hiçbir zaman",
+    "hint": "Dışarıda bırakmak için bir profile tıklayın. Başka bir gruba koymak için sürükleyin.",
+    "new": "Yeni",
+    "nameOfNew": "Yeni grubun adı",
+    "working": "Profillerinize bakılıyor. Bilgiler bu bilgisayarda kalır.",
+    "nothing": "Grubu olmayan hiçbir profil bir gruba açıkça uymuyor.",
+    "reasons": {
+      "namesStart": "Adlar “{{text}}” ile başlıyor",
+      "namesContain": "Adlarda “{{text}}” geçiyor",
+      "tagged": "Hepsinde “{{text}}” etiketi var",
+      "signedIn": "Hepsinde oturum açık: {{text}}",
+      "startPage": "Hepsi başlangıçta {{text}} açıyor",
+      "uses": "Hepsi {{text}} kullanıyor",
+      "notesMention": "Notlarda {{text}} geçiyor",
+      "country": "Proxy: {{text}}",
+      "extensions": "Aynı uzantılar",
+      "sites": "Siteler: {{text}}",
+      "nameOrSite": "Adda veya sitelerde “{{text}}”",
+      "namesCountry": "Adlarda ülke: {{text}}",
+      "namesTopic": {
+        "social": "Sosyal medya ile ilgili adlar",
+        "shops": "Mağazalar ile ilgili adlar",
+        "ads": "Reklam ile ilgili adlar",
+        "crypto": "Kripto ile ilgili adlar",
+        "private": "Kişisel yaşam ile ilgili adlar",
+        "testing": "Test ile ilgili adlar",
+        "games": "Oyunlar ile ilgili adlar",
+        "research": "Araştırma ile ilgili adlar",
+        "betting": "Bahis ile ilgili adlar",
+        "jobs": "İş ilanları ile ilgili adlar",
+        "dating": "Flört ile ilgili adlar",
+        "mail": "E-posta ile ilgili adlar"
+      },
+      "mailAddresses": "Adlar e-posta adresi"
+    },
+    "topics": {
+      "social": "Sosyal medya",
+      "shops": "Mağazalar",
+      "ads": "Reklam",
+      "crypto": "Kripto",
+      "private": "Kişisel",
+      "testing": "Test",
+      "games": "Oyunlar",
+      "research": "Araştırma",
+      "betting": "Bahis",
+      "jobs": "İş ilanları",
+      "dating": "Flört",
+      "mail": "E-posta"
+    },
+    "more_one": "ve {{count}} tane daha",
+    "more_other": "ve {{count}} tane daha"
   }
 }

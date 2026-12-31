@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuChevronsUpDown, LuSettings2 } from "react-icons/lu";
+import { useAgentShell } from "@/components/agent-shell";
 import { AnimatedSwitch } from "@/components/ui/animated-switch";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,17 +23,15 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   AGENT_EFFORTS,
   type AgentAutonomy,
-  type AgentCredits,
   type AgentEffort,
   type AgentRoutine,
   type AgentRoutineSchedule,
   type AgentRunOptions,
   type AgentTaskStatus,
-  creditsLeft,
   cronWords,
+  DEFAULT_EFFORT,
   isWebUrl,
   MAX_CONCURRENCY,
-  needsPaidPlan,
   nextRunAt,
   routinePaused,
   STATE_FILL,
@@ -98,93 +97,6 @@ export function useScheduleWords() {
         : text;
     };
   }, [t, language]);
-}
-
-/**
- * The credits left this period, as a number and a thin bar: side by side, or
- * spread across the width. A free plan without bought credits gets the way
- * to a paid plan instead.
- */
-export function CreditsMeter({
-  credits,
-  layout = "inline",
-  onUpgrade,
-}: {
-  credits: AgentCredits | null;
-  layout?: "inline" | "spread";
-  onUpgrade?: () => void;
-}) {
-  const { t } = useTranslation();
-  const format = useNumber();
-  if (!credits) return null;
-  if (needsPaidPlan(credits)) {
-    return (
-      <div data-slot="agent-credits" className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {t("backendErrors.agentPlanRequired")}
-        </span>
-        {onUpgrade && (
-          <Button
-            type="button"
-            size="sm"
-            variant="soft"
-            className="h-7 rounded-lg text-xs"
-            onClick={onUpgrade}
-          >
-            {t("agent.setup.planAction")}
-          </Button>
-        )}
-      </div>
-    );
-  }
-  const left = creditsLeft(credits);
-  if (!left) {
-    return (
-      <span data-slot="agent-credits" className="text-xs text-muted-foreground">
-        {t("agent.credits.unlimited")}
-      </span>
-    );
-  }
-  const empty = left.left === 0;
-  const spread = layout === "spread";
-  return (
-    <div
-      data-slot="agent-credits"
-      className={cn(
-        "flex items-center gap-2",
-        spread && "justify-between gap-3",
-      )}
-      title={t("agent.credits.detail", {
-        used: format(credits.used),
-        total: format(credits.allowance + credits.extra),
-      })}
-    >
-      <span
-        className={cn(
-          "text-xs tabular-nums",
-          empty ? "text-warning-text" : "text-muted-foreground",
-        )}
-      >
-        {t("agent.credits.left", { n: format(left.left) })}
-      </span>
-      <span
-        role="meter"
-        aria-label={t("agent.credits.meter")}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={100 - left.percentUsed}
-        className="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-foreground/8"
-      >
-        <span
-          className={cn(
-            "block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none",
-            empty ? "bg-warning" : "bg-primary",
-          )}
-          style={{ width: `${100 - left.percentUsed}%` }}
-        />
-      </span>
-    </div>
-  );
 }
 
 /**
@@ -497,7 +409,7 @@ export const DEFAULT_RUN_SETTINGS: RunSettings = {
   autonomy: "ask",
   maxCredits: "",
   concurrency: "",
-  effort: "standard",
+  effort: DEFAULT_EFFORT,
   humanPace: true,
   capDay: "",
   capSite: "",
@@ -667,7 +579,7 @@ export function RunOptions({
     onChange({ ...value, ...patch });
   };
   const paceTuned =
-    value.effort !== "standard" ||
+    value.effort !== DEFAULT_EFFORT ||
     !value.humanPace ||
     value.capDay.trim() !== "" ||
     value.capSite.trim() !== "";
@@ -829,12 +741,17 @@ export function PaneHeader({
   title: ReactNode;
   children?: ReactNode;
 }) {
+  const { nested } = useAgentShell();
+  if (nested && !children) return <h3 className="sr-only">{title}</h3>;
   return (
     <header className="flex min-h-8 shrink-0 items-center gap-2">
       {lead}
       <h3
         data-slot="chat-title"
-        className="min-w-0 flex-1 truncate text-sm font-medium"
+        className={cn(
+          "min-w-0 flex-1 truncate text-sm font-medium",
+          nested && "invisible",
+        )}
       >
         {title}
       </h3>

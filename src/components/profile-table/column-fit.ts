@@ -72,13 +72,20 @@ export function fitColumns(
         spare -= width;
         free -= column.floor;
       }
-      const growth = grow(shown);
-      const share = growth > 0 ? Math.min(1, Math.max(0, free) / growth) : 0;
+      // Content comes first: a proportional column grows with what is left
+      // after every sized column has its whole width.
+      const sized = shown.filter((column) => column.want !== undefined);
+      const loose = shown.filter((column) => column.want === undefined);
       const widths: Record<string, number> = {};
-      for (const column of shown) {
-        widths[column.id] = Math.round(
-          column.floor + (proportional(column) - column.floor) * share,
-        );
+      for (const list of [sized, loose]) {
+        const growth = grow(list);
+        const share = growth > 0 ? Math.min(1, Math.max(0, free) / growth) : 0;
+        for (const column of list) {
+          widths[column.id] = Math.round(
+            column.floor + (proportional(column) - column.floor) * share,
+          );
+        }
+        free -= growth * share;
       }
       const visible: Record<string, boolean> = {};
       for (const column of columns) visible[column.id] = !hidden.has(column.id);

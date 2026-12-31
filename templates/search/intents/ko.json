@@ -1,0 +1,945 @@
+{
+ "account-status-checker": [
+  "계정 정지",
+  "계정 제한 확인",
+  "모든 계정의 경고"
+ ],
+ "check-multiple-gmail-accounts": [
+  "메일함 한꺼번에 보기",
+  "안 읽은 메일",
+  "답장할 메일"
+ ],
+ "platform-notices": [
+  "플랫폼 공지",
+  "정책 위반 경고"
+ ],
+ "warm-up-profile": [
+  "계정 키우기",
+  "새 계정 준비",
+  "쿠키 쌓기"
+ ],
+ "signed-in-devices-check": [
+  "모르는 기기",
+  "누가 내 계정에 들어왔나",
+  "해킹"
+ ],
+ "password-age-check": [
+  "오래된 비밀번호",
+  "비밀번호 바꾸기"
+ ],
+ "account-recovery-check": [
+  "로그인이 안 됨",
+  "2단계 인증"
+ ],
+ "payment-method-expiry": [
+  "신용카드 만료",
+  "결제 수단 바꾸기"
+ ],
+ "connected-apps-review": [
+  "앱 권한 끊기",
+  "연결된 서비스"
+ ],
+ "team-access-review": [
+  "퇴사자 권한",
+  "사용자 관리"
+ ],
+ "account-profile-consistency": [
+  "소개글 통일",
+  "회사 설명이 틀림"
+ ],
+ "subscription-renewals": [
+  "구독 해지",
+  "매달 나가는 돈",
+  "다음 결제일"
+ ],
+ "storage-quota-check": [
+  "용량 부족",
+  "메일함이 꽉 참",
+  "클라우드 용량"
+ ],
+ "login-alerts-review": [
+  "수상한 로그인",
+  "보안 경고"
+ ],
+ "post-to-multiple-accounts": [
+  "모든 계정에 올리기",
+  "사진 한꺼번에 올리기",
+  "여러 SNS에 같은 글"
+ ],
+ "content-calendar-posting": [
+  "콘텐츠 달력",
+  "예정된 글 올리기"
+ ],
+ "auto-reply-comments": [
+  "댓글에 답하기",
+  "팔로워에게 답장"
+ ],
+ "social-media-inbox": [
+  "DM 모아 보기",
+  "쪽지"
+ ],
+ "social-stats-table": [
+  "팔로워 수",
+  "도달",
+  "SNS 보고서"
+ ],
+ "post-in-local-language": [
+  "게시물 번역",
+  "외국어로 올리기"
+ ],
+ "youtube-channel-stats": [
+  "채널 구독자 수",
+  "채널 비교"
+ ],
+ "best-posts-report": [
+  "인기 게시물",
+  "반응 좋은 글"
+ ],
+ "scheduled-posts-check": [
+  "예약 글 실수"
+ ],
+ "bio-link-check": [
+  "프로필 링크가 안 열림"
+ ],
+ "mentions-and-tags": [
+  "나를 태그한 사람",
+  "언급"
+ ],
+ "hashtag-research": [
+  "좋은 해시태그",
+  "인기 태그"
+ ],
+ "competitor-social-tracker": [
+  "경쟁사 SNS",
+  "경쟁사가 올린 글"
+ ],
+ "trending-topics-by-country": [
+  "요즘 유행",
+  "실시간 화제"
+ ],
+ "old-posts-cleanup": [
+  "오래된 글 지우기",
+  "끝난 이벤트"
+ ],
+ "instagram-comments-to-excel": [
+  "인스타 댓글 내보내기",
+  "이벤트 당첨자 뽑기"
+ ],
+ "marketplace-orders": [
+  "새 주문",
+  "오늘 보낼 것",
+  "모든 쇼핑몰 매출"
+ ],
+ "shop-daily-report": [
+  "어제 매출",
+  "얼마나 팔았나"
+ ],
+ "amazon-account-health": [
+  "아마존 계정 정지",
+  "판매자 지표"
+ ],
+ "amazon-buy-box-tracker": [
+  "바이박스 뺏김",
+  "내 상품에 다른 판매자"
+ ],
+ "amazon-buyer-messages": [
+  "구매자에게 답하기",
+  "아마존 고객 응대"
+ ],
+ "product-review-replies": [
+  "나쁜 상품평에 답하기",
+  "별점 1점"
+ ],
+ "amazon-returns-report": [
+  "반품 이유",
+  "반품률"
+ ],
+ "listing-problems": [
+  "상품이 안 보임",
+  "노출 중단"
+ ],
+ "listing-quality-check": [
+  "상품명 개선",
+  "상품 사진"
+ ],
+ "low-stock-alert": [
+  "재고가 거의 없음",
+  "품절 임박",
+  "재고 채우기"
+ ],
+ "late-shipments": [
+  "아직 안 보낸 주문",
+  "배송 지연"
+ ],
+ "payout-check": [
+  "정산 언제",
+  "정산 보류",
+  "입금"
+ ],
+ "marketplace-fees-report": [
+  "판매 수수료",
+  "마켓 수수료"
+ ],
+ "marketplace-copycat-monitor": [
+  "상품 사진 도용",
+  "짝퉁",
+  "상품 베끼기"
+ ],
+ "open-cases-and-claims": [
+  "구매자 분쟁",
+  "지불 거절",
+  "기한 있는 클레임"
+ ],
+ "listing-update-from-sheet": [
+  "가격 일괄 변경",
+  "엑셀로 재고 바꾸기"
+ ],
+ "new-listing-from-sheet": [
+  "상품 대량 등록",
+  "상품 가져오기"
+ ],
+ "listing-translation-check": [
+  "상품 번역이 이상함"
+ ],
+ "product-questions": [
+  "상품 문의",
+  "답 없는 질문"
+ ],
+ "best-sellers-list": [
+  "내 가게에서 잘 팔리는 것"
+ ],
+ "category-bestseller-research": [
+  "뭐 팔까",
+  "아이템 찾기",
+  "틈새"
+ ],
+ "missing-listings-check": [
+  "쇼핑몰에 빠진 상품"
+ ],
+ "etsy-competitor-analysis": [
+  "엣시 다른 가게 분석",
+  "얼마나 파나"
+ ],
+ "search-ads-by-country": [
+  "내 키워드에 누가 광고하나"
+ ],
+ "ad-spend-report": [
+  "어제 광고비",
+  "클릭당 비용"
+ ],
+ "competitor-ads": [
+  "경쟁사 광고",
+  "광고 라이브러리"
+ ],
+ "affiliate-link-checker": [
+  "제휴 링크 확인",
+  "끝난 오퍼"
+ ],
+ "redirect-check-by-country": [
+  "이 링크는 어디로 가나",
+  "국가별 이동"
+ ],
+ "disapproved-ads-checker": [
+  "광고 거절",
+  "광고 승인 안 됨"
+ ],
+ "landing-page-checker": [
+  "랜딩 페이지 점검",
+  "광고 뒤 페이지"
+ ],
+ "ad-spend-tracker": [
+  "예산 초과",
+  "남은 광고비"
+ ],
+ "ad-account-billing": [
+  "광고 결제 실패",
+  "광고 계정 잔액"
+ ],
+ "search-term-review": [
+  "쓸데없는 클릭",
+  "제외 키워드"
+ ],
+ "affiliate-commission-report": [
+  "제휴 수익"
+ ],
+ "affiliate-program-comparison": [
+  "수수료 높은 제휴 프로그램"
+ ],
+ "brand-bidding-check": [
+  "내 브랜드명으로 광고하는 경쟁사"
+ ],
+ "ad-comments-check": [
+  "광고 밑 나쁜 댓글"
+ ],
+ "marketplace-sponsored-results": [
+  "경쟁사 스폰서 상품"
+ ],
+ "conversion-tracking-check": [
+  "픽셀 안 잡힘",
+  "전환 누락"
+ ],
+ "price-by-country": [
+  "어디가 제일 싼가",
+  "해외 직구",
+  "나라별 값"
+ ],
+ "subscription-price-by-country": [
+  "구독이 싼 나라",
+  "넷플릭스 해외 요금"
+ ],
+ "app-store-price-by-country": [
+  "앱이 싼 나라",
+  "인앱 결제"
+ ],
+ "shipping-cost-by-country": [
+  "해외 배송비",
+  "관세"
+ ],
+ "stock-by-country": [
+  "어느 나라에 있나"
+ ],
+ "competitor-price-tracker": [
+  "경쟁사가 값을 내림",
+  "내가 너무 비싼가",
+  "가격 감시"
+ ],
+ "amazon-price-tracker": [
+  "아마존 가격 변동",
+  "할인 기다리기"
+ ],
+ "price-drop-alert": [
+  "싸지면 알려 줘",
+  "할인",
+  "특가"
+ ],
+ "back-in-stock-alert": [
+  "재입고",
+  "품절",
+  "내 사이즈"
+ ],
+ "map-price-monitor": [
+  "권장가보다 싸게 파는 곳"
+ ],
+ "cheapest-shop-finder": [
+  "제일 싼 쇼핑몰",
+  "최저가"
+ ],
+ "grocery-price-comparison": [
+  "싼 마트",
+  "장보기 목록",
+  "식료품 값"
+ ],
+ "coupon-code-check": [
+  "되는 쿠폰",
+  "할인 코드"
+ ],
+ "marketplace-listing-alerts": [
+  "중고 물건",
+  "근처 매물",
+  "당근"
+ ],
+ "product-comparison-table": [
+  "뭘 살까",
+  "두 모델 비교"
+ ],
+ "tariff-comparison": [
+  "통신사 바꾸기",
+  "휴대폰 요금",
+  "자동차 보험",
+  "전기 요금"
+ ],
+ "wishlist-price-check": [
+  "찜한 상품 할인"
+ ],
+ "new-product-watch": [
+  "신상품",
+  "새 컬렉션"
+ ],
+ "used-car-price-tracker": [
+  "중고 자동차",
+  "차 값이 적당한가"
+ ],
+ "domain-price-comparison": [
+  "도메인 싸게 사기"
+ ],
+ "hotel-price-by-country": [
+  "다른 나라에서 보면 싼 호텔"
+ ],
+ "flight-price-by-country": [
+  "다른 나라에서 항공권 사기"
+ ],
+ "flight-price-alert": [
+  "비행기표 싸게",
+  "항공권 내리면 알림"
+ ],
+ "hotel-rate-parity": [
+  "내 숙소가 부킹에서 더 쌈"
+ ],
+ "hotel-shortlist": [
+  "어디서 잘까",
+  "좋은 호텔",
+  "숙소"
+ ],
+ "holiday-rental-search": [
+  "펜션",
+  "수영장 있는 집",
+  "휴가 숙소"
+ ],
+ "car-rental-compare": [
+  "렌터카",
+  "차 빌리기"
+ ],
+ "train-ticket-compare": [
+  "기차표",
+  "기차 여행"
+ ],
+ "visa-requirements": [
+  "비자 필요한가",
+  "입국 조건"
+ ],
+ "trip-itinerary-from-mail": [
+  "여행 일정",
+  "예약 모으기"
+ ],
+ "restaurant-table-watch": [
+  "식당 예약",
+  "만석 식당",
+  "저녁"
+ ],
+ "event-ticket-watch": [
+  "공연 티켓",
+  "선예매",
+  "축구 표"
+ ],
+ "baggage-fee-comparison": [
+  "기내 수하물",
+  "캐리어 요금"
+ ],
+ "google-rank-by-country": [
+  "내 사이트 몇 위",
+  "구글 노출 순위",
+  "첫 페이지"
+ ],
+ "google-results-by-country": [
+  "다른 나라 구글 결과"
+ ],
+ "local-rank-check": [
+  "지도에 나오기",
+  "지역 SEO",
+  "근처 가게"
+ ],
+ "youtube-rank-by-country": [
+  "유튜브 검색에서 내 영상"
+ ],
+ "app-store-rank-by-country": [
+  "앱 스토어 내 앱 순위"
+ ],
+ "marketplace-search-rank": [
+  "아마존 검색에서 내 상품"
+ ],
+ "search-suggestions-by-country": [
+  "사람들이 치는 말",
+  "자동 완성"
+ ],
+ "keyword-ideas-by-country": [
+  "키워드 찾기",
+  "검색량"
+ ],
+ "ai-answer-mentions": [
+  "챗GPT가 우리를 추천하나",
+  "AI 노출"
+ ],
+ "featured-snippet-check": [
+  "추천 스니펫"
+ ],
+ "search-console-report": [
+  "구글 유입",
+  "방문자 감소"
+ ],
+ "indexed-pages-check": [
+  "구글에 안 나오는 페이지",
+  "색인 안 됨"
+ ],
+ "meta-tags-check": [
+  "제목이 너무 김",
+  "설명 없음"
+ ],
+ "seo-audit-prompt": [
+  "왜 순위가 안 오르나",
+  "글 개선"
+ ],
+ "web-page-to-table": [
+  "웹에서 데이터 가져오기",
+  "목록을 엑셀로",
+  "크롤링"
+ ],
+ "company-list-enrichment": [
+  "회사 정보 채우기",
+  "직원 수"
+ ],
+ "google-maps-to-excel": [
+  "근처 업체 목록",
+  "전화번호와 주소",
+  "영업 대상"
+ ],
+ "directory-to-sheet": [
+  "업체 디렉터리",
+  "전화번호부"
+ ],
+ "supplier-catalog-to-table": [
+  "도매가",
+  "제조사 찾기",
+  "최소 주문"
+ ],
+ "exhibitor-list-to-excel": [
+  "전시회 참가 업체",
+  "박람회"
+ ],
+ "download-all-pdfs-from-website": [
+  "문서 모두 내려받기",
+  "설명서"
+ ],
+ "product-review-analysis": [
+  "고객 불만",
+  "리뷰 요약"
+ ],
+ "youtube-comments-to-excel": [
+  "유튜브 댓글 내보내기",
+  "시청자 질문"
+ ],
+ "app-reviews-by-country": [
+  "앱 평가"
+ ],
+ "news-by-country": [
+  "외국 언론",
+  "뉴스",
+  "헤드라인"
+ ],
+ "competitor-analysis-prompt": [
+  "경쟁사와 비교",
+  "시장 분석"
+ ],
+ "pricing-page-table": [
+  "경쟁사는 얼마 받나",
+  "요금표"
+ ],
+ "fact-check-list": [
+  "사실인가",
+  "팩트 체크",
+  "가짜 뉴스"
+ ],
+ "research-brief": [
+  "주제 조사",
+  "출처 있는 요약"
+ ],
+ "forum-thread-summary": [
+  "긴 글 요약",
+  "커뮤니티 의견"
+ ],
+ "press-coverage-list": [
+  "우리에 대한 기사",
+  "언론 보도"
+ ],
+ "event-list": [
+  "콘퍼런스",
+  "주말 행사",
+  "모임"
+ ],
+ "funding-search": [
+  "지원금",
+  "보조금",
+  "창업 자금"
+ ],
+ "trademark-check": [
+  "이름 써도 되나",
+  "상표 등록"
+ ],
+ "company-register-lookup": [
+  "실제 있는 회사인가",
+  "사업자 등록",
+  "대표자"
+ ],
+ "return-policy-comparison": [
+  "며칠 안에 반품",
+  "환불 조건"
+ ],
+ "menu-price-comparison": [
+  "다른 집 피자 값",
+  "식당 가격"
+ ],
+ "google-reviews-to-excel": [
+  "구글 리뷰 내보내기"
+ ],
+ "website-change-monitor": [
+  "페이지 바뀌면 알림",
+  "사이트 감시"
+ ],
+ "page-word-alert": [
+  "단어 나오면 알림"
+ ],
+ "competitor-website-monitor": [
+  "경쟁사 새 소식"
+ ],
+ "terms-of-service-tracker": [
+  "약관 변경",
+  "개인정보 처리방침"
+ ],
+ "job-posting-tracker": [
+  "채용 중인 회사",
+  "새 공고"
+ ],
+ "reddit-keyword-monitor": [
+  "레딧에서 도구 찾는 사람"
+ ],
+ "brand-mention-monitoring": [
+  "우리 평판",
+  "우리 이야기"
+ ],
+ "review-score-monitor": [
+  "별점 하락",
+  "평점 확인"
+ ],
+ "tender-alerts": [
+  "입찰",
+  "공공 조달",
+  "나라장터"
+ ],
+ "instagram-shadowban-check": [
+  "내 글이 안 보임",
+  "도달 급감",
+  "섀도밴"
+ ],
+ "status-page-check": [
+  "서비스 장애",
+  "서버 다운"
+ ],
+ "domain-expiry-check": [
+  "도메인 만료",
+  "도메인 갱신"
+ ],
+ "similar-domain-watch": [
+  "우리 이름의 가짜 사이트",
+  "피싱"
+ ],
+ "changelog-tracker": [
+  "새 버전",
+  "소프트웨어 업데이트"
+ ],
+ "regulation-watch": [
+  "새 법",
+  "규제 변경"
+ ],
+ "appointment-slot-watch": [
+  "빠른 예약",
+  "병원 예약",
+  "여권",
+  "빈자리"
+ ],
+ "parcel-tracking": [
+  "배송 조회",
+  "소포",
+  "언제 오나"
+ ],
+ "new-video-alert": [
+  "채널 새 영상"
+ ],
+ "checkout-by-country": [
+  "해외 고객이 결제되나",
+  "장바구니 테스트"
+ ],
+ "cookie-banner-checker": [
+  "쿠키 배너 합법인가",
+  "동의"
+ ],
+ "website-block-check": [
+  "해외에서 사이트가 안 열림",
+  "차단"
+ ],
+ "page-speed-by-country": [
+  "사이트가 느림",
+  "로딩 시간"
+ ],
+ "language-version-check": [
+  "번역 빠짐",
+  "언어 섞임"
+ ],
+ "email-delivery-check": [
+  "내 메일이 스팸함에",
+  "뉴스레터가 안 옴"
+ ],
+ "website-qa-checklist": [
+  "출시 전 점검",
+  "버그 찾기"
+ ],
+ "sign-up-form-test": [
+  "회원 가입이 안 됨"
+ ],
+ "release-smoke-test": [
+  "업데이트 후 고장"
+ ],
+ "broken-link-checker": [
+  "죽은 링크",
+  "404 오류"
+ ],
+ "contact-form-test": [
+  "문의가 안 옴",
+  "양식이 안 보내짐"
+ ],
+ "accessibility-check": [
+  "시각 장애인용",
+  "접근성"
+ ],
+ "website-proofreading": [
+  "오타",
+  "문장 교정",
+  "띄어쓰기"
+ ],
+ "link-preview-check": [
+  "공유할 때 그림이 틀림",
+  "카톡 미리보기"
+ ],
+ "legal-pages-check": [
+  "개인정보 처리방침 없음"
+ ],
+ "download-invoices-from-portals": [
+  "영수증 모으기",
+  "회계용 청구서",
+  "빠진 증빙",
+  "계산서"
+ ],
+ "amazon-invoices-download": [
+  "아마존 영수증",
+  "세금 신고"
+ ],
+ "expense-table": [
+  "어디에 썼나",
+  "출장비"
+ ],
+ "unpaid-invoice-check": [
+  "돈 안 낸 고객",
+  "미수금",
+  "독촉"
+ ],
+ "bank-statement-download": [
+  "은행 거래 내역",
+  "통장 사본"
+ ],
+ "cloud-cost-report": [
+  "AWS 요금이 왜 비싼가",
+  "서버 비용"
+ ],
+ "fill-web-form-from-excel": [
+  "양식 자동 입력",
+  "데이터 입력"
+ ],
+ "crm-update-from-sheet": [
+  "연락처를 CRM에",
+  "고객 정보 갱신"
+ ],
+ "sheet-cleanup": [
+  "중복 지우기",
+  "엑셀 정리"
+ ],
+ "calendar-week-overview": [
+  "이번 주 일정",
+  "회의"
+ ],
+ "unsubscribe-newsletters": [
+  "광고 메일 끊기",
+  "수신 거부",
+  "뉴스레터 해지"
+ ],
+ "email-attachments-download": [
+  "첨부 파일 저장"
+ ],
+ "supplier-order-status": [
+  "공급처 주문이 어디 있나"
+ ],
+ "vat-number-check": [
+  "VAT 번호 유효한가",
+  "사업자 번호"
+ ],
+ "amazon-order-history-to-excel": [
+  "아마존에서 얼마 썼나",
+  "구매 내역"
+ ],
+ "support-ticket-triage": [
+  "급한 고객",
+  "문의 정리"
+ ],
+ "google-review-reply": [
+  "구글 리뷰에 답하기",
+  "화난 손님",
+  "나쁜 평",
+  "고객 불만"
+ ],
+ "order-status-replies": [
+  "고객이 배송을 물음"
+ ],
+ "refund-request-list": [
+  "환불 요청"
+ ],
+ "translated-support-replies": [
+  "외국어 문의"
+ ],
+ "follow-up-reminders": [
+  "답이 없음",
+  "다시 물어보기",
+  "독촉 메일"
+ ],
+ "faq-from-tickets": [
+  "자주 묻는 질문",
+  "FAQ 쓰기"
+ ],
+ "customer-feedback-table": [
+  "고객이 원하는 것",
+  "의견 분석"
+ ],
+ "help-center-check": [
+  "오래된 도움말"
+ ],
+ "job-search-table": [
+  "일자리",
+  "채용 공고",
+  "취업",
+  "이직"
+ ],
+ "remote-jobs-by-country": [
+  "재택근무",
+  "원격 근무"
+ ],
+ "job-application-status": [
+  "회사가 답했나",
+  "면접"
+ ],
+ "job-application-form": [
+  "자동 지원",
+  "이력서 보내기"
+ ],
+ "salary-research": [
+  "얼마 버나",
+  "연봉",
+  "월급"
+ ],
+ "company-research-prompt": [
+  "면접 준비",
+  "회사 정보"
+ ],
+ "job-ad-visibility": [
+  "지원자가 없는 공고"
+ ],
+ "freelance-project-search": [
+  "프리랜서 일감",
+  "부업"
+ ],
+ "property-listings-to-table": [
+  "집 매매",
+  "부동산 목록"
+ ],
+ "rental-listing-alert": [
+  "방 구하기",
+  "전세",
+  "원룸",
+  "셋집"
+ ],
+ "property-price-reductions": [
+  "값 내린 집"
+ ],
+ "rent-price-by-area": [
+  "월세 시세",
+  "싼 동네"
+ ],
+ "property-ad-check": [
+  "내 매물 광고를 보나"
+ ],
+ "host-calendar-check": [
+  "빈 밤",
+  "중복 예약",
+  "손님"
+ ],
+ "business-listing-check": [
+  "인터넷 영업시간이 틀림",
+  "업체 정보"
+ ],
+ "opening-hours-table": [
+  "몇 시에 닫나",
+  "일요일에 여나"
+ ],
+ "local-service-comparison": [
+  "배관공 찾기",
+  "근처 기사",
+  "좋은 치과"
+ ],
+ "course-deadlines": [
+  "숙제",
+  "이번 주 과제 제출"
+ ],
+ "grades-overview": [
+  "내 성적",
+  "평균 학점"
+ ],
+ "course-comparison": [
+  "초보자 온라인 강의",
+  "배우기"
+ ],
+ "paper-search": [
+  "학술 논문",
+  "문헌",
+  "연구"
+ ],
+ "scholarship-search": [
+  "학비",
+  "유학 자금"
+ ],
+ "reading-list-from-course": [
+  "수업 책",
+  "뭘 읽나"
+ ],
+ "exam-dates-check": [
+  "시험 언제",
+  "시험 접수"
+ ],
+ "library-loan-check": [
+  "책 반납",
+  "도서관"
+ ],
+ "citation-check": [
+  "참고 문헌 확인",
+  "가짜 출처"
+ ],
+ "proxy-fingerprint-match": [
+  "프로필이 진짜 같은가",
+  "시간대가 IP와 다름"
+ ],
+ "still-signed-in": [
+  "로그아웃됐나",
+  "다시 로그인할 계정"
+ ],
+ "block-and-captcha-check": [
+  "사이트가 나를 막음",
+  "접속 거부"
+ ],
+ "dns-webrtc-leak-check": [
+  "진짜 IP가 보이나",
+  "IP 유출",
+  "VPN 테스트"
+ ],
+ "ip-reputation-check": [
+  "IP 블랙리스트",
+  "나쁜 프록시"
+ ],
+ "ip-location-comparison": [
+  "다른 도시로 나옴"
+ ],
+ "connection-speed-check": [
+  "프록시가 느림",
+  "인터넷 속도"
+ ],
+ "site-language-check": [
+  "다른 언어로 열림",
+  "통화가 틀림"
+ ],
+ "profile-inventory": [
+  "이 프로필에 있는 계정"
+ ]
+}

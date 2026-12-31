@@ -398,9 +398,73 @@ pub fn write_owner_only(path: &std::path::Path, content: &[u8]) -> std::io::Resu
   Ok(())
 }
 
+/// Like `write_owner_only`, but only as a new file: never through a link or
+/// into a file that somebody else put there.
+pub fn create_new_owner_only(path: &std::path::Path, content: &[u8]) -> std::io::Result<()> {
+  use std::io::Write;
+  let mut options = std::fs::OpenOptions::new();
+  options.create_new(true).write(true);
+  #[cfg(unix)]
+  {
+    use std::os::unix::fs::OpenOptionsExt;
+    options.mode(0o600);
+  }
+  options.open(path)?.write_all(content)
+}
+
+/// A folder that only this user can open. One that another user made first is
+/// refused: they could read or replace what goes in.
+pub fn create_private_dir(path: &std::path::Path) -> std::io::Result<()> {
+  #[cfg(unix)]
+  {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+    std::fs::DirBuilder::new()
+      .recursive(true)
+      .mode(0o700)
+      .create(path)?;
+    let made = std::fs::symlink_metadata(path)?;
+    // SAFETY: `geteuid` takes nothing and cannot fail.
+    if !made.is_dir() || made.uid() != unsafe { libc::geteuid() } {
+      return Err(std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        format!("{} belongs to another user", path.display()),
+      ));
+    }
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))
+  }
+  #[cfg(not(unix))]
+  {
+    std::fs::create_dir_all(path)
+  }
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[cfg(unix)]
+  #[test]
+  fn a_private_folder_is_closed_to_others_and_never_a_link() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let mode = |path: &std::path::Path| std::fs::metadata(path).unwrap().permissions().mode();
+    let open = root.path().join("open");
+    std::fs::create_dir(&open).unwrap();
+    std::fs::set_permissions(&open, std::fs::Permissions::from_mode(0o777)).unwrap();
+    for dir in [&open, &root.path().join("new/inner")] {
+      create_private_dir(dir).unwrap();
+      assert_eq!(mode(dir) & 0o777, 0o700, "{}", dir.display());
+    }
+    let link = root.path().join("link");
+    std::os::unix::fs::symlink(&open, &link).unwrap();
+    assert!(create_private_dir(&link).is_err());
+
+    let file = root.path().join("key");
+    create_new_owner_only(&file, b"one").unwrap();
+    assert_eq!(mode(&file) & 0o777, 0o600);
+    assert!(create_new_owner_only(&file, b"two").is_err());
+    assert_eq!(std::fs::read(&file).unwrap(), b"one");
+  }
 
   #[test]
   fn only_a_single_plain_name_is_a_plain_path_part() {

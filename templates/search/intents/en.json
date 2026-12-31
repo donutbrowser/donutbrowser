@@ -1,0 +1,1504 @@
+{
+ "account-status-checker": [
+  "is my account banned or limited",
+  "account suspended warning",
+  "check all my accounts for problems",
+  "account health overview",
+  "restricted account"
+ ],
+ "check-multiple-gmail-accounts": [
+  "read all my inboxes at once",
+  "unread emails in every account",
+  "which mails need a reply",
+  "check email for many accounts",
+  "mail summary"
+ ],
+ "platform-notices": [
+  "policy warnings from the platform",
+  "official messages I overlooked",
+  "notifications from the site itself",
+  "action required notice"
+ ],
+ "warm-up-profile": [
+  "warm up a new account",
+  "build cookies and browsing history",
+  "make a new profile look used",
+  "age an account",
+  "visit sites like a human"
+ ],
+ "signed-in-devices-check": [
+  "unknown device on my account",
+  "who is logged in to my account",
+  "active sessions",
+  "was I hacked",
+  "log out other devices"
+ ],
+ "password-age-check": [
+  "old passwords",
+  "when did I last change my password",
+  "password hygiene",
+  "time for a new password"
+ ],
+ "account-recovery-check": [
+  "locked out of my account",
+  "backup email and phone",
+  "two-factor authentication on",
+  "2FA check",
+  "recover access"
+ ],
+ "payment-method-expiry": [
+  "credit card runs out",
+  "update payment card",
+  "card declined soon",
+  "expired card on file"
+ ],
+ "connected-apps-review": [
+  "third-party apps with access",
+  "revoke app permissions",
+  "what can log in with my Google account",
+  "app permissions"
+ ],
+ "team-access-review": [
+  "former employee still has access",
+  "remove old users",
+  "who can see our workspace",
+  "admin rights audit",
+  "user permissions"
+ ],
+ "account-profile-consistency": [
+  "same bio on every account",
+  "wrong company description",
+  "brand name and logo consistent",
+  "update profile text everywhere"
+ ],
+ "subscription-renewals": [
+  "what subscriptions am I paying for",
+  "cancel before it renews",
+  "monthly costs of software",
+  "next billing date"
+ ],
+ "storage-quota-check": [
+  "mailbox full",
+  "cloud storage almost full",
+  "no space left in drive",
+  "disk usage of accounts"
+ ],
+ "login-alerts-review": [
+  "suspicious login email",
+  "new sign-in from another country",
+  "security alerts",
+  "somebody tried to log in"
+ ],
+ "post-to-multiple-accounts": [
+  "publish the same post everywhere",
+  "crosspost",
+  "upload a photo to all accounts",
+  "share on several pages at once",
+  "mass posting"
+ ],
+ "content-calendar-posting": [
+  "publish planned posts from a spreadsheet",
+  "social media schedule",
+  "editorial calendar",
+  "post today's content",
+  "automatic posting"
+ ],
+ "auto-reply-comments": [
+  "answer comments automatically",
+  "reply to followers",
+  "respond to people under my posts",
+  "comment bot",
+  "community management"
+ ],
+ "social-media-inbox": [
+  "all direct messages in one place",
+  "unread DMs",
+  "answer private messages",
+  "unified inbox",
+  "messages from followers"
+ ],
+ "social-stats-table": [
+  "how many followers do I have",
+  "follower growth",
+  "reach and engagement",
+  "social media report",
+  "account statistics"
+ ],
+ "post-in-local-language": [
+  "translate my post",
+  "localize content for other countries",
+  "post in German and French",
+  "multilingual social media"
+ ],
+ "youtube-channel-stats": [
+  "how many subscribers does a channel have",
+  "compare YouTube channels",
+  "views of the latest video",
+  "creator statistics"
+ ],
+ "best-posts-report": [
+  "which post performed best",
+  "top content",
+  "most liked posts",
+  "what content works",
+  "viral posts"
+ ],
+ "scheduled-posts-check": [
+  "is anything wrong with planned posts",
+  "gaps in the posting schedule",
+  "queue check",
+  "typos before publishing"
+ ],
+ "bio-link-check": [
+  "link in my profile does not work",
+  "bio link broken",
+  "link page test"
+ ],
+ "mentions-and-tags": [
+  "who tagged me",
+  "somebody mentioned us",
+  "posts about our account",
+  "user generated content",
+  "tagged photos"
+ ],
+ "hashtag-research": [
+  "best hashtags for my niche",
+  "popular tags",
+  "which hashtag should I use",
+  "reach more people with hashtags"
+ ],
+ "competitor-social-tracker": [
+  "what do competitors post",
+  "rivals on Instagram and TikTok",
+  "follower count of competitors",
+  "spy on social media of competitors"
+ ],
+ "trending-topics-by-country": [
+  "what is trending now",
+  "viral topics",
+  "trends in other countries",
+  "what are people talking about today"
+ ],
+ "old-posts-cleanup": [
+  "delete old posts",
+  "remove expired offers",
+  "tidy up my feed",
+  "bulk delete posts",
+  "outdated content"
+ ],
+ "instagram-comments-to-excel": [
+  "export Instagram comments",
+  "download comments of a post",
+  "pick a giveaway winner",
+  "comment list as a spreadsheet",
+  "scrape comments"
+ ],
+ "marketplace-orders": [
+  "new orders in every shop",
+  "what do I have to ship today",
+  "sales overview across marketplaces",
+  "order list of all stores"
+ ],
+ "shop-daily-report": [
+  "how much did I sell yesterday",
+  "daily revenue",
+  "turnover of my store",
+  "sales numbers every morning",
+  "morning report"
+ ],
+ "amazon-account-health": [
+  "will Amazon suspend my account",
+  "order defect rate",
+  "seller performance metrics",
+  "policy violation",
+  "account rating"
+ ],
+ "amazon-buy-box-tracker": [
+  "who wins the buy box",
+  "lost the buy box",
+  "hijacker on my listing",
+  "featured offer price",
+  "another seller on my product"
+ ],
+ "amazon-buyer-messages": [
+  "answer customer questions on Amazon",
+  "buyer wrote a message",
+  "reply within 24 hours",
+  "customer service for sellers"
+ ],
+ "product-review-replies": [
+  "respond to bad product reviews",
+  "one-star review answer",
+  "reply to customer reviews in my shop",
+  "negative feedback"
+ ],
+ "amazon-returns-report": [
+  "why do customers send products back",
+  "return rate",
+  "return reasons",
+  "refund statistics",
+  "FBA returns"
+ ],
+ "listing-problems": [
+  "suppressed listing",
+  "my product is not visible",
+  "inactive offers",
+  "errors in my listings",
+  "policy flag on a product"
+ ],
+ "listing-quality-check": [
+  "improve my product titles",
+  "better product photos",
+  "missing product information",
+  "optimize listings"
+ ],
+ "low-stock-alert": [
+  "running out of inventory",
+  "reorder products",
+  "stock almost empty",
+  "when will I sell out",
+  "replenish warehouse"
+ ],
+ "late-shipments": [
+  "orders not shipped yet",
+  "overdue deliveries to customers",
+  "what must go out today",
+  "shipping delay",
+  "dispatch deadline"
+ ],
+ "payout-check": [
+  "when do I get my money",
+  "payout on hold",
+  "how much did the marketplace transfer",
+  "money from Stripe or PayPal",
+  "settlement"
+ ],
+ "marketplace-fees-report": [
+  "how much commission does the marketplace take",
+  "selling fees",
+  "what do I lose to fees",
+  "referral fee",
+  "profit after fees"
+ ],
+ "marketplace-copycat-monitor": [
+  "somebody stole my product photos",
+  "counterfeit of my product",
+  "copied my listing",
+  "fake sellers",
+  "intellectual property theft"
+ ],
+ "open-cases-and-claims": [
+  "customer opened a dispute",
+  "chargeback",
+  "buyer complaint with deadline",
+  "A-to-Z claim",
+  "case waiting for my answer"
+ ],
+ "listing-update-from-sheet": [
+  "change prices in bulk",
+  "update stock from Excel",
+  "new prices for all products",
+  "repricing from a spreadsheet",
+  "sync inventory"
+ ],
+ "new-listing-from-sheet": [
+  "upload many products",
+  "create listings in bulk",
+  "add products to my shop from a table",
+  "product import"
+ ],
+ "listing-translation-check": [
+  "bad translation of my product",
+  "foreign marketplace text",
+  "German listing sounds wrong",
+  "localized product descriptions"
+ ],
+ "product-questions": [
+  "customers ask about a product",
+  "unanswered questions on a listing",
+  "Q&A on product page"
+ ],
+ "best-sellers-list": [
+  "what sells best in my shop",
+  "top products",
+  "most sold items",
+  "bestseller ranking of my store"
+ ],
+ "category-bestseller-research": [
+  "what sells well on Amazon",
+  "find a product to sell",
+  "niche research",
+  "product ideas",
+  "hot products"
+ ],
+ "missing-listings-check": [
+  "which products are not online",
+  "compare my catalog with the shop",
+  "forgotten products",
+  "not listed yet"
+ ],
+ "etsy-competitor-analysis": [
+  "how much does another Etsy shop sell",
+  "tags of successful shops",
+  "spy on Etsy sellers",
+  "handmade competitors"
+ ],
+ "search-ads-by-country": [
+  "who advertises for my keyword",
+  "Google Ads of others",
+  "ads in another country",
+  "paid search results"
+ ],
+ "ad-spend-report": [
+  "how much did I spend on ads yesterday",
+  "campaign results",
+  "cost per click",
+  "advertising report",
+  "ROAS"
+ ],
+ "competitor-ads": [
+  "see ads of competitors",
+  "ad library",
+  "ad spy",
+  "which creatives do rivals use",
+  "Facebook ads of a brand"
+ ],
+ "affiliate-link-checker": [
+  "do my affiliate links still work",
+  "expired offer",
+  "dead affiliate link",
+  "tracking link test"
+ ],
+ "redirect-check-by-country": [
+  "where does this link go",
+  "geo redirect test",
+  "link sends visitors to the wrong country",
+  "redirect chain"
+ ],
+ "disapproved-ads-checker": [
+  "ad rejected",
+  "why was my ad not approved",
+  "policy violation in ads",
+  "ad not running",
+  "limited ads"
+ ],
+ "landing-page-checker": [
+  "does my landing page work",
+  "test the page behind the ad",
+  "checkout button missing",
+  "improve conversion",
+  "page after the click"
+ ],
+ "ad-spend-tracker": [
+  "are we over budget",
+  "budget pacing",
+  "how much of the ad budget is left",
+  "spend forecast for the month",
+  "overspending campaigns"
+ ],
+ "ad-account-billing": [
+  "ad payment failed",
+  "outstanding balance of the ad account",
+  "when will the card be charged",
+  "advertising invoice"
+ ],
+ "search-term-review": [
+  "negative keywords",
+  "wasted ad spend",
+  "irrelevant clicks",
+  "which queries trigger my ads",
+  "exclude search terms"
+ ],
+ "affiliate-commission-report": [
+  "how much did I earn with affiliate links",
+  "partner program income",
+  "affiliate revenue",
+  "commission overview"
+ ],
+ "affiliate-program-comparison": [
+  "best affiliate program",
+  "which partner program pays most",
+  "cookie duration",
+  "earn money with referrals"
+ ],
+ "brand-bidding-check": [
+  "somebody advertises on my brand name",
+  "competitors bid on our name",
+  "trademark in ads",
+  "affiliates breaking the rules"
+ ],
+ "ad-comments-check": [
+  "negative comments below our ads",
+  "answer questions under an ad",
+  "hide spam comments",
+  "ad feedback"
+ ],
+ "marketplace-sponsored-results": [
+  "who runs ads on Amazon for my keyword",
+  "sponsored listings of competitors",
+  "product ads"
+ ],
+ "conversion-tracking-check": [
+  "pixel does not fire",
+  "conversions missing",
+  "tracking broken",
+  "no purchases recorded",
+  "tag not working"
+ ],
+ "price-by-country": [
+  "where is this product cheapest",
+  "compare prices worldwide",
+  "buy abroad",
+  "same product other country",
+  "international price difference"
+ ],
+ "subscription-price-by-country": [
+  "cheapest country for a subscription",
+  "Netflix or Spotify price abroad",
+  "software plan regional pricing",
+  "streaming cheaper"
+ ],
+ "app-store-price-by-country": [
+  "in-app purchase cheaper in another country",
+  "app price abroad",
+  "iPhone app cost by region"
+ ],
+ "shipping-cost-by-country": [
+  "how much is postage",
+  "international delivery cost",
+  "customs and import duty",
+  "does the shop ship to me",
+  "delivery time"
+ ],
+ "stock-by-country": [
+  "is it available in another country",
+  "sold out here",
+  "where can I still buy it",
+  "availability by region"
+ ],
+ "competitor-price-tracker": [
+  "who is cheaper than me",
+  "competitor lowered the price",
+  "watch prices of rivals",
+  "am I too expensive",
+  "price monitoring",
+  "undercut"
+ ],
+ "amazon-price-tracker": [
+  "Amazon price history",
+  "wait for a cheaper price on Amazon",
+  "track an Amazon product",
+  "deal on Amazon"
+ ],
+ "price-drop-alert": [
+  "tell me when it gets cheaper",
+  "notify me about a discount",
+  "sale alert",
+  "wait for a lower price",
+  "bargain"
+ ],
+ "back-in-stock-alert": [
+  "tell me when it is available again",
+  "sold out product returns",
+  "restock notification",
+  "my size is back",
+  "sneaker restock"
+ ],
+ "map-price-monitor": [
+  "retailers sell below the recommended price",
+  "price dumping",
+  "MAP violation",
+  "resellers who break the minimum price"
+ ],
+ "cheapest-shop-finder": [
+  "where to buy it cheapest",
+  "best price including delivery",
+  "price comparison of online shops",
+  "find the lowest price"
+ ],
+ "grocery-price-comparison": [
+  "cheapest supermarket for my shopping list",
+  "food prices",
+  "weekly groceries",
+  "supermarket comparison"
+ ],
+ "coupon-code-check": [
+  "discount code that works",
+  "voucher",
+  "promo code test",
+  "does this coupon still work",
+  "save money at checkout"
+ ],
+ "marketplace-listing-alerts": [
+  "used furniture near me",
+  "second-hand bargains",
+  "classified ads",
+  "new offers on Facebook Marketplace",
+  "flea market finds"
+ ],
+ "product-comparison-table": [
+  "which one should I buy",
+  "best laptop or phone",
+  "compare two models",
+  "specs side by side",
+  "buying advice"
+ ],
+ "tariff-comparison": [
+  "cheaper electricity provider",
+  "switch internet provider",
+  "mobile phone plan",
+  "car insurance comparison",
+  "gas and power contract"
+ ],
+ "wishlist-price-check": [
+  "is something on my wishlist on sale",
+  "game discount on Steam",
+  "saved items cheaper"
+ ],
+ "new-product-watch": [
+  "new arrivals in a store",
+  "what did the shop add",
+  "latest collection",
+  "product launch of a brand"
+ ],
+ "used-car-price-tracker": [
+  "buy a second-hand car",
+  "is this car price fair",
+  "car listings with mileage",
+  "pre-owned vehicles",
+  "car market value"
+ ],
+ "domain-price-comparison": [
+  "where to register a domain cheaply",
+  "domain renewal cost",
+  "cheapest registrar",
+  "buy a web address"
+ ],
+ "hotel-price-by-country": [
+  "is the hotel cheaper from another country",
+  "hotel price trick",
+  "booking price with another location",
+  "room rate by location"
+ ],
+ "flight-price-by-country": [
+  "book a flight from another country to save",
+  "airfare point of sale",
+  "same flight cheaper elsewhere",
+  "plane ticket price difference"
+ ],
+ "flight-price-alert": [
+  "cheap flight",
+  "airline ticket gets cheaper",
+  "watch airfare",
+  "plane tickets for my holiday",
+  "notify when the flight price falls"
+ ],
+ "hotel-rate-parity": [
+  "my hotel is cheaper on Booking than on my site",
+  "OTA undercuts our room price",
+  "hotelier rate check"
+ ],
+ "hotel-shortlist": [
+  "where to stay",
+  "good hotel in the city center",
+  "find accommodation",
+  "hotel recommendation",
+  "place to sleep"
+ ],
+ "holiday-rental-search": [
+  "vacation apartment",
+  "Airbnb with pool",
+  "beach house",
+  "cottage for a family",
+  "holiday home"
+ ],
+ "car-rental-compare": [
+  "rent a car at the airport",
+  "hire car cheap",
+  "rental car insurance",
+  "car for the holidays"
+ ],
+ "train-ticket-compare": [
+  "cheap train ticket",
+  "rail connection",
+  "fastest train",
+  "travel by train"
+ ],
+ "visa-requirements": [
+  "do I need a visa",
+  "entry rules",
+  "passport validity",
+  "travel documents",
+  "immigration rules for tourists"
+ ],
+ "trip-itinerary-from-mail": [
+  "collect my travel bookings",
+  "trip schedule",
+  "all reservations of my journey",
+  "travel plan from emails"
+ ],
+ "restaurant-table-watch": [
+  "get a table at a full restaurant",
+  "dinner reservation",
+  "book a restaurant tonight",
+  "free seat"
+ ],
+ "event-ticket-watch": [
+  "concert tickets",
+  "ticket presale",
+  "football tickets",
+  "festival sold out",
+  "when do tickets go on sale"
+ ],
+ "baggage-fee-comparison": [
+  "hand luggage size",
+  "cost of a suitcase on the plane",
+  "checked bag price",
+  "airline luggage rules"
+ ],
+ "google-rank-by-country": [
+  "what position is my website on Google",
+  "am I on the first page",
+  "keyword ranking",
+  "SERP position",
+  "SEO rank tracker"
+ ],
+ "google-results-by-country": [
+  "what does Google show in another country",
+  "search results abroad",
+  "top ten results for a keyword",
+  "SERP scraping"
+ ],
+ "local-rank-check": [
+  "my shop on Google Maps",
+  "local SEO",
+  "found nearby",
+  "map pack position",
+  "near me search"
+ ],
+ "youtube-rank-by-country": [
+  "my video in YouTube search",
+  "video SEO",
+  "position of a video for a keyword"
+ ],
+ "app-store-rank-by-country": [
+  "ASO",
+  "my app in the app store search",
+  "app ranking for a keyword",
+  "app visibility"
+ ],
+ "marketplace-search-rank": [
+  "where is my product in Amazon search",
+  "product ranking for a keyword",
+  "page one on Etsy",
+  "listing position"
+ ],
+ "search-suggestions-by-country": [
+  "autocomplete ideas",
+  "what do people type into Google",
+  "long-tail keywords",
+  "suggested searches"
+ ],
+ "keyword-ideas-by-country": [
+  "find keywords",
+  "search volume",
+  "what should I write about",
+  "keyword research",
+  "popular searches"
+ ],
+ "ai-answer-mentions": [
+  "does ChatGPT recommend us",
+  "AI visibility",
+  "our company in Perplexity and Gemini",
+  "GEO",
+  "LLM mentions"
+ ],
+ "featured-snippet-check": [
+  "position zero",
+  "answer box on Google",
+  "who has the snippet",
+  "people also ask"
+ ],
+ "search-console-report": [
+  "clicks from Google",
+  "impressions dropped",
+  "organic traffic report",
+  "site lost traffic",
+  "search performance"
+ ],
+ "indexed-pages-check": [
+  "my page is not on Google",
+  "page not indexed",
+  "missing from search",
+  "why can nobody find my page"
+ ],
+ "meta-tags-check": [
+  "title tag too long",
+  "missing meta description",
+  "duplicate titles",
+  "snippet text"
+ ],
+ "seo-audit-prompt": [
+  "why does my page not rank",
+  "improve my article",
+  "better than the competition on Google",
+  "content gap",
+  "SEO analysis of a page"
+ ],
+ "web-page-to-table": [
+  "scrape a website",
+  "extract data from a page",
+  "copy a list into Excel",
+  "web scraping to CSV",
+  "export data from a site without export",
+  "get data"
+ ],
+ "company-list-enrichment": [
+  "find missing company data",
+  "add website and employee count to a list",
+  "lead enrichment",
+  "B2B data",
+  "complete my CRM list"
+ ],
+ "google-maps-to-excel": [
+  "collect local businesses",
+  "leads with address and phone",
+  "list of restaurants in a city",
+  "scrape Google Maps",
+  "find customers nearby"
+ ],
+ "directory-to-sheet": [
+  "scrape a business directory",
+  "list of agencies",
+  "yellow pages export",
+  "companies from a listing site",
+  "lead list"
+ ],
+ "supplier-catalog-to-table": [
+  "wholesale prices",
+  "products of a supplier",
+  "minimum order quantity",
+  "Alibaba products",
+  "find a manufacturer"
+ ],
+ "exhibitor-list-to-excel": [
+  "companies at a trade show",
+  "fair exhibitors as leads",
+  "booth numbers",
+  "conference sponsors list"
+ ],
+ "download-all-pdfs-from-website": [
+  "save all documents of a site",
+  "bulk download files",
+  "manuals and brochures",
+  "get every PDF"
+ ],
+ "product-review-analysis": [
+  "what do customers dislike about a product",
+  "summarize reviews",
+  "common complaints",
+  "pros and cons from buyers",
+  "review mining"
+ ],
+ "youtube-comments-to-excel": [
+  "export YouTube comments",
+  "what do viewers ask",
+  "comment analysis of a video",
+  "download comments"
+ ],
+ "app-reviews-by-country": [
+  "what do users say about the app",
+  "one-star app ratings",
+  "app feedback",
+  "Play Store reviews"
+ ],
+ "news-by-country": [
+  "how do foreign media report",
+  "international press",
+  "headlines from other countries",
+  "news summary"
+ ],
+ "competitor-analysis-prompt": [
+  "compare us with competitors",
+  "feature comparison",
+  "market analysis",
+  "strengths and weaknesses of rivals",
+  "battlecard"
+ ],
+ "pricing-page-table": [
+  "what do competitors charge",
+  "SaaS plans compared",
+  "price list of rivals",
+  "software pricing research"
+ ],
+ "fact-check-list": [
+  "is this true",
+  "verify statements",
+  "check a claim",
+  "fake news",
+  "find the source of a quote"
+ ],
+ "research-brief": [
+  "find out about a topic",
+  "desk research",
+  "summary with sources",
+  "background report",
+  "investigate a question"
+ ],
+ "forum-thread-summary": [
+  "what do people on Reddit think",
+  "long thread short",
+  "sum up a forum",
+  "opinions of users"
+ ],
+ "press-coverage-list": [
+  "articles about our company",
+  "media monitoring",
+  "who wrote about us",
+  "press clippings",
+  "PR report"
+ ],
+ "event-list": [
+  "conferences this year",
+  "meetups near me",
+  "what is on this weekend",
+  "trade fairs and workshops"
+ ],
+ "funding-search": [
+  "money for my startup",
+  "subsidies",
+  "government grant",
+  "support program for companies",
+  "non-profit funding"
+ ],
+ "trademark-check": [
+  "is my brand name free",
+  "register a name",
+  "company name already taken",
+  "trademark conflict"
+ ],
+ "company-register-lookup": [
+  "is this company real",
+  "official registration of a firm",
+  "managing director and address",
+  "KYC",
+  "legal status of a business"
+ ],
+ "return-policy-comparison": [
+  "how long can I send it back",
+  "refund conditions of shops",
+  "right of return",
+  "money back guarantee"
+ ],
+ "menu-price-comparison": [
+  "what does a pizza cost elsewhere",
+  "restaurant prices nearby",
+  "price of coffee in other cafes",
+  "competitors' menu"
+ ],
+ "google-reviews-to-excel": [
+  "export my Google reviews",
+  "rating history of my business",
+  "download reviews",
+  "review list as a spreadsheet"
+ ],
+ "website-change-monitor": [
+  "tell me when a page changes",
+  "watch a website",
+  "notify on update",
+  "track changes",
+  "page diff"
+ ],
+ "page-word-alert": [
+  "alert when a word appears",
+  "keyword on a page",
+  "wait until the page says available",
+  "notify me about a phrase"
+ ],
+ "competitor-website-monitor": [
+  "what is new at the competition",
+  "competitor changed the homepage",
+  "watch rival sites",
+  "competitor news"
+ ],
+ "terms-of-service-tracker": [
+  "what changed in the terms and conditions",
+  "privacy policy update",
+  "contract changes",
+  "small print"
+ ],
+ "job-posting-tracker": [
+  "which companies are hiring",
+  "new vacancies at a company",
+  "career page alert",
+  "hiring signals",
+  "recruiting activity"
+ ],
+ "reddit-keyword-monitor": [
+  "somebody asks for a tool like ours on Reddit",
+  "find leads on Reddit",
+  "new threads about a topic",
+  "subreddit alert"
+ ],
+ "brand-mention-monitoring": [
+  "what do people say about us",
+  "reputation online",
+  "social listening",
+  "who talks about our brand",
+  "bad press"
+ ],
+ "review-score-monitor": [
+  "our rating went down",
+  "star average on Trustpilot and Google",
+  "new bad reviews",
+  "reputation score"
+ ],
+ "tender-alerts": [
+  "public contracts",
+  "government procurement",
+  "request for proposal",
+  "bids",
+  "calls for tender"
+ ],
+ "instagram-shadowban-check": [
+  "why does nobody see my posts",
+  "reach dropped",
+  "is my account restricted on Instagram",
+  "hidden posts",
+  "shadow ban"
+ ],
+ "status-page-check": [
+  "is the service down",
+  "outage",
+  "AWS not working",
+  "incident",
+  "server problems at a provider"
+ ],
+ "domain-expiry-check": [
+  "when does my domain run out",
+  "renew domain",
+  "WHOIS date",
+  "do not lose the web address"
+ ],
+ "similar-domain-watch": [
+  "phishing site with our name",
+  "fake website",
+  "typosquatting",
+  "domain that looks like ours",
+  "brand abuse"
+ ],
+ "changelog-tracker": [
+  "new release of a library",
+  "breaking changes",
+  "software updates",
+  "version news",
+  "dependency update"
+ ],
+ "regulation-watch": [
+  "new law",
+  "legal changes in my industry",
+  "compliance update",
+  "regulations by the government",
+  "GDPR news"
+ ],
+ "appointment-slot-watch": [
+  "get an appointment earlier",
+  "doctor's appointment",
+  "embassy or passport office slot",
+  "driving test date",
+  "waiting list"
+ ],
+ "parcel-tracking": [
+  "where is my package",
+  "delivery status",
+  "shipment tracking",
+  "when does my order arrive",
+  "DHL or UPS number"
+ ],
+ "new-video-alert": [
+  "new uploads from a channel",
+  "tell me when a creator posts a video",
+  "Twitch stream",
+  "latest videos"
+ ],
+ "checkout-by-country": [
+  "can customers from abroad pay",
+  "test the shopping cart",
+  "payment methods by country",
+  "order process fails"
+ ],
+ "cookie-banner-checker": [
+  "GDPR consent",
+  "tracking without consent",
+  "is our cookie notice legal",
+  "cookies before accept",
+  "privacy compliance of a site"
+ ],
+ "website-block-check": [
+  "site not reachable from another country",
+  "is my website blocked in China",
+  "geo-blocking",
+  "page does not open abroad",
+  "access denied"
+ ],
+ "page-speed-by-country": [
+  "website is slow",
+  "loading time",
+  "Core Web Vitals",
+  "performance test",
+  "page takes too long"
+ ],
+ "language-version-check": [
+  "translation missing on the website",
+  "mixed languages",
+  "localized site test",
+  "untranslated buttons"
+ ],
+ "email-delivery-check": [
+  "my emails go to spam",
+  "newsletter arrives in the junk folder",
+  "deliverability test",
+  "mail does not arrive"
+ ],
+ "website-qa-checklist": [
+  "test my website before launch",
+  "go-live check",
+  "find bugs",
+  "quality assurance",
+  "is the site ready"
+ ],
+ "sign-up-form-test": [
+  "users cannot register",
+  "registration broken",
+  "create account test",
+  "onboarding form errors"
+ ],
+ "release-smoke-test": [
+  "did the deployment break something",
+  "pages after an update",
+  "quick test of the live site",
+  "site works after deploy"
+ ],
+ "broken-link-checker": [
+  "find dead links",
+  "404 errors",
+  "link not found",
+  "links that lead nowhere on my site"
+ ],
+ "contact-form-test": [
+  "inquiries do not arrive",
+  "contact form broken",
+  "message from the website is lost",
+  "form does not send"
+ ],
+ "accessibility-check": [
+  "site for blind people",
+  "WCAG",
+  "screen reader test",
+  "contrast",
+  "barrier-free website"
+ ],
+ "website-proofreading": [
+  "find typos",
+  "spelling mistakes",
+  "grammar errors on my site",
+  "correct the text",
+  "proofread a page"
+ ],
+ "link-preview-check": [
+  "wrong image when I share a link",
+  "Open Graph tags",
+  "preview on WhatsApp and LinkedIn",
+  "share card"
+ ],
+ "legal-pages-check": [
+  "imprint missing",
+  "privacy policy on my site",
+  "is my website legally complete",
+  "terms page"
+ ],
+ "download-invoices-from-portals": [
+  "download all bills",
+  "receipts for the accountant",
+  "collect invoices every month",
+  "missing invoices for bookkeeping",
+  "tax documents",
+  "receipt collection"
+ ],
+ "amazon-invoices-download": [
+  "Amazon receipts for taxes",
+  "bill of an Amazon order",
+  "download Amazon bills",
+  "business purchases"
+ ],
+ "expense-table": [
+  "what did I spend",
+  "travel expenses",
+  "expense report",
+  "categorize purchases",
+  "reimbursement"
+ ],
+ "unpaid-invoice-check": [
+  "who has not paid me",
+  "overdue bills",
+  "outstanding payments",
+  "customer owes money",
+  "payment reminder"
+ ],
+ "bank-statement-download": [
+  "account statements as PDF",
+  "bank documents for the tax office",
+  "monthly statement",
+  "transactions of my bank"
+ ],
+ "cloud-cost-report": [
+  "why is the AWS bill so high",
+  "hosting costs",
+  "server costs",
+  "OpenAI usage cost",
+  "cloud spending"
+ ],
+ "fill-web-form-from-excel": [
+  "enter data into a website automatically",
+  "type spreadsheet rows into a form",
+  "data entry",
+  "bulk form filling",
+  "copy from Excel into a portal"
+ ],
+ "crm-update-from-sheet": [
+  "import contacts into HubSpot",
+  "update customer records",
+  "change deals in Salesforce",
+  "sync a table with the CRM"
+ ],
+ "sheet-cleanup": [
+  "remove duplicates",
+  "fix messy data",
+  "tidy up Excel",
+  "wrong date format",
+  "empty cells in a table"
+ ],
+ "calendar-week-overview": [
+  "what do I have this week",
+  "meetings and conflicts",
+  "my schedule",
+  "double-booked appointments",
+  "agenda"
+ ],
+ "unsubscribe-newsletters": [
+  "too much advertising in my mailbox",
+  "stop marketing emails",
+  "clean inbox",
+  "get rid of newsletters"
+ ],
+ "email-attachments-download": [
+  "save files from emails",
+  "download all attachments",
+  "documents from my mailbox"
+ ],
+ "supplier-order-status": [
+  "where are the goods I ordered",
+  "purchase order delayed",
+  "delivery from the manufacturer",
+  "incoming goods"
+ ],
+ "vat-number-check": [
+  "is the tax number valid",
+  "VIES",
+  "EU VAT ID of a customer",
+  "tax ID check",
+  "reverse charge"
+ ],
+ "amazon-order-history-to-excel": [
+  "how much did I spend on Amazon",
+  "list of my purchases",
+  "export my orders",
+  "shopping history"
+ ],
+ "support-ticket-triage": [
+  "which customer request is urgent",
+  "prioritize tickets",
+  "sort customer enquiries",
+  "helpdesk queue",
+  "angry customers first"
+ ],
+ "google-review-reply": [
+  "answer reviews of my business",
+  "respond to a bad Google review",
+  "unhappy guest",
+  "reply to customer feedback",
+  "complaints of customers"
+ ],
+ "order-status-replies": [
+  "customer asks where the delivery is",
+  "WISMO",
+  "tracking question answer",
+  "late parcel complaint"
+ ],
+ "refund-request-list": [
+  "customers want their money back",
+  "refunds to decide",
+  "complaints about a purchase",
+  "reimbursement requests"
+ ],
+ "translated-support-replies": [
+  "customer writes in a foreign language",
+  "answer in Spanish or Polish",
+  "translate support tickets",
+  "multilingual support"
+ ],
+ "follow-up-reminders": [
+  "nobody answered my email",
+  "remind people",
+  "send a follow-up",
+  "no response yet",
+  "sales follow-up"
+ ],
+ "faq-from-tickets": [
+  "write an FAQ",
+  "most frequent customer questions",
+  "help article ideas",
+  "recurring support issues"
+ ],
+ "customer-feedback-table": [
+  "what do customers want",
+  "analyse feedback",
+  "voice of the customer",
+  "satisfaction survey",
+  "feature requests"
+ ],
+ "help-center-check": [
+  "outdated help articles",
+  "knowledge base audit",
+  "documentation with old screenshots"
+ ],
+ "job-search-table": [
+  "find a new job",
+  "open positions near me",
+  "vacancies",
+  "job offers",
+  "career change"
+ ],
+ "remote-jobs-by-country": [
+  "work from home",
+  "remote work abroad",
+  "home office job",
+  "digital nomad jobs"
+ ],
+ "job-application-status": [
+  "did the employer answer",
+  "my applications overview",
+  "interview invitation",
+  "waiting for a reply from a company"
+ ],
+ "job-application-form": [
+  "apply for a job automatically",
+  "fill in my CV data",
+  "application portal",
+  "send my resume"
+ ],
+ "salary-research": [
+  "how much does a developer earn",
+  "am I paid enough",
+  "wage comparison",
+  "what salary should I ask for",
+  "income for a job"
+ ],
+ "company-research-prompt": [
+  "prepare for a sales call",
+  "prepare for an interview",
+  "background on a company",
+  "who is this customer",
+  "prospect research"
+ ],
+ "job-ad-visibility": [
+  "nobody applies to our job",
+  "position of our vacancy",
+  "recruiting ad reach",
+  "candidates cannot find our job ad"
+ ],
+ "freelance-project-search": [
+  "find clients",
+  "gigs",
+  "contracts for freelancers",
+  "side job",
+  "Upwork projects"
+ ],
+ "property-listings-to-table": [
+  "houses for sale",
+  "collect real estate offers",
+  "apartments as a list",
+  "buy a flat",
+  "scrape property portals"
+ ],
+ "rental-listing-alert": [
+  "find a flat to rent",
+  "new apartments first",
+  "room for rent",
+  "looking for a home",
+  "flat hunting"
+ ],
+ "property-price-reductions": [
+  "house price dropped",
+  "cheaper homes",
+  "negotiable property",
+  "real estate bargain"
+ ],
+ "rent-price-by-area": [
+  "how expensive is it to live there",
+  "average rent",
+  "cheapest neighborhood",
+  "cost of living",
+  "is my rent too high"
+ ],
+ "property-ad-check": [
+  "does anybody look at my property advert",
+  "my flat ad expires",
+  "real estate agent listings",
+  "no enquiries for my house"
+ ],
+ "host-calendar-check": [
+  "empty nights of my Airbnb",
+  "double booking",
+  "guest arrives when",
+  "host requests",
+  "occupancy"
+ ],
+ "business-listing-check": [
+  "wrong opening hours online",
+  "address of my shop is wrong",
+  "local citations",
+  "NAP consistency",
+  "company entry"
+ ],
+ "opening-hours-table": [
+  "when does it close",
+  "open on Sunday",
+  "is the shop open now",
+  "holiday hours"
+ ],
+ "local-service-comparison": [
+  "find a plumber",
+  "craftsman near me",
+  "best dentist in town",
+  "electrician prices",
+  "cleaning company"
+ ],
+ "course-deadlines": [
+  "homework due",
+  "assignments this week",
+  "exam and hand-in dates",
+  "what do I have to submit",
+  "university tasks"
+ ],
+ "grades-overview": [
+  "my marks",
+  "average grade",
+  "school results",
+  "GPA",
+  "did I pass"
+ ],
+ "course-comparison": [
+  "learn programming online",
+  "best course for beginners",
+  "certificate",
+  "which online class",
+  "training"
+ ],
+ "paper-search": [
+  "scientific papers",
+  "literature review",
+  "evidence for a claim",
+  "academic research",
+  "studies about health"
+ ],
+ "scholarship-search": [
+  "money for studying",
+  "student grant",
+  "study abroad funding",
+  "stipend"
+ ],
+ "reading-list-from-course": [
+  "books for my class",
+  "course literature",
+  "what must I read",
+  "lecture notes and texts"
+ ],
+ "exam-dates-check": [
+  "when is the IELTS or TOEFL",
+  "register for a test",
+  "certification exam date",
+  "exam fee"
+ ],
+ "library-loan-check": [
+  "return library books",
+  "overdue books",
+  "borrowed media",
+  "library fines"
+ ],
+ "citation-check": [
+  "are my references correct",
+  "invented sources",
+  "bibliography check",
+  "thesis footnotes",
+  "does this paper exist"
+ ],
+ "proxy-fingerprint-match": [
+  "does my profile look real",
+  "time zone does not match the IP",
+  "fingerprint test",
+  "antidetect check",
+  "is my setup consistent"
+ ],
+ "still-signed-in": [
+  "was I logged out",
+  "login still active",
+  "session expired",
+  "which accounts need a new login"
+ ],
+ "block-and-captcha-check": [
+  "site shows a captcha",
+  "access denied",
+  "I am blocked",
+  "robot check",
+  "which sites block me"
+ ],
+ "dns-webrtc-leak-check": [
+  "is my real IP visible",
+  "IP leak",
+  "VPN leak test",
+  "proxy leaks",
+  "does the site see my location"
+ ],
+ "ip-reputation-check": [
+  "is my IP blacklisted",
+  "bad proxy",
+  "fraud score",
+  "residential or datacenter IP",
+  "clean IP"
+ ],
+ "ip-location-comparison": [
+  "site shows the wrong city",
+  "geolocation of my IP",
+  "proxy location wrong",
+  "where does my IP seem to be"
+ ],
+ "connection-speed-check": [
+  "proxy is slow",
+  "internet speed",
+  "bandwidth",
+  "ping",
+  "latency test"
+ ],
+ "site-language-check": [
+  "site opens in the wrong language",
+  "wrong currency shown",
+  "what country do sites think I am in"
+ ],
+ "profile-inventory": [
+  "which accounts are in this profile",
+  "what was this profile for",
+  "forgotten logins",
+  "overview of an old profile"
+ ]
+}

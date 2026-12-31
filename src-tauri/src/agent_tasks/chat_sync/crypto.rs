@@ -1,7 +1,9 @@
-//! The chat sync crypto, byte for byte as the web reads it. P-256 ECDH and
-//! HKDF-SHA256 wrap the account's chat key for one device; AES-256-GCM seals
-//! each chat, gzipped JSON, under the chat key. base64url without padding.
+//! The chat sync crypto, byte for byte as the web reads it. AES-256-GCM seals
+//! each chat, gzipped JSON, under the account's chat key. base64url without
+//! padding. The key itself goes from one device to another inside a pairing
+//! (`access::pairing`).
 
+use crate::access::pairing::NamedKey;
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -10,11 +12,9 @@ use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use rand::RngExt;
-use ring::agreement::{self, EphemeralPrivateKey, UnparsedPublicKey, ECDH_P256};
-use ring::hkdf;
 use std::io::{Read, Write};
+use zeroize::Zeroizing;
 
-const WRAP_INFO: &[u8] = b"donut-chat/v1 wrap";
 /// The most a sealed chat may unpack to; more is not a chat.
 const MAX_PLAIN: u64 = 64 << 20;
 
@@ -30,7 +30,7 @@ fn unb64(text: &str) -> Option<Vec<u8>> {
 #[derive(Clone, PartialEq, Eq)]
 pub struct ChatKey {
   pub id: String,
-  pub key: [u8; 32],
+  pub key: Zeroizing<[u8; 32]>,
 }
 
 impl std::fmt::Debug for ChatKey {
@@ -44,139 +44,37 @@ impl ChatKey {
     let id: [u8; 16] = rand::rng().random();
     Self {
       id: b64(&id),
-      key: rand::rng().random(),
+      key: Zeroizing::new(rand::rng().random()),
     }
   }
 
   pub fn from_parts(id: &str, key: &str) -> Option<Self> {
-    let key = unb64(key)?.try_into().ok()?;
+    let key: [u8; 32] = unb64(key)?.try_into().ok()?;
     Some(Self {
       id: id.to_string(),
-      key,
+      key: Zeroizing::new(key),
     })
   }
 
   pub fn key_b64(&self) -> String {
-    b64(&self.key)
+    b64(&*self.key)
+  }
+
+  /// As it goes to another side of a pairing.
+  pub fn named(&self) -> NamedKey {
+    NamedKey {
+      id: self.id.clone(),
+      key: Zeroizing::new(self.key_b64()),
+    }
   }
 
   fn cipher(&self) -> Aes256Gcm {
-    Aes256Gcm::new(&Key::<Aes256Gcm>::from(self.key))
+    Aes256Gcm::new(&Key::<Aes256Gcm>::from(*self.key))
   }
-}
-
-/// This device's key pair while it waits for a wrap. The private half opens
-/// one wrap and is gone.
-pub struct DeviceKey {
-  private: EphemeralPrivateKey,
-  pub public: String,
-}
-
-impl DeviceKey {
-  pub fn generate() -> Option<Self> {
-    let private =
-      EphemeralPrivateKey::generate(&ECDH_P256, &ring::rand::SystemRandom::new()).ok()?;
-    Self::from_private(private)
-  }
-
-  fn from_private(private: EphemeralPrivateKey) -> Option<Self> {
-    let public = b64(private.compute_public_key().ok()?.as_ref());
-    Some(Self { private, public })
-  }
-
-  /// The chat key in a wrap made for this device.
-  pub fn unwrap(self, wrapped: &str, key_id: &str, device_id: &str) -> Option<ChatKey> {
-    let mut parts = wrapped.split('.');
-    let (Some("v1"), Some(eph), Some(nonce), Some(sealed), None) = (
-      parts.next(),
-      parts.next(),
-      parts.next(),
-      parts.next(),
-      parts.next(),
-    ) else {
-      return None;
-    };
-    let eph = unb64(eph)?;
-    let nonce: [u8; 12] = unb64(nonce)?.try_into().ok()?;
-    let sealed = unb64(sealed)?;
-    let w = agree(self.private, &eph)?;
-    let cipher = Aes256Gcm::new(&Key::<Aes256Gcm>::from(w));
-    let aad = wrap_aad(key_id, device_id);
-    let key = cipher
-      .decrypt(
-        &Nonce::from(nonce),
-        Payload {
-          msg: &sealed,
-          aad: aad.as_bytes(),
-        },
-      )
-      .ok()?;
-    Some(ChatKey {
-      id: key_id.to_string(),
-      key: key.try_into().ok()?,
-    })
-  }
-}
-
-fn wrap_aad(key_id: &str, device_id: &str) -> String {
-  format!("donut-chat/v1 wrap|{key_id}|{device_id}")
 }
 
 fn chat_aad(chat_id: &str) -> String {
   format!("donut-chat/v1 chat|{chat_id}")
-}
-
-struct Len(usize);
-
-impl hkdf::KeyType for Len {
-  fn len(&self) -> usize {
-    self.0
-  }
-}
-
-/// The wrapping key both sides derive: HKDF over the ECDH x-coordinate.
-fn agree(private: EphemeralPrivateKey, peer_public: &[u8]) -> Option<[u8; 32]> {
-  let peer = UnparsedPublicKey::new(&ECDH_P256, peer_public);
-  agreement::agree_ephemeral(private, &peer, |z| {
-    let prk = hkdf::Salt::new(hkdf::HKDF_SHA256, &[]).extract(z);
-    let mut w = [0u8; 32];
-    prk
-      .expand(&[WRAP_INFO], Len(32))
-      .and_then(|okm| okm.fill(&mut w))
-      .ok()
-      .map(|_| w)
-  })
-  .ok()
-  .flatten()
-}
-
-/// The chat key, wrapped for device `device_id` whose public key is given.
-pub fn wrap(key: &ChatKey, device_id: &str, public_key: &str) -> Option<String> {
-  let eph = EphemeralPrivateKey::generate(&ECDH_P256, &ring::rand::SystemRandom::new()).ok()?;
-  wrap_with(key, device_id, public_key, eph, rand::rng().random())
-}
-
-fn wrap_with(
-  key: &ChatKey,
-  device_id: &str,
-  public_key: &str,
-  eph: EphemeralPrivateKey,
-  nonce: [u8; 12],
-) -> Option<String> {
-  let eph_public = b64(eph.compute_public_key().ok()?.as_ref());
-  let w = agree(eph, &unb64(public_key)?)?;
-  let cipher = Aes256Gcm::new(&Key::<Aes256Gcm>::from(w));
-  let aad = wrap_aad(&key.id, device_id);
-  let sealed = cipher
-    .encrypt(
-      &Nonce::from(nonce),
-      Payload {
-        msg: &key.key,
-        aad: aad.as_bytes(),
-      },
-    )
-    .ok()?;
-  Some(format!("v1.{eph_public}.{}.{}", b64(&nonce), b64(&sealed)))
 }
 
 /// A chat's JSON, gzipped and sealed under the chat key.
@@ -260,13 +158,6 @@ mod tests {
     unb64(text(v, path)).unwrap()
   }
 
-  /// A key pair from a known private scalar.
-  #[allow(deprecated)]
-  fn fixed(d: &[u8]) -> EphemeralPrivateKey {
-    EphemeralPrivateKey::generate(&ECDH_P256, &ring::test::rand::FixedSliceRandom { bytes: d })
-      .unwrap()
-  }
-
   fn vector_key(v: &Value) -> ChatKey {
     ChatKey::from_parts(text(v, &["keyId"]), text(v, &["chatKey"])).unwrap()
   }
@@ -275,42 +166,6 @@ mod tests {
   fn the_test_vector_opens_and_seals_byte_for_byte() {
     let v = vector();
     let key = vector_key(&v);
-    let device_id = text(&v, &["deviceId"]);
-
-    // Both sides of the ECDH reach the same wrapping key.
-    let wrapping = bytes(&v, &["wrappingKey"]);
-    let from_eph = agree(
-      fixed(&bytes(&v, &["ephemeral", "d"])),
-      &bytes(&v, &["device", "publicKey"]),
-    )
-    .unwrap();
-    let from_device = agree(
-      fixed(&bytes(&v, &["device", "d"])),
-      &bytes(&v, &["ephemeral", "publicKey"]),
-    )
-    .unwrap();
-    assert_eq!(from_eph.as_slice(), wrapping.as_slice());
-    assert_eq!(from_device.as_slice(), wrapping.as_slice());
-    assert_eq!(wrap_aad(&key.id, device_id), text(&v, &["wrapAad"]));
-
-    // The wrap comes out exactly as the web made it, and opens back.
-    let nonce: [u8; 12] = bytes(&v, &["wrapNonce"]).try_into().unwrap();
-    let wrapped = wrap_with(
-      &key,
-      device_id,
-      text(&v, &["device", "publicKey"]),
-      fixed(&bytes(&v, &["ephemeral", "d"])),
-      nonce,
-    )
-    .unwrap();
-    assert_eq!(wrapped, text(&v, &["wrappedKey"]));
-    let device = DeviceKey::from_private(fixed(&bytes(&v, &["device", "d"]))).unwrap();
-    assert_eq!(device.public, text(&v, &["device", "publicKey"]));
-    assert_eq!(
-      device.unwrap(&wrapped, &key.id, device_id),
-      Some(key.clone())
-    );
-
     // The chat record: the given gzip bytes seal to `data`, and `data` opens
     // to the chat JSON, which reads as a chat.
     assert_eq!(chat_aad(text(&v, &["chatId"])), text(&v, &["chatAad"]));
@@ -354,31 +209,5 @@ mod tests {
       None
     );
     assert_eq!(open_chat(&key, "chat-a", "v1.x.y"), None);
-  }
-
-  #[test]
-  fn a_wrap_opens_only_for_its_device_and_key_id() {
-    let key = ChatKey::mint();
-    let device = DeviceKey::generate().unwrap();
-    let wrapped = wrap(&key, "dev-1", &device.public).unwrap();
-    assert!(wrapped.starts_with("v1."));
-    assert_eq!(wrapped.split('.').count(), 4);
-    assert_eq!(
-      DeviceKey::generate()
-        .unwrap()
-        .unwrap(&wrapped, &key.id, "dev-1"),
-      None,
-      "another device's private key"
-    );
-    let public = device.public.clone();
-    assert_eq!(device.unwrap(&wrapped, &key.id, "dev-2"), None, "wrong AAD");
-    let device = DeviceKey::generate().unwrap();
-    let wrapped = wrap(&key, "dev-1", &device.public).unwrap();
-    assert_ne!(device.public, public);
-    assert_eq!(device.unwrap(&wrapped, "other-key-id", "dev-1"), None);
-    let device = DeviceKey::generate().unwrap();
-    let wrapped = wrap(&key, "dev-1", &device.public).unwrap();
-    assert_eq!(device.unwrap(&wrapped, &key.id, "dev-1"), Some(key));
-    assert!(wrap(&ChatKey::mint(), "dev-1", "not-a-point").is_none());
   }
 }

@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { ConnectThroughSelect } from "@/components/connect-through-select";
 import { LoadingButton } from "@/components/loading-button";
 import {
   Dialog,
@@ -43,6 +44,8 @@ interface ProxyFormData {
   password: string;
   vless_uri: string;
   rotation_url: string;
+  /** The id of the saved proxy to connect through; empty connects directly. */
+  via_proxy_id: string;
 }
 
 interface ProxyFormDialogProps {
@@ -60,7 +63,10 @@ const DEFAULT_FORM: ProxyFormData = {
   password: "",
   vless_uri: "",
   rotation_url: "",
+  via_proxy_id: "",
 };
+
+const NO_IDS: readonly string[] = [];
 
 /**
  * The type list, split by what the hop from this machine to the proxy actually
@@ -141,6 +147,7 @@ function formFromProxy(proxy: StoredProxy): ProxyFormData {
     password: proxy.proxy_settings.password ?? "",
     vless_uri: proxy.proxy_settings.vless_uri ?? "",
     rotation_url: proxy.rotation_url ?? "",
+    via_proxy_id: proxy.via_proxy_id ?? "",
   };
 }
 
@@ -269,6 +276,7 @@ export function ProxyForm({
           password: isXray ? undefined : form.password.trim() || undefined,
           vless_uri: isXray ? form.vless_uri.trim() : undefined,
         },
+        viaProxyId: isXray ? "" : form.via_proxy_id,
       };
 
       if (editingProxy) {
@@ -312,6 +320,10 @@ export function ProxyForm({
   }, [editingProxy, form, onDone, t, linkError, linkSummary]);
 
   const handleClose = onCancel;
+  const selfIds = useMemo(
+    () => (editingProxy ? [editingProxy.id] : NO_IDS),
+    [editingProxy],
+  );
 
   // Proxies are copied around as one string — `socks5://user:pass@host:1080`,
   // `host:1080:user:pass`, and a dozen variants of both — so a paste into any
@@ -647,6 +659,29 @@ export function ProxyForm({
               </div>
             )}
           </>
+        )}
+
+        {!isXray && (
+          <div className="grid gap-2">
+            <Label htmlFor="proxy-connect-through">
+              {t("proxies.chain.label")}
+            </Label>
+            <ConnectThroughSelect
+              id="proxy-connect-through"
+              value={form.via_proxy_id}
+              onChange={(value) => {
+                setForm({ ...form, via_proxy_id: value });
+              }}
+              selfIds={selfIds}
+              disabled={isSubmitting}
+            />
+            <p
+              id="proxy-connect-through-hint"
+              className="text-xs text-muted-foreground"
+            >
+              {t("proxies.chain.hint")}
+            </p>
+          </div>
         )}
 
         <div className="grid gap-2">

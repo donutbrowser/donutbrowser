@@ -1,18 +1,22 @@
-//! Sealed chats both ways. The listing brings changes and deletes from the
+//! Sealed records both ways. The listing brings changes and deletes from the
 //! other devices; a full pass also deletes the synced chats the server no
 //! longer lists. Uploads carry the rev they were made from, and a conflict
 //! is settled by `updatedAt`, except that a turn running here always wins.
 
 use super::crypto::{self, ChatKey};
+use super::doc::Doc;
 use super::remote::Item;
 use super::syncer::{is_uuid, Merge, Synced, Syncer};
-use crate::agent_tasks::chat::Chat;
 use crate::cloud_errors::BackendFailure;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-/// A chat whose turn runs uploads at most this often.
+/// A record whose agent works uploads at most this often.
 pub const UPLOAD_EVERY: Duration = Duration::from_secs(10);
+/// While the person looks at it on the account page.
+pub const UPLOAD_WATCHED: Duration = Duration::from_secs(2);
+/// A large record goes up more slowly: at most this many bytes a second.
+const UPLOAD_BYTES_PER_SEC: usize = 100 * 1024;
 /// The largest sealed chat the server takes.
 const MAX_CHAT_BYTES: usize = 4 * 1024 * 1024;
 /// Pages read in one listing before it gives up until the next round.
@@ -24,68 +28,41 @@ const ATTEMPTS: usize = 6;
 static UNREADABLE: crate::log_streak::Throttle =
   crate::log_streak::Throttle::new(Duration::from_secs(3600));
 
-/// Which copy of a chat stays when both devices changed it.
-pub fn merge(local: Option<&Chat>, remote: &Chat, runs_here: bool) -> Merge {
+/// Which copy of a record stays when both devices changed it. `local` and
+/// `remote` are their `updatedAt`.
+pub fn merge(local: Option<u64>, remote: u64, runs_here: bool) -> Merge {
   let Some(local) = local else {
     return Merge::Take;
   };
-  if runs_here || remote.updated_at < local.updated_at {
+  if runs_here || remote < local {
     Merge::Keep
-  } else if remote.updated_at > local.updated_at {
+  } else if remote > local {
     Merge::Take
   } else {
     Merge::Same
   }
 }
 
-/// The sealed copy that goes up: whole when it fits under `limit`, else
-/// without the steps of the oldest turns, then without the oldest turns.
-/// The chat on this device keeps everything.
-pub fn fit(key: &ChatKey, mut chat: Chat, limit: usize) -> Option<String> {
-  let seal = |chat: &Chat| {
-    serde_json::to_vec(chat)
-      .ok()
-      .and_then(|json| crypto::seal_chat(key, &chat.id, &json))
-  };
-  let data = seal(&chat)?;
-  if data.len() <= limit {
-    return Some(data);
-  }
-  let turns = chat.turns.len();
-  let mut cut = 1;
-  while cut <= turns {
-    for turn in &mut chat.turns[..cut] {
-      turn.task.steps.clear();
-    }
-    let data = seal(&chat)?;
+/// The sealed copy that goes up: whole when it fits under `limit`, else cut
+/// round by round. The record on this device keeps everything.
+pub fn fit(key: &ChatKey, mut doc: Doc, limit: usize) -> Option<String> {
+  let mut round = 0;
+  loop {
+    let data = crypto::seal_chat(key, doc.id(), &doc.json()?)?;
     if data.len() <= limit {
       return Some(data);
     }
-    cut = if cut == turns {
-      cut + 1
-    } else {
-      (cut * 2).min(turns)
-    };
-  }
-  let mut keep = chat.turns.len() / 2;
-  while keep >= 1 {
-    let drop = chat.turns.len() - keep;
-    chat.turns.drain(..drop);
-    let data = seal(&chat)?;
-    if data.len() <= limit {
-      return Some(data);
+    if !doc.shrink(round) {
+      return None;
     }
-    keep /= 2;
+    round += 1;
   }
-  None
 }
 
 impl Syncer {
-  fn open(&self, key: &ChatKey, id: &str, data: &str) -> Option<Chat> {
+  fn open(&self, key: &ChatKey, id: &str, data: &str) -> Option<Doc> {
     let json = crypto::open_chat(key, id, data)?;
-    serde_json::from_slice::<Chat>(&json)
-      .ok()
-      .filter(|chat| chat.id == id)
+    Doc::read(&json).filter(|doc| doc.id() == id)
   }
 
   /// One chat of a listing or a conflict. Returns what became of it, or
@@ -106,7 +83,7 @@ impl Syncer {
     if self.deletes.contains(&id) {
       return None;
     }
-    let Some(chat) = self.open(key, &id, &data) else {
+    let Some(doc) = self.open(key, &id, &data) else {
       if let Some(dropped) = UNREADABLE.allow("chat") {
         log::warn!(
           "Agent chat sync copy did not open chat={id}{}",
@@ -115,8 +92,8 @@ impl Syncer {
       }
       return None;
     };
-    let updated_at = chat.updated_at;
-    let merged = self.local.offer(chat);
+    let updated_at = doc.updated_at();
+    let merged = self.local.offer(doc);
     if merged == Merge::Take {
       *changed = true;
     }
@@ -214,7 +191,7 @@ impl Syncer {
     let mut names: Option<HashMap<String, String>> = None;
     let mut sent = 0usize;
     for stamp in self.local.stamps() {
-      if !is_uuid(&stamp.id) || self.deletes.contains(&stamp.id) {
+      if !is_uuid(&stamp.id) || self.deletes.contains(&stamp.id) || (stamp.for_page && !self.page) {
         continue;
       }
       let synced = self.state.chats.get(&stamp.id);
@@ -224,7 +201,8 @@ impl Syncer {
         continue;
       }
       if stamp.active {
-        if let Some(due) = self.last_upload.get(&stamp.id).map(|at| *at + UPLOAD_EVERY) {
+        if let Some((at, bytes)) = self.last_upload.get(&stamp.id) {
+          let due = *at + self.pace(*bytes);
           if due > now {
             self.next_due = Some(self.next_due.map_or(due, |next| next.min(due)));
             continue;
@@ -248,7 +226,17 @@ impl Syncer {
     Ok(())
   }
 
-  /// Upload one chat. Returns whether the server took this device's copy.
+  /// How long a record of `bytes` waits before it goes up again.
+  fn pace(&self, bytes: usize) -> Duration {
+    let least = if self.local.watched() {
+      UPLOAD_WATCHED
+    } else {
+      UPLOAD_EVERY
+    };
+    least.max(Duration::from_secs((bytes / UPLOAD_BYTES_PER_SEC) as u64))
+  }
+
+  /// Upload one record. Returns whether the server took this device's copy.
   async fn upload(
     &mut self,
     key: &ChatKey,
@@ -258,16 +246,14 @@ impl Syncer {
     let mut limit = MAX_CHAT_BYTES;
     let mut changed = false;
     for _ in 0..ATTEMPTS {
-      let Some(mut chat) = self.local.get(id) else {
+      let Some(mut doc) = self.local.get(id) else {
         return Ok(false);
       };
-      if let Some(name) = names.get(&chat.profile_id) {
-        chat.profile_name = Some(name.clone());
-      }
-      let updated_at = chat.updated_at;
+      Self::name(&mut doc, names);
+      let updated_at = doc.updated_at();
       let base = self.state.chats.get(id).map(|s| s.rev);
-      let Some(data) = fit(key, chat, limit) else {
-        log::warn!("Agent chat sync chat too large chat={id}");
+      let Some(data) = fit(key, doc, limit) else {
+        log::warn!("Agent chat sync record too large chat={id}");
         self.refused.insert(id.to_string(), updated_at);
         return Ok(false);
       };
@@ -278,7 +264,9 @@ impl Syncer {
             .state
             .chats
             .insert(id.to_string(), Synced { rev, updated_at });
-          self.last_upload.insert(id.to_string(), Instant::now());
+          self
+            .last_upload
+            .insert(id.to_string(), (Instant::now(), sent_len));
           return Ok(true);
         }
         Err(e) if e.status == 410 => {
@@ -327,6 +315,25 @@ impl Syncer {
       }
     }
     Ok(false)
+  }
+
+  /// The names of the profiles, which another device may not have.
+  fn name(doc: &mut Doc, names: &HashMap<String, String>) {
+    match doc {
+      Doc::Chat(chat) => {
+        if let Some(name) = names.get(&chat.profile_id) {
+          chat.profile_name = Some(name.clone());
+        }
+      }
+      Doc::Task(batch) => {
+        for task in &batch.tasks {
+          if let Some(name) = names.get(&task.profile_id) {
+            batch.names.insert(task.profile_id.clone(), name.clone());
+          }
+        }
+      }
+      Doc::Computer(_) => {}
+    }
   }
 
   /// A chat the server says is deleted: it goes here too.

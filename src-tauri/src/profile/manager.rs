@@ -419,12 +419,12 @@ impl ProfileManager {
     };
     let version = chosen.as_str();
     let profiles_dir = self.get_profiles_dir();
-    let profile_uuid_dir = profiles_dir.join(profile_id.to_string());
-    let profile_data_dir = profile_uuid_dir.join("profile");
-    let profile_file = profile_uuid_dir.join("metadata.json");
+    let stored_dir = profiles_dir.join(profile_id.to_string());
+    let profile_data_dir = stored_dir.join("profile");
+    let profile_file = stored_dir.join("metadata.json");
 
     // Create profile directory with UUID and profile subdirectory
-    create_dir_all(&profile_uuid_dir)?;
+    create_dir_all(&stored_dir)?;
     if !ephemeral {
       create_dir_all(&profile_data_dir)?;
     }
@@ -528,7 +528,7 @@ impl ProfileManager {
               "WAYFERN_FINGERPRINT_GENERATION_FAILED",
               config.os.as_deref(),
             );
-            let _ = std::fs::remove_dir_all(&profile_uuid_dir);
+            let _ = std::fs::remove_dir_all(&stored_dir);
             log::error!(
               "Profile creation failed step=fingerprint profile={profile_id} elapsed_ms={} err=\"{coded}\"",
               started.elapsed().as_millis()
@@ -723,11 +723,11 @@ impl ProfileManager {
   /// the stored ones, so a batch can rebuild tag suggestions once at the end.
   fn write_profile(&self, profile: &BrowserProfile) -> Result<bool, Box<dyn std::error::Error>> {
     let profiles_dir = self.get_profiles_dir();
-    let profile_uuid_dir = profiles_dir.join(profile.id.to_string());
-    let profile_file = profile_uuid_dir.join("metadata.json");
+    let stored_dir = profiles_dir.join(profile.id.to_string());
+    let profile_file = stored_dir.join("metadata.json");
 
     // Ensure the UUID directory exists
-    create_dir_all(&profile_uuid_dir)?;
+    create_dir_all(&stored_dir)?;
 
     let previous_tags = load_metadata(&profile_file).map(|p| p.tags);
     let json = serde_json::to_string_pretty(profile)?;
@@ -1019,6 +1019,9 @@ impl ProfileManager {
       return Err(crate::backend_error("PROFILE_RUNNING").into());
     }
 
+    // Before its files go. The cloud delete below waits until it has ended.
+    crate::sync::request_sync_cancel(profile_id);
+
     // An ephemeral profile keeps its data in RAM; there is nothing to trash.
     // "Delete at once" (a retention of 0 days) turns the trash off: the
     // profile is erased where it lies and never passes through the trash.
@@ -1034,16 +1037,16 @@ impl ProfileManager {
 
     let was_sync_enabled = profile.is_sync_enabled();
     let profiles_dir = self.get_profiles_dir();
-    let profile_uuid_dir = profiles_dir.join(profile.id.to_string());
+    let stored_dir = profiles_dir.join(profile.id.to_string());
 
     if permanent {
       self.forget_profile_side_state(profile_id);
-      if profile_uuid_dir.exists() {
-        crate::fs_secure::secure_remove_dir_all(&profile_uuid_dir, true).inspect_err(|e| {
+      if stored_dir.exists() {
+        crate::fs_secure::secure_remove_dir_all(&stored_dir, true).inspect_err(|e| {
           log::error!("Profile erase failed profile={profile_id} err=\"{e}\"");
         })?;
       }
-      if profile_uuid_dir.exists() {
+      if stored_dir.exists() {
         log::error!("Profile erase incomplete: directory still exists profile={profile_id}");
         return Err(format!("Failed to completely delete profile '{}'", profile.name).into());
       }
@@ -1241,7 +1244,7 @@ impl ProfileManager {
     profile_id: &str,
   ) -> Result<(), Box<dyn std::error::Error>> {
     match uuid::Uuid::parse_str(profile_id) {
-      Ok(uuid) => crate::profile::password::discard_copy(&uuid),
+      Ok(id) => crate::profile::password::discard_copy(&id),
       Err(_) => {
         crate::ephemeral_dirs::remove_ephemeral_dir(profile_id);
       }
@@ -2429,8 +2432,8 @@ impl ProfileManager {
 
     // Only persist status changes if the profile metadata still exists on disk
     let profiles_dir = self.get_profiles_dir();
-    let profile_uuid_dir = profiles_dir.join(profile.id.to_string());
-    let metadata_file = profile_uuid_dir.join("metadata.json");
+    let stored_dir = profiles_dir.join(profile.id.to_string());
+    let metadata_file = stored_dir.join("metadata.json");
     let metadata_exists = metadata_file.exists();
 
     if metadata_exists {
@@ -2514,8 +2517,8 @@ impl ProfileManager {
       Some(wayfern_process) => {
         // Found a running instance, update profile with process info if changed
         let profiles_dir = self.get_profiles_dir();
-        let profile_uuid_dir = profiles_dir.join(profile.id.to_string());
-        let metadata_file = profile_uuid_dir.join("metadata.json");
+        let stored_dir = profiles_dir.join(profile.id.to_string());
+        let metadata_file = stored_dir.join("metadata.json");
         let metadata_exists = metadata_file.exists();
 
         if metadata_exists {
@@ -2572,8 +2575,8 @@ impl ProfileManager {
         }
 
         let profiles_dir = self.get_profiles_dir();
-        let profile_uuid_dir = profiles_dir.join(profile.id.to_string());
-        let metadata_file = profile_uuid_dir.join("metadata.json");
+        let stored_dir = profiles_dir.join(profile.id.to_string());
+        let metadata_file = stored_dir.join("metadata.json");
         let metadata_exists = metadata_file.exists();
 
         if metadata_exists {

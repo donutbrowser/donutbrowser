@@ -325,12 +325,10 @@ pub async fn start_proxy_process_with_profile(
   let id = generate_proxy_id();
   let upstream = upstream_url.unwrap_or_else(|| "DIRECT".to_string());
 
-  // Get available port if not specified
-  let local_port = port.unwrap_or_else(|| {
-    // Find an available port
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    listener.local_addr().unwrap().port()
-  });
+  let local_port = match port {
+    Some(port) => port,
+    None => free_port()?,
+  };
 
   let config = ProxyConfig::new(id.clone(), upstream, Some(local_port))
     .with_profile_id(profile_id.clone())
@@ -345,6 +343,45 @@ pub async fn start_proxy_process_with_profile(
   spawn_proxy_worker(&config, false).await
 }
 
+fn free_port() -> std::io::Result<u16> {
+  Ok(
+    std::net::TcpListener::bind("127.0.0.1:0")?
+      .local_addr()?
+      .port(),
+  )
+}
+
+/// Start the relay for a route of several proxies, first hop first (see
+/// `proxy_chain`). `profile_id` names the profile whose browser it is for.
+pub async fn start_relay_process(
+  mut route: Vec<String>,
+  profile_id: Option<String>,
+) -> Result<ProxyConfig, Box<dyn std::error::Error>> {
+  let last = route.pop().ok_or("A relay needs a route")?;
+  ensure_sidecar_version().await?;
+  let config = ProxyConfig::new(generate_proxy_id(), last, Some(free_port()?))
+    .as_relay(route, profile_id)
+    .with_local_protocol(Some("socks5".to_string()))
+    .with_record_domains(false);
+  save_proxy_config(&config)?;
+  let started = spawn_proxy_worker(&config, false).await?;
+  confirm_relay(&config, started).await
+}
+
+/// A worker writes its config back when it is ready. A `donut-proxy` that does
+/// not know relays drops the route from it and would dial the last proxy
+/// directly, so it is stopped before anything uses it.
+async fn confirm_relay(
+  wanted: &ProxyConfig,
+  started: ProxyConfig,
+) -> Result<ProxyConfig, Box<dyn std::error::Error>> {
+  if started.via == wanted.via {
+    return Ok(started);
+  }
+  let _ = stop_proxy_process_because(&started.id, "not_a_relay").await;
+  Err(sidecar_version_mismatch_error())
+}
+
 /// Restart only a dead worker whose browser is still alive. Keep its full
 /// route and listening port: the running browser cannot use a new port.
 pub async fn recover_proxy_process(
@@ -357,11 +394,12 @@ pub async fn recover_proxy_process(
     return Ok(None);
   }
   ensure_sidecar_version().await?;
-  spawn_proxy_worker(&config, true).await.map(Some)
+  let recovered = spawn_proxy_worker(&config, true).await?;
+  confirm_relay(&config, recovered).await.map(Some)
 }
 
 pub(crate) fn proxy_needs_recovery(config: &ProxyConfig) -> bool {
-  config.profile_id.is_some()
+  (config.profile_id.is_some() || config.relay_for.is_some())
     && config.local_port.is_some_and(|port| port != 0)
     && config.pid.is_some_and(|pid| !is_process_running(pid))
     && crate::proxy_storage::browser_owner_is_alive(config)
@@ -373,7 +411,11 @@ async fn spawn_proxy_worker(
 ) -> Result<ProxyConfig, Box<dyn std::error::Error>> {
   let started = std::time::Instant::now();
   let id = config.id.clone();
-  let profile_id = config.profile_id.as_deref().unwrap_or("none");
+  let profile_id = config
+    .profile_id
+    .as_deref()
+    .or(config.relay_for.as_deref())
+    .unwrap_or("none");
   let upstream_kind = upstream_scheme(&config.upstream_url);
 
   // Spawn proxy worker process in the background using std::process::Command
@@ -652,7 +694,7 @@ async fn stop_proxy_process_inner(
     }
     let profile = config
       .as_ref()
-      .and_then(|config| config.profile_id.as_deref())
+      .and_then(|config| config.profile_id.as_deref().or(config.relay_for.as_deref()))
       .unwrap_or("none");
     let browser_pid = config
       .as_ref()

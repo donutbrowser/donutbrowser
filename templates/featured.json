@@ -1,0 +1,10 @@
+[
+  {"slug": "google-maps-to-excel", "result": ["Cafe Linde", "4.8", "Gartenweg 4, Leipzig"]},
+  {"slug": "marketplace-orders", "result": ["Paper Fox", "€409.00", "address incomplete (order 5414)"]},
+  {"slug": "competitor-ads", "result": ["Folda", "A free sample box, at your door in two days"]},
+  {"slug": "ai-answer-mentions", "result": null},
+  {"slug": "post-to-multiple-accounts", "result": ["Fennel Bags Lyon", "Nouveaux sacs d'automne, dès vendredi dans toutes les boutiques."]},
+  {"slug": "youtube-comments-to-excel", "result": ["Which flour did you use at 3:10?", "flour choice"]},
+  {"slug": "fill-web-form-from-excel", "result": ["Hill Bakery", "Leeds", "Sent (5521)"]},
+  {"slug": "job-posting-tracker", "result": ["Canonical", "Security Software Engineer", "New"]}
+]

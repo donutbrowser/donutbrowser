@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   LuCheck,
   LuChevronRight,
+  LuLayoutTemplate,
   LuPause,
   LuRepeat,
   LuRotateCcw,
@@ -12,24 +13,21 @@ import {
 } from "react-icons/lu";
 import { HostCalls, type HostContext } from "@/components/agent-chat/host-call";
 import { ChatMarkdown } from "@/components/agent-chat/markdown";
-import { CreditsMeter, useNumber } from "@/components/agent-tasks/parts";
+import { useNumber } from "@/components/agent-tasks/parts";
 import { StepRow } from "@/components/agent-tasks/step-stream";
+import { PartialMark } from "@/components/agent-work/partial-mark";
+import {
+  needsBrowserUpdate,
+  UpdateBrowser,
+} from "@/components/agent-work/update-browser";
+import { OutOfCredits } from "@/components/credits/out-of-credits";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
-import {
-  answerAgentChatApproval,
-  type ChatTurn,
-  isTurnActive,
-} from "@/lib/agent-chat";
-import {
-  type AgentCredits,
-  isTaskMoving,
-  needsPaidPlan,
-} from "@/lib/agent-tasks";
+import { type ChatTurn, isTurnActive, turnCredits } from "@/lib/agent-chat";
+import { isTaskMoving } from "@/lib/agent-tasks";
 import { parseBackendError, translateBackendError } from "@/lib/backend-errors";
+import type { CreditBalance } from "@/lib/credits";
 import { MOTION_DURATION, MOTION_EASE_OUT } from "@/lib/motion";
-import { showErrorToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 
 function UserMessage({ text, steer }: { text: string; steer?: boolean }) {
@@ -71,9 +69,9 @@ function WorkMark({ turn }: { turn: ChatTurn }) {
     turn.status === "paused" ? (
       <LuPause className="size-3" />
     ) : turn.status === "needs_approval" ? (
-      <span className="size-2 rounded-full bg-warning" />
+      <span className="size-2 rounded-full bg-primary" />
     ) : turn.status === "done" ? (
-      <LuCheck className="size-3.5 text-success" />
+      <LuCheck className="size-3.5 text-muted-foreground" />
     ) : turn.status === "stopped" ? (
       <LuSquare className="size-2.5 fill-current" />
     ) : (
@@ -90,7 +88,7 @@ function WorkMark({ turn }: { turn: ChatTurn }) {
 }
 
 /** The agent's work on one turn: one line, and every step on demand. */
-function WorkGroup({ turn }: { turn: ChatTurn }) {
+export function WorkGroup({ turn }: { turn: ChatTurn }) {
   const { t } = useTranslation();
   const format = useNumber();
   const animate = useMotionAllowed();
@@ -117,7 +115,10 @@ function WorkGroup({ turn }: { turn: ChatTurn }) {
   const meta = [
     active && count > 0 ? t("agent.tasks.stepCount", { count }) : null,
     turn.creditsUsed > 0
-      ? t("agent.tasks.credits", { n: format(turn.creditsUsed) })
+      ? t("agent.tasks.credits", {
+          n: format(turnCredits(turn)),
+          count: turnCredits(turn),
+        })
       : null,
   ].filter(Boolean);
 
@@ -208,89 +209,6 @@ function WorkGroup({ turn }: { turn: ChatTurn }) {
   );
 }
 
-function Approval({ chatId, turn }: { chatId: string; turn: ChatTurn }) {
-  const { t } = useTranslation();
-  const replyId = useId();
-  const [reply, setReply] = useState("");
-  const [busy, setBusy] = useState(false);
-  const approval = turn.approval;
-  if (!approval) return null;
-  const answer = async (approve: boolean) => {
-    setBusy(true);
-    try {
-      await answerAgentChatApproval(
-        chatId,
-        approval.approvalId,
-        approve,
-        reply.trim() || undefined,
-      );
-      setReply("");
-    } catch (error) {
-      showErrorToast(translateBackendError(t, error));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <section
-      data-slot="chat-approval"
-      aria-label={t("agent.tasks.approvalTitle")}
-      className="flex flex-col gap-2.5 rounded-2xl bg-warning/10 p-3"
-    >
-      <span className="flex items-center gap-2 text-xs font-medium text-warning-text">
-        <span aria-hidden="true" className="size-2 rounded-full bg-warning" />
-        {t("agent.tasks.approvalTitle")}
-      </span>
-      <p className="text-sm leading-6 break-words whitespace-pre-wrap">
-        {approval.question}
-      </p>
-      <form
-        className="flex flex-wrap items-center gap-1.5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void answer(true);
-        }}
-      >
-        <label htmlFor={replyId} className="sr-only">
-          {t("agent.chat.replyLabel")}
-        </label>
-        <Input
-          id={replyId}
-          variant="soft"
-          value={reply}
-          maxLength={2000}
-          placeholder={t("agent.chat.replyPlaceholder")}
-          data-slot="chat-approval-reply"
-          className="h-8 min-w-40 flex-1 bg-background/60 text-xs md:text-xs"
-          onChange={(event) => {
-            setReply(event.target.value);
-          }}
-        />
-        <Button
-          type="button"
-          variant="subtle"
-          size="sm"
-          disabled={busy}
-          data-slot="chat-approval-decline"
-          className="h-8 rounded-lg text-xs"
-          onClick={() => void answer(false)}
-        >
-          {t("agent.tasks.decline")}
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          disabled={busy}
-          data-slot="chat-approval-approve"
-          className="h-8 rounded-lg text-xs"
-        >
-          {t("agent.tasks.approve")}
-        </Button>
-      </form>
-    </section>
-  );
-}
-
 function errorCode(error: string | null): string | null {
   return error ? (parseBackendError(error)?.code ?? null) : null;
 }
@@ -298,12 +216,10 @@ function errorCode(error: string | null): string | null {
 /** How the turn ended: the answer, or why there is none. */
 function Outcome({
   turn,
-  credits,
-  onOpenAccount,
+  balance,
 }: {
   turn: ChatTurn;
-  credits: AgentCredits | null;
-  onOpenAccount: () => void;
+  balance: CreditBalance | null;
 }) {
   const { t } = useTranslation();
   if (isTurnActive(turn)) return null;
@@ -314,59 +230,23 @@ function Outcome({
       </div>
     );
   }
+  if (turn.partial && turn.result) {
+    return (
+      <div data-slot="chat-answer" data-partial="true">
+        <PartialMark ended={turn} className="mb-2" />
+        <ChatMarkdown text={turn.result} />
+      </div>
+    );
+  }
   const code = errorCode(turn.error);
-  const outOfCredits = turn.status === "no_credits" || code === "NO_CREDITS";
   if (
-    code === "AGENT_PLAN_REQUIRED" ||
-    (outOfCredits && credits !== null && needsPaidPlan(credits))
+    turn.status === "no_credits" ||
+    code === "NO_CREDITS" ||
+    code === "AGENT_PLAN_REQUIRED"
   ) {
-    return (
-      <div
-        data-slot="chat-plan-required"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-warning/10 p-3"
-      >
-        <span className="text-sm font-medium text-warning-text">
-          {t("backendErrors.agentPlanRequired")}
-        </span>
-        <Button
-          type="button"
-          size="sm"
-          variant="soft"
-          className="h-8 rounded-lg text-xs"
-          onClick={onOpenAccount}
-        >
-          {t("agent.setup.planAction")}
-        </Button>
-      </div>
-    );
+    return <OutOfCredits balance={balance} />;
   }
-  if (outOfCredits) {
-    return (
-      <div
-        data-slot="chat-no-credits"
-        className="flex flex-col gap-2 rounded-2xl bg-warning/10 p-3"
-      >
-        <span className="text-sm font-medium text-warning-text">
-          {t("agent.chat.noCreditsTitle")}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {t("agent.chat.noCreditsBody")}
-        </span>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CreditsMeter credits={credits} />
-          <Button
-            type="button"
-            size="sm"
-            variant="soft"
-            className="h-8 rounded-lg text-xs"
-            onClick={onOpenAccount}
-          >
-            {t("agent.setup.planAction")}
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  if (needsBrowserUpdate(turn.error)) return <UpdateBrowser />;
   const reason =
     turn.status === "budget" || code === "TASK_BUDGET"
       ? t("agent.tasks.endedBudget")
@@ -389,35 +269,11 @@ function Outcome({
   );
 }
 
-/** One message, the agent's work on it, and what came of it. */
-export function ChatTurnView({
-  chatId,
-  turn,
-  credits,
-  host,
-  last,
-  onOpenAccount,
-  onSaveRoutine,
-}: {
-  chatId: string;
-  turn: ChatTurn;
-  credits: AgentCredits | null;
-  host: HostContext;
-  /** The newest turn shows its actions without a hover. */
-  last: boolean;
-  onOpenAccount: () => void;
-  onSaveRoutine: () => void;
-}) {
+/** What the person told the agent while it worked, and a start over. */
+export function TurnNotes({ turn }: { turn: ChatTurn }) {
   const { t } = useTranslation();
   return (
-    <li
-      data-slot="chat-turn"
-      data-turn-id={turn.id}
-      data-kind={turn.kind}
-      data-status={turn.status}
-      className="group/turn flex flex-col gap-2"
-    >
-      <UserMessage text={turn.text} />
+    <>
       {turn.steers.map((steer) => (
         <UserMessage key={steer.at} text={steer.text} steer />
       ))}
@@ -430,10 +286,43 @@ export function ChatTurnView({
           {t("agent.chat.fresh")}
         </p>
       )}
+    </>
+  );
+}
+
+/** One message, the agent's work on it, and what came of it. */
+export function ChatTurnView({
+  chatId,
+  turn,
+  balance,
+  host,
+  last,
+  onSaveRoutine,
+  onSaveTemplate,
+}: {
+  chatId: string;
+  turn: ChatTurn;
+  balance: CreditBalance | null;
+  host: HostContext;
+  /** The newest turn shows its actions without a hover. */
+  last: boolean;
+  onSaveRoutine: () => void;
+  onSaveTemplate: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <li
+      data-slot="chat-turn"
+      data-turn-id={turn.id}
+      data-kind={turn.kind}
+      data-status={turn.status}
+      className="group/turn flex flex-col gap-2"
+    >
+      <UserMessage text={turn.text} />
+      <TurnNotes turn={turn} />
       <WorkGroup turn={turn} />
-      <Approval chatId={chatId} turn={turn} />
       <HostCalls chatId={chatId} turn={turn} host={host} />
-      <Outcome turn={turn} credits={credits} onOpenAccount={onOpenAccount} />
+      <Outcome turn={turn} balance={balance} />
       {turn.status === "done" && (
         <div
           className={cn(
@@ -451,6 +340,17 @@ export function ChatTurnView({
           >
             <LuRepeat className="size-3.5" aria-hidden="true" />
             {t("agent.chat.saveAsRoutine")}
+          </Button>
+          <Button
+            type="button"
+            variant="subtle"
+            size="sm"
+            data-slot="chat-save-template"
+            className="h-7 gap-1.5 rounded-lg px-2 text-xs text-muted-foreground"
+            onClick={onSaveTemplate}
+          >
+            <LuLayoutTemplate className="size-3.5" aria-hidden="true" />
+            {t("agent.templates.saveAs")}
           </Button>
         </div>
       )}

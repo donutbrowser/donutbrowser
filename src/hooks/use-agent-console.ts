@@ -11,6 +11,7 @@ import {
   type AgentsPause,
   type AgentThreadItem,
   type AutomationQuota,
+  allowAgentApprovals,
   answerAgentRequest,
   appendActivity,
   clearAgentActivity,
@@ -68,6 +69,7 @@ export interface AgentConsole extends ConsoleData {
   takeOver: (profileId: string, note: string | null) => Promise<boolean>;
   handBack: (profileId: string, note: string | null) => Promise<boolean>;
   setPaused: (paused: boolean, note: string | null) => Promise<boolean>;
+  allowApprovals: (sessionId: string, allowed: boolean) => Promise<boolean>;
   clearActivity: () => Promise<boolean>;
   showWindow: (profileId: string) => Promise<boolean>;
 }
@@ -328,6 +330,18 @@ export function useAgentConsole(): AgentConsole {
     [run],
   );
 
+  const allowApprovals = useCallback(
+    (sessionId: string, allowed: boolean) =>
+      run(async () => {
+        const session = await allowAgentApprovals(sessionId, allowed);
+        setData((previous) => ({
+          ...previous,
+          sessions: upsertSession(previous.sessions, session),
+        }));
+      }),
+    [run],
+  );
+
   const clearActivity = useCallback(
     () =>
       run(async () => {
@@ -363,6 +377,7 @@ export function useAgentConsole(): AgentConsole {
       takeOver,
       handBack,
       setPaused,
+      allowApprovals,
       clearActivity,
       showWindow,
     }),
@@ -375,6 +390,7 @@ export function useAgentConsole(): AgentConsole {
       takeOver,
       handBack,
       setPaused,
+      allowApprovals,
       clearActivity,
       showWindow,
     ],

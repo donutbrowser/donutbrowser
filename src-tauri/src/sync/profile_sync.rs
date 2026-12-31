@@ -5,7 +5,7 @@ use super::client::{BatchItem, Publish, PublishCopy};
 use super::encryption;
 use super::engine::{
   register_sync_cancel, sync_lock, syncs_browser_files, ProfileSyncOutcome, SyncCancelGuard,
-  SyncEngine, SyncPass, UploadOnlyGuard, LOCAL_CHANGES_WAIT,
+  SyncEngine, SyncPass, UploadOnlyGuard, LOCAL_CHANGES_WAIT, OPEN_FILES_LEFT,
 };
 use super::entity::EntityKind;
 use super::incoming::{Incoming, Plan};
@@ -47,7 +47,7 @@ fn settled(profile: &BrowserProfile, outcome: ProfileSyncOutcome) -> ProfileSync
 }
 
 /// Runs blocking file work off the async workers.
-async fn on_disk<T: Send + 'static>(
+pub(super) async fn on_disk<T: Send + 'static>(
   work: impl FnOnce() -> SyncResult<T> + Send + 'static,
 ) -> SyncResult<T> {
   tokio::task::spawn_blocking(work)
@@ -60,7 +60,7 @@ fn io_error(what: &'static str) -> impl Fn(std::io::Error) -> SyncError {
 }
 
 /// Finishes an install a crash cut short, then lists and hashes the folder.
-fn local_manifest(profile_id: &str, profile_dir: &Path) -> SyncResult<SyncManifest> {
+pub(super) fn local_manifest(profile_id: &str, profile_dir: &Path) -> SyncResult<SyncManifest> {
   if Incoming::of(profile_dir)
     .finish()
     .map_err(io_error("Interrupted download not installed"))?
@@ -151,6 +151,14 @@ pub(super) fn install(
   cache.save(&cache_path)
 }
 
+/// How much a profile's copy in storage takes, as this device last synced it.
+pub fn stored_bytes(profile_id: &uuid::Uuid) -> Option<u64> {
+  let dir = crate::app_dirs::profiles_dir()
+    .join(profile_id.to_string())
+    .join("profile");
+  Stored::last_synced(&dir).map(|stored| stored.bytes())
+}
+
 /// A profile's manifest in storage, and which version of it this is.
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Stored {
@@ -161,6 +169,11 @@ pub(super) struct Stored {
 impl Stored {
   fn path(profile_dir: &Path) -> std::path::PathBuf {
     profile_dir.join(".donut-sync").join("remote-manifest.json")
+  }
+
+  /// How much the copy in storage takes.
+  pub fn bytes(&self) -> u64 {
+    self.manifest.files.iter().map(|file| file.size).sum()
   }
 
   /// The one this device last synced with.
@@ -429,6 +442,17 @@ impl SyncEngine {
       diff.take_settled(&unmatched, &remote.manifest);
     }
 
+    let files = ProfileFiles {
+      client: &self.client,
+      profile_id: &profile_id,
+      profile_name: &profile.name,
+      profile_dir: &profile_dir,
+      key: encryption_key,
+      key_prefix: &key_prefix,
+      cancel: &cancel_flag,
+    };
+    // A launch does not wait for that, and a rollover seals all files itself.
+    let seals = pass == SyncPass::Both && pending_session.is_none();
     if let Some(remote) = remote
       .as_ref()
       .filter(|_| diff.is_empty() && profile.last_sync.is_some())
@@ -441,7 +465,21 @@ impl SyncEngine {
       if let Some(session_id) = &pending_session {
         crate::remote_handoff::clear_pending(&profile_id, session_id);
       }
-      remote.note_synced(&profile_id, &profile_dir);
+      let sealed = match seals {
+        true => {
+          self
+            .seal_stored_copy(profile, &files, &root, remote.clone())
+            .await?
+        }
+        false => Some(remote.clone()),
+      };
+      let Some(stored) = sealed else {
+        return Ok(settled(
+          profile,
+          ProfileSyncOutcome::Skipped(OPEN_FILES_LEFT),
+        ));
+      };
+      stored.note_synced(&profile_id, &profile_dir);
       // Nothing to transfer IS a completed reconcile: the local copy already
       // matches what the host pushed, which is exactly what the caller waits for.
       return Ok(settled(profile, ProfileSyncOutcome::Completed));
@@ -506,15 +544,6 @@ impl SyncEngine {
       }),
     );
 
-    let files = ProfileFiles {
-      client: &self.client,
-      profile_id: &profile_id,
-      profile_name: &profile.name,
-      profile_dir: &profile_dir,
-      key: encryption_key,
-      key_prefix: &key_prefix,
-      cancel: &cancel_flag,
-    };
     let cancelled = |stage: &str| {
       if cancel_flag.load(Ordering::Relaxed) {
         log::info!("Profile sync cancelled profile={profile_id} stage={stage}");
@@ -571,6 +600,7 @@ impl SyncEngine {
           remote: remote.as_ref(),
           uploaded: &uploaded,
           deleted: &diff.files_to_delete_remote,
+          open: None,
           checked: !reencrypt,
         };
         self.publish(&files, change, beside.as_ref()).await?
@@ -578,6 +608,18 @@ impl SyncEngine {
     };
     profile_files::forget_upload_record(&profile_dir);
     stored.note_synced(&profile_id, &profile_dir);
+    if seals {
+      let sealed = self
+        .seal_stored_copy(profile, &files, &root, stored)
+        .await?;
+      let Some(stored) = sealed else {
+        return Ok(settled(
+          profile,
+          ProfileSyncOutcome::Skipped(OPEN_FILES_LEFT),
+        ));
+      };
+      stored.note_synced(&profile_id, &profile_dir);
+    }
 
     if pending_session.is_none() {
       self.sync_used_by(app_handle, profile).await;
@@ -621,13 +663,13 @@ impl SyncEngine {
   }
 
   /// The objects of a profile named by their content, by key.
-  async fn stored_objects(&self, root: &str) -> SyncResult<HashSet<String>> {
+  pub(super) async fn stored_objects(&self, root: &str) -> SyncResult<HashSet<String>> {
     let listed = self.client.list_all(&format!("{root}{OBJECTS}")).await?;
     Ok(listed.into_iter().map(|object| object.key).collect())
   }
 
   /// Makes storage show the others what this sync sent and deleted.
-  async fn publish(
+  pub(super) async fn publish(
     &self,
     files: &ProfileFiles<'_>,
     change: Change<'_>,
@@ -667,9 +709,10 @@ impl SyncEngine {
       })
       .await?;
     // Objects of the copy this one replaces stay for devices that read it
-    // right now; older ones go.
+    // right now; older ones go, and open ones at once.
     let named: HashSet<&str> = change
       .remote
+      .filter(|_| change.open.is_none())
       .into_iter()
       .flat_map(|remote| &remote.manifest.files)
       .chain(&manifest.files)
@@ -706,6 +749,7 @@ impl SyncEngine {
           .deleted
           .iter()
           .map(|path| format!("files/{path}"))
+          .chain(change.open.into_iter().flatten().cloned())
           .chain(unused)
           .collect(),
       })
@@ -863,15 +907,18 @@ impl SyncEngine {
 }
 
 /// What one sync changes in storage.
-struct Change<'a> {
-  root: &'a str,
-  local: &'a SyncManifest,
+pub(super) struct Change<'a> {
+  pub root: &'a str,
+  pub local: &'a SyncManifest,
   /// The copy it was made against.
-  remote: Option<&'a Stored>,
-  uploaded: &'a Uploaded,
-  deleted: &'a [String],
+  pub remote: Option<&'a Stored>,
+  pub uploaded: &'a Uploaded,
+  pub deleted: &'a [String],
+  /// Set when it replaces an open copy with an encrypted one: the open files
+  /// that no manifest names, by key below the root.
+  pub open: Option<&'a [String]>,
   /// Whether the server refuses it when that copy is not the current one.
-  checked: bool,
+  pub checked: bool,
 }
 
 /// A manifest as it is stored, and its content type.

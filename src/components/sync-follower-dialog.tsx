@@ -204,7 +204,7 @@ export function SyncFollowerDialog({
                           htmlFor={`${checkboxPrefix}-${profile.id}`}
                           data-slot="synchronizer-follower-option"
                           data-profile-id={profile.id}
-                          className="flex min-w-0 cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-accent hover:text-accent-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-default"
+                          className="flex min-w-0 cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-foreground/8 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-default"
                         >
                           <Checkbox
                             id={`${checkboxPrefix}-${profile.id}`}

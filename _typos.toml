@@ -2,6 +2,21 @@
 extend-exclude = [
     "src-tauri/src/territory_info.xml",
     "src/i18n/locales/*.json",
+    # The template library in the other languages. English is checked.
+    "templates/*/[!e]*.json",
+    "templates/*/es.json",
+    "templates/search/intents/[!e]*.json",
+    "templates/search/intents/es.json",
+    "templates/search/questions.txt",
+    # The words of the web demo in the languages of the website.
+    "scripts/web-demo/words.ts",
+    # Words that names of profiles have in eleven languages.
+    "src-tauri/src/group_suggestions/engine/themes.rs",
+    "src-tauri/src/group_suggestions/engine/words.rs",
+    "src-tauri/src/group_suggestions/engine/people.rs",
+    "scripts/group-model/src/generate.rs",
+    "scripts/group-model/src/messy.rs",
+    "scripts/group-model/test/",
     # Dependency names and SPDX expressions are generated verbatim.
     "src/generated/licenses.json",
     # Auto-generated from commit subjects by release.yml; typos here originate
@@ -11,8 +26,10 @@ extend-exclude = [
     "packaging/flatpak/patches/",
     # The translation engine's own script, generated upstream.
     "src-tauri/translate-extension/bergamot-translator.js",
-    # Keys and ciphertext of the chat sync test vector, in base64url.
+    # Keys and ciphertext of the test vectors, in base64url.
     "src-tauri/src/agent_tasks/chat_sync/test-vector.json",
+    "src-tauri/src/agent_tasks/web/test-vector.json",
+    "src-tauri/src/access/pairing-vector.json",
 ]
 
 [default.extend-words]
@@ -21,6 +38,8 @@ extend-exclude = [
 # token that is an encoding artefact, never a misspelling of "calf".
 caf = "caf"
 DBE = "DBE"
+# App store optimization, as people type it in the template search.
+ASO = "ASO"
 nd = "nd"
 # Playwright's code for a BigUint64Array in an encoded IndexedDB value.
 bui = "bui"
@@ -30,7 +49,21 @@ cours = "cours"
 # French and Turkish column names of a profile table (profile_table/columns.rs).
 groupe = "groupe"
 grup = "grup"
+# German "is", in what may not leave for the phone (telegram/safe.rs).
+ist = "ist"
 
 [default.extend-identifiers]
+# A design site, named in the template library.
+Canva = "Canva"
+# The country code of Bosnia and Herzegovina.
+BA = "BA"
 # Chrome Web Store extension name in the known-VPN list.
 VeePN = "VeePN"
+
+# A German answer to a buyer, in the pictures of the website's guides.
+[type.guide-pictures]
+extend-glob = ["guides-data.mjs"]
+
+[type.guide-pictures.extend-words]
+passt = "passt"
+ist = "ist"

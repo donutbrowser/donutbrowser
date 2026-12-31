@@ -7,7 +7,7 @@ fn test_config(id: &str) -> XrayWorkerConfig {
     "vless://example".to_string(),
     1080,
     "local-user".to_string(),
-    "local-password".to_string(),
+    crate::test_secrets::password(),
   )
 }
 
@@ -20,7 +20,7 @@ fn local_proxy_settings_use_authenticated_loopback_socks() {
   assert_eq!(proxy.host, "127.0.0.1");
   assert_eq!(proxy.port, 1080);
   assert_eq!(proxy.username.as_deref(), Some("local-user"));
-  assert_eq!(proxy.password.as_deref(), Some("local-password"));
+  assert_eq!(proxy.password, Some(crate::test_secrets::password()));
   assert!(proxy.vless_uri.is_none());
 }
 

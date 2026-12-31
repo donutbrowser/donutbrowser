@@ -237,6 +237,8 @@ pub struct UpdateProfileRequest {
   /// range such as `10.0.0.0/8`, or a regex that must match the whole host name.
   pub proxy_bypass_rules: Option<Vec<String>>,
   /// One of "Disabled", "Regular", "Encrypted".
+  /// A switch to "Encrypted" deletes the restore points made before it,
+  /// because they are not encrypted.
   pub sync_mode: Option<String>,
   /// Wipe browsing data (keeping extensions and bookmarks) when the browser
   /// exits. Rejected (400) for ephemeral or password-protected profiles.
@@ -376,6 +378,9 @@ struct ApiProxyResponse {
   /// The provider's "change IP" link, or `null`. Call
   /// `POST /v1/proxies/{id}/rotate` to use it.
   rotation_url: Option<String>,
+  /// The ID of the saved proxy that this one connects through, or `null` when
+  /// it connects directly.
+  via_proxy_id: Option<String>,
 }
 
 impl From<crate::proxy_manager::StoredProxy> for ApiProxyResponse {
@@ -385,6 +390,7 @@ impl From<crate::proxy_manager::StoredProxy> for ApiProxyResponse {
       name: proxy.name,
       proxy_settings: proxy.proxy_settings,
       rotation_url: proxy.rotation_url,
+      via_proxy_id: proxy.via_proxy_id,
     }
   }
 }
@@ -397,6 +403,10 @@ struct CreateProxyRequest {
   /// Optional http(s) "change IP" link from the proxy provider.
   #[serde(default)]
   rotation_url: Option<String>,
+  /// Optional ID of a saved proxy to connect through. Websites see the address
+  /// of the new proxy. Not for `vless`, `vmess`, `trojan` and `hysteria2`.
+  #[serde(default)]
+  via_proxy_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -408,6 +418,10 @@ struct UpdateProxyRequest {
   /// clears it.
   #[serde(default)]
   rotation_url: Option<String>,
+  /// The ID of the saved proxy to connect through. Omitted or `null` leaves it
+  /// unchanged; an empty string connects directly.
+  #[serde(default)]
+  via_proxy_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
@@ -498,6 +512,8 @@ pub struct SetCloudSyncRequest {
   /// `Encrypted` derives its key from a passphrase that never leaves this
   /// machine, so a profile in that mode can be synced but NOT run remotely —
   /// a remote host would download ciphertext it cannot decrypt.
+  /// A switch to "Encrypted" deletes the restore points made before it,
+  /// because they are not encrypted.
   pub mode: String,
 }
 
@@ -528,6 +544,9 @@ pub struct StopRemoteResponse {
   pub status: String,
   /// What the session actually cost, in seconds.
   pub billed_seconds: u64,
+  /// What it cost in credits; absent when the cloud has none.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub credits_used: Option<f64>,
 }
 
 /// Every remote session the signed-in account currently owns.
@@ -561,8 +580,14 @@ struct SetCookieBotScheduleRequest {
   days_mask: u8,
   /// IANA zone the run time is expressed in.
   timezone: String,
-  /// Server-issued preset id from `GET /v1/cookie-bot/presets`.
-  preset: String,
+  /// Server-issued preset id from `GET /v1/cookie-bot/presets`. Leave it out
+  /// when that answer has `lengths`.
+  preset: Option<String>,
+  /// Days of a warm-up plan, from `warmups` in that answer. The visits grow to
+  /// `max_minutes`, then the plan ends. Absent keeps a plan, `null` ends it.
+  #[serde(default, deserialize_with = "crate::cookie_bot::present")]
+  #[schema(value_type = Option<u32>)]
+  warmup_days: Option<Option<u32>>,
   /// Upper bound on one run, in minutes.
   max_minutes: u32,
   /// Absolute http(s) URLs to browse. The bot visits only these.
@@ -841,6 +866,7 @@ struct ImportProxiesResponse {
     remote_session_cdp,
     list_remote_sessions_api,
     get_remote_session_api,
+    get_credits,
     get_remote_hours,
     set_profile_cloud_sync,
     list_cookie_bot_schedules,
@@ -908,6 +934,16 @@ struct ImportProxiesResponse {
     download_browser_api,
     get_browser_versions,
     check_browser_downloaded,
+    give_agent_task,
+    list_agent_tasks,
+    get_agent_task,
+    answer_agent_task,
+    stop_agent_task,
+    get_access,
+    enter_access_code,
+    remove_access,
+    answer_waiting_plan,
+    start_synced_tasks_again,
     agent_perceive_api,
     agent_resolve_locator_api,
     agent_click_api,
@@ -970,10 +1006,18 @@ struct ImportProxiesResponse {
     crate::cookie_bot::CookieBotRunPage,
     crate::cookie_bot::CookieBotRunStarted,
     crate::cookie_bot::CookieBotPreset,
+    crate::cookie_bot::CookieBotLength,
+    crate::cookie_bot::CookieBotWarmup,
+    crate::cookie_bot::CookieBotWarmupDay,
+    crate::cookie_bot::CookieBotBrought,
     crate::cookie_bot::CookieBotPresetList,
     crate::cookie_bot::CookieBotUsage,
     crate::cookie_bot::CookieBotUsageMember,
     crate::cookie_bot::CookieBotUsageProfile,
+    crate::credits_api::Credits,
+    crate::credits_api::MonthCredits,
+    crate::credits_api::GiftCredits,
+    crate::credits_api::WeekCredits,
     crate::cookie_bot::RemoteHoursQuota,
     crate::cookie_bot::RemoteHoursMember,
     crate::cookie_bot::RemoteHoursBreakdown,
@@ -1056,6 +1100,8 @@ struct ImportProxiesResponse {
     (name = "cookies", description = "Cookie management endpoints"),
     (name = "remote-sessions", description = "Sessions running on the leased remote fleet"),
     (name = "cookie-bot", description = "Scheduled cookie-warming runs on the remote fleet"),
+    (name = "agent-tasks", description = "Whole jobs for Donut's own agent, paid with the account's credits"),
+    (name = "access", description = "Who may use this computer from outside, for a computer that nobody sits at"),
     (name = "agent", description = "Native page perception, locators, extraction and humanized input for a running profile"),
   ),
   modifiers(&SecurityAddon),
@@ -1244,6 +1290,7 @@ fn build_v1_router() -> Router<ApiServerState> {
     .routes(routes!(get_remote_session_api, stop_remote_session))
     .routes(routes!(remote_session_cdp))
     .routes(routes!(list_remote_sessions_api))
+    .routes(routes!(get_credits))
     .routes(routes!(get_remote_hours))
     .routes(routes!(set_profile_cloud_sync))
     .routes(routes!(list_cookie_bot_schedules))
@@ -1296,6 +1343,14 @@ fn build_v1_router() -> Router<ApiServerState> {
     .routes(routes!(download_browser_api))
     .routes(routes!(get_browser_versions))
     .routes(routes!(check_browser_downloaded))
+    .routes(routes!(give_agent_task, list_agent_tasks))
+    .routes(routes!(get_agent_task))
+    .routes(routes!(answer_agent_task))
+    .routes(routes!(stop_agent_task))
+    .routes(routes!(get_access, enter_access_code))
+    .routes(routes!(remove_access))
+    .routes(routes!(answer_waiting_plan))
+    .routes(routes!(start_synced_tasks_again))
     .routes(routes!(agent_perceive_api))
     .routes(routes!(agent_resolve_locator_api))
     .routes(routes!(agent_click_api))
@@ -2864,10 +2919,11 @@ async fn create_proxy(
 ) -> Result<Json<ApiProxyResponse>, (StatusCode, String)> {
   let rotation_url = crate::proxy_rotation::checked_rotation_url(request.rotation_url)
     .map_err(manager_error_response)?;
-  let result = PROXY_MANAGER.create_stored_proxy(
+  let result = PROXY_MANAGER.create_stored_proxy_via(
     &state.app_handle,
     request.name.clone(),
     request.proxy_settings,
+    request.via_proxy_id,
   );
 
   match result {
@@ -2977,8 +3033,13 @@ async fn update_proxy(
     .map(|url| crate::proxy_rotation::checked_rotation_url(Some(url)))
     .transpose()
     .map_err(manager_error_response)?;
-  let result =
-    PROXY_MANAGER.update_stored_proxy(&state.app_handle, &id, request.name, request.proxy_settings);
+  let result = PROXY_MANAGER.update_stored_proxy_via(
+    &state.app_handle,
+    &id,
+    request.name,
+    request.proxy_settings,
+    request.via_proxy_id,
+  );
 
   match result {
     Ok(_) if rotation_url.is_some() => PROXY_MANAGER
@@ -3686,7 +3747,7 @@ async fn remove_extension_from_group_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "Profile is locked by another team member, open on another device of the account, running on the remote fleet, or waiting for a finished remote session to be pulled back"),
+    (status = 409, description = "Profile is locked by another team member, open on another device of the account, running on the remote fleet, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "The profile lock service could not be reached, or the profile's files could not be downloaded from sync before its first launch here"),
     (status = 500, description = "Internal server error")
@@ -3708,6 +3769,7 @@ async fn run_profile(
     return Err((StatusCode::PAYMENT_REQUIRED, String::new()));
   }
 
+  free_of_agent_tasks(&id)?;
   let headless = request.headless.unwrap_or(false);
   let url = request.url;
   // Same allowlist the MCP surface enforces, from the same predicate so the two
@@ -3813,7 +3875,7 @@ async fn run_profile(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "Profile is locked by another session"),
+    (status = 409, description = "Profile is locked by another session, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "No remote capacity for this operating system"),
     (status = 500, description = "Internal server error")
@@ -3844,6 +3906,7 @@ async fn run_profile_remote(
     .find(|p| p.id.to_string() == id)
     .ok_or((StatusCode::NOT_FOUND, "profile not found".to_string()))?;
 
+  free_of_agent_tasks(&id)?;
   // The profile must exist in cloud storage before a remote host can open it —
   // the VM pulls it from donut-sync, and a profile that has never synced would
   // launch an empty browser and then push that emptiness back over the real one.
@@ -3886,12 +3949,14 @@ async fn run_profile_remote(
   ),
   request_body = SetCloudSyncRequest,
   responses(
-    (status = 200, description = "Cloud sync mode updated", body = SetCloudSyncResponse),
+    (status = 200, description = "Cloud sync mode updated. A switch to Encrypted deletes the restore points made before it, because they are not encrypted", body = SetCloudSyncResponse),
     (status = 400, description = "Invalid mode, or the profile cannot be synced"),
     (status = 401, description = "Unauthorized"),
-    (status = 402, description = "Active paid plan with cloud backup required"),
+    (status = 402, description = "No plan with cloud backup (`code` CLOUD_PROFILES_NOT_ENTITLED), too few credits to start a profile in the cloud (NO_CREDITS), or storage that is still to pay (STORAGE_OPEN). A start costs credits once for each profile"),
+    (status = 403, description = "A launcher seat cannot start a profile in the cloud"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "Profile is running — stop it before enabling sync"),
+    (status = 409, description = "Profile is running, so stop it before enabling sync"),
+    (status = 503, description = "Donut cloud did not answer. Try again"),
     (status = 500, description = "Internal server error")
   ),
   security(
@@ -3961,6 +4026,20 @@ fn sync_mode_error_response(err: String) -> (StatusCode, String) {
       StatusCode::CONFLICT,
       "profile is running; stop it before changing cloud sync".to_string(),
     );
+  }
+  let code = serde_json::from_str::<serde_json::Value>(&err)
+    .ok()
+    .and_then(|error| error["code"].as_str().map(str::to_string))
+    .unwrap_or_default();
+  match code.as_str() {
+    "NO_CREDITS" | "STORAGE_OPEN" | "CLOUD_PROFILES_NOT_ENTITLED" => {
+      return (StatusCode::PAYMENT_REQUIRED, err)
+    }
+    "TEAM_ROLE_FORBIDDEN" => return (StatusCode::FORBIDDEN, err),
+    "CLOUD_PROFILES_UNAVAILABLE" | "CLOUD_UNREACHABLE" => {
+      return (StatusCode::SERVICE_UNAVAILABLE, err)
+    }
+    _ => {}
   }
   if err.contains("cross-OS") || err.contains("ephemeral") {
     return (StatusCode::BAD_REQUEST, err);
@@ -4084,6 +4163,7 @@ async fn stop_remote_session(
     session_id: outcome.session_id,
     status: outcome.status,
     billed_seconds: outcome.billed_seconds,
+    credits_used: crate::credits_api::session_cost(outcome.billed_seconds).await,
   }))
 }
 
@@ -4379,7 +4459,9 @@ async fn list_remote_sessions_api() -> Result<Json<ApiRemoteSessionsResponse>, (
   let sessions = crate::remote_session::list_remote_sessions()
     .await
     .map_err(remote_session_read_response)?;
-  Ok(Json(ApiRemoteSessionsResponse { sessions }))
+  Ok(Json(ApiRemoteSessionsResponse {
+    sessions: crate::credits_api::priced(sessions).await,
+  }))
 }
 
 // API Handler - One remote session's real state
@@ -4409,10 +4491,40 @@ async fn get_remote_session_api(
   // `run-remote` answers `provisioning` and nothing more. Until this route
   // existed, an automation client had no way to learn a session had become
   // usable other than repeatedly trying to drive it.
-  crate::remote_session::get_remote_session(&id)
+  let session = crate::remote_session::get_remote_session(&id)
     .await
+    .map_err(remote_session_read_response)?;
+  Ok(Json(crate::credits_api::priced_one(session).await))
+}
+
+// API Handler - The account's credits
+#[utoipa::path(
+  get,
+  path = "/v1/credits",
+  responses(
+    (status = 200, description = "The credits of the signed-in account", body = crate::credits_api::Credits),
+    (status = 401, description = "Unauthorized"),
+    (status = 403, description = "This desktop is not signed in to Donut cloud"),
+    (status = 404, description = "Donut cloud has no credits for this account"),
+    (status = 503, description = "Donut cloud could not be reached"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "remote-sessions"
+)]
+async fn get_credits() -> Result<Json<crate::credits_api::Credits>, (StatusCode, String)> {
+  crate::credits_api::read()
+    .await
+    .map_err(|e| (cloud_failure_status(e.status, &e.code), e.to_error_json()))?
     .map(Json)
-    .map_err(remote_session_read_response)
+    .ok_or_else(|| {
+      (
+        StatusCode::NOT_FOUND,
+        crate::backend_error("CREDITS_NOT_AVAILABLE"),
+      )
+    })
 }
 
 // API Handler - The pooled remote-hour budget
@@ -4435,7 +4547,7 @@ async fn get_remote_hours(
 ) -> Result<Json<crate::cookie_bot::RemoteHoursQuota>, (StatusCode, String)> {
   // Bot runs and interactive remote sessions spend one pool. Being refused a
   // launch should not be the only way to find out how much of it is left.
-  crate::cookie_bot::remote_hours_quota()
+  crate::credits_api::remote_hours()
     .await
     .map(Json)
     .map_err(cookie_bot_error_response)
@@ -4606,6 +4718,7 @@ async fn set_cookie_bot_schedule(
     days_mask: request.days_mask,
     timezone: request.timezone,
     preset: request.preset,
+    warmup_days: request.warmup_days,
     max_minutes: request.max_minutes,
     sites: request.sites,
     jitter_seconds: request.jitter_seconds,
@@ -4852,7 +4965,7 @@ async fn get_cookie_bot_usage(
 ) -> Result<Json<crate::cookie_bot::CookieBotUsage>, (StatusCode, String)> {
   // Reporting, never enforcement: the pooled budget is spent against by the
   // server, and this is how an owner finds out where it went.
-  crate::cookie_bot::team_usage(query.period.as_deref())
+  crate::credits_api::cookie_bot_usage(query.period.as_deref())
     .await
     .map(Json)
     .map_err(cookie_bot_error_response)
@@ -4877,7 +4990,7 @@ async fn get_cookie_bot_usage(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "Profile is locked by another team member, or waiting for a finished remote session to be pulled back"),
+    (status = 409, description = "Profile is locked by another team member, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "The profile lock service could not be reached, or the profile's files could not be downloaded from sync before its first launch here"),
     (status = 500, description = "Internal server error")
@@ -4907,6 +5020,7 @@ async fn open_url_in_profile(
     ));
   }
 
+  free_of_agent_tasks(&id)?;
   let browser_runner = crate::browser_runner::BrowserRunner::instance();
 
   browser_runner
@@ -4940,6 +5054,7 @@ async fn open_url_in_profile(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan required"),
     (status = 404, description = "Profile not found"),
+    (status = 409, description = "Donut's own agent works in the profile (`code` PROFILE_BUSY_WITH_AGENT_TASK); stop its task first"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "The fleet could not be reached; the remote browser is still running"),
     (status = 500, description = "Internal server error")
@@ -4972,6 +5087,7 @@ async fn kill_profile(
     .find(|p| p.id.to_string() == id)
     .ok_or((StatusCode::NOT_FOUND, "profile not found".to_string()))?;
 
+  free_of_agent_tasks(&id)?;
   let browser_runner = crate::browser_runner::BrowserRunner::instance();
   browser_runner
     .kill_browser_process(state.app_handle.clone(), profile)
@@ -5067,6 +5183,11 @@ async fn batch_run_profiles(
     };
     if profile.is_cross_os() {
       results[index] = Some(fail(profile_id, "cross-OS profiles cannot be launched"));
+      continue;
+    }
+
+    if let Err((_, error)) = free_of_agent_tasks(profile_id) {
+      results[index] = Some(fail(profile_id, &error));
       continue;
     }
 
@@ -5232,6 +5353,15 @@ async fn batch_stop_profiles(
       });
       continue;
     };
+
+    if let Err((_, error)) = free_of_agent_tasks(profile_id) {
+      results.push(BatchStopResult {
+        profile_id: profile_id.clone(),
+        ok: false,
+        error: Some(error),
+      });
+      continue;
+    }
 
     match browser_runner
       .kill_browser_process(state.app_handle.clone(), profile)
@@ -5602,6 +5732,335 @@ async fn agent_context_for(
   Ok(ctx)
 }
 
+/// Refused with 409 while Donut's own agent works in the profile: it has one
+/// driver at a time.
+fn free_of_agent_tasks(id: &str) -> Result<(), (StatusCode, String)> {
+  match crate::agent_tasks::given::driving_refusal(&[id.to_string()]) {
+    Some(refusal) => Err(task_refusal(refusal)),
+    None => Ok(()),
+  }
+}
+
+fn task_refusal(refusal: crate::agent_tasks::given::Refusal) -> (StatusCode, String) {
+  let status = match refusal.code.as_str() {
+    code if code.ends_with("_NOT_FOUND") => StatusCode::NOT_FOUND,
+    code if code.ends_with("_REQUIRES_PLAN") => StatusCode::PAYMENT_REQUIRED,
+    "NO_CREDITS" | "AGENT_NOT_ENTITLED" => StatusCode::PAYMENT_REQUIRED,
+    code if code.starts_with("FREE_CREDITS_") => StatusCode::PAYMENT_REQUIRED,
+    "APPROVAL_NEEDS_PERSON"
+    | "APPROVAL_NOT_ALLOWED"
+    | "TEAM_RIGHT_DENIED"
+    | "TEAM_ROLE_READ_ONLY" => StatusCode::FORBIDDEN,
+    "AGENT_BUSY"
+    | "AGENT_PAUSED"
+    | "AGENT_APPROVAL_UNKNOWN"
+    | "PROFILE_HELD_BY_HUMAN"
+    | "PROFILE_DRIVEN_BY_AGENT"
+    | "AGENT_UPDATE_BROWSER"
+    | "PROFILE_BUSY_WITH_AGENT_TASK" => StatusCode::CONFLICT,
+    "AGENT_BROWSER_UNREACHABLE" => StatusCode::BAD_GATEWAY,
+    "INTERNAL_ERROR" => StatusCode::INTERNAL_SERVER_ERROR,
+    _ => StatusCode::BAD_REQUEST,
+  };
+  let mut body = refusal.detail;
+  body["message"] = serde_json::Value::from(refusal.message);
+  (status, body.to_string())
+}
+
+type TaskAnswer = Result<Json<serde_json::Value>, (StatusCode, String)>;
+
+const API_CALLER: crate::agent_tasks::given::Caller<'static> = crate::agent_tasks::given::Caller {
+  session: None,
+  via: crate::agent_tasks::given::Via::Api,
+};
+
+/// Give Donut's own agent a job in one or many profiles.
+///
+/// It starts at once and spends the account's credits, up to `most_credits`.
+/// The agent stops and asks the person before it pays, publishes, sends or
+/// deletes.
+#[utoipa::path(
+  post,
+  path = "/v1/agent/tasks",
+  request_body = crate::agent_tasks::given::GiveTask,
+  responses(
+    (status = 200, description = "The task started: `task_id`, `state`, `profiles` (their number) and `most_credits` when set", body = Object),
+    (status = 400, description = "Empty task, no profiles or more than one way to name them, bad columns or address, or `most_credits` under 1 for each profile"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "The account may not connect other agents (`code` AGENT_TASKS_REQUIRES_PLAN), or no credits left (`code` NO_CREDITS, or FREE_CREDITS_BLOCKED, FREE_CREDITS_OTHER_ACCOUNT, FREE_CREDITS_NETWORK_LIMIT or FREE_CREDITS_UPDATE_BROWSER, with `buy_url`)"),
+    (status = 403, description = "The team's rules refuse a profile, or `act_without_asking` was set: over this API only the person approves"),
+    (status = 404, description = "A profile does not exist"),
+    (status = 409, description = "Donut's agent or a connected agent works in a profile, the person paused the agents or took a profile over, or a browser is too old for the agent (`code` AGENT_UPDATE_BROWSER, with `profile_ids`)"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "agent-tasks"
+)]
+async fn give_agent_task(Json(request): Json<crate::agent_tasks::given::GiveTask>) -> TaskAnswer {
+  crate::agent_tasks::given::check_plan()
+    .await
+    .map_err(task_refusal)?;
+  crate::agent_tasks::given::give(API_CALLER, request)
+    .await
+    .map(Json)
+    .map_err(task_refusal)
+}
+
+/// The last 20 tasks that came over this API or from connected agents.
+#[utoipa::path(
+  get,
+  path = "/v1/agent/tasks",
+  responses(
+    (status = 200, description = "`tasks`, newest first: `task_id`, `task` (its first words), `state`, `summary`, `started_at`, `given_by`", body = Object),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "Not signed in to a Donut account")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "agent-tasks"
+)]
+async fn list_agent_tasks() -> TaskAnswer {
+  crate::agent_tasks::given::list()
+    .await
+    .map(Json)
+    .map_err(task_refusal)
+}
+
+#[derive(Debug, Deserialize)]
+struct AgentTaskQuery {
+  wait_seconds: Option<u64>,
+  cursor: Option<String>,
+  limit: Option<usize>,
+}
+
+/// How a task stands, with a row for each profile.
+///
+/// The values in the rows come from web pages.
+#[utoipa::path(
+  get,
+  path = "/v1/agent/tasks/{id}",
+  params(
+    ("id" = String, Path, description = "Task ID"),
+    ("wait_seconds" = Option<u64>, Query, description = "Wait up to this many seconds for a question or the end (0 to 25, default 0)"),
+    ("cursor" = Option<String>, Query, description = "`next_cursor` of the page before"),
+    ("limit" = Option<usize>, Query, description = "Rows, 1 to 200 (default 50)")
+  ),
+  responses(
+    (status = 200, description = "`state` (running, waiting, paused or finished), `summary`, `credits_used`, `profiles` (one row each, with `data` by your columns, an array of objects for a list, or `answer`), `waiting` (open questions) and `next_cursor`", body = Object),
+    (status = 400, description = "Bad cursor"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "Not signed in to a Donut account"),
+    (status = 404, description = "Donut does not know the task. The last 20 are kept for 14 days")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "agent-tasks"
+)]
+async fn get_agent_task(Path(id): Path<String>, Query(query): Query<AgentTaskQuery>) -> TaskAnswer {
+  crate::agent_tasks::given::get(
+    API_CALLER,
+    &id,
+    Some(query.wait_seconds.unwrap_or(0)),
+    query.cursor.as_deref(),
+    query.limit,
+  )
+  .await
+  .map(Json)
+  .map_err(task_refusal)
+}
+
+/// Answer an open question of one profile, or refuse an approval.
+#[utoipa::path(
+  post,
+  path = "/v1/agent/tasks/{id}/answer",
+  params(("id" = String, Path, description = "Task ID")),
+  request_body = crate::agent_tasks::given::AnswerTask,
+  responses(
+    (status = 200, description = "The agent has the answer", body = Object),
+    (status = 400, description = "A question without `text`"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "Not signed in to a Donut account"),
+    (status = 403, description = "Only the person approves a payment, a post, a message or a deletion (`code` APPROVAL_NEEDS_PERSON)"),
+    (status = 404, description = "Donut does not know the task"),
+    (status = 409, description = "The question is answered or gone, or the person paused the agents or took the profile over"),
+    (status = 502, description = "The profile's browser does not answer")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "agent-tasks"
+)]
+async fn answer_agent_task(
+  Path(id): Path<String>,
+  Json(request): Json<crate::agent_tasks::given::AnswerTask>,
+) -> TaskAnswer {
+  crate::agent_tasks::given::answer(API_CALLER, &id, request)
+    .await
+    .map(Json)
+    .map_err(task_refusal)
+}
+
+/// Stop a task in all its profiles. Results that are there stay.
+#[utoipa::path(
+  post,
+  path = "/v1/agent/tasks/{id}/stop",
+  params(("id" = String, Path, description = "Task ID")),
+  responses(
+    (status = 200, description = "`state` is `stopping`, or `finished` when it had ended", body = Object),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "Not signed in to a Donut account"),
+    (status = 404, description = "Donut does not know the task")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "agent-tasks"
+)]
+async fn stop_agent_task(Path(id): Path<String>) -> TaskAnswer {
+  crate::agent_tasks::given::stop(&id)
+    .await
+    .map(Json)
+    .map_err(task_refusal)
+}
+
+fn access_error(error: String) -> (StatusCode, String) {
+  let code = serde_json::from_str::<serde_json::Value>(&error)
+    .ok()
+    .and_then(|value| value["code"].as_str().map(str::to_string));
+  let status = match code.as_deref() {
+    Some("WEB_CODE_WRONG") => StatusCode::BAD_REQUEST,
+    Some("WEB_CODE_WAIT") => StatusCode::TOO_MANY_REQUESTS,
+    Some("WEB_CODES_TOO_MANY" | "ACCESS_CODE_ELSEWHERE") => StatusCode::CONFLICT,
+    Some("AGENT_NOT_ENTITLED") => StatusCode::PAYMENT_REQUIRED,
+    _ => StatusCode::SERVICE_UNAVAILABLE,
+  };
+  (status, error)
+}
+
+/// Who may use this computer from outside, and what waits for its person.
+///
+/// Browsers with the account page, other computers and MCP credentials got in
+/// with a code. `plans` are routines, recipes, schedules and playbooks that
+/// another device made.
+/// `tasks` says how the synced tasks of the account stand here.
+#[utoipa::path(
+  get,
+  path = "/v1/access",
+  responses(
+    (status = 200, description = "What is allowed and what waits", body = crate::access::local::Access),
+    (status = 401, description = "Unauthorized"),
+    (status = 503, description = "Donut cloud could not be reached")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "access"
+)]
+async fn get_access() -> Result<Json<crate::access::local::Access>, (StatusCode, String)> {
+  crate::access::local::overview()
+    .await
+    .map(Json)
+    .map_err(access_error)
+}
+
+/// Enter the code of a browser, an MCP credential or another computer.
+///
+/// The account page shows the first two, Donut on the other computer the last.
+/// It works on this computer from then on.
+#[utoipa::path(
+  post,
+  path = "/v1/access",
+  request_body = crate::access::local::EnterCode,
+  responses(
+    (status = 200, description = "Who got in", body = crate::access::codes::Entered),
+    (status = 400, description = "Nothing shows this code (`code` WEB_CODE_WRONG)"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "Not signed in to a Donut account"),
+    (status = 409, description = "More than three devices show a code, so none was tried (`code` WEB_CODES_TOO_MANY), or this computer has to be let in itself (`code` ACCESS_CODE_ELSEWHERE)"),
+    (status = 429, description = "Six wrong codes in 10 minutes (`code` WEB_CODE_WAIT)"),
+    (status = 503, description = "Donut cloud could not be reached")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "access"
+)]
+async fn enter_access_code(
+  Json(request): Json<crate::access::local::EnterCode>,
+) -> Result<Json<crate::access::codes::Entered>, (StatusCode, String)> {
+  crate::access::codes::enter(&request.code)
+    .await
+    .map(Json)
+    .map_err(access_error)
+}
+
+/// Take the permission of a browser, an MCP credential or a computer back.
+///
+/// Another computer has the keys of the account. So its removal makes new ones,
+/// and every other computer and browser has to show its code once more.
+#[utoipa::path(
+  delete,
+  path = "/v1/access/{id}",
+  params(("id" = String, Path, description = "`id` of an entry in `allowed`")),
+  responses(
+    (status = 204, description = "It needs its code again"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "Not signed in to a Donut account"),
+    (status = 404, description = "Nobody with this ID is allowed here"),
+    (status = 503, description = "Donut cloud could not be reached")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "access"
+)]
+async fn remove_access(Path(id): Path<String>) -> Result<StatusCode, (StatusCode, String)> {
+  match crate::access::local::remove(&id).await {
+    Ok(true) => Ok(StatusCode::NO_CONTENT),
+    Ok(false) => Err((StatusCode::NOT_FOUND, String::new())),
+    Err(error) => Err(access_error(error)),
+  }
+}
+
+/// Say whether a routine, a recipe or a schedule of another device runs here.
+#[utoipa::path(
+  post,
+  path = "/v1/access/plans/{id}",
+  params(("id" = String, Path, description = "`id` of an entry in `plans`")),
+  request_body = crate::access::local::AnswerPlan,
+  responses(
+    (status = 204, description = "Answered. A change of the plan asks again"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "Not signed in to a Donut account"),
+    (status = 404, description = "Nothing with this ID waits, or it changed")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "access"
+)]
+async fn answer_waiting_plan(
+  Path(id): Path<String>,
+  Json(request): Json<crate::access::local::AnswerPlan>,
+) -> Result<StatusCode, (StatusCode, String)> {
+  match crate::access::local::answer(&id, request.run_here).await {
+    Ok(true) => Ok(StatusCode::NO_CONTENT),
+    Ok(false) => Err((StatusCode::NOT_FOUND, String::new())),
+    Err(error) => Err(access_error(error)),
+  }
+}
+
+/// Start again with the synced tasks of this computer.
+///
+/// The account gets new keys. The tasks of this computer stay, and every other
+/// computer and browser has to show its code once more. Use it to keep the tasks
+/// that another device erased, when no other computer is left that has them, and
+/// after you lost a computer.
+#[utoipa::path(
+  post,
+  path = "/v1/access/tasks",
+  responses(
+    (status = 204, description = "Done"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "The plan has no agent, or not signed in"),
+    (status = 503, description = "Donut cloud could not be reached")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "access"
+)]
+async fn start_synced_tasks_again() -> Result<StatusCode, (StatusCode, String)> {
+  crate::access::local::start_again()
+    .await
+    .map(|()| StatusCode::NO_CONTENT)
+    .map_err(access_error)
+}
+
 /// [`agent_context_for`], whatever the page is doing.
 async fn agent_target_for(
   id: &str,
@@ -5627,6 +6086,7 @@ async fn agent_target_for(
     ));
   }
 
+  free_of_agent_tasks(id)?;
   let target = crate::cdp_target::resolve(&profile)
     .await
     .map_err(resolve_error_response)?;
@@ -5722,7 +6182,7 @@ fn agent_error_response(error: crate::mcp_server::AgentError) -> (StatusCode, St
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) or the page answers nothing (`code` PAGE_NOT_RESPONDING)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -5753,7 +6213,7 @@ async fn agent_perceive_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) or the page answers nothing (`code` PAGE_NOT_RESPONDING)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -5788,7 +6248,7 @@ async fn agent_resolve_locator_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) or the page answers nothing (`code` PAGE_NOT_RESPONDING)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -5823,7 +6283,7 @@ async fn agent_click_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) or the page answers nothing (`code` PAGE_NOT_RESPONDING)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -5854,7 +6314,7 @@ async fn agent_hold_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, the field did not take the focus or the text (`code` TYPE_NOT_APPLIED, `reason` not_focused, focus_moved or value), a native dialog holds the page (`code` DIALOG_OPEN), or the page answers nothing (`code` PAGE_NOT_RESPONDING)"),
+    (status = 409, description = "The profile is not running, the field did not take the focus or the text (`code` TYPE_NOT_APPLIED, `reason` not_focused, focus_moved or value), a native dialog holds the page (`code` DIALOG_OPEN), the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -5890,7 +6350,7 @@ async fn agent_type_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) or the page answers nothing (`code` PAGE_NOT_RESPONDING)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -5922,7 +6382,7 @@ async fn agent_extract_api(
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
     (status = 408, description = "Nothing was picked within timeout_ms; the picker has been disarmed"),
-    (status = 409, description = "The profile is not running, the picker was cancelled (Escape, or a navigation), a native dialog holds the page (`code` DIALOG_OPEN), or the page answers nothing (`code` PAGE_NOT_RESPONDING)"),
+    (status = 409, description = "The profile is not running, the picker was cancelled (Escape, or a navigation), a native dialog holds the page (`code` DIALOG_OPEN), the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -5959,7 +6419,7 @@ async fn agent_pick_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running"),
+    (status = 409, description = "The profile is not running, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
   ),
@@ -5988,7 +6448,7 @@ async fn agent_dialog_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, no dialog is open (`code` NO_DIALOG_OPEN), the page answers nothing (`code` PAGE_NOT_RESPONDING), or the person at this computer paused the agents (`code` AGENT_PAUSED) or took over the profile (`code` PROFILE_HELD_BY_HUMAN)"),
+    (status = 409, description = "The profile is not running, no dialog is open (`code` NO_DIALOG_OPEN), the page answers nothing (`code` PAGE_NOT_RESPONDING), Donut's own agent works in the profile (`code` PROFILE_BUSY_WITH_AGENT_TASK), or the person at this computer paused the agents (`code` AGENT_PAUSED) or took over the profile (`code` PROFILE_HELD_BY_HUMAN)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -6377,6 +6837,20 @@ mod tests {
   }
 
   #[test]
+  fn openapi_says_that_encryption_deletes_older_restore_points() {
+    let spec = serde_json::to_value(ApiDoc::openapi()).unwrap();
+    for (schema, field) in [
+      ("SetCloudSyncRequest", "mode"),
+      ("UpdateProfileRequest", "sync_mode"),
+    ] {
+      let text = spec["components"]["schemas"][schema]["properties"][field]["description"]
+        .as_str()
+        .unwrap_or_default();
+      assert!(text.contains("restore points"), "{schema}.{field}: {text}");
+    }
+  }
+
+  #[test]
   fn openapi_documents_launch_args_and_their_plan_requirement() {
     let spec = serde_json::to_value(ApiDoc::openapi()).unwrap();
     let operation = &spec["paths"]["/v1/profiles"]["post"];
@@ -6559,6 +7033,7 @@ mod tests {
       (Method::GET, "/v1/cookie-bot/runs"),
       (Method::GET, "/v1/cookie-bot/usage"),
       (Method::GET, "/v1/remote-hours"),
+      (Method::GET, "/v1/credits"),
       // A run id is required; the collection DELETE is not a route.
       (Method::DELETE, "/v1/cookie-bot/runs/"),
       // Extension writes touch this machine's own store. They start no
@@ -6940,6 +7415,88 @@ mod tests {
   }
 
   #[test]
+  fn openapi_documents_the_agent_tasks() {
+    let spec = serde_json::to_value(ApiDoc::openapi()).expect("spec serializes");
+    for (path, method) in [
+      ("/v1/agent/tasks", "post"),
+      ("/v1/agent/tasks", "get"),
+      ("/v1/agent/tasks/{id}", "get"),
+      ("/v1/agent/tasks/{id}/answer", "post"),
+      ("/v1/agent/tasks/{id}/stop", "post"),
+    ] {
+      assert!(spec["paths"][path][method].is_object(), "{method} {path}");
+    }
+    let give = &spec["paths"]["/v1/agent/tasks"]["post"]["responses"];
+    for status in ["400", "402", "403", "404", "409"] {
+      assert!(give[status].is_object(), "give answers {status}");
+    }
+    assert_eq!(schema_required(&spec, "GiveTask"), ["task"]);
+    assert_eq!(schema_required(&spec, "GivenColumn"), ["name"]);
+    assert_eq!(
+      schema_required(&spec, "AnswerTask"),
+      ["profile_id", "question_id"]
+    );
+  }
+
+  #[test]
+  fn openapi_documents_the_access_of_a_computer_nobody_sits_at() {
+    let spec = serde_json::to_value(ApiDoc::openapi()).expect("spec serializes");
+    for (path, method, statuses) in [
+      ("/v1/access", "get", &["200", "503"][..]),
+      ("/v1/access", "post", &["200", "400", "402", "429"][..]),
+      ("/v1/access/{id}", "delete", &["204", "404"][..]),
+      ("/v1/access/plans/{id}", "post", &["204", "404"][..]),
+      ("/v1/access/tasks", "post", &["204", "402"][..]),
+    ] {
+      for status in statuses {
+        assert!(
+          spec["paths"][path][method]["responses"][status].is_object(),
+          "{method} {path} answers {status}"
+        );
+      }
+    }
+    assert_eq!(
+      schema_required(&spec, "AccessEntry"),
+      ["id", "who", "name", "since"]
+    );
+    assert_eq!(schema_required(&spec, "SyncedTasks"), ["state"]);
+    assert_eq!(schema_required(&spec, "Entered"), ["who"]);
+  }
+
+  #[test]
+  fn a_wrong_code_is_not_a_server_error() {
+    let status = |code: &str| access_error(crate::backend_error(code)).0;
+    assert_eq!(status("WEB_CODE_WRONG"), StatusCode::BAD_REQUEST);
+    assert_eq!(status("WEB_CODE_WAIT"), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(status("AGENT_NOT_ENTITLED"), StatusCode::PAYMENT_REQUIRED);
+    assert_eq!(
+      status("ACCESS_LIST_UNAVAILABLE"),
+      StatusCode::SERVICE_UNAVAILABLE
+    );
+  }
+
+  #[test]
+  fn a_task_refusal_has_the_status_of_its_kind() {
+    let status = |code: &str| {
+      task_refusal(crate::agent_tasks::given::Refusal {
+        code: code.to_string(),
+        message: String::new(),
+        detail: serde_json::json!({ "code": code }),
+      })
+      .0
+      .as_u16()
+    };
+    assert_eq!(status("NO_CREDITS"), 402);
+    assert_eq!(status("FREE_CREDITS_BLOCKED"), 402);
+    assert_eq!(status("AGENT_TASKS_REQUIRES_PLAN"), 402);
+    assert_eq!(status("APPROVAL_NEEDS_PERSON"), 403);
+    assert_eq!(status("AGENT_TASK_NOT_FOUND"), 404);
+    assert_eq!(status("PROFILE_BUSY_WITH_AGENT_TASK"), 409);
+    assert_eq!(status("AGENT_UPDATE_BROWSER"), 409);
+    assert_eq!(status("INVALID_ARGUMENT"), 400);
+  }
+
+  #[test]
   fn openapi_documents_bulk_edit_and_templates() {
     let spec = serde_json::to_value(ApiDoc::openapi()).expect("spec serializes");
     for path in [
@@ -7220,6 +7777,7 @@ mod tests {
       "closed_at",
       "close_reason",
       "billed_seconds",
+      "credits_used",
     ] {
       assert!(
         !session.iter().any(|f| f == field),
@@ -7230,7 +7788,14 @@ mod tests {
     // The route predates the pooled budget and returned only two keys. A
     // deployment that has not rolled forward must still satisfy the spec.
     let quota = schema_required(&spec, "RemoteHoursQuota");
-    for field in ["members", "breakdown", "scope", "team_id", "seats"] {
+    for field in [
+      "members",
+      "breakdown",
+      "scope",
+      "team_id",
+      "seats",
+      "credits",
+    ] {
       assert!(
         !quota.iter().any(|f| f == field),
         "{field} must be optional on the quota, required list: {quota:?}"
@@ -7814,6 +8379,7 @@ mod tests {
       // in the spec, and the spec is what an automation client is written from.
       "/v1/remote-sessions",
       "/v1/remote-hours",
+      "/v1/credits",
       "/v1/cookie-bot/schedules",
       "/v1/cookie-bot/schedules/{profile_id}",
       "/v1/cookie-bot/conflicts",
@@ -7927,6 +8493,10 @@ mod tests {
       "CookieBotUsage",
       "CookieBotUsageMember",
       "CookieBotUsageProfile",
+      "Credits",
+      "MonthCredits",
+      "GiftCredits",
+      "WeekCredits",
       "RemoteHoursQuota",
       "RemoteHoursMember",
       "RemoteHoursBreakdown",
@@ -7968,6 +8538,7 @@ mod tests {
         "RemoteSessionState",
       ),
       ("/v1/remote-hours", "get", "200", "RemoteHoursQuota"),
+      ("/v1/credits", "get", "200", "Credits"),
       ("/v1/extensions", "post", "201", "Extension"),
       ("/v1/extensions/{id}", "put", "200", "Extension"),
       ("/v1/extension-groups", "post", "201", "ExtensionGroup"),

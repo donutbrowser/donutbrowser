@@ -696,6 +696,7 @@ mod tests {
       username: user.map(str::to_string),
       password: pass.map(str::to_string),
       vless_uri: None,
+      via: None,
     }
   }
 
@@ -1158,6 +1159,7 @@ mod tests {
       username: None,
       password: None,
       vless_uri: None,
+      via: None,
     };
     let started = std::time::Instant::now();
     assert_eq!(launch_exit_ip(&profile, Some(&upstream)).await, None);

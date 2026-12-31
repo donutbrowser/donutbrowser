@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import Color from "color";
 import {
@@ -137,6 +138,71 @@ test("derived contextual text and control boundaries remain accessible", () => {
     }
   }
   assertNoContrastFailures(failures);
+});
+
+test("text on a current row and on a chosen option meets WCAG AA", () => {
+  const failures = [];
+  for (const theme of THEMES) {
+    const derived = getDerivedThemeColors(theme.colors);
+    for (const surface of ["background", "card", "popover"]) {
+      const panel = tintedSurface(
+        theme.colors[`--${surface}`],
+        theme.colors["--foreground"],
+        0.05,
+      );
+      const rows = {
+        current: tintedSurface(
+          theme.colors[`--${surface}`],
+          theme.colors["--foreground"],
+          0.08,
+        ),
+        chosen: tintedSurface(panel, theme.colors["--foreground"], 0.12),
+      };
+      for (const [row, background] of Object.entries(rows)) {
+        for (const text of ["--row-foreground", "--row-muted"]) {
+          const ratio = contrast(derived[text], background);
+          if (ratio < AA_TEXT) {
+            failures.push(
+              `${theme.id}: ${text} ${row}/${surface} ${ratio.toFixed(2)}:1`,
+            );
+          }
+        }
+      }
+    }
+  }
+  assertNoContrastFailures(failures);
+});
+
+test("credit data has the theme's accent and quieter steps of its foreground", () => {
+  for (const theme of THEMES) {
+    const derived = getDerivedThemeColors(theme.colors);
+    assert.equal(derived["--tone-1"], theme.colors["--primary"]);
+    const ratios = [2, 3, 4, 5, 6].map((n) =>
+      contrast(derived[`--tone-${n}`], theme.colors["--background"]),
+    );
+    for (const [index, ratio] of ratios.entries()) {
+      assert.ok(ratio >= 1.25, `${theme.id}: tone-${index + 2} ${ratio}`);
+      if (index > 0) assert.ok(ratio < ratios[index - 1], theme.id);
+    }
+  }
+});
+
+test("the system themes have the same tone steps", () => {
+  const css = readFileSync(
+    new URL("../styles/globals.css", import.meta.url),
+    "utf8",
+  );
+  const light = getDerivedThemeColors({
+    "--background": "#ffffff",
+    "--foreground": "#09090b",
+  });
+  const dark = getDerivedThemeColors(THEMES[0].colors);
+  for (let n = 2; n <= 6; n += 1) {
+    const found = [
+      ...css.matchAll(new RegExp(`--tone-${n}: (#[0-9a-f]{6});`, "g")),
+    ].map((match) => match[1]);
+    assert.deepEqual(found, [light[`--tone-${n}`], dark[`--tone-${n}`]]);
+  }
 });
 
 test("unmatched custom palettes derive their mode from the background", () => {

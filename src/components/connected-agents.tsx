@@ -4,7 +4,6 @@ import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuActivity,
-  LuArrowLeft,
   LuCalendarClock,
   LuHourglass,
   LuLock,
@@ -281,19 +280,17 @@ function PauseControl({ agentConsole }: { agentConsole: AgentConsole }) {
 
 /**
  * The console's sidebar: its views, then the limit, the pause and the way to
- * connect another agent. `onBack` leads back to the chats.
+ * connect another agent.
  */
 export function ConnectedAgentsNav({
   tab,
   onTab,
-  onBack,
   state,
   agentConsole,
   onConnectAgent,
 }: {
   tab: ConsoleTab;
   onTab: (tab: ConsoleTab) => void;
-  onBack?: () => void;
   state: ConnectedAgentsState;
   agentConsole: AgentConsole;
   onConnectAgent: () => void;
@@ -304,23 +301,9 @@ export function ConnectedAgentsNav({
   const needsYou = agentConsole.openRequests.length;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      {onBack && (
-        <button
-          type="button"
-          data-slot="agent-console-back"
-          onClick={() => {
-            onBack();
-            closeSidebar();
-          }}
-          className={sidebarRow(false, "h-9 shrink-0 font-medium")}
-        >
-          <LuArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-          {t("agent.console.back")}
-        </button>
-      )}
       <FadingScrollArea className="-mx-1 min-h-0 flex-1 px-1">
         {state.blocker === null && (
-          <SidebarSection label={onBack ? t("agent.console.title") : undefined}>
+          <SidebarSection>
             {CONSOLE_TABS.map((item) => {
               const Icon = TAB_ICONS[item];
               const selected = item === tab;
@@ -388,6 +371,84 @@ export function ConnectedAgentsNav({
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The same views and controls as `ConnectedAgentsNav`, in one row above the
+ * pane, where the agent's own tasks have the sidebar.
+ */
+export function ConnectedAgentsBar({
+  tab,
+  onTab,
+  state,
+  agentConsole,
+  onConnectAgent,
+}: {
+  tab: ConsoleTab;
+  onTab: (tab: ConsoleTab) => void;
+  state: ConnectedAgentsState;
+  agentConsole: AgentConsole;
+  onConnectAgent: () => void;
+}) {
+  const { t } = useTranslation();
+  const quota = quotaLeft(agentConsole.quota);
+  if (state.blocker !== null) return null;
+  return (
+    <div
+      data-slot="agent-console-bar"
+      className="@container mb-3 flex shrink-0 flex-wrap items-center gap-x-1 gap-y-2"
+    >
+      {CONSOLE_TABS.map((item) => (
+        <button
+          key={item}
+          type="button"
+          data-testid={`agent-tab-${item}`}
+          data-state={item === tab ? "active" : "inactive"}
+          aria-current={item === tab ? "page" : undefined}
+          onClick={() => {
+            onTab(item);
+          }}
+          className={cn(
+            "h-7 cursor-pointer rounded-lg px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            item === tab
+              ? "bg-foreground/8 font-medium"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {t(`agent.tabs.${item}`)}
+        </button>
+      ))}
+      <div className="ml-auto flex items-center gap-1">
+        {quota && (
+          <span
+            data-testid="agent-quota"
+            className={cn(
+              "px-2 text-xs tabular-nums",
+              quota.left === 0 ? "text-warning-text" : "text-muted-foreground",
+            )}
+          >
+            {t("agent.header.quota", { left: quota.left, limit: quota.limit })}
+          </span>
+        )}
+        <PauseControl agentConsole={agentConsole} />
+        <Button
+          type="button"
+          variant="soft"
+          size="sm"
+          data-testid="agent-connect"
+          onClick={onConnectAgent}
+          aria-label={t("agent.header.connect")}
+          title={t("agent.header.connect")}
+          className="h-8 gap-1.5 rounded-lg text-xs"
+        >
+          <LuPlug className="size-3.5" aria-hidden="true" />
+          <span className="hidden @[46rem]:inline">
+            {t("agent.header.connect")}
+          </span>
+        </Button>
+      </div>
     </div>
   );
 }

@@ -120,7 +120,8 @@ test("a plan tip needs an active plan with that capability", () => {
   assert.ok(offered.includes("cloudBackup"));
   assert.ok(offered.includes("cookieBot"));
   assert.ok(!offered.includes("team"), "solo has no team collaboration");
-  assert.ok(!offered.includes("remoteControl"));
+  assert.ok(!offered.includes("agent"), "solo has no browser tools");
+  assert.ok(offered.includes("remoteControl"), "every account has it");
 
   const lapsed = { ...solo, active: false };
   assert.ok(
@@ -133,6 +134,7 @@ test("a launcher seat is not offered tips for features it may not change", () =>
   const launcher = ids(tipsFor(ALL_PLAN, true));
   for (const id of [
     "groups",
+    "sortGroups",
     "statuses",
     "templates",
     "vpn",
@@ -187,7 +189,7 @@ test("the inline flow picks one unseen tip at random", () => {
   const picked = new Set();
   for (let roll = 0; roll < offered.length; roll += 1) {
     picked.add(
-      pickInlineTip(offered, [], IDLE, () => roll / offered.length)?.id,
+      pickInlineTip(offered, [], IDLE, () => (roll + 0.5) / offered.length)?.id,
     );
   }
   assert.equal(
@@ -290,6 +292,10 @@ test("a tip for a feature already in use is skipped", () => {
     "importProfiles",
     "totp",
     "synchronizer",
+    "livePictures",
+    "longPress",
+    "tileSize",
+    "sortGroups",
   ]) {
     assert.deepEqual(
       skipped({ ...IDLE, noted: [feature] }),
@@ -321,6 +327,8 @@ test("an action stays on the page only when it names that page", () => {
   assert.ok(actionStaysOn({ kind: "page", page: "profiles" }, "profiles"));
   assert.ok(!actionStaysOn({ kind: "page", page: "groups" }, "profiles"));
   assert.ok(!actionStaysOn({ kind: "palette" }, "profiles"));
+  assert.ok(actionStaysOn({ kind: "grid" }, "profiles", "grid"));
+  assert.ok(!actionStaysOn({ kind: "grid" }, "profiles", "table"));
   assert.ok(
     !actionStaysOn({ kind: "search", query: "proxy:none" }, "profiles"),
   );

@@ -225,7 +225,15 @@ pub fn maybe_unseal_after_download(raw: &[u8]) -> Result<Vec<u8>, String> {
     return decrypt_bytes(&key, &ct);
   }
   // Not an envelope — legacy plaintext. Caller will JSON-parse it directly.
+  if has_e2e_password() {
+    super::sealed_check::settings_came_open();
+  }
   Ok(raw.to_vec())
+}
+
+/// Whether stored settings are encrypted.
+pub(super) fn is_envelope(raw: &[u8]) -> bool {
+  serde_json::from_slice::<EncryptedEnvelope>(raw).is_ok()
 }
 
 /// What keeps a remote host (a cookie bot run, a remote session) from
@@ -289,6 +297,7 @@ pub async fn delete_e2e_password() -> Result<(), String> {
 /// The password seals every synced profile, so the cookie bot and the
 /// window's remote actions must hear it.
 fn password_changed() {
+  super::sealed_check::password_changed();
   // What could not be opened or sealed before is worth another try now.
   super::owed::retry_now();
   if let Some(scheduler) = super::get_global_scheduler() {

@@ -4,6 +4,8 @@
 //! them; the desktop reports the one event only it sees, a run that waits for
 //! the person.
 
+use super::Routine;
+use crate::access::plans::{self, Plan};
 use crate::cloud_errors::FailureCodes;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -103,21 +105,46 @@ pub fn checked(draft: SubscriptionDraft) -> Result<SubscriptionDraft, String> {
   })
 }
 
+/// The webhook is part of what is signed, and the person changed it here. The
+/// rest is signed as they know it, and not as the cloud has it now: a prompt that
+/// somebody changed at this moment asks.
+async fn still_known(routine: Option<Routine>, hook: Option<&Hook>) {
+  if let Some(mut routine) = routine {
+    routine.hook = hook.cloned();
+    plans::made_here(Plan::routine(&routine)).await;
+  }
+}
+
+async fn new_hook(id: &str) -> Result<Hook, String> {
+  #[cfg(feature = "e2e")]
+  if super::mock::active() {
+    return super::mock::set_hook(id);
+  }
+  let url = format!("{}/routines/{id}/hook", super::cloud::base());
+  super::cloud::call("hook", reqwest::Method::POST, url, Some(json!({}))).await
+}
+
+async fn delete_hook(id: &str) -> Result<(), String> {
+  #[cfg(feature = "e2e")]
+  if super::mock::active() {
+    return super::mock::delete_hook(id);
+  }
+  let url = format!("{}/routines/{id}/hook", super::cloud::base());
+  super::cloud::call::<Option<Value>>("hook_delete", reqwest::Method::DELETE, url, None)
+    .await
+    .map(|_| ())
+}
+
 /// Make the routine's webhook, or a new one in place of it: the old address
 /// stops working.
 #[tauri::command]
 pub async fn set_agent_routine_hook(id: String) -> Result<Hook, String> {
   ensure_entitled().await?;
   let id = super::cloud::segment(&id, "AGENT_ROUTINE_NOT_FOUND")?;
-  #[cfg(feature = "e2e")]
-  if super::mock::active() {
-    let hook = super::mock::set_hook(&id)?;
-    super::schedule::changed();
-    return Ok(hook);
-  }
-  let url = format!("{}/routines/{id}/hook", super::cloud::base());
-  let hook: Hook = super::cloud::call("hook", reqwest::Method::POST, url, Some(json!({}))).await?;
+  let known = super::known_routine(&id).await;
+  let hook = new_hook(&id).await?;
   log::info!("Agent routine hook set routine={id}");
+  still_known(known, Some(&hook)).await;
   super::schedule::changed();
   Ok(hook)
 }
@@ -126,15 +153,10 @@ pub async fn set_agent_routine_hook(id: String) -> Result<Hook, String> {
 pub async fn delete_agent_routine_hook(id: String) -> Result<(), String> {
   ensure_entitled().await?;
   let id = super::cloud::segment(&id, "AGENT_ROUTINE_NOT_FOUND")?;
-  #[cfg(feature = "e2e")]
-  if super::mock::active() {
-    super::mock::delete_hook(&id)?;
-    super::schedule::changed();
-    return Ok(());
-  }
-  let url = format!("{}/routines/{id}/hook", super::cloud::base());
-  super::cloud::call::<Option<Value>>("hook_delete", reqwest::Method::DELETE, url, None).await?;
+  let known = super::known_routine(&id).await;
+  delete_hook(&id).await?;
   log::info!("Agent routine hook deleted routine={id}");
+  still_known(known, None).await;
   super::schedule::changed();
   Ok(())
 }

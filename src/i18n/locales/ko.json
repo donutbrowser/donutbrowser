@@ -102,7 +102,10 @@
       "light": "라이트",
       "dark": "다크",
       "system": "시스템",
-      "interfaceSize": "인터페이스 크기"
+      "interfaceSize": "인터페이스 크기",
+      "profilesView": "프로필",
+      "livePictures": "실시간 화면",
+      "livePicturesDescription": "열린 프로필의 타일에 페이지가 보입니다. Donut은 이 화면을 저장하거나 보내지 않습니다."
     },
     "language": {
       "title": "언어",
@@ -397,7 +400,9 @@
       "emptyFilteredHint": "이 그룹 또는 검색과 일치하는 프로필이 없습니다. 다른 필터를 사용하거나 새로 만드세요.",
       "bot": "봇",
       "profileId": "ID",
-      "runningFor": "{{duration}} 동안 실행 중"
+      "runningFor": "{{duration}} 동안 실행 중",
+      "emptyDownload": "브라우저 다운로드 중: {{percent}}%",
+      "system": "시스템"
     },
     "actions": {
       "launch": "실행",
@@ -468,7 +473,7 @@
       "runCount": "{{count}}개 실행",
       "stopCount": "{{count}}개 중지",
       "enableSync": "동기화 사용",
-      "runTask": "에이전트 작업 실행"
+      "runTask": "작업 맡기기"
     },
     "launchHook": {
       "placeholder": "https://example.com/track-launch"
@@ -766,6 +771,16 @@
       "requestedMany_other": "프록시 {{count}}개의 새 IP를 요청했습니다",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "이 프록시들에는 IP 변경 링크가 없습니다. 프록시를 편집할 때 추가하세요."
+    },
+    "chain": {
+      "label": "경유할 프록시",
+      "direct": "다른 프록시 없음",
+      "missing": "이 컴퓨터에 없는 프록시",
+      "hint": "선택 사항입니다. Donut은 먼저 그 프록시에 연결하고, 그곳을 거쳐 이 프록시에 연결합니다. 웹사이트에는 이 프록시의 IP가 보입니다. 이 경로에서는 UDP를 사용할 수 없습니다.",
+      "through": "{{name}} 경유",
+      "bulkTitle": "다른 프록시를 거쳐 연결",
+      "bulkHint": "Donut은 먼저 그 프록시에 연결하고, 그곳을 거쳐 선택한 프록시에 연결합니다. 웹사이트에는 선택한 프록시의 IP가 보입니다.",
+      "saved": "저장했습니다. 변경된 프록시: {{changed}}."
     }
   },
   "groups": {
@@ -849,7 +864,6 @@
       "connected": "연결됨",
       "plan": "요금제",
       "profiles": "프로필",
-      "profileUsage": "{{used}} / {{limit}}",
       "manageAccount": "계정 관리",
       "logout": "로그아웃",
       "loginSuccess": "로그인되었습니다",
@@ -881,7 +895,18 @@
     "enabledDescription": "이제 변경 사항이 다른 기기와 동기화됩니다.",
     "disabledDescription": "변경 사항은 이 기기에만 남습니다.",
     "bulkEnabledToast": "프로필 {{count}}개의 동기화를 켰습니다",
-    "bulkEnableNone": "선택한 프로필의 동기화가 이미 켜져 있습니다."
+    "bulkEnableNone": "선택한 프로필의 동기화가 이미 켜져 있습니다.",
+    "stop": {
+      "title": "\"{{name}}\"의 동기화를 끌까요?",
+      "description": "프로필은 이 기기에 남습니다. 클라우드의 사본과 모든 복원 지점이 삭제되고, 다른 기기에서도 사라집니다.",
+      "confirm": "동기화 끄기"
+    },
+    "lastCopies": "클라우드에 남은 마지막 사본은 7일 이내에 삭제됩니다.",
+    "encrypt": {
+      "title": "\"{{name}}\"을(를) 종단 간 암호화할까요?",
+      "description": "이전 복원 지점은 암호화되지 않았으므로 삭제됩니다.",
+      "confirm": "암호화"
+    }
   },
   "integrations": {
     "title": "통합",
@@ -1078,7 +1103,42 @@
       "credentialForgetTitle": "자격 증명을 삭제할까요?",
       "credentialForgetDescription": "Donut이 자격 증명을 폐기하고 이 컴퓨터에서 제거합니다. 이를 사용하는 클라이언트는 새로 만들 때까지 작동하지 않습니다.",
       "credentialForgotten": "자격 증명을 삭제했습니다",
-      "credentialForgetFailed": "자격 증명을 삭제할 수 없습니다"
+      "credentialForgetFailed": "자격 증명을 삭제할 수 없습니다",
+      "managementOnly": "에이전트가 프로필을 관리하고 작업을 맡길 수 있습니다. 브라우저 제어는 Pro와 Team에 포함됩니다."
+    },
+    "access": {
+      "label": "이 컴퓨터에서 허용됨",
+      "description": "donutbrowser.com을 연 브라우저, 에이전트, 다른 컴퓨터는 처음에 코드를 표시합니다. 여기에 입력하면 허용됩니다.",
+      "enterCode": "코드 입력",
+      "codeLabel": "코드",
+      "codeHint": "내 페이지나 내 컴퓨터에 표시된 코드만 입력하세요.",
+      "waits": "코드를 기다리는 중",
+      "browser": "브라우저",
+      "used": "마지막 사용: {{time}}",
+      "remove": "제거",
+      "removeLabel": "{{name}} 제거",
+      "browserAllowed": "{{name}}에서 이 컴퓨터의 작업을 시작할 수 있습니다",
+      "agentAllowed": "{{name}}에서 이 컴퓨터를 사용할 수 있습니다",
+      "computerAllowed": "다른 컴퓨터가 작업을 받습니다",
+      "needsRemote": "원격 제어가 켜져 있을 때만 이 컴퓨터에 연결됩니다.",
+      "wanted": {
+        "browser": {
+          "title": "계정 페이지가 코드를 기다립니다",
+          "body": "그 페이지를 직접 열어 둔 경우에만 입력하세요."
+        },
+        "agent": {
+          "title": "{{name}}에서 코드를 기다립니다",
+          "body": "직접 연결한 경우에만 입력하세요. 코드는 계정 페이지에 있습니다."
+        },
+        "computer": {
+          "title": "다른 컴퓨터가 코드를 기다립니다",
+          "body": "그 컴퓨터가 내 것인 경우에만 입력하세요."
+        }
+      },
+      "computer": "컴퓨터",
+      "removeComputerTitle": "{{name}}을(를) 제거할까요?",
+      "removeUnnamedComputerTitle": "다른 컴퓨터를 제거할까요?",
+      "removeComputerBody": "계정의 새 내용을 더 이상 받지 않습니다. 다른 컴퓨터와 브라우저가 코드를 다시 요청합니다."
     }
   },
   "import": {
@@ -2265,7 +2325,10 @@
       "askAgent": "에이전트에게 요청",
       "showWindow": "창 표시",
       "pin": "고정",
-      "unpin": "고정 해제"
+      "unpin": "고정 해제",
+      "change": "변경",
+      "hidePicture": "실시간 화면 숨기기",
+      "showPicture": "실시간 화면 표시"
     },
     "emptyGroupTitle": "이 그룹은 비어 있습니다",
     "emptyGroupHint": "이 그룹에 프로필을 만들거나 기존 프로필을 이 그룹으로 옮기세요.",
@@ -2481,7 +2544,7 @@
     "remoteRateLimited": "요청이 너무 많습니다. 잠시 기다렸다가 다시 시도하세요.",
     "remoteNoCapacity": "지금은 비어 있는 원격 머신이 없습니다. 몇 분 후에 다시 시도하세요.",
     "remoteNotEntitled": "현재 요금제에는 원격 세션이 포함되어 있지 않습니다.",
-    "remoteInteractiveNotEntitled": "현재 요금제의 원격 시간은 Cookie Bot 전용입니다. 직접 원격 세션을 열 수는 없습니다.",
+    "remoteInteractiveNotEntitled": "현재 요금제로는 클라우드 브라우저를 직접 열 수 없습니다. Cookie Bot은 계속 사용할 수 있습니다.",
     "remoteRequiresRemoteExitNode": "이 프로필의 프록시는 이 컴퓨터나 홈 네트워크에서만 작동합니다(예: 127.0.0.1). 원격 세션에는 공용 주소를 가진 프록시가 필요합니다.",
     "remoteProxyKindUnsupported": "원격 머신은 {{kind}} 프록시를 사용할 수 없습니다. 이 프로필에 HTTP, HTTPS, SOCKS 프록시나 WireGuard VPN을 지정하세요.",
     "remoteSessionRefused": "원격 머신이 이 세션을 거부했습니다.",
@@ -2550,7 +2613,7 @@
     "tooManyBrowsersRunning": "계속하려면 브라우저 창을 하나 닫으세요.",
     "wayfernPlanCheckUnavailable": "지금은 요금제를 확인할 수 없습니다. 잠시 후 다시 시도하세요.",
     "wayfernCustomFingerprintRequiresPlan": "현재 요금제에는 사용자 지정 핑거프린트가 포함되어 있지 않습니다.",
-    "wayfernGenerationUnavailable": "지금은 핑거프린트를 만들 수 없습니다. 나중에 다시 시도하세요.",
+    "wayfernGenerationUnavailable": "지금은 핑거프린트를 만들 수 없습니다. 로그아웃된 상태라면 Donut 계정에 로그인하세요. 이미 로그인했다면 나중에 다시 시도하세요.",
     "profileGenerationLimitReached": "현재 요금제의 새 프로필 한도에 도달했습니다. 약 {{minutes}}분 후에 다시 시도하세요.",
     "wayfernBrowserBusy": "브라우저가 사용 중이었습니다. 다시 시도하세요.",
     "wayfernBrowserExited": "브라우저가 시작되는 도중에 종료되었습니다. {{detail}}",
@@ -2649,7 +2712,7 @@
     "totpEntryNotFound": "이 2FA 키는 더 이상 존재하지 않습니다.",
     "dnsBlocklistInvalid": "이 DNS 차단 목록 수준은 존재하지 않습니다.",
     "webrtcModeInvalid": "WebRTC는 자동, 프록시 IP만, 차단 중 하나여야 합니다.",
-    "templateNotFound": "이 템플릿은 더 이상 존재하지 않습니다.",
+    "templateNotFound": "이 템플릿은 더 이상 없습니다.",
     "templateExists": "이 이름의 템플릿이 이미 있습니다.",
     "templateNameTooLong": "템플릿 이름은 최대 60자까지 가능합니다.",
     "templateLimitReached": "템플릿은 최대 100개까지 보관할 수 있습니다. 먼저 하나를 삭제하세요.",
@@ -2734,11 +2797,15 @@
     "vpnUnreachable": "VPN 서버가 응답하지 않습니다. 네트워크가 WireGuard를 차단한다면 VPN 제공업체에 AmneziaWG 설정을 요청하세요.",
     "entityInUse": "프로필 {{count}}개에서 사용 중입니다. 먼저 다른 프록시나 VPN으로 바꾸세요.",
     "syncPasswordBlocksRemoteRun": "동기화 암호화 비밀번호가 이 프로필의 동기화된 설정을 암호화하며, 원격 머신은 이를 복호화할 수 없습니다. 원격으로 실행하려면 동기화 암호화 설정에서 비밀번호를 제거하세요.",
+    "agentNotAnswered": "답변이 없어 에이전트가 그 단계 전에 멈췄습니다.",
     "agentNotEntitled": "이 계정에서는 에이전트를 사용할 수 없습니다.",
-    "noCredits": "에이전트 크레딧이 남아 있지 않습니다.",
-    "agentPlanRequired": "에이전트 크레딧은 유료 요금제에 포함됩니다.",
+    "noCredits": "크레딧이 없습니다. 계속하려면 크레딧을 구매하세요.",
+    "agentPlanRequired": "에이전트에는 크레딧이 필요합니다. 크레딧을 구매하거나 크레딧이 포함된 요금제를 선택하세요.",
     "taskBudget": "작업이 크레딧 한도에 도달했습니다.",
     "agentUnsupported": "이 브라우저 버전은 에이전트를 실행할 수 없습니다. Wayfern을 업데이트하세요.",
+    "agentUpdateBrowser": "에이전트를 사용하려면 브라우저를 업데이트하세요.",
+    "agentNoBrowserUpdate": "아직 새 브라우저가 없습니다. 나중에 다시 시도하세요.",
+    "agentBrowserUpdateFailed": "브라우저를 업데이트하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
     "agentBusy": "이 프로필은 이미 작업을 실행 중입니다.",
     "agentTokenRequired": "에이전트가 로그인하지 못했습니다. 다시 시도하세요.",
     "agentEngineFailed": "에이전트가 그 작업을 하지 못했습니다.",
@@ -2747,6 +2814,7 @@
     "agentApprovalClosed": "이 질문은 더 이상 열려 있지 않습니다.",
     "agentBrowserUnreachable": "프로필의 브라우저가 응답하지 않았습니다.",
     "agentBrowserClosed": "작업이 끝나기 전에 브라우저가 닫혔습니다.",
+    "agentAppClosed": "작업이 끝나기 전에 Donut이 종료되었습니다.",
     "agentTaskSilent": "에이전트가 15분 동안 아무것도 보내지 않아 작업을 끝냈습니다.",
     "agentPromptEmpty": "먼저 작업을 적으세요.",
     "agentStartUrlInvalid": "시작 페이지는 http 또는 https 주소여야 합니다.",
@@ -2768,7 +2836,7 @@
     "extensionNotFromStore": "이 확장 프로그램은 Chrome 웹 스토어에서 가져온 것이 아닙니다.",
     "extensionUpdateNeedsConsent": "새 버전이 더 많은 권한을 요청합니다: {{permissions}}",
     "bookmarksFileInvalid": "이 파일에서 북마크를 읽을 수 없습니다. Chrome의 Bookmarks 파일이나 내보낸 HTML 파일을 사용하세요.",
-    "previewsNotEntitled": "실시간 미리보기에는 Pro 이상 요금제가 필요합니다.",
+    "previewsNotEntitled": "Donut 안에서 창을 조작하려면 Pro 이상 요금제가 필요합니다. 보는 것은 무료입니다.",
     "agentRoutineLimit": "루틴이 최대 개수입니다. 새 루틴을 추가하려면 하나를 삭제하세요.",
     "agentScheduleTooOften": "루틴은 최대 5분에 한 번 실행할 수 있습니다.",
     "desktopOffline": "예약된 시간에 Donut이 열려 있지 않았습니다.",
@@ -2827,7 +2895,40 @@
     "tableCookiesNeedSite": "쿠키에 사이트가 없습니다. 표 위에 입력하세요.",
     "tableCookiesExpired": "이 행의 쿠키가 모두 만료되었습니다.",
     "tableSaveFailed": "그 위치에 표를 저장할 수 없습니다. 다른 폴더를 선택하세요.",
-    "systemNotificationFailed": "시스템에서 알림을 표시하지 않았습니다."
+    "systemNotificationFailed": "시스템에서 알림을 표시하지 않았습니다.",
+    "noCreditsUntil": "크레딧이 없습니다. 크레딧을 구매하거나 {{date}}까지 기다리세요.",
+    "telegramTokenInvalid": "봇 토큰이 아닙니다. @BotFather에서 토큰 전체를 복사하세요.",
+    "telegramTokenRefused": "Telegram이 이 토큰을 받지 않습니다. @BotFather에서 새 토큰을 받으세요.",
+    "telegramUnreachable": "Donut이 Telegram에 연결할 수 없습니다. 인터넷 연결을 확인하세요.",
+    "telegramBotShared": "다른 프로그램이 이 봇을 사용합니다. 두 번째 컴퓨터가 아니라면 @BotFather에서 /revoke로 새 토큰을 만드세요.",
+    "telegramWebhookSet": "{{host}}에서 이 봇의 메시지를 받습니다.",
+    "telegramBlocked": "Telegram에서 봇을 차단했습니다. 차단을 해제한 다음 봇에게 /help를 보내세요.",
+    "telegramRefused": "Telegram이 메시지를 받지 않았습니다. 다시 시도하세요.",
+    "telegramNotConnected": "먼저 Telegram 봇을 연결하고 휴대전화를 연결하세요.",
+    "templateReadOnly": "이 템플릿은 만든 사람이나 팀 소유자 또는 관리자만 바꿀 수 있습니다.",
+    "templateLimit": "팀의 공유 템플릿이 최대 200개에 도달했습니다. 먼저 하나를 삭제하세요.",
+    "agentTemplateInvalid": "템플릿을 저장하지 못했습니다. 이름, 작업, 입력 항목을 확인하세요.",
+    "agentTemplatesUnreadable": "이 컴퓨터에서 내 템플릿을 읽지 못했습니다.",
+    "accountClosed": "무료 크레딧을 부정하게 사용해 이 계정이 닫혔습니다. contact@donutbrowser.com으로 연락하시면 담당자가 확인합니다.",
+    "storageOpen": "저장 공간이 아직 결제되지 않아 클라우드에서 새 프로필을 시작할 수 없습니다.",
+    "cloudProfilesNotEntitled": "클라우드 프로필은 Solo, Pro, Team에 포함됩니다.",
+    "cloudProfilesUnavailable": "Donut 클라우드가 응답하지 않았습니다. 다시 시도하세요.",
+    "cloudSyncHasPrice": "가격을 보려면 이 프로필의 동기화를 켜세요.",
+    "profileDeleted": "이 프로필은 클라우드에서 삭제되었습니다.",
+    "webCodeWrong": "이 코드를 표시하는 곳이 없습니다. 브라우저나 컴퓨터는 시도할 때마다 새 코드를 표시합니다.",
+    "webCodeWait": "잘못된 코드가 너무 많습니다. 10분 뒤에 다시 시도하세요.",
+    "accessListUnavailable": "코드를 기다리는 항목을 읽지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.",
+    "agentPlanAsks": "다른 기기에서 만들었습니다. 먼저 Donut을 열어 허용하세요.",
+    "agentNotDue": "이 루틴은 예정된 시간이 아니어서 Donut이 시작하지 않았습니다.",
+    "webCodesTooMany": "지금 4대 이상의 기기가 코드를 표시하고 있어 아무것도 확인하지 않았습니다. 필요 없는 계정 페이지를 닫으세요. 본인의 기기가 아니라면 계정 페이지에서 다른 기기를 로그아웃하세요.",
+    "accessCodeElsewhere": "이 컴퓨터에도 코드가 필요합니다. 먼저 이 컴퓨터의 에이전트 페이지에 있는 코드를 다른 컴퓨터에 입력하세요.",
+    "proxyChainBroken": "이 프록시가 거치는 프록시가 이 컴퓨터에 없습니다. 편집해서 다른 프록시를 선택하세요.",
+    "proxyChainShareLink": "공유 링크 프록시는 다른 프록시를 거쳐 연결할 수 없습니다. 경로의 첫 번째 프록시는 될 수 있습니다.",
+    "proxyChainLoop": "이 프록시들은 서로를 거쳐 순환하게 됩니다.",
+    "proxyChainTooLong": "한 경로에는 프록시를 최대 {{max}}개까지 쓸 수 있습니다.",
+    "proxyChainInUse": "\"{{proxy}}\"이(가) 이 프록시를 거쳐 연결합니다. 먼저 그것을 변경하세요.",
+    "proxyChainHopFailed": "\"{{proxy}}\"을(를) 거쳐 이 프록시에 연결할 수 없습니다. 먼저 \"{{proxy}}\"을(를) 확인하세요.",
+    "proxyChainLocalOnly": "이 프로필의 프록시는 다른 프록시를 거쳐 연결하며, 이는 이 컴퓨터에서만 작동합니다. 원격 머신에는 직접 연결하는 프록시가 필요합니다."
   },
   "rail": {
     "profiles": "프로필",
@@ -2847,9 +2948,7 @@
       "tips": "팁",
       "tipsHint": "기능 안내",
       "feedback": "피드백 보내기",
-      "feedbackHint": "버그 신고 또는 아이디어 공유",
-      "previews": "실시간 미리보기",
-      "previewsHint": "실행 중인 모든 프로필을 한눈에"
+      "feedbackHint": "버그 신고 또는 아이디어 공유"
     },
     "network": "네트워크",
     "integrations": "통합",
@@ -2871,8 +2970,7 @@
     "shortcuts": "키보드 단축키",
     "cookieBot": "Cookie Bot",
     "trash": "휴지통",
-    "agent": "에이전트",
-    "previews": "실시간 미리보기"
+    "agent": "에이전트"
   },
   "encryption": {
     "required": {
@@ -2901,7 +2999,6 @@
     "refreshed": "계정이 새로 고쳐졌습니다",
     "loggedOut": "로그아웃됨",
     "signedOut": "로그아웃됨",
-    "signedOutDescription": "클라우드 동기화, 암호화된 프로필 및 팀 기능을 사용하려면 로그인하세요.",
     "plan": "{{plan}} 요금제 · {{period}}",
     "teamSeat": "{{team}}의 {{role}} 시트",
     "teamSeatUnnamed": "팀의 {{role}} 시트",
@@ -2970,11 +3067,20 @@
     "seePlans": "요금제 보기",
     "manageSubscription": "구독 관리",
     "hoursLeftOf": "{{total}}시간 중 {{left}}시간 남음",
-    "benefits": {
-      "sync": "기기 간에 프로필, 프록시, 그룹 동기화",
-      "backup": "프로필의 암호화된 사본을 클라우드에 보관",
-      "team": "팀과 프로필 공유",
-      "remote": "클라우드에서 프로필을 실행하고 Cookie Bot으로 쿠키 유지"
+    "hours": {
+      "unit": "시간의 클라우드 브라우저 남음",
+      "body": "Cookie Bot과 클라우드 브라우저가 이 시간을 사용합니다. 이 컴퓨터의 브라우저는 무료입니다.",
+      "amount": "{{hours}}시간"
+    },
+    "toCome": {
+      "title": "크레딧은 클라우드 작업에 쓰입니다",
+      "body": "에이전트 작업, Cookie Bot, 클라우드 브라우저는 크레딧을 사용합니다. 이 계정에는 아직 크레딧이 없습니다. 이 컴퓨터의 브라우저는 무료입니다."
+    },
+    "out": {
+      "title": "매주 무료 크레딧 {{n}}개",
+      "body": "로그인하고 에이전트에게 작업을 맡기세요. 프로필에서 페이지를 열고 작업한 뒤 답을 가져옵니다.",
+      "planTitle": "프로필을 클라우드에서 실행하세요",
+      "planBody": "요금제가 있으면 프로필이 클라우드 브라우저에서 실행되고, 모든 컴퓨터에서 동기화되며, 팀이 함께 열 수 있습니다. 이 컴퓨터의 브라우저에는 계정이 필요 없습니다."
     }
   },
   "shortcutsPage": {
@@ -3008,7 +3114,8 @@
       "createProfile": "프로필 생성",
       "about": "Donut Browser 정보",
       "agentChat": "새 에이전트 채팅",
-      "showWindow": "{{name}} 창 표시"
+      "showWindow": "{{name}} 창 표시",
+      "sortIntoGroups": "그룹으로 정리"
     },
     "pages": {
       "launch": {
@@ -3083,7 +3190,12 @@
       "window": "창 표시 앞으로 전환 포커스",
       "zoomIn": "확대 크게 줌 크기",
       "zoomOut": "축소 작게 줌 크기",
-      "zoomReset": "줌 초기화 기본 크기 100"
+      "zoomReset": "줌 초기화 기본 크기 100",
+      "toggleProfilesView": "격자 표 보기 타일 목록 레이아웃 프로필",
+      "tilesLarger": "타일 격자 크게 크기",
+      "tilesSmaller": "타일 격자 작게 크기",
+      "tilesReset": "타일 격자 기본 크기",
+      "sortIntoGroups": "정리 정렬 그룹 추천 지정"
     }
   },
   "shortcuts": {
@@ -3109,7 +3221,11 @@
     "goBack": "프로필로 돌아가기",
     "zoomIn": "인터페이스 크게",
     "zoomOut": "인터페이스 작게",
-    "zoomReset": "기본 인터페이스 크기"
+    "zoomReset": "기본 인터페이스 크기",
+    "toggleProfilesView": "격자와 표 전환",
+    "tilesLarger": "타일 크게 (격자)",
+    "tilesSmaller": "타일 작게 (격자)",
+    "tilesReset": "타일 기본 크기 (격자)"
   },
   "closeConfirm": {
     "title": "Donut Browser를 닫을까요?",
@@ -3129,7 +3245,7 @@
   },
   "welcome": {
     "title": "Donut Browser에 오신 것을 환영합니다",
-    "tagline": "여러 ID를 한 번에 관리할 수 있는 오픈 소스 안티디텍트 브라우저입니다.",
+    "tagline": "프로필마다 고유한 핑거프린트, 쿠키, 프록시가 있습니다.",
     "skip": "건너뛰기",
     "next": "다음",
     "permissions": {
@@ -3147,7 +3263,11 @@
       "commercialTitle": "상업적 사용",
       "commercialDesc": "2주 동안 무료입니다. 그 후에는 유료 요금제가 필요합니다."
     },
-    "progress": "설정 진행 상황"
+    "progress": "설정 진행 상황",
+    "view": {
+      "title": "프로필을 어떻게 볼까요?",
+      "body": "언제든지 바꿀 수 있습니다."
+    }
   },
   "wayfernBlocked": {
     "title": "기본 기기가 아님",
@@ -3373,17 +3493,8 @@
       "continue_other": "{{count}}개로 계속"
     },
     "enrol": {
-      "titleOne": "{{name}} 등록",
-      "titleCount_one": "프로필 {{count}}개 등록",
-      "titleCount_other": "프로필 {{count}}개 등록",
       "editTitle": "일정 편집",
       "description": "Cookie Bot이 원격 머신에서 프로필을 열고 지정한 사이트를 둘러봅니다. 내 컴퓨터는 꺼져 있어도 됩니다.",
-      "summaryNightly": "매일 {{time}}에 회당 최대 {{minutes}}분 실행합니다.",
-      "summaryWeeknights": "월요일부터 금요일까지 {{time}}에 회당 최대 {{minutes}}분 실행합니다.",
-      "summaryAlternate": "이틀에 한 번 {{time}}에 회당 최대 {{minutes}}분 실행합니다.",
-      "summaryCustom_one": "주 {{count}}일 {{time}}에 회당 최대 {{minutes}}분 실행합니다.",
-      "summaryCustom_other": "주 {{count}}일 {{time}}에 회당 최대 {{minutes}}분 실행합니다.",
-      "confirm": "등록",
       "confirmSome": "{{total}}개 중 {{eligible}}개 등록",
       "fixFirst": "먼저 이 문제를 해결하세요",
       "saving": "등록 중…",
@@ -3406,12 +3517,6 @@
       "sitesHint_other": "사이트 {{count}}개. 여기에 적은 페이지만 방문합니다.",
       "sitesTooMany": "사이트는 최대 {{max}}개입니다.",
       "presetsUnavailable": "깊이 프리셋을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
-      "confirmBulkTitle_one": "프로필 {{count}}개를 Cookie Bot에 등록할까요?",
-      "confirmBulkTitle_other": "프로필 {{count}}개를 Cookie Bot에 등록할까요?",
-      "confirmBulkDescription_one": "공유 원격 시간을 사용해 하루 1회 실행합니다. 시간과 사이트는 다음 단계에서 선택합니다.",
-      "confirmBulkDescription_other": "공유 원격 시간을 사용해 하루 {{count}}회 실행합니다. 시간과 사이트는 다음 단계에서 선택합니다.",
-      "confirmBulkButton_one": "프로필 {{count}}개로 계속",
-      "confirmBulkButton_other": "프로필 {{count}}개로 계속",
       "sitesRequired": "사이트를 하나 이상 추가하세요.",
       "addSitesFirst": "사이트를 먼저 추가하세요",
       "presetsMissing": "깊이 프리셋을 사용할 수 없습니다",
@@ -3443,14 +3548,10 @@
       "duplicateSlot": "두 행의 요일과 시간이 같습니다",
       "listSites_one": "사이트 {{count}}개",
       "listSites_other": "사이트 {{count}}개",
-      "summarySlots_one": "주 {{count}}회, 회당 최대 {{minutes}}분 실행합니다.",
-      "summarySlots_other": "주 {{count}}회, 회당 최대 {{minutes}}분 실행합니다.",
       "templateNameInvalidNoMax": "저장된 목록에 그 이름은 사용할 수 없습니다.",
       "shuffleTime": "다른 시간 고르기",
       "ownTimes": "프로필마다 다른 시간",
-      "timeRandom": "프로필마다 무작위",
-      "summaryOwnTimes_one": "각 프로필이 주 {{count}}회, 각자 무작위 시간에 회당 최대 {{minutes}}분 실행합니다.",
-      "summaryOwnTimes_other": "각 프로필이 주 {{count}}회, 각자 무작위 시간에 회당 최대 {{minutes}}분 실행합니다."
+      "timeRandom": "프로필마다 무작위"
     },
     "preset": {
       "light": "가볍게",
@@ -3478,7 +3579,7 @@
     },
     "conflict": {
       "title": "{{email}} 님이 이미 이 프로필을 {{time}}에 워밍업합니다",
-      "detail": "한 프로필에 일정이 두 개 있으면 시간을 두 배로 쓰고 동시에 실행될 수 있습니다.",
+      "detail": "한 프로필에 일정이 두 개면 크레딧이 두 배로 들고 동시에 실행될 수 있습니다.",
       "keepTheirs": "상대의 일정 사용",
       "replace": "내 일정으로 교체",
       "replaceForbidden": "다른 사람의 일정은 팀 소유자나 관리자만 변경할 수 있습니다.",
@@ -3513,10 +3614,6 @@
       "hours": "{{hours}}시간",
       "legendBot": "Cookie Bot",
       "legendInteractive": "직접 사용",
-      "columnMember": "멤버",
-      "columnRuns": "실행 횟수",
-      "columnHours": "시간",
-      "columnShare": "비중",
       "noActivity": "이 기간에는 원격 세션이 없습니다.",
       "soloNote": "현재는 본인 사용량만 표시됩니다. 멤버별 사용량을 보려면 팀원을 초대하세요.",
       "runsFailed": "· 실패 {{n}}회"
@@ -3536,7 +3633,7 @@
       "touchFingerprint": "터치 기기 핑거프린트는 지원되지 않습니다",
       "platformUnsupported": "이 프로필의 운영 체제를 실행하는 원격 머신이 없습니다",
       "noSites": "방문할 사이트가 없습니다",
-      "quotaExhausted": "원격 시간을 모두 사용했습니다",
+      "quotaExhausted": "크레딧이 남아 있지 않았습니다",
       "profileLocked": "프로필이 다른 곳에서 열려 있었습니다",
       "noCapacity": "여유 머신이 없었습니다",
       "cloudBrowserUpdating": "클라우드 브라우저를 사용 중인 Wayfern 버전으로 업데이트하는 중이었습니다",
@@ -3566,6 +3663,51 @@
       "dueSoon_other": "향후 24시간 내 프로필 {{count}}개",
       "nothingScheduled": "예정된 작업 없음",
       "blocked": "실행할 수 있는 프로필이 없습니다. 아래 목록을 확인하세요."
+    },
+    "plan": {
+      "titleOne": "{{name}}의 Cookie Bot",
+      "titleCount_one": "프로필 {{count}}개의 Cookie Bot",
+      "titleCount_other": "프로필 {{count}}개의 Cookie Bot",
+      "label": "계획",
+      "keep": "항상",
+      "days_one": "{{count}}일",
+      "days_other": "{{count}}일",
+      "keepHint": "중지할 때까지 방문이 계속됩니다.",
+      "warmupHint_one": "짧은 방문으로 시작해 점점 길어집니다. {{count}}일 후에 끝납니다.",
+      "warmupHint_other": "짧은 방문으로 시작해 점점 길어집니다. {{count}}일 후에 끝납니다.",
+      "length": "방문당",
+      "ownTimes": "프로필마다 다른 시간",
+      "timesAWeek_one": "주 {{count}}회",
+      "timesAWeek_other": "주 {{count}}회",
+      "pickSites": "사이트 선택",
+      "perMonth_one": "한 달에 최대 {{n}} 크레딧",
+      "perMonth_other": "한 달에 최대 {{n}} 크레딧",
+      "perPlan_one": "계획 전체에 최대 {{n}} 크레딧",
+      "perPlan_other": "계획 전체에 최대 {{n}} 크레딧",
+      "start": "시작",
+      "warmupDay": "워밍업 {{day}}/{{days}}일차",
+      "warmupDone": "워밍업 완료",
+      "resting": "{{time}}까지 휴식",
+      "waits": "자리가 나면 방문이 시작됩니다"
+    },
+    "brought": {
+      "column": "결과",
+      "cookies_one": "쿠키 {{n}}개",
+      "cookies_other": "쿠키 {{n}}개",
+      "pages_one": "{{n}}페이지",
+      "pages_other": "{{n}}페이지",
+      "newSites_one": "새 사이트 {{n}}개",
+      "newSites_other": "새 사이트 {{n}}개",
+      "nothingNew": "사이트에 새로운 것이 없어 일찍 끝났습니다"
+    },
+    "progress": {
+      "title": "주별 쿠키",
+      "total_one": "{{count}}주 동안 {{n}}개",
+      "total_other": "{{count}}주 동안 {{n}}개",
+      "visits_one": "방문 {{count}}회",
+      "visits_other": "방문 {{count}}회",
+      "weekOf": "{{date}} 주",
+      "held": "프로필의 쿠키"
     }
   },
   "prelaunchGate": {
@@ -3698,7 +3840,7 @@
     "confirmed": "예",
     "unavailable": "아니요",
     "apiProbeScope": "저장된 자격 증명으로 실행 중인 로컬 API를 확인합니다. 프로필은 실행하지 않습니다.",
-    "remoteProbeScope": "저장된 MCP 자격 증명만 확인합니다. 원격 제어에는 연결된 기기와 원격 제어가 포함된 요금제도 필요합니다.",
+    "remoteProbeScope": "저장된 MCP 자격 증명만 확인합니다. 원격 제어에는 연결된 기기도 필요합니다.",
     "probeNotConfigured": "저장된 자격 증명이 없습니다.",
     "probeUnreachable": "서버가 응답하지 않았습니다.",
     "probeRefused": "서버가 자격 증명을 거부했습니다.",
@@ -3802,6 +3944,27 @@
     "deletedMany_other": "항목 {{count}}개를 삭제했습니다"
   },
   "agent": {
+    "approval": {
+      "effects": {
+        "post": "게시물 올리기",
+        "message": "메시지 보내기",
+        "payment": "결제하기",
+        "delete": "삭제하기",
+        "account": "계정 변경하기",
+        "other": "작업 확인하기"
+      },
+      "content": "보낼 내용",
+      "more": "내용이 더 있습니다. 끝까지 스크롤하면 승인할 수 있습니다.",
+      "noContent": "Donut이 내용을 알 수 없습니다. 먼저 창을 확인하세요.",
+      "button": "버튼: {{name}}"
+    },
+    "partial": {
+      "actions": "미완료: 오늘의 작업 한도에서 중지됨",
+      "steps": "미완료: {{n}}단계 후 중지됨",
+      "budget": "미완료: 설정한 크레딧에서 중지됨",
+      "credits": "미완료: 크레딧이 다 떨어짐",
+      "early": "미완료: 에이전트가 도중에 멈춤"
+    },
     "tabs": {
       "conversation": "대화",
       "profiles": "프로필",
@@ -3825,9 +3988,8 @@
       "resumedToast": "에이전트를 다시 시작했습니다"
     },
     "setup": {
-      "signedOutTitle": "에이전트와 함께 작업하려면 로그인하세요",
-      "signedOutBody": "에이전트는 Donut 계정을 통해 Donut에 연결됩니다. 연결하려면 로그인하세요.",
-      "signedOutAction": "계정 열기",
+      "signedOutTitle": "프로필에서 작업하는 에이전트",
+      "signedOutAction": "로그인",
       "planTitle": "현재 요금제에는 원격 제어가 포함되어 있지 않습니다",
       "planBody": "자신의 에이전트를 연결하려면 원격 제어가 포함된 요금제가 필요합니다.",
       "planAction": "계정 열기",
@@ -4078,12 +4240,6 @@
         "secretRotated": "새 서명 비밀 값을 만들었습니다."
       }
     },
-    "credits": {
-      "unlimited": "무제한 크레딧",
-      "detail": "이번 기간 {{total}} 크레딧 중 {{used}} 사용",
-      "left": "{{n}} 크레딧 남음",
-      "meter": "이번 기간 남은 크레딧"
-    },
     "tasks": {
       "status": {
         "queued": "대기 중",
@@ -4125,36 +4281,27 @@
       "approvalTitle": "에이전트의 질문",
       "decline": "거절",
       "approve": "승인",
-      "endedNoCredits": "중지됨: 크레딧이 없습니다.",
       "endedBudget": "크레딧 한도에서 중지됨.",
       "streamLabel": "{{name}}의 단계",
-      "credits": "{{n}} 크레딧",
+      "credits_one": "{{n}} 크레딧",
+      "credits_other": "{{n}} 크레딧",
       "resume": "재개",
       "pause": "일시 중지",
       "stop": "중지",
       "launching": "브라우저를 시작하는 중…",
       "waitingFirstStep": "첫 단계를 기다리는 중…",
-      "steerLabel": "에이전트에게 보낼 메시지",
-      "steerPlaceholder": "에이전트에게 지시하기(예: 읽지 않은 것만)",
-      "steerSend": "보내기",
       "needsYou": "답변을 기다리는 중",
       "unknownProfile": "삭제된 프로필",
       "progress": "{{total}}개 중 {{done}}개 완료",
-      "fromRoutine": "루틴",
-      "stopAll": "모두 중지",
       "retryFailed": "실패한 작업 다시 시도",
-      "dismiss": "목록에서 제거",
-      "runOn_one": "프로필 {{count}}개에서 실행",
-      "runOn_other": "프로필 {{count}}개에서 실행",
       "profileCount_one": "프로필 {{count}}개",
       "profileCount_other": "프로필 {{count}}개",
       "stepCount_one": "{{count}}단계",
-      "stepCount_other": "{{count}}단계",
-      "filterLabel": "상태별 프로필 보기",
-      "rowsLabel": "이 실행의 프로필",
-      "allProfilesBack": "모든 프로필로 돌아가기"
+      "stepCount_other": "{{count}}단계"
     },
     "routines": {
+      "asksNow": "이 루틴은 이제 게시, 결제, 전송, 삭제 전에 먼저 묻습니다.",
+      "keepAsking": "계속 묻기",
       "updated": "루틴을 저장했습니다",
       "created": "루틴을 만들었습니다",
       "name": "이름",
@@ -4188,8 +4335,6 @@
     },
     "chat": {
       "chooseProfile": "프로필 선택",
-      "newChat": "새 채팅",
-      "chats": "채팅",
       "justNow": "지금",
       "delete": "채팅 삭제",
       "confirmDelete": "삭제하려면 다시 클릭",
@@ -4204,8 +4349,6 @@
       "replyLabel": "에이전트에게 답장",
       "replyPlaceholder": "답장(선택 사항)",
       "fresh": "에이전트가 이전 작업을 이어갈 수 없어 새로 시작합니다. 이전 메시지는 보지 못합니다.",
-      "noCreditsTitle": "크레딧이 없습니다",
-      "noCreditsBody": "다음 기간이 되거나 크레딧을 구매할 때까지 에이전트가 멈춥니다.",
       "worked_one": "{{count}}단계 완료",
       "worked_other": "{{count}}단계 완료",
       "groups": "그룹",
@@ -4242,11 +4385,17 @@
         "declined": "취소됨"
       },
       "sync": {
-        "locked": "채팅이 있는 컴퓨터에서 Donut을 열면 여기에 동기화됩니다.",
-        "erase": "동기화된 채팅 지우기",
-        "eraseTitle": "동기화된 채팅을 지울까요?",
-        "eraseBody": "모든 기기에서 삭제됩니다. 이 컴퓨터의 채팅은 그대로 남습니다.",
-        "eraseConfirm": "지우기"
+        "locked": "작업을 여기로 가져오려면 다른 컴퓨터의 Donut에서 통합, 원격 MCP를 열고 이 코드를 입력하세요.",
+        "connecting": "작업이 다른 컴퓨터에 있습니다. 가져오는 코드가 곧 여기에 표시됩니다.",
+        "startNew": "다른 컴퓨터가 없나요? 새로 시작",
+        "startNewTitle": "새로 시작할까요?",
+        "startNewBody": "이 컴퓨터에 없는 동기화된 작업이 지워집니다. 그다음 다른 컴퓨터와 브라우저가 코드를 다시 요청합니다.",
+        "eraseConfirm": "지우기",
+        "replaced": "동기화된 작업이 다른 기기에서 지워졌습니다. 직접 지웠다면 다른 컴퓨터의 Donut에서 통합, 원격 MCP를 열고 이 코드를 입력하세요. 그러면 그 컴퓨터의 작업이 여기의 작업을 대신합니다. 직접 지운 것이 아니라면 그대로 두세요.",
+        "keep": "그대로 두기",
+        "usedUp": "잘못된 코드가 3번 입력되었습니다. 직접 입력한 것이 아니라면 다른 사람이 계정을 사용하고 있습니다.",
+        "newCode": "새 코드 보기",
+        "unsigned": "다른 컴퓨터에서 만든 루틴이나 플레이북이 있습니다. 여기에서 질문 없이 사용하려면 그 컴퓨터의 Donut에서 통합, 원격 MCP를 열고 이 코드를 입력하세요."
       },
       "fillBlank": "{{blank}}을(를) 직접 입력한 내용으로 바꾸세요. Tab 키로 다음 빈칸으로 이동합니다."
     },
@@ -4255,13 +4404,11 @@
       "showSidebar": "사이드바 표시"
     },
     "sidebar": {
-      "live": "실행 중",
       "noMatch": "일치하는 항목이 없습니다.",
       "nextRun": "다음 {{when}}"
     },
     "console": {
-      "title": "연결된 에이전트",
-      "back": "채팅으로 돌아가기"
+      "title": "연결된 에이전트"
     },
     "home": {
       "title": "프로필이 무엇을 할까요?"
@@ -4272,196 +4419,84 @@
     "templates": {
       "title": "템플릿",
       "all": "모든 템플릿",
-      "search": "템플릿 검색",
+      "search": "작업, 사이트, 결과로 검색",
       "categoriesLabel": "카테고리",
       "allCategories": "전체",
-      "noMatch": "일치하는 템플릿이 없습니다",
-      "asksFirst": "게시, 전송, 결제, 설정 변경 전에 에이전트가 먼저 묻습니다",
+      "yours": "내 템플릿",
+      "team": "팀 템플릿",
+      "recent": "최근 사용",
+      "eachOnly": "각 프로필에서 실행",
+      "asksFirst": "먼저 묻기",
+      "asksFirstHint": "에이전트가 게시, 전송, 삭제, 변경하기 전에 먼저 묻습니다.",
+      "new": "새 템플릿",
+      "saveAs": "템플릿으로 저장",
+      "back": "템플릿 목록으로",
+      "use": "템플릿 사용",
+      "prompt": "작업",
+      "result": "결과 예시",
+      "sample": "샘플 데이터",
+      "listHint": "한 줄에 하나씩",
+      "optional": "선택 사항",
+      "searchCountry": "국가 검색",
+      "noCountry": "그런 국가가 없습니다",
+      "noMatch": "\"{{query}}\" 검색 결과가 없습니다",
+      "noEach": "여기에는 각 프로필에서 실행되는 템플릿이 없습니다",
+      "showAll": "모든 템플릿 보기",
+      "write": "직접 작성",
+      "emptyYours": "아직 내 템플릿이 없습니다",
+      "emptyTeam": "팀이 아직 공유한 템플릿이 없습니다",
+      "name": "이름",
+      "description": "설명",
+      "promptHint": "바뀌는 부분은 [도시]처럼 대괄호로 묶으세요.",
+      "fields": "입력 항목",
+      "fieldType": "{{name}} 유형",
+      "tooManyFields": "템플릿에는 입력 항목이 최대 {{max}}개까지 들어갑니다.",
+      "columns": "결과 열",
+      "saved": "템플릿을 저장했습니다",
+      "savedLocal": "이 컴퓨터에만 저장됩니다",
+      "savedShared": "팀에도 변경 내용이 보입니다",
+      "share": "팀과 공유",
+      "shareHint": "공유한 템플릿은 Donut 클라우드에 저장되고 팀이 사용할 수 있습니다.",
+      "sharedToast": "이제 팀이 이 템플릿을 사용할 수 있습니다",
+      "unsharedToast": "이제 템플릿이 이 컴퓨터에만 있습니다",
+      "by": "공유한 사람: {{author}}",
+      "deleteTitle": "\"{{name}}\" 템플릿을 삭제할까요?",
+      "deleteLocal": "이 템플릿은 이 컴퓨터에만 있습니다. 이미 만든 작업은 그대로 남습니다.",
+      "deleteShared": "팀에서도 사라집니다. 이미 만든 작업은 그대로 남습니다.",
+      "linkUnknown": "이 Donut에는 그 템플릿이 없습니다. 더 새로운 버전에 있을 수 있습니다.",
       "scope": {
-        "one": "프로필 하나",
-        "each": "각 프로필"
+        "one": "프로필 하나에서 실행",
+        "each": "선택한 각 프로필에서 실행"
+      },
+      "fieldTypes": {
+        "text": "텍스트",
+        "url": "링크",
+        "list": "목록",
+        "country": "국가",
+        "number": "숫자"
       },
       "categories": {
         "accounts": "계정",
-        "social": "소셜 미디어",
-        "sellers": "판매자",
-        "ads": "광고와 제휴",
-        "research": "리서치",
+        "social": "SNS",
+        "sellers": "판매",
+        "ads": "광고",
+        "prices": "가격",
+        "travel": "여행",
+        "search": "SEO",
+        "research": "조사",
         "monitoring": "모니터링",
-        "health": "프로필 상태"
+        "testing": "테스트",
+        "office": "사무",
+        "support": "고객 지원",
+        "jobs": "일자리",
+        "property": "부동산",
+        "learning": "학습",
+        "health": "프로필"
       },
-      "items": {
-        "accountStatus": {
-          "title": "계정 상태 확인",
-          "description": "로그인, 제한 또는 잠김",
-          "prompt": "[사이트]를 열고 이 프로필의 계정을 확인하세요. 계정 이름, 로그인 여부, 그리고 한도, 잠금, 인증 요청, 미납 청구서 같은 페이지의 모든 경고를 한 줄로 알려 주세요. 로그아웃되어 있고 브라우저에 비밀번호가 저장되어 있으면 다시 로그인하세요. 코드나 캡차를 요구하면 멈추고 알려 주세요. 설정은 바꾸지 마세요."
-        },
-        "warmUp": {
-          "title": "프로필 워밍업",
-          "description": "실제 방문자처럼 둘러보기",
-          "prompt": "이 프로필을 약 15분 동안 워밍업하세요. 이 프로필의 프록시 국가에서 인기 있는 뉴스, 날씨, 동영상, 쇼핑 사이트를 방문하세요. 쿠키 배너를 수락하고, 스크롤하고, 기사와 상품 페이지 몇 개를 열고, 동영상 하나를 일부 시청하세요. [주제]를 검색하고 결과 두 개를 여세요. 로그인, 가입, 구매는 하지 마세요. 마지막에 방문한 사이트를 나열하세요."
-        },
-        "sessionCheck": {
-          "title": "세션과 2FA 확인",
-          "description": "로그인된 기기와 2단계 인증",
-          "prompt": "[사이트]에서 내 계정의 보안 페이지를 여세요. 로그인된 각 세션이나 기기를 위치, 기기 종류, 마지막 활동과 함께 나열하고, 2단계 인증이 켜져 있는지 알려 주세요. 이 프로필의 프록시 국가가 아닌 곳의 세션은 표시하세요. 세션을 로그아웃하거나 보안 설정을 바꾸기 전에 저에게 물어보세요."
-        },
-        "passwordAge": {
-          "title": "비밀번호 변경 알림",
-          "description": "90일이 지난 비밀번호를 찾습니다",
-          "prompt": "[사이트]에서 내 계정의 보안 설정을 열고 비밀번호를 마지막으로 바꾼 날짜를 찾으세요. 90일이 넘었거나 페이지에 나오지 않으면 알려 주세요. 비밀번호를 바꾸기 전에 저에게 묻고, 제가 준 새 비밀번호만 사용하세요."
-        },
-        "platformNotices": {
-          "title": "플랫폼 알림 읽기",
-          "description": "사이트의 경고와 요청",
-          "prompt": "이 프로필의 계정으로 [사이트]를 열고, 다른 사용자가 아닌 플랫폼에서 보낸 최근 7일간의 알림과 메시지를 읽으세요. 조치가 필요한 알림을 날짜, 제목, 요청 내용, 기한과 함께 나열하세요. 답장, 수락, 이의 제기는 하지 마세요."
-        },
-        "postAcross": {
-          "title": "각 계정에 게시",
-          "description": "계정마다 맞춰 쓴 게시물 하나",
-          "prompt": "이 프로필의 계정으로 [사이트]를 열고 최근 게시물 5개를 읽으세요. [주제]에 대해 같은 어조와 언어로 280자 미만의 새 게시물을 쓰세요. 글을 보여 주고 게시하기 전에 저에게 물어보세요. 게시한 뒤 링크를 알려 주세요."
-        },
-        "dailyPost": {
-          "title": "목록에서 게시",
-          "description": "문서에서 다음 게시물을 가져옵니다",
-          "prompt": "[링크]의 문서를 열고 완료로 표시되지 않은 첫 게시물을 찾으세요. 이 프로필의 계정으로 [사이트]에 게시하고, 이미지가 있으면 함께 올리세요. 게시하기 전에 저에게 물어보세요. 그다음 문서에서 그 게시물을 완료로 표시하고 게시물 링크를 알려 주세요."
-        },
-        "replyComments": {
-          "title": "댓글에 답장",
-          "description": "새 댓글에 대한 답장 초안",
-          "prompt": "[사이트]에서 이 프로필 계정의 최근 게시물 3개를 열고 최근 24시간의 댓글을 읽으세요. 각 질문이나 불만에 짧고 친절한 답장을 쓰세요. 스팸과 계정이 이미 답한 댓글은 건너뛰세요. 모든 답장을 목록으로 보여 주고 게시하기 전에 저에게 물어보세요."
-        },
-        "inboxDigest": {
-          "title": "받은편지함 요약",
-          "description": "읽지 않은 메시지, 급한 것부터",
-          "prompt": "[사이트]에서 이 프로필 계정의 받은편지함을 여세요. 읽지 않은 대화마다 보낸 사람, 한 줄 요약, 답장이 오늘 필요한지, 나중에 해도 되는지, 필요 없는지를 알려 주세요. 오늘 답장이 필요한 것을 맨 위에 두세요. 아무에게도 답장하지 마세요."
-        },
-        "followerStats": {
-          "title": "팔로워 통계",
-          "description": "팔로워와 도달 범위를 표로",
-          "prompt": "[사이트]에서 이 프로필 계정의 프로필 페이지와 통계를 여세요. 다음 열로 표를 만드세요: 계정, 팔로워, 팔로잉, 게시물, 7일간 팔로워 변화, 최근 게시물 10개의 평균 좋아요. 사이트에 나오지 않는 값은 \"없음\"으로 쓰세요. 팔로우, 좋아요, 게시는 하지 마세요."
-        },
-        "newOrders": {
-          "title": "새 주문",
-          "description": "최근 24시간의 주문",
-          "prompt": "이 프로필의 상점으로 [마켓플레이스] 판매자 대시보드를 여세요. 최근 24시간의 주문을 다음 열의 표로 나열하세요: 주문 번호, 날짜, 상품, 수량, 합계, 구매자 국가, 상태. 표 아래에 주문 수와 총매출을 적으세요. 주문을 수락, 취소, 발송하지 마세요."
-        },
-        "listingHealth": {
-          "title": "상품 등록 상태",
-          "description": "비활성, 숨김 또는 경고가 있는 상품",
-          "prompt": "이 프로필의 상점으로 [마켓플레이스]의 상품 목록 또는 재고 페이지를 여세요. 비활성, 숨김, 품절 상태이거나 정책 경고가 있는 상품을 찾으세요. 다음 열로 표를 만드세요: 상품 제목, SKU, 문제, 페이지에 나온 해결 방법. 상품을 수정하거나 삭제하지 마세요."
-        },
-        "reviewReplies": {
-          "title": "답할 리뷰",
-          "description": "새 리뷰와 답장 초안",
-          "prompt": "이 프로필의 상점으로 [마켓플레이스]의 리뷰 또는 피드백 페이지를 여세요. 최근 7일간 답장이 없는 리뷰를 날짜, 평점, 상품, 리뷰 내용과 함께 나열하세요. 별 3개 이하의 리뷰마다 도움을 제안하는 정중한 답장을 쓰세요. 답장을 게시하기 전에 저에게 물어보세요."
-        },
-        "buyerMessages": {
-          "title": "구매자 메시지",
-          "description": "답하지 않은 질문과 답변 초안",
-          "prompt": "이 프로필의 상점으로 [마켓플레이스]의 구매자 메시지를 여세요. 답하지 않은 메시지마다 주문 번호, 한 줄 질문, 주문 정보를 바탕으로 한 짧은 답변을 적으세요. 답변을 보내기 전에 저에게 물어보세요. 환불이나 할인은 하지 마세요."
-        },
-        "listingPrice": {
-          "title": "마켓플레이스별 가격과 재고",
-          "description": "다른 판매자 옆에 놓인 내 상품",
-          "prompt": "이 프로필의 계정으로 [마켓플레이스]에서 내 [상품] 등록 페이지를 여세요. 다음 열로 한 줄을 주세요: 마켓플레이스, 내 가격, 배송비, 재고, 판매자 수, 다른 판매자의 최저가, 최고 오퍼가 내 것인지(예 또는 아니요). 가격과 재고는 바꾸지 마세요."
-        },
-        "adsByCountry": {
-          "title": "국가별 검색 광고",
-          "description": "각 프로필의 국가에서 누가 광고하는지",
-          "prompt": "이 프로필에서 Google로 [키워드]를 검색하세요. 국가는 프록시가 정합니다. 첫 페이지의 광고를 다음 열의 표로 나열하세요: 순위, 광고주, 제목, 표시 URL. 표 아래에 Google이 페이지 하단에 보여 주는 국가와 언어를 적으세요. 광고는 클릭하지 마세요."
-        },
-        "landingByCountry": {
-          "title": "국가별 랜딩 페이지",
-          "description": "국가별 리디렉션, 언어, 차단",
-          "prompt": "이 프로필에서 [링크]를 열고 모든 리디렉션을 따라가세요. 최종 URL, 리디렉션의 각 단계, 페이지 언어, 표시된 통화, 로딩 시간(초)을 알려 주세요. 페이지가 차단되었거나 캡차를 보여 주거나 동의를 요구하면 알려 주세요. 페이지에서 양식을 채우거나 버튼을 누르지 마세요."
-        },
-        "offerLinks": {
-          "title": "오퍼 링크 확인",
-          "description": "깨지거나 만료된 제휴 링크",
-          "prompt": "이 목록의 링크를 하나씩 여세요: [링크 목록]. 다음 열로 표를 만드세요: 링크, 리디렉션 후 최종 URL, 오류(있으면), 오퍼 유효(예 또는 아니요), 페이지가 대상으로 하는 국가. 페이지에 가격이나 가입 양식이 보이면 오퍼가 유효합니다. 양식을 채우거나 구매하지 마세요."
-        },
-        "competitorAds": {
-          "title": "경쟁사 광고",
-          "description": "광고 라이브러리에 있는 브랜드의 집행 중인 광고",
-          "prompt": "[플랫폼]의 공개 광고 라이브러리를 열고 [브랜드]를 검색하세요. 집행 중인 광고마다 시작일, 형식, 제목, 한 줄 본문, 행동 유도 문구, 랜딩 페이지 도메인을 적으세요. 최신순으로 최대 20줄의 표로 정리하세요. 로그인하지 마세요."
-        },
-        "adSpend": {
-          "title": "광고 계정 지출",
-          "description": "어제의 지출과 경고",
-          "prompt": "이 프로필의 계정으로 [플랫폼] 광고 관리자를 여세요. 어제 기준으로 캠페인마다 한 줄씩, 다음 열로 표를 만드세요: 캠페인, 상태, 지출, 노출, 클릭, 결과, 결과당 비용. 표 아래에 계정의 모든 경고와 거부된 광고를 나열하세요. 예산, 입찰가, 광고는 바꾸지 마세요."
-        },
-        "pageToTable": {
-          "title": "페이지를 표로",
-          "description": "페이지의 목록을 행으로",
-          "prompt": "[링크]를 열고 주요 목록의 각 항목을 다음 열의 표로 모으세요: 이름, 가격, 평점, 리뷰 수, 링크. 50행이 되거나 다음 페이지가 없을 때까지 다음 페이지 링크를 따라가세요. 로그인하거나 장바구니에 담지 마세요."
-        },
-        "serpByCountry": {
-          "title": "국가별 검색 결과",
-          "description": "각 프로필 국가의 상위 10개",
-          "prompt": "이 프로필에서 Google로 [키워드]를 검색하세요. 국가는 프록시가 정합니다. 상위 10개 자연 검색 결과를 다음 열의 표로 만드세요: 순위, 제목, 도메인, URL. 광고, 지도, 동영상은 제외하되 표 아래에 무엇이 나왔는지 적으세요. 결과는 열지 마세요."
-        },
-        "pricesByCountry": {
-          "title": "국가별 가격 비교",
-          "description": "각 프로필의 국가에서 본 상품 하나",
-          "prompt": "이 프로필에서 [상품 링크]를 여세요. 사이트가 고른 국가와 통화를 그대로 두세요. 다음 열로 한 줄을 주세요: 국가, 가격, 통화, 배송비, 할인. 장바구니에 아무것도 담지 마세요."
-        },
-        "enrichList": {
-          "title": "목록 보강",
-          "description": "이름 목록에 웹사이트와 연락처 추가",
-          "prompt": "이 목록의 각 회사에 대해 웹사이트, 본사 국가, LinkedIn 페이지, 자사 사이트에 있는 연락처 이메일을 찾으세요: [회사]. 다음 열로 표를 만드세요: 회사, 웹사이트, 국가, LinkedIn, 이메일, 출처 페이지. 없는 값은 \"찾을 수 없음\"으로 쓰세요. 추측하지 마세요."
-        },
-        "reviewSummary": {
-          "title": "리뷰 요약",
-          "description": "구매자가 좋아하는 점과 싫어하는 점",
-          "prompt": "[상품 링크]를 열고 리뷰를 읽으세요. 그만큼 있다면 좋은 리뷰와 나쁜 리뷰를 합쳐 최소 50개를 읽으세요. 가장 흔한 칭찬 5가지와 가장 흔한 불만 5가지를 각각 빈도와 짧은 인용과 함께 알려 주세요. 마지막에 평균 평점과 리뷰 수를 적으세요."
-        },
-        "priceDrop": {
-          "title": "가격 하락",
-          "description": "가격이 내려가면 알려 줍니다",
-          "prompt": "[상품 링크]를 열고 현재 가격을 읽으세요. [목표 가격] 이하라면 답을 \"가격 하락\"으로 시작하고 가격, 판매자, 링크를 알려 주세요. 아니라면 가격을 한 줄로 답하세요. 구매하지 마세요."
-        },
-        "pageWatch": {
-          "title": "페이지의 단어 감시",
-          "description": "페이지에 언급되면 알려 줍니다",
-          "prompt": "[링크]를 열고 페이지에서 [단어]를 찾으세요. 있으면 답을 \"찾음\"으로 시작하고, 그 단어가 있는 문장을 모두 인용하고 링크를 알려 주세요. 없으면 \"찾지 못함\"이라고 한 줄로 답하세요. 페이지에서 아무것도 클릭하지 마세요."
-        },
-        "backInStock": {
-          "title": "재입고",
-          "description": "살 수 있을 때까지 매시간 확인합니다",
-          "prompt": "[상품 링크]를 열고 [사이즈 또는 옵션]을 지금 살 수 있는지 확인하세요. 살 수 있으면 답을 \"재고 있음\"으로 시작하고 가격과 링크를 알려 주세요. 살 수 없으면 \"품절\"이라고 한 줄로 답하세요. 장바구니에 담거나 구매하지 마세요."
-        },
-        "rankByCountry": {
-          "title": "국가별 순위",
-          "description": "국가별 내 사이트 순위",
-          "prompt": "이 프로필에서 Google로 [키워드]를 검색하세요. 국가는 프록시가 정합니다. 처음 5페이지에서 [내 도메인]의 첫 결과를 찾으세요. 다음 열로 한 줄을 주세요: 국가, 키워드, 순위, 노출된 URL. 상위 50개 결과에 없으면 \"상위 50위 밖\"이라고 쓰세요. 결과는 클릭하지 마세요."
-        },
-        "accountLimits": {
-          "title": "계정 한도",
-          "description": "계정별 할당량과 제한",
-          "prompt": "[사이트]에서 이 프로필 계정의 계정 상태, 한도 또는 품질 페이지를 여세요. 페이지에 나온 모든 한도를 현재 사용량과 함께 나열하세요. 예를 들어 하루 메시지, 지출, 게시물, 상품 등록 수입니다. 80%를 넘은 한도와 새 제한은 표시하세요. 설정을 바꾸거나 이의를 제기하지 마세요."
-        },
-        "proxyMatch": {
-          "title": "프록시와 핑거프린트 일치",
-          "description": "IP 국가, 시간대, 언어",
-          "prompt": "이 프로필에서 https://ipinfo.io/json 을 열고 IP 주소, 국가, 도시, 시간대, 조직을 적으세요. 그다음 브라우저의 시간대와 언어를 보여 주는 페이지를 여세요. 다음 열로 한 줄을 주세요: IP, 국가, IP 시간대, 브라우저 시간대, 브라우저 언어, 일치(예 또는 아니요). 일치하지 않으면 이유를 알려 주세요."
-        },
-        "stillSignedIn": {
-          "title": "로그인 유지 확인",
-          "description": "사용하는 사이트의 세션",
-          "prompt": "이 프로필에서 다음 사이트를 각각 여세요: [사이트 목록]. 각 사이트에서 다시 로그인하지 말고 계정이 로그인되어 있는지 확인하세요. 다음 열로 표를 만드세요: 사이트, 로그인됨(예 또는 아니요), 표시된 계정 이름, 인증 요청 같은 메모. 로그인, 로그아웃, 새 약관 동의는 하지 마세요."
-        },
-        "blockedPages": {
-          "title": "차단과 캡차",
-          "description": "이 프로필을 차단하는 사이트",
-          "prompt": "이 프로필에서 다음 사이트를 각각 여세요: [사이트 목록]. 사이트마다 페이지가 정상적으로 열리는지, 아니면 캡차, 접근 거부나 비정상 트래픽 페이지, 쿠키 월이 나오는지 알려 주세요. 다음 열로 표를 만드세요: 사이트, 결과, 페이지 제목, 페이지가 요구하는 것. 캡차는 풀지 마세요."
-        },
-        "leakCheck": {
-          "title": "DNS와 WebRTC 유출",
-          "description": "프록시를 우회하는 것이 없는지 확인합니다",
-          "prompt": "이 프로필에서 DNS 유출 테스트 페이지를 열고 기본 테스트를 실행하세요. 각 DNS 서버를 국가와 소유자와 함께 적으세요. 그다음 WebRTC 유출 테스트 페이지를 열고 찾은 IP 주소를 모두 적으세요. 다음 열로 한 줄을 주세요: 프록시 IP, DNS 국가, WebRTC IP, 유출(예 또는 아니요). 유출은 프록시 국가 밖에 있는 DNS 서버나 IP 주소를 뜻합니다."
-        }
-      }
+      "found_one": "템플릿 {{count}}개를 찾았습니다",
+      "found_other": "템플릿 {{count}}개를 찾았습니다",
+      "featured": "추천",
+      "nearest": "딱 맞는 것이 없습니다. 가장 가까운 템플릿입니다."
     },
     "options": {
       "effort": "노력 수준",
@@ -4525,6 +4560,7 @@
       "hookHint": "웹훅으로 POST하면 본문을 입력으로 이 루틴이 실행됩니다.",
       "hookCreate": "웹훅 만들기",
       "hookUse": "이 주소로 POST하면 루틴이 실행됩니다. 본문이 입력이 됩니다.",
+      "hookAnybody": "이 주소를 아는 사람은 누구나 루틴을 시작할 수 있습니다.",
       "hookRotate": "새 주소",
       "hookDelete": "웹훅 삭제",
       "copy": "복사",
@@ -4552,8 +4588,6 @@
       "secret": "서명 비밀값, 한 번만 표시됩니다:"
     },
     "inbox": {
-      "title": "받은 편지함",
-      "empty": "기다리는 항목이 없습니다.",
       "notifyQuestion": "{{name}}에서 확인이 필요합니다",
       "notifyChange": "{{name}}에서 앱 변경을 요청합니다",
       "changes": {
@@ -4593,6 +4627,106 @@
       "paused": "에이전트 일시 중지됨",
       "showMore": "{{count}}개 더 보기",
       "showLess": "간단히 보기"
+    },
+    "work": {
+      "noProxy": "프록시 없음",
+      "newTab": "새 탭",
+      "needsYou": "확인 필요",
+      "inProfiles_one": "프로필 {{count}}개에서",
+      "inProfiles_other": "프로필 {{count}}개에서",
+      "pickOne": "프로필을 하나 이상 선택하세요",
+      "start": "작업 시작",
+      "youGet": "받는 결과:",
+      "oneAnswer": "프로필마다 답변 하나",
+      "all": "전체",
+      "place": "도시 및 프록시",
+      "system": "시스템",
+      "state": "상태",
+      "lastTask": "마지막 작업",
+      "open": "열림",
+      "closed": "닫힘",
+      "results": "결과",
+      "tell": "에이전트에게 알리기",
+      "tellOne": "{{name}}에 대해 에이전트에게 알리기",
+      "askMore": "더 요청하기",
+      "exportCsv": "CSV 내보내기",
+      "repeatDaily": "매일 반복",
+      "copied": "답변을 복사했습니다",
+      "answerDone_one": "프로필 {{count}}개 중 {{done}}개 완료",
+      "answerDone_other": "프로필 {{count}}개 중 {{done}}개 완료",
+      "answerFailed_one": "프로필 {{count}}개가 끝나지 않았습니다",
+      "answerFailed_other": "프로필 {{count}}개가 끝나지 않았습니다",
+      "newTask": "새 작업",
+      "tasks": "작업",
+      "listLabel": "목록에 표시할 내용",
+      "settings": "에이전트 설정",
+      "emptyList": "작업이 여기에 표시됩니다.",
+      "columns": {
+        "orders": "새 주문",
+        "problems": "문제",
+        "account": "계정",
+        "signedIn": "로그인됨",
+        "notices": "알림",
+        "ip": "IP",
+        "country": "국가",
+        "match": "일치"
+      },
+      "suggestions": {
+        "orders": {
+          "title": "내 상점의 새 주문 확인",
+          "prompt": "이 프로필 상점의 판매자 화면을 열어 주세요. 최근 24시간의 주문 수를 세고, 주소 누락이나 환불 요청처럼 문제가 있는 주문을 모두 적어 주세요. 아무것도 변경하지 마세요."
+        },
+        "signedIn": {
+          "title": "모든 계정이 로그인되어 있는지 확인",
+          "prompt": "이 프로필이 가장 많이 쓰는 사이트를 열고 계정이 아직 로그인되어 있는지 확인해 주세요. 표시되는 경고나 제한을 모두 적어 주세요. 로그인하지 말고 아무것도 변경하지 마세요."
+        },
+        "match": {
+          "title": "프록시와 핑거프린트가 일치하는지 확인",
+          "prompt": "https://ipinfo.io/json 을 열고 국가와 시간대를 이 브라우저의 시간대 및 언어와 비교해 주세요. 일치하는지 알려 주세요."
+        }
+      },
+      "answerIn_one": "프로필 {{count}}개에서 {{facts}}",
+      "answerIn_other": "프로필 {{count}}개에서 {{facts}}",
+      "problems_one": "문제 {{count}}건",
+      "problems_other": "문제 {{count}}건",
+      "noProblems": "문제 없음",
+      "progress_one": "{{count}}개 중 {{done}}개 완료",
+      "progress_other": "{{count}}개 중 {{done}}개 완료",
+      "answer": "답변 입력",
+      "startsNext": "다음에 시작",
+      "rows_one": "{{count}}개 행",
+      "rows_other": "{{count}}개 행",
+      "nothingFound": "찾은 항목 없음",
+      "searchRows": "행 검색",
+      "listCut_one": "목록 {{count}}개에 행이 더 있습니다. Donut은 처음 {{n}}개 행까지만 보관합니다.",
+      "listCut_other": "목록 {{count}}개에 행이 더 있습니다. Donut은 처음 {{n}}개 행까지만 보관합니다.",
+      "elsewhere": "다른 컴퓨터에서 실행 중"
+    },
+    "approve": {
+      "label": "나 대신 단계 승인 허용",
+      "hint": "이 에이전트가 Donut에 맡긴 작업에서 결제, 게시, 메시지 전송, 삭제를 묻지 않고 승인할 수 있습니다. 에이전트 연결이 끊기면 해제됩니다."
+    },
+    "updateBrowser": {
+      "action": "브라우저 업데이트",
+      "done": "브라우저가 업데이트되었습니다",
+      "next": "열린 프로필을 중지한 다음 작업을 다시 시작하세요."
+    },
+    "foreign": {
+      "title": "다른 기기에서 만듦",
+      "body": "허용해야만 이 컴퓨터에서 사용됩니다. 변경되면 Donut이 다시 묻습니다.",
+      "notice_other": "다른 기기에서 만든 항목 {{count}}개가 허용을 기다립니다.",
+      "notice_one": "다른 기기에서 만든 항목 {{count}}개가 허용을 기다립니다.",
+      "look": "보기",
+      "kinds": {
+        "routine": "루틴: {{name}}",
+        "recipe": "레시피: {{name}}",
+        "schedule": "일정: {{name}}",
+        "playbook": "플레이북: {{name}}"
+      },
+      "when": "시간",
+      "profiles": "프로필",
+      "runHere": "여기서 사용",
+      "notHere": "여기서는 안 함"
     }
   },
   "proxyDistribution": {
@@ -4650,20 +4784,44 @@
       "dnsBlocklist": {
         "label": "DNS 차단",
         "title": "광고와 추적기를 로드 전에 차단",
-        "body": "DNS 열에서 프로필마다 차단 목록을 선택하세요. 높은 수준은 추적 및 악성코드 사이트도 차단합니다.",
+        "body": "프로필마다 차단 목록을 선택하세요. 높은 수준은 추적 및 악성코드 사이트도 차단합니다.",
         "action": "DNS 설정 열기"
       },
       "proxyCheck": {
         "label": "프록시 확인",
         "title": "실행 전에 프록시 확인",
-        "body": "확인하면 프록시의 IP 주소, 국가, 지연 시간, UDP 작동 여부가 표시됩니다. 네트워크 페이지나 프로필 행에서 실행하세요. 지난 확인 기록에서 프록시가 언제 나빠졌는지 볼 수 있습니다.",
+        "body": "확인하면 프록시의 IP 주소, 국가, 지연 시간, UDP 작동 여부가 표시됩니다. 네트워크 페이지나 프로필에서 실행하세요. 지난 확인 기록에서 프록시가 언제 나빠졌는지 볼 수 있습니다.",
         "action": "네트워크 열기"
+      },
+      "livePictures": {
+        "label": "실시간 창",
+        "title": "열린 프로필마다 화면 보기",
+        "body": "열린 프로필의 타일에 창이 표시됩니다. 타일을 클릭하면 크게 볼 수 있습니다.",
+        "action": "격자 보기"
+      },
+      "longPress": {
+        "label": "길게 눌러 선택",
+        "title": "한 번에 여러 프로필 선택",
+        "body": "타일을 0.5초 동안 누르세요. 그런 다음 다른 타일 위로 지나가면 함께 선택됩니다. 빈 곳에서 끌어 상자를 그리면 상자에 닿은 타일이 모두 선택됩니다.",
+        "action": "격자 보기"
+      },
+      "tileSize": {
+        "label": "타일 크기",
+        "title": "타일을 크게 또는 작게",
+        "body": "프로필 위의 슬라이더를 움직이세요. 작은 타일은 더 많은 프로필을, 큰 타일은 각 창을 더 넓게 보여 줍니다.",
+        "action": "격자 보기"
       },
       "groups": {
         "label": "그룹",
         "title": "키보드로 그룹 전환",
         "body": "관련 프로필을 그룹에 넣으세요. {{mod}}+1부터 {{mod}}+9까지로 그룹을 전환합니다.",
         "action": "그룹 열기"
+      },
+      "sortGroups": {
+        "label": "그룹으로 정리",
+        "title": "Donut이 프로필을 그룹으로 정리",
+        "body": "Donut은 이름, 태그, 프록시, 사이트를 이 컴퓨터에서만 살펴봅니다. 먼저 각 그룹을 보여 주며, 승인하기 전에는 아무것도 옮기지 않습니다.",
+        "action": "그룹으로 정리"
       },
       "commandPalette": {
         "label": "명령 팔레트",
@@ -4728,7 +4886,7 @@
       "cloudBackup": {
         "label": "클라우드 동기화",
         "title": "모든 기기에 내 프로필",
-        "body": "클라우드 동기화는 프로필, 프록시, 그룹을 백업하고 다른 컴퓨터에서 복원합니다. 동기화 열에서 프로필마다 켜세요.",
+        "body": "클라우드 동기화는 프로필, 프록시, 그룹을 백업하고 다른 컴퓨터에서 복원합니다. 프로필마다 켜세요.",
         "action": "계정 열기"
       },
       "cookieBot": {
@@ -4788,7 +4946,7 @@
       "statuses": {
         "label": "상태",
         "title": "계정마다 상태 표시",
-        "body": "상태 열에서 프로필에 활성이나 차단됨 같은 상태를 지정하세요. 상태마다 색이 있고 다른 기기와 동기화됩니다.",
+        "body": "프로필에 활성이나 차단됨 같은 상태를 지정하세요. 상태마다 색이 있고 다른 기기와 동기화됩니다.",
         "action": "프로필 열기"
       },
       "templates": {
@@ -4824,25 +4982,25 @@
       "agentChat": {
         "label": "프로필에서 채팅",
         "title": "프로필에서 에이전트에게 작업 맡기기",
-        "body": "필요한 일을 평소 말로 적어 주세요. 에이전트가 프로필의 브라우저에서 작업하는 모습을 실시간으로 볼 수 있고, 중요한 단계 전에는 먼저 묻습니다.",
+        "body": "필요한 일을 평소 말로 적어 주세요.",
         "action": "에이전트 열기"
       },
       "agentRun": {
         "label": "하나의 작업, 여러 프로필",
         "title": "여러 프로필에서 하나의 작업 실행",
-        "body": "프로필을 선택한 다음 표 아래 막대에서 에이전트를 고르세요. 각 행의 작업 진행 상황은 에이전트 열에 표시됩니다.",
+        "body": "프로필을 선택하고 아래쪽 막대에서 ‘작업 맡기기’를 누르세요.",
         "action": "프로필 열기"
       },
       "agentRoutine": {
         "label": "루틴",
         "title": "루틴으로 작업 반복하기",
-        "body": "작업을 루틴으로 저장한 뒤 직접 또는 일정에 따라 실행하세요. 실행마다 프로필별 결과가 남습니다.",
+        "body": "작업을 루틴으로 저장한 뒤 직접 또는 일정에 따라 실행하세요.",
         "action": "에이전트 열기"
       },
       "agentTemplates": {
         "label": "템플릿",
         "title": "템플릿으로 시작하기",
-        "body": "계정, 쇼핑몰, 광고, 리서치, 프로필 상태를 위해 바로 쓸 수 있는 작업입니다. 하나를 골라 빈칸을 채우세요.",
+        "body": "계정, 쇼핑몰, 광고, 리서치, 프로필 상태를 위해 바로 쓸 수 있는 작업입니다.",
         "action": "템플릿 보기"
       }
     },
@@ -4867,7 +5025,8 @@
       "gotIt": "확인",
       "announce": "팁: {{title}}"
     },
-    "showMe": "위치 보기"
+    "showMe": "위치 보기",
+    "agentLine": "Donut에는 프로필에서 작업을 하는 에이전트도 있습니다. 보기"
   },
   "paidWelcome": {
     "title": "{{plan}}에 오신 것을 환영합니다",
@@ -4930,7 +5089,9 @@
     "selectRowNamed": "{{name}} 선택",
     "rowAction": "{{action}}: {{name}}",
     "invertSelection": "선택 반전",
-    "dragToReorder": "드래그해서 순서 변경"
+    "dragToReorder": "드래그해서 순서 변경",
+    "scrollFiltersLeft": "필터 왼쪽으로 스크롤",
+    "scrollFiltersRight": "필터 오른쪽으로 스크롤"
   },
   "feedback": {
     "title": "피드백 보내기",
@@ -5147,7 +5308,12 @@
     "kind": {
       "auto": "매일",
       "manual": "수동"
-    }
+    },
+    "open": "암호화되지 않음",
+    "openFound": "클라우드에 \"{{name}}\"의 암호화되지 않은 복원 지점이 있습니다.",
+    "openDelete": "삭제",
+    "openKeep": "유지",
+    "openDeleted": "복원 지점을 삭제했습니다."
   },
   "entities": {
     "empty": {
@@ -5306,17 +5472,6 @@
     "confirm": "가져오기",
     "lost": "{{device}}이(가) {{profile}}을(를) 가져갔습니다. 여기서 한 변경 사항은 동기화되지 않습니다."
   },
-  "previews": {
-    "description": "창을 클릭하면 여기에서 사용할 수 있습니다.",
-    "back": "모든 창",
-    "showWindow": "창 표시",
-    "liveWindowLabel": "{{name}}의 페이지",
-    "useHere": "{{name}}의 창을 여기에서 사용",
-    "locked": "실행 중인 프로필의 실시간 미리보기는 Pro 이상 요금제에 포함됩니다.",
-    "seePlans": "요금제 보기",
-    "empty": "실행 중인 프로필이 없습니다",
-    "emptyBody": "프로필을 실행하면 여기에 해당 창이 표시됩니다."
-  },
   "whatsNew": {
     "updated": "{{version}}(으)로 업데이트됨",
     "open": "새로운 기능",
@@ -5329,30 +5484,26 @@
     "copyDetails": "세부 정보 복사"
   },
   "agentIntro": {
-    "notNow": "나중에",
     "hide": "숨기기",
     "done": "완료",
     "offer": {
       "title": "에이전트를 사용해 보세요",
-      "body": "이 프로필의 브라우저에서 작업합니다. 실제 작업을 해 보세요: 프록시와 핑거프린트가 일치하는지 확인합니다.",
       "start": "실행"
     },
     "working": {
-      "title": "에이전트가 작업 중입니다",
-      "body": "실시간 창입니다. 계속 작업하셔도 됩니다. 진행 상황은 에이전트 열에 표시됩니다."
+      "title": "에이전트가 작업 중입니다"
     },
     "result": {
-      "title": "확인한 결과입니다",
-      "body": "루틴으로 저장하면 어떤 프로필에서든 다시 실행하거나 일정에 따라 실행할 수 있습니다."
+      "title": "확인한 결과입니다"
     },
     "ended": {
       "title": "작업이 완료되지 않았습니다"
     },
     "saved": {
       "title": "루틴이 저장되었습니다",
-      "body": "표에서 프로필을 선택하고 에이전트 메뉴에서 실행하거나, 에이전트 페이지에서 일정을 지정하세요.",
       "open": "루틴 열기"
-    }
+    },
+    "skip": "건너뛰기"
   },
   "create": {
     "tooltip": "프로필, 그룹, 프록시 또는 VPN 만들기",
@@ -5465,5 +5616,331 @@
     "unsupported": "Donut이 번역할 수 없는 언어입니다: {{from}} → {{to}}",
     "blocked": "이 페이지는 번역할 수 없습니다.",
     "failed": "번역하지 못했습니다."
+  },
+  "credits": {
+    "title": "크레딧",
+    "loading": "크레딧을 불러오는 중",
+    "leftLabel": "남은 크레딧",
+    "left_one": "{{n}} 크레딧 남음",
+    "left_other": "{{n}} 크레딧 남음",
+    "meter": "남은 크레딧 비율",
+    "unlimited": "무제한 크레딧",
+    "unlimitedBody_one": "계약에 크레딧 한도가 없습니다. 이번 달에 {{n}} 크레딧을 사용했습니다.",
+    "unlimitedBody_other": "계약에 크레딧 한도가 없습니다. 이번 달에 {{n}} 크레딧을 사용했습니다.",
+    "ofTotal": "/ {{total}}",
+    "resets": "{{date}}에 초기화",
+    "boughtNote": "만료되지 않음",
+    "giftNote": "{{date}}까지",
+    "buy": "크레딧 구매",
+    "ownerBuys": "크레딧은 팀 소유자가 구매합니다.",
+    "added_one": "{{n}} 크레딧이 추가되었습니다",
+    "added_other": "{{n}} 크레딧이 추가되었습니다",
+    "outTitle": "크레딧이 없습니다",
+    "outAskOwner": "팀 소유자에게 크레딧 구매를 요청하세요.",
+    "botPaused": "일시 중지됨: 크레딧 없음",
+    "botWaits": "크레딧이 없습니다. 크레딧을 구매하면 일정이 다시 시작됩니다.",
+    "botWaitsUntil": "크레딧이 없습니다. 일정은 {{date}} 또는 크레딧 구매 후 다시 시작됩니다.",
+    "botWeek_one": "주당 약 {{n}} 크레딧",
+    "botWeek_other": "주당 약 {{n}} 크레딧",
+    "botWeekOf_one": "주당 약 {{n}} 크레딧. {{left}} 크레딧이 남아 있습니다.",
+    "botWeekOf_other": "주당 약 {{n}} 크레딧. {{left}} 크레딧이 남아 있습니다.",
+    "botWeekOver_one": "주당 약 {{n}} 크레딧이 필요하지만 {{left}}만 남았습니다",
+    "botWeekOver_other": "주당 약 {{n}} 크레딧이 필요하지만 {{left}}만 남았습니다",
+    "kinds": {
+      "agent": "에이전트",
+      "cookieBot": "Cookie Bot",
+      "cloudBrowser": "클라우드 브라우저",
+      "recipes": "레시피",
+      "cloudProfiles": "클라우드 프로필"
+    },
+    "usage": {
+      "title": "사용량",
+      "range": "기간",
+      "days_one": "{{count}}일",
+      "days_other": "{{count}}일",
+      "total_one": "최근 {{count}}일 동안 {{credits}}",
+      "total_other": "최근 {{count}}일 동안 {{credits}}",
+      "byKind": "유형별 사용량",
+      "chart": "일별 크레딧",
+      "keys": "화살표 키로 하루씩 확인할 수 있습니다.",
+      "day": "날짜",
+      "ring_one": "고리 하나는 {{n}} 크레딧",
+      "ring_other": "고리 하나는 {{n}} 크레딧"
+    },
+    "history": {
+      "title": "기록",
+      "purchase": "구매",
+      "grant": "크레딧 지급",
+      "refund": "환불",
+      "other": "변경",
+      "more": "더 보기",
+      "free": "이번 주 무료 크레딧",
+      "earlierPlan": "이전 요금제에서"
+    },
+    "team": {
+      "title": "구성원별 크레딧",
+      "empty": "이 기간에 크레딧을 사용한 사람이 없습니다.",
+      "cloudTitle": "월별 클라우드 브라우저",
+      "runs_one": "{{count}}회 실행",
+      "runs_other": "{{count}}회 실행"
+    },
+    "topUp": {
+      "name": "자동 충전",
+      "off": "자동 충전이 꺼져 있습니다.",
+      "on": "자동 충전이 켜져 있습니다.",
+      "onDetail_one": "자동 충전이 켜져 있습니다. {{below}} 크레딧 미만이 되면 {{n}} 크레딧을 충전합니다.",
+      "onDetail_other": "자동 충전이 켜져 있습니다. {{below}} 크레딧 미만이 되면 {{n}} 크레딧을 충전합니다.",
+      "declined": "카드가 거절되어 자동 충전이 중지되었습니다.",
+      "approval": "은행에서 결제 승인을 요구하여 자동 충전이 중지되었습니다.",
+      "monthlyMax": "자동 충전이 이번 달 한도에 도달했습니다.",
+      "problem": "자동 충전이 중지되었습니다. 웹사이트에서 확인하세요.",
+      "change": "변경",
+      "setUp": "설정"
+    },
+    "free": {
+      "terms": "무료 계정은 컴퓨터마다 하나입니다. 두 번째 계정을 쓰면 이 컴퓨터의 무료 크레딧이 24시간 중단됩니다. 컴퓨터의 코드로 이를 확인합니다.",
+      "privacy": "개인정보 처리방침",
+      "ready_one": "무료 크레딧 {{n}}개. 처음 사용할 때 일주일이 시작됩니다.",
+      "ready_other": "무료 크레딧 {{n}}개. 처음 사용할 때 일주일이 시작됩니다.",
+      "starts": "처음 사용할 때 일주일이 시작됩니다.",
+      "left_one": "무료 크레딧 {{n}}개 남음, {{day}}에 새로 제공",
+      "left_other": "무료 크레딧 {{n}}개 남음, {{day}}에 새로 제공",
+      "usedUp": "{{date}}에 새로 제공됩니다.",
+      "otherAccount": "다른 계정이 이 컴퓨터의 무료 크레딧을 썼습니다. {{date}}에 다시 쓸 수 있습니다.",
+      "blocked": "둘 이상의 계정이 요청해서 이 컴퓨터의 무료 크레딧이 {{date}}까지 중단되었습니다.",
+      "networkLimit": "이 네트워크를 쓰는 무료 계정이 많습니다. 다음 주에 다시 시도하거나 크레딧을 구매하세요.",
+      "updateBrowser": "무료 크레딧을 쓰려면 브라우저를 업데이트하세요.",
+      "next": "{{day}}에 새로 제공"
+    },
+    "renewsLate": "결제가 확인되면 크레딧이 갱신됩니다",
+    "heaps": {
+      "month": "이번 달",
+      "week": "무료",
+      "gift": "선물",
+      "bought": "구매"
+    },
+    "worth_one": "에이전트 작업 약 {{n}}개",
+    "worth_other": "에이전트 작업 약 {{n}}개",
+    "outBody": "크레딧을 더 구매할 때까지 에이전트, Cookie Bot, 클라우드 브라우저가 멈춥니다.",
+    "tasks": {
+      "title": "가장 큰 작업"
+    }
+  },
+  "telegram": {
+    "title": "Telegram",
+    "stepBot": "Telegram에서 @BotFather를 열고 /newbot을 보내세요. 이름은 예를 들어 \"내 Donut 에이전트\"로 정하세요.",
+    "openBotFather": "@BotFather 열기",
+    "stepToken": "@BotFather가 알려 주는 토큰을 붙여넣으세요.",
+    "token": "봇 토큰",
+    "connect": "연결",
+    "connecting": "연결 중…",
+    "safety": "Donut은 Telegram에서 봇 토큰, 비밀번호, 로그인 코드를 절대 묻지 않습니다.",
+    "limits": "이 컴퓨터에서 Donut이 열려 있어야 합니다. Telegram은 봇의 메시지를 읽을 수 있습니다.",
+    "webhook": "지금은 {{host}}에서 이 봇의 메시지를 받습니다. Donut에서 봇을 사용하면 {{host}}에는 더 이상 전달되지 않습니다.",
+    "useBot": "Donut에서 사용",
+    "pairTitle": "휴대전화 연결",
+    "pairBody": "휴대전화로 코드를 스캔한 다음 Telegram에서 시작을 누르세요.",
+    "qrLabel": "내 봇 링크가 담긴 QR 코드",
+    "openLink": "Telegram에서 열기",
+    "expires": "코드는 {{time}}까지 한 번만 쓸 수 있습니다.",
+    "showCode": "코드 표시",
+    "pairFailed": "잘못된 코드가 너무 많이 입력되었습니다. 새 코드를 만드세요.",
+    "writesTo": "에이전트에게 확인이 필요하면 Donut이 {{name}} 님에게 메시지를 보냅니다.",
+    "bot": "봇: @{{username}}",
+    "fullText": "질문을 바로 보내기",
+    "fullTextHint": "끄면 메시지에 확인이 필요한 프로필 이름만 표시되고, 누르면 질문이 보입니다.",
+    "ends": "실행이 끝나면 알리기",
+    "sendTest": "테스트 메시지 보내기",
+    "testSent": "테스트 메시지를 보냈습니다",
+    "unpair": "이 휴대전화 제거",
+    "disconnect": "연결 해제",
+    "disconnectTitle": "Telegram 연결을 해제할까요?",
+    "disconnectBody": "Donut이 봇과 토큰을 삭제합니다. 토큰을 무효로 만들려면 @BotFather에게 /revoke를 보내세요.",
+    "shared": "다른 프로그램이 이 봇을 사용합니다. 두 번째 컴퓨터가 아니라면 @BotFather에서 /revoke로 새 토큰을 만드세요.",
+    "sharedSince": "처음 확인: {{when}}",
+    "newToken": "새 토큰 붙여넣기",
+    "mySecondComputer": "제 두 번째 컴퓨터입니다",
+    "answered": "{{name}}: Telegram에서 답함",
+    "phone": {
+      "notComplete": "이 답변은 완전하지 않습니다.",
+      "lookFirst": "전체 내용은 Donut에 있습니다. 거기서 읽고 승인하세요.",
+      "someAgent": "에이전트",
+      "show": "질문 보기",
+      "stop": "작업 중지",
+      "replyHint": "글로 답하려면 이 메시지에 답장하세요.",
+      "atComputer": "컴퓨터의 Donut에서 직접 해야 합니다. 끝나면 돌려주기를 누르세요.",
+      "onlyInDonut": "캡차나 로그인은 컴퓨터의 Donut에서만 할 수 있습니다.",
+      "cut": "내용이 더 있습니다. 나머지는 Donut에서 읽으세요.",
+      "approved": "승인했습니다.",
+      "declined": "거절했습니다.",
+      "answered": "답변: {{answer}}",
+      "stopped": "작업을 중지했습니다.",
+      "handedBack": "프로필을 돌려주었습니다.",
+      "dismissed": "요청을 닫았습니다.",
+      "answeredInDonut": "Donut에서 답했습니다.",
+      "over": "이제 확인할 필요가 없습니다.",
+      "notOpen": "이 질문은 Donut에서 열려 있지 않습니다.",
+      "openAgain": "아직 아무것도 답하지 않았습니다. 질문에 답장하거나 질문의 버튼을 누르세요.",
+      "useButtons": "이 질문의 버튼을 사용하세요.",
+      "nothingWaits": "확인할 것이 없습니다.",
+      "moreWait": "Donut에 있는 다른 질문: {{count}}",
+      "failed": "실패했습니다. Donut에서 확인하세요.",
+      "profiles": "프로필: {{names}}",
+      "schedule": "일정: {{schedule}}",
+      "aRun": "실행",
+      "endDone": "{{name}}: 완료",
+      "endFailed": "{{name}}: 실패",
+      "endStopped": "{{name}}: 중지됨",
+      "endNoCredits": "{{name}}: 중지됨, 크레딧 없음",
+      "endBudget": "{{name}}: 크레딧 한도에서 중지됨",
+      "endMany": "실행이 끝났습니다",
+      "endCounts": "완료: {{done}}, 실패: {{failed}}, 중지: {{stopped}}",
+      "seeWhy": "이유는 Donut에서 볼 수 있습니다.",
+      "working": "지금 작업 중",
+      "workingNone": "지금 작업 중인 것이 없습니다.",
+      "waiting": "확인 대기: {{count}}",
+      "stopOne": "중지: {{name}}",
+      "stopping": "작업을 중지하는 중입니다.",
+      "paired": "연결되었습니다. 에이전트에게 확인이 필요하면 Donut이 여기에 메시지를 보냅니다.\n\n버튼으로 답하거나 질문에 답장하세요. /status는 지금 작업 중인 것을 보여 주고, /stop은 작업을 중지합니다.\n\n비밀번호나 코드를 보내지 마세요. Telegram은 이 대화를 읽을 수 있습니다. 캡차나 로그인은 컴퓨터의 Donut에서 직접 해야 합니다.",
+      "help": "에이전트에게 확인이 필요하면 Donut이 여기에 메시지를 보냅니다. 버튼으로 답하거나 질문에 답장하세요.\n\n/status 지금 작업 중인 것 보기\n/stop 작업 중지\n\n컴퓨터에서 Donut이 열려 있어야 합니다.",
+      "removed": "이 대화는 더 이상 Donut에 연결되어 있지 않습니다.",
+      "test": "Donut에서 보낸 테스트입니다.",
+      "commandStatus": "지금 작업 중인 것 보기",
+      "commandStop": "작업 중지",
+      "commandHelp": "답하는 방법",
+      "yesWords": "네, 예, 응, 승인, ok, yes",
+      "noWords": "아니요, 아니오, 아니, 거절, no"
+    },
+    "needsLook": "Telegram 확인 필요"
+  },
+  "agentTasks": {
+    "givenBy": "{{name}}에서 보냄",
+    "givenByApi": "로컬 API에서 보냄",
+    "fromAccount": "내 계정에서"
+  },
+  "cloudProfiles": {
+    "title_one": "프로필 {{count}}개를 클라우드에 동기화",
+    "title_other": "프로필 {{count}}개를 클라우드에 동기화",
+    "once_one": "프로필마다 한 번만 듭니다. {{left}} 크레딧이 남아 있습니다.",
+    "once_other": "프로필마다 한 번만 듭니다. {{left}} 크레딧이 남아 있습니다.",
+    "freeOnes_one": "프로필 {{count}}개는 전에 클라우드에 있어서 무료입니다",
+    "freeOnes_other": "프로필 {{count}}개는 전에 클라우드에 있어서 무료입니다",
+    "storage_one": "저장 공간: 1GB마다 월 {{n}} 크레딧",
+    "storage_other": "저장 공간: 1GB마다 월 {{n}} 크레딧",
+    "start_one": "동기화, {{n}} 크레딧",
+    "start_other": "동기화, {{n}} 크레딧",
+    "blocked": {
+      "plan": "클라우드 프로필은 Solo, Pro, Team에 포함됩니다.",
+      "role": "팀에서의 역할로는 클라우드에서 프로필을 시작할 수 없습니다.",
+      "storage_one": "저장 공간 {{n}} 크레딧이 아직 결제되지 않았습니다. 결제되면 새 프로필을 시작할 수 있습니다. 클라우드의 프로필은 계속 동기화됩니다.",
+      "storage_other": "저장 공간 {{n}} 크레딧이 아직 결제되지 않았습니다. 결제되면 새 프로필을 시작할 수 있습니다. 클라우드의 프로필은 계속 동기화됩니다.",
+      "credits_one": "{{n}} 크레딧이 필요하고 {{left}} 크레딧이 남아 있습니다.",
+      "credits_other": "{{n}} 크레딧이 필요하고 {{left}} 크레딧이 남아 있습니다.",
+      "other": "지금은 클라우드에서 새 프로필을 시작할 수 없습니다."
+    },
+    "name": "클라우드 프로필",
+    "count_one": "프로필 {{count}}개",
+    "count_other": "프로필 {{count}}개",
+    "perMonth_one": "저장 공간에 월 약 {{n}} 크레딧",
+    "perMonth_other": "저장 공간에 월 약 {{n}} 크레딧",
+    "openNote_one": "저장 공간 {{n}} 크레딧이 아직 결제되지 않았습니다. 다음 월간 크레딧으로 결제됩니다.",
+    "openNote_other": "저장 공간 {{n}} 크레딧이 아직 결제되지 않았습니다. 다음 월간 크레딧으로 결제됩니다.",
+    "size": "클라우드에 {{size}}"
+  },
+  "profileGrid": {
+    "view": {
+      "label": "프로필 보기",
+      "grid": "격자",
+      "table": "표"
+    },
+    "size": "타일 크기",
+    "count_one": "프로필 {{count}}개",
+    "count_other": "프로필 {{count}}개",
+    "countOf_one": "프로필 {{count}}개 중 {{shown}}개",
+    "countOf_other": "프로필 {{count}}개 중 {{shown}}개",
+    "open_one": "{{count}}개 열림",
+    "open_other": "{{count}}개 열림",
+    "cloud": "클라우드에서 실행 중",
+    "elsewhere": "다른 기기에서 사용 중",
+    "foreign": "{{os}}에서 만듦",
+    "window": "{{name}}의 페이지",
+    "offer": {
+      "title": "프로필을 보는 새로운 방법",
+      "body": "격자 또는 표 중에서 고르세요. 언제든지 바꿀 수 있습니다.",
+      "grid": "프로필마다 타일이 하나씩 있습니다. 실행 중에는 페이지를 볼 수도 있습니다.",
+      "table": "프로필마다 한 줄씩, 원하는 열과 함께 보입니다.",
+      "use": "이 보기 사용"
+    },
+    "holder": {
+      "asked": "{{name}} 님에게 요청함",
+      "waiting": "답변 대기 중",
+      "agreed": "{{name}} 님이 수락함",
+      "saving": "저장 중"
+    }
+  },
+  "groupSuggestions": {
+    "line_one": "프로필 {{count}}개에 맞는 그룹이 있습니다. 정리할까요?",
+    "line_other": "프로필 {{count}}개에 맞는 그룹이 있습니다. 정리할까요?",
+    "title_one": "프로필 {{count}}개 정리",
+    "title_other": "프로필 {{count}}개 정리",
+    "move_one": "프로필 {{count}}개 이동",
+    "move_other": "프로필 {{count}}개 이동",
+    "moved_one": "프로필 {{count}}개를 이동했습니다",
+    "moved_other": "프로필 {{count}}개를 이동했습니다",
+    "action": "그룹으로 정리",
+    "review": "검토",
+    "dismiss": "이 줄 숨기기",
+    "notNow": "나중에",
+    "never": "다시 보지 않기",
+    "hint": "프로필을 클릭하면 제외됩니다. 끌어서 다른 그룹에 넣을 수 있습니다.",
+    "new": "새 그룹",
+    "nameOfNew": "새 그룹 이름",
+    "working": "프로필을 살펴보고 있습니다. 정보는 이 컴퓨터에만 남습니다.",
+    "nothing": "그룹이 없는 프로필 중 확실히 맞는 그룹이 없습니다.",
+    "reasons": {
+      "namesStart": "이름이 ‘{{text}}’(으)로 시작",
+      "namesContain": "이름에 ‘{{text}}’ 포함",
+      "tagged": "모두 ‘{{text}}’ 태그",
+      "signedIn": "모두 {{text}}에 로그인됨",
+      "startPage": "모두 시작할 때 {{text}} 열기",
+      "uses": "모두 {{text}} 사용",
+      "notesMention": "메모에 {{text}} 있음",
+      "country": "프록시: {{text}}",
+      "extensions": "확장 프로그램이 같음",
+      "sites": "사이트: {{text}}",
+      "nameOrSite": "이름이나 사이트에 ‘{{text}}’",
+      "namesCountry": "이름에 국가 표시: {{text}}",
+      "namesTopic": {
+        "social": "소셜 미디어 관련 이름",
+        "shops": "쇼핑몰 관련 이름",
+        "ads": "광고 관련 이름",
+        "crypto": "암호화폐 관련 이름",
+        "private": "개인 생활 관련 이름",
+        "testing": "테스트 관련 이름",
+        "games": "게임 관련 이름",
+        "research": "조사 관련 이름",
+        "betting": "베팅 관련 이름",
+        "jobs": "채용 관련 이름",
+        "dating": "데이팅 관련 이름",
+        "mail": "메일 관련 이름"
+      },
+      "mailAddresses": "이름이 메일 주소"
+    },
+    "topics": {
+      "social": "소셜 미디어",
+      "shops": "쇼핑몰",
+      "ads": "광고",
+      "crypto": "암호화폐",
+      "private": "개인",
+      "testing": "테스트",
+      "games": "게임",
+      "research": "조사",
+      "betting": "베팅",
+      "jobs": "채용",
+      "dating": "데이팅",
+      "mail": "메일"
+    },
+    "more_one": "외 {{count}}개",
+    "more_other": "외 {{count}}개"
   }
 }

@@ -1,0 +1,926 @@
+{
+ "account-status-checker": [
+  "tài khoản bị khóa hoặc hạn chế",
+  "cảnh báo ở mọi tài khoản"
+ ],
+ "check-multiple-gmail-accounts": [
+  "đọc mọi hộp thư",
+  "thư chưa đọc",
+  "thư nào cần trả lời"
+ ],
+ "platform-notices": [
+  "thông báo của nền tảng",
+  "vi phạm chính sách"
+ ],
+ "warm-up-profile": [
+  "làm ấm tài khoản",
+  "nuôi nick mới",
+  "tạo cookie"
+ ],
+ "signed-in-devices-check": [
+  "thiết bị lạ",
+  "ai vào tài khoản của tôi",
+  "bị hack"
+ ],
+ "password-age-check": [
+  "mật khẩu cũ",
+  "đổi mật khẩu"
+ ],
+ "account-recovery-check": [
+  "không vào được tài khoản",
+  "xác thực hai bước"
+ ],
+ "payment-method-expiry": [
+  "thẻ tín dụng hết hạn",
+  "cập nhật thanh toán"
+ ],
+ "connected-apps-review": [
+  "gỡ quyền ứng dụng",
+  "dịch vụ đã kết nối"
+ ],
+ "team-access-review": [
+  "nhân viên cũ còn quyền",
+  "phân quyền"
+ ],
+ "account-profile-consistency": [
+  "tiểu sử giống nhau mọi nơi",
+  "mô tả sai"
+ ],
+ "subscription-renewals": [
+  "hủy gói thuê bao",
+  "mỗi tháng trả gì",
+  "lần trừ tiền tới"
+ ],
+ "storage-quota-check": [
+  "hết dung lượng",
+  "hộp thư đầy",
+  "đám mây đầy"
+ ],
+ "login-alerts-review": [
+  "đăng nhập đáng ngờ",
+  "cảnh báo bảo mật"
+ ],
+ "post-to-multiple-accounts": [
+  "đăng khắp nơi",
+  "up ảnh lên mọi tài khoản",
+  "một bài cho nhiều mạng"
+ ],
+ "content-calendar-posting": [
+  "lịch nội dung",
+  "đăng bài theo kế hoạch"
+ ],
+ "auto-reply-comments": [
+  "trả lời bình luận",
+  "trả lời người theo dõi"
+ ],
+ "social-media-inbox": [
+  "tin nhắn riêng",
+  "mọi inbox một chỗ"
+ ],
+ "social-stats-table": [
+  "tôi có bao nhiêu người theo dõi",
+  "lượt tiếp cận",
+  "báo cáo mạng xã hội"
+ ],
+ "post-in-local-language": [
+  "dịch bài đăng",
+  "đăng bằng tiếng khác"
+ ],
+ "youtube-channel-stats": [
+  "số người đăng ký kênh",
+  "so sánh kênh"
+ ],
+ "best-posts-report": [
+  "bài hiệu quả nhất",
+  "nội dung nào chạy tốt"
+ ],
+ "scheduled-posts-check": [
+  "lỗi trong bài hẹn giờ"
+ ],
+ "bio-link-check": [
+  "link trong hồ sơ hỏng"
+ ],
+ "mentions-and-tags": [
+  "ai gắn thẻ tôi",
+  "nhắc đến"
+ ],
+ "hashtag-research": [
+  "hashtag tốt",
+  "thẻ phổ biến"
+ ],
+ "competitor-social-tracker": [
+  "đối thủ đăng gì"
+ ],
+ "trending-topics-by-country": [
+  "đang thịnh hành gì",
+  "chủ đề nóng"
+ ],
+ "old-posts-cleanup": [
+  "xóa bài cũ",
+  "khuyến mãi đã hết hạn"
+ ],
+ "instagram-comments-to-excel": [
+  "xuất bình luận Instagram",
+  "chọn người trúng thưởng"
+ ],
+ "marketplace-orders": [
+  "đơn mới",
+  "hôm nay gửi gì",
+  "đơn của mọi cửa hàng"
+ ],
+ "shop-daily-report": [
+  "hôm qua bán được bao nhiêu",
+  "doanh thu ngày"
+ ],
+ "amazon-account-health": [
+  "Amazon có khóa tôi không",
+  "hiệu suất người bán"
+ ],
+ "amazon-buy-box-tracker": [
+  "ai giữ buy box",
+  "người khác bán trên sản phẩm của tôi"
+ ],
+ "amazon-buyer-messages": [
+  "trả lời người mua",
+  "chăm sóc khách Amazon"
+ ],
+ "product-review-replies": [
+  "trả lời đánh giá xấu về sản phẩm",
+  "một sao"
+ ],
+ "amazon-returns-report": [
+  "vì sao khách trả hàng",
+  "tỷ lệ hoàn hàng"
+ ],
+ "listing-problems": [
+  "sản phẩm bị ẩn",
+  "tin bán bị chặn"
+ ],
+ "listing-quality-check": [
+  "sửa tiêu đề sản phẩm",
+  "ảnh đẹp hơn"
+ ],
+ "low-stock-alert": [
+  "sắp hết tồn kho",
+  "nhập thêm hàng",
+  "kho gần cạn"
+ ],
+ "late-shipments": [
+  "đơn chưa gửi",
+  "giao trễ"
+ ],
+ "payout-check": [
+  "khi nào nhận tiền",
+  "tiền bị giữ"
+ ],
+ "marketplace-fees-report": [
+  "phí sàn",
+  "hoa hồng bán hàng"
+ ],
+ "marketplace-copycat-monitor": [
+  "bị lấy trộm ảnh sản phẩm",
+  "hàng nhái",
+  "sao chép tin"
+ ],
+ "open-cases-and-claims": [
+  "khách mở khiếu nại",
+  "tranh chấp có hạn"
+ ],
+ "listing-update-from-sheet": [
+  "đổi giá hàng loạt",
+  "cập nhật kho từ Excel"
+ ],
+ "new-listing-from-sheet": [
+  "đăng nhiều sản phẩm",
+  "nhập danh mục"
+ ],
+ "listing-translation-check": [
+  "bản dịch sản phẩm kém"
+ ],
+ "product-questions": [
+  "câu hỏi của người mua chưa trả lời"
+ ],
+ "best-sellers-list": [
+  "món bán chạy trong cửa hàng của tôi"
+ ],
+ "category-bestseller-research": [
+  "bán gì trên Amazon",
+  "ý tưởng sản phẩm",
+  "ngách"
+ ],
+ "missing-listings-check": [
+  "sản phẩm còn thiếu trong cửa hàng"
+ ],
+ "etsy-competitor-analysis": [
+  "xem cửa hàng Etsy khác",
+  "họ bán bao nhiêu"
+ ],
+ "search-ads-by-country": [
+  "ai chạy quảng cáo từ khóa của tôi"
+ ],
+ "ad-spend-report": [
+  "hôm qua tiêu bao nhiêu quảng cáo",
+  "giá mỗi nhấp"
+ ],
+ "competitor-ads": [
+  "xem quảng cáo đối thủ",
+  "thư viện quảng cáo"
+ ],
+ "affiliate-link-checker": [
+  "link tiếp thị còn chạy không",
+  "ưu đãi đã hết"
+ ],
+ "redirect-check-by-country": [
+  "link này dẫn đi đâu",
+  "chuyển hướng theo nước"
+ ],
+ "disapproved-ads-checker": [
+  "quảng cáo bị từ chối",
+  "không được duyệt"
+ ],
+ "landing-page-checker": [
+  "thử trang đích",
+  "trang sau quảng cáo"
+ ],
+ "ad-spend-tracker": [
+  "vượt ngân sách",
+  "còn bao nhiêu tiền quảng cáo"
+ ],
+ "ad-account-billing": [
+  "thanh toán quảng cáo lỗi",
+  "số dư tài khoản quảng cáo"
+ ],
+ "search-term-review": [
+  "nhấp vô ích",
+  "từ khóa phủ định"
+ ],
+ "affiliate-commission-report": [
+  "kiếm được bao nhiêu từ tiếp thị liên kết"
+ ],
+ "affiliate-program-comparison": [
+  "chương trình liên kết nào trả nhiều"
+ ],
+ "brand-bidding-check": [
+  "đối thủ chạy quảng cáo tên thương hiệu của tôi"
+ ],
+ "ad-comments-check": [
+  "bình luận xấu dưới quảng cáo"
+ ],
+ "marketplace-sponsored-results": [
+  "sản phẩm tài trợ của đối thủ"
+ ],
+ "conversion-tracking-check": [
+  "pixel không đếm",
+  "thiếu chuyển đổi"
+ ],
+ "price-by-country": [
+  "mua ở đâu rẻ nhất",
+  "giá trên thế giới",
+  "mua ở nước ngoài"
+ ],
+ "subscription-price-by-country": [
+  "gói thuê bao rẻ hơn ở nước khác",
+  "giá Netflix"
+ ],
+ "app-store-price-by-country": [
+  "ứng dụng rẻ hơn ở nước khác"
+ ],
+ "shipping-cost-by-country": [
+  "phí gửi quốc tế",
+  "thuế nhập khẩu"
+ ],
+ "stock-by-country": [
+  "nước nào còn hàng"
+ ],
+ "competitor-price-tracker": [
+  "đối thủ giảm giá",
+  "tôi có bán đắt quá không",
+  "theo dõi giá"
+ ],
+ "amazon-price-tracker": [
+  "lịch sử giá Amazon",
+  "chờ giảm giá"
+ ],
+ "price-drop-alert": [
+  "báo khi giảm giá",
+  "săn sale"
+ ],
+ "back-in-stock-alert": [
+  "có hàng lại",
+  "hết hàng",
+  "cỡ của tôi có lại"
+ ],
+ "map-price-monitor": [
+  "cửa hàng bán dưới giá đề xuất",
+  "phá giá"
+ ],
+ "cheapest-shop-finder": [
+  "mua ở đâu rẻ",
+  "so sánh cửa hàng"
+ ],
+ "grocery-price-comparison": [
+  "siêu thị rẻ nhất",
+  "danh sách đi chợ",
+  "giá thực phẩm"
+ ],
+ "coupon-code-check": [
+  "mã giảm giá dùng được",
+  "phiếu giảm giá"
+ ],
+ "marketplace-listing-alerts": [
+  "đồ cũ gần tôi",
+  "rao vặt",
+  "đồ second-hand"
+ ],
+ "product-comparison-table": [
+  "nên mua cái nào",
+  "so hai mẫu"
+ ],
+ "tariff-comparison": [
+  "đổi gói internet",
+  "gói cước điện thoại",
+  "bảo hiểm xe",
+  "tiền điện"
+ ],
+ "wishlist-price-check": [
+  "danh sách yêu thích giảm giá"
+ ],
+ "new-product-watch": [
+  "hàng mới của cửa hàng",
+  "bộ sưu tập mới"
+ ],
+ "used-car-price-tracker": [
+  "xe cũ",
+  "ô tô đã qua sử dụng",
+  "giá xe hợp lý"
+ ],
+ "domain-price-comparison": [
+  "mua tên miền rẻ"
+ ],
+ "hotel-price-by-country": [
+  "khách sạn rẻ hơn khi xem từ nước khác"
+ ],
+ "flight-price-by-country": [
+  "mua vé bay từ nước khác"
+ ],
+ "flight-price-alert": [
+  "vé rẻ",
+  "báo khi vé bay giảm"
+ ],
+ "hotel-rate-parity": [
+  "khách sạn của tôi rẻ hơn trên Booking"
+ ],
+ "hotel-shortlist": [
+  "ở đâu",
+  "khách sạn tốt",
+  "chỗ nghỉ"
+ ],
+ "holiday-rental-search": [
+  "nhà nghỉ dưỡng",
+  "villa có hồ bơi"
+ ],
+ "car-rental-compare": [
+  "thuê xe tự lái"
+ ],
+ "train-ticket-compare": [
+  "vé tàu",
+  "đi tàu"
+ ],
+ "visa-requirements": [
+  "có cần visa không",
+  "quy định nhập cảnh"
+ ],
+ "trip-itinerary-from-mail": [
+  "lịch trình chuyến đi",
+  "các đặt chỗ của tôi"
+ ],
+ "restaurant-table-watch": [
+  "đặt bàn",
+  "nhà hàng kín chỗ",
+  "ăn tối"
+ ],
+ "event-ticket-watch": [
+  "vé hòa nhạc",
+  "vé bóng đá",
+  "mở bán sớm"
+ ],
+ "baggage-fee-comparison": [
+  "hành lý xách tay",
+  "phí vali"
+ ],
+ "google-rank-by-country": [
+  "web tôi đứng thứ mấy",
+  "xếp hạng Google",
+  "trang nhất"
+ ],
+ "google-results-by-country": [
+  "Google hiện gì ở nước khác"
+ ],
+ "local-rank-check": [
+  "được tìm thấy trên bản đồ",
+  "SEO địa phương",
+  "gần tôi"
+ ],
+ "youtube-rank-by-country": [
+  "video của tôi trong tìm kiếm YouTube"
+ ],
+ "app-store-rank-by-country": [
+  "vị trí ứng dụng trong cửa hàng"
+ ],
+ "marketplace-search-rank": [
+  "vị trí sản phẩm trong tìm kiếm Amazon"
+ ],
+ "search-suggestions-by-country": [
+  "người ta gõ gì",
+  "gợi ý tự động"
+ ],
+ "keyword-ideas-by-country": [
+  "tìm từ khóa",
+  "lượng tìm kiếm"
+ ],
+ "ai-answer-mentions": [
+  "ChatGPT có giới thiệu mình không",
+  "hiện diện trong AI"
+ ],
+ "featured-snippet-check": [
+  "vị trí số 0",
+  "đoạn trích nổi bật"
+ ],
+ "search-console-report": [
+  "lượt nhấp từ Google",
+  "giảm lượng truy cập"
+ ],
+ "indexed-pages-check": [
+  "trang không có trên Google",
+  "chưa lập chỉ mục"
+ ],
+ "meta-tags-check": [
+  "tiêu đề quá dài",
+  "thiếu mô tả"
+ ],
+ "seo-audit-prompt": [
+  "vì sao trang không lên hạng",
+  "sửa bài viết"
+ ],
+ "web-page-to-table": [
+  "cào dữ liệu web",
+  "chép danh sách sang Excel"
+ ],
+ "company-list-enrichment": [
+  "bổ sung thông tin công ty",
+  "số nhân viên"
+ ],
+ "google-maps-to-excel": [
+  "doanh nghiệp quanh đây",
+  "số điện thoại và địa chỉ",
+  "tìm khách hàng"
+ ],
+ "directory-to-sheet": [
+  "danh bạ công ty",
+  "trang vàng"
+ ],
+ "supplier-catalog-to-table": [
+  "giá sỉ",
+  "tìm nhà sản xuất"
+ ],
+ "exhibitor-list-to-excel": [
+  "đơn vị triển lãm",
+  "liên hệ ở hội chợ"
+ ],
+ "download-all-pdfs-from-website": [
+  "tải mọi tài liệu",
+  "sách hướng dẫn"
+ ],
+ "product-review-analysis": [
+  "khách chê gì",
+  "tóm tắt đánh giá"
+ ],
+ "youtube-comments-to-excel": [
+  "xuất bình luận YouTube",
+  "người xem hỏi gì"
+ ],
+ "app-reviews-by-country": [
+  "người dùng nói gì về ứng dụng"
+ ],
+ "news-by-country": [
+  "báo nước ngoài",
+  "tin tức",
+  "tiêu đề"
+ ],
+ "competitor-analysis-prompt": [
+  "so với đối thủ",
+  "phân tích thị trường"
+ ],
+ "pricing-page-table": [
+  "đối thủ thu bao nhiêu",
+  "bảng giá"
+ ],
+ "fact-check-list": [
+  "có đúng không",
+  "kiểm chứng",
+  "tin giả"
+ ],
+ "research-brief": [
+  "tìm hiểu một chủ đề",
+  "tóm tắt có nguồn"
+ ],
+ "forum-thread-summary": [
+  "tóm tắt chủ đề dài",
+  "ý kiến diễn đàn"
+ ],
+ "press-coverage-list": [
+  "ai viết về chúng tôi",
+  "điểm báo"
+ ],
+ "event-list": [
+  "hội nghị",
+  "cuối tuần có gì",
+  "hội chợ"
+ ],
+ "funding-search": [
+  "tài trợ",
+  "hỗ trợ của nhà nước",
+  "vốn khởi nghiệp"
+ ],
+ "trademark-check": [
+  "tên còn trống không",
+  "đăng ký nhãn hiệu"
+ ],
+ "company-register-lookup": [
+  "công ty có thật không",
+  "đăng ký kinh doanh",
+  "mã số thuế"
+ ],
+ "return-policy-comparison": [
+  "được trả hàng trong bao lâu",
+  "hoàn tiền"
+ ],
+ "menu-price-comparison": [
+  "pizza nơi khác giá bao nhiêu",
+  "giá nhà hàng"
+ ],
+ "google-reviews-to-excel": [
+  "xuất đánh giá Google"
+ ],
+ "website-change-monitor": [
+  "báo khi trang thay đổi",
+  "theo dõi website"
+ ],
+ "page-word-alert": [
+  "báo khi có một từ xuất hiện"
+ ],
+ "competitor-website-monitor": [
+  "đối thủ có gì mới"
+ ],
+ "terms-of-service-tracker": [
+  "điều khoản đổi gì",
+  "chính sách riêng tư"
+ ],
+ "job-posting-tracker": [
+  "công ty nào đang tuyển",
+  "vị trí mới"
+ ],
+ "reddit-keyword-monitor": [
+  "có người tìm công cụ trên Reddit"
+ ],
+ "brand-mention-monitoring": [
+  "họ nói gì về chúng tôi",
+  "danh tiếng trên mạng"
+ ],
+ "review-score-monitor": [
+  "điểm bị tụt",
+  "sao Trustpilot"
+ ],
+ "tender-alerts": [
+  "đấu thầu",
+  "mua sắm công",
+  "hồ sơ mời thầu"
+ ],
+ "instagram-shadowban-check": [
+  "không ai thấy bài của tôi",
+  "giảm tiếp cận",
+  "bị ẩn bài",
+  "bóp tương tác"
+ ],
+ "status-page-check": [
+  "dịch vụ sập",
+  "sự cố"
+ ],
+ "domain-expiry-check": [
+  "tên miền sắp hết hạn",
+  "gia hạn tên miền"
+ ],
+ "similar-domain-watch": [
+  "web giả mạo tên mình",
+  "lừa đảo"
+ ],
+ "changelog-tracker": [
+  "phiên bản mới",
+  "cập nhật phần mềm"
+ ],
+ "regulation-watch": [
+  "luật mới",
+  "quy định thay đổi"
+ ],
+ "appointment-slot-watch": [
+  "lịch hẹn sớm hơn",
+  "hẹn bác sĩ",
+  "hộ chiếu"
+ ],
+ "parcel-tracking": [
+  "gói hàng ở đâu",
+  "theo dõi vận đơn",
+  "giao hàng"
+ ],
+ "new-video-alert": [
+  "video mới của kênh"
+ ],
+ "checkout-by-country": [
+  "khách nước ngoài thanh toán được không",
+  "thử giỏ hàng"
+ ],
+ "cookie-banner-checker": [
+  "thông báo cookie có hợp pháp không",
+  "GDPR"
+ ],
+ "website-block-check": [
+  "web không mở được ở nước khác",
+  "bị chặn"
+ ],
+ "page-speed-by-country": [
+  "web chậm",
+  "thời gian tải"
+ ],
+ "language-version-check": [
+  "web thiếu bản dịch",
+  "lẫn ngôn ngữ"
+ ],
+ "email-delivery-check": [
+  "thư của tôi vào spam",
+  "bản tin không đến"
+ ],
+ "website-qa-checklist": [
+  "kiểm tra web trước khi ra mắt",
+  "tìm lỗi"
+ ],
+ "sign-up-form-test": [
+  "người dùng không đăng ký được"
+ ],
+ "release-smoke-test": [
+  "hỏng gì sau khi cập nhật"
+ ],
+ "broken-link-checker": [
+  "link chết",
+  "lỗi 404"
+ ],
+ "contact-form-test": [
+  "tin nhắn từ web không đến",
+  "biểu mẫu không gửi"
+ ],
+ "accessibility-check": [
+  "web cho người khiếm thị"
+ ],
+ "website-proofreading": [
+  "sai chính tả",
+  "sửa văn bản",
+  "ngữ pháp"
+ ],
+ "link-preview-check": [
+  "sai ảnh khi chia sẻ",
+  "xem trước trên Zalo"
+ ],
+ "legal-pages-check": [
+  "thiếu chính sách riêng tư"
+ ],
+ "download-invoices-from-portals": [
+  "tải mọi biên lai",
+  "hóa đơn cho kế toán",
+  "thiếu hóa đơn"
+ ],
+ "amazon-invoices-download": [
+  "hóa đơn Amazon để khai thuế"
+ ],
+ "expense-table": [
+  "tôi tiêu vào gì",
+  "chi phí công tác"
+ ],
+ "unpaid-invoice-check": [
+  "ai chưa trả tiền",
+  "công nợ",
+  "nhắc thanh toán"
+ ],
+ "bank-statement-download": [
+  "sao kê ngân hàng"
+ ],
+ "cloud-cost-report": [
+  "vì sao hóa đơn AWS cao",
+  "chi phí máy chủ"
+ ],
+ "fill-web-form-from-excel": [
+  "tự động nhập liệu vào biểu mẫu"
+ ],
+ "crm-update-from-sheet": [
+  "nhập liên hệ vào CRM",
+  "cập nhật khách hàng"
+ ],
+ "sheet-cleanup": [
+  "xóa dòng trùng",
+  "dọn Excel"
+ ],
+ "calendar-week-overview": [
+  "tuần này có gì",
+  "cuộc họp"
+ ],
+ "unsubscribe-newsletters": [
+  "chặn thư quảng cáo",
+  "ngừng nhận thư"
+ ],
+ "email-attachments-download": [
+  "lưu tệp đính kèm"
+ ],
+ "supplier-order-status": [
+  "hàng đặt nhà cung cấp ở đâu"
+ ],
+ "vat-number-check": [
+  "mã số VAT có hợp lệ không"
+ ],
+ "amazon-order-history-to-excel": [
+  "tôi tiêu bao nhiêu trên Amazon",
+  "đồ đã mua"
+ ],
+ "support-ticket-triage": [
+  "khách nào gấp",
+  "sắp xếp yêu cầu"
+ ],
+ "google-review-reply": [
+  "trả lời đánh giá Google",
+  "khách không hài lòng",
+  "đánh giá xấu"
+ ],
+ "order-status-replies": [
+  "khách hỏi hàng đang ở đâu"
+ ],
+ "refund-request-list": [
+  "khách đòi hoàn tiền"
+ ],
+ "translated-support-replies": [
+  "khách viết bằng tiếng khác"
+ ],
+ "follow-up-reminders": [
+  "không ai trả lời",
+  "nhắc lại"
+ ],
+ "faq-from-tickets": [
+  "câu hỏi thường gặp",
+  "viết FAQ"
+ ],
+ "customer-feedback-table": [
+  "khách muốn gì",
+  "phân tích góp ý"
+ ],
+ "help-center-check": [
+  "bài trợ giúp lỗi thời"
+ ],
+ "job-search-table": [
+  "kiếm việc",
+  "tin tuyển dụng",
+  "vị trí trống"
+ ],
+ "remote-jobs-by-country": [
+  "làm việc tại nhà",
+  "việc từ xa"
+ ],
+ "job-application-status": [
+  "công ty đã trả lời chưa",
+  "phỏng vấn"
+ ],
+ "job-application-form": [
+  "tự động ứng tuyển",
+  "gửi CV"
+ ],
+ "salary-research": [
+  "lương bao nhiêu",
+  "thu nhập",
+  "mức lương"
+ ],
+ "company-research-prompt": [
+  "chuẩn bị phỏng vấn",
+  "thông tin công ty"
+ ],
+ "job-ad-visibility": [
+  "không ai ứng tuyển tin của mình"
+ ],
+ "freelance-project-search": [
+  "việc cho freelancer",
+  "làm thêm"
+ ],
+ "property-listings-to-table": [
+  "nhà bán",
+  "danh sách bất động sản"
+ ],
+ "rental-listing-alert": [
+  "nhà cho thuê",
+  "phòng trọ",
+  "tìm nhà"
+ ],
+ "property-price-reductions": [
+  "nhà giảm giá"
+ ],
+ "rent-price-by-area": [
+  "tiền thuê bao nhiêu",
+  "khu rẻ"
+ ],
+ "property-ad-check": [
+  "có ai xem tin nhà của tôi"
+ ],
+ "host-calendar-check": [
+  "đêm trống",
+  "trùng đặt phòng",
+  "khách ở"
+ ],
+ "business-listing-check": [
+  "sai giờ mở cửa trên mạng",
+  "hồ sơ doanh nghiệp"
+ ],
+ "opening-hours-table": [
+  "mấy giờ đóng cửa",
+  "chủ nhật có mở không"
+ ],
+ "local-service-comparison": [
+  "thợ sửa ống nước",
+  "thợ gần đây",
+  "nha sĩ tốt"
+ ],
+ "course-deadlines": [
+  "bài tập về nhà",
+  "tuần này nộp gì"
+ ],
+ "grades-overview": [
+  "điểm của tôi",
+  "điểm trung bình"
+ ],
+ "course-comparison": [
+  "khóa học online cho người mới",
+  "học"
+ ],
+ "paper-search": [
+  "bài báo khoa học",
+  "tài liệu tham khảo",
+  "nghiên cứu"
+ ],
+ "scholarship-search": [
+  "tiền đi học",
+  "du học"
+ ],
+ "reading-list-from-course": [
+  "sách của môn học",
+  "cần đọc gì"
+ ],
+ "exam-dates-check": [
+  "khi nào thi",
+  "đăng ký thi"
+ ],
+ "library-loan-check": [
+  "trả sách",
+  "thư viện"
+ ],
+ "citation-check": [
+  "kiểm tra danh mục tham khảo",
+  "nguồn bịa"
+ ],
+ "proxy-fingerprint-match": [
+  "hồ sơ trông có thật không",
+  "múi giờ không khớp IP"
+ ],
+ "still-signed-in": [
+  "bị đăng xuất chưa",
+  "phiên hết hạn"
+ ],
+ "block-and-captcha-check": [
+  "web chặn tôi",
+  "từ chối truy cập"
+ ],
+ "dns-webrtc-leak-check": [
+  "có lộ IP thật không",
+  "rò rỉ IP",
+  "kiểm tra VPN"
+ ],
+ "ip-reputation-check": [
+  "IP trong danh sách đen",
+  "proxy xấu"
+ ],
+ "ip-location-comparison": [
+  "web hiện sai thành phố"
+ ],
+ "connection-speed-check": [
+  "proxy chậm",
+  "tốc độ mạng"
+ ],
+ "site-language-check": [
+  "web sai ngôn ngữ",
+  "sai tiền tệ"
+ ],
+ "profile-inventory": [
+  "hồ sơ này có tài khoản nào"
+ ]
+}

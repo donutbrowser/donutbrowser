@@ -55,6 +55,16 @@ pub fn agent_finished(profile_id: &str) {
   });
 }
 
+/// Whether a call of a connected agent acts on `profile_id` right now.
+pub fn agent_acting_in(profile_id: &str) -> bool {
+  with_state(|state| {
+    state
+      .agent_busy
+      .get(profile_id)
+      .is_some_and(|(running, _)| *running > 0)
+  })
+}
+
 fn agent_acting(state: &State, profile_id: &str, now: Instant) -> bool {
   state
     .agent_busy

@@ -3,6 +3,7 @@
 //! cloud keeps them; a task's prompt gets the ones its routine picked and the
 //! ones written for its site.
 
+use crate::access::plans::{self, Plan};
 use crate::cloud_errors::FailureCodes;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -146,13 +147,14 @@ static KNOWN: Mutex<Option<(Instant, Vec<Playbook>)>> = Mutex::new(None);
 static READS: crate::log_streak::Streak =
   crate::log_streak::Streak::new(module_path!(), "Agent playbooks read");
 
-fn forget() {
+/// The next task reads the list again.
+pub fn forget() {
   if let Ok(mut known) = KNOWN.lock() {
     *known = None;
   }
 }
 
-async fn fetch() -> Result<Vec<Playbook>, String> {
+pub async fn fetch() -> Result<Vec<Playbook>, String> {
   #[cfg(feature = "e2e")]
   if super::mock::active() {
     return Ok(super::mock::playbooks());
@@ -214,12 +216,13 @@ pub async fn create_agent_playbook(playbook: PlaybookDraft) -> Result<Playbook, 
   #[cfg(feature = "e2e")]
   if super::mock::active() {
     let saved = super::mock::save_playbook(None, draft)?;
+    plans::made_here(Plan::playbook(&saved)).await;
     changed();
     return Ok(saved);
   }
   let url = format!("{}/playbooks", super::cloud::base());
   let body = serde_json::to_value(draft).unwrap_or(Value::Null);
-  let saved = super::cloud::call_with(
+  let saved: Playbook = super::cloud::call_with(
     "playbook_create",
     reqwest::Method::POST,
     url,
@@ -227,6 +230,7 @@ pub async fn create_agent_playbook(playbook: PlaybookDraft) -> Result<Playbook, 
     PLAYBOOK_CODES,
   )
   .await?;
+  plans::made_here(Plan::playbook(&saved)).await;
   changed();
   Ok(saved)
 }
@@ -242,12 +246,13 @@ pub async fn update_agent_playbook(
   #[cfg(feature = "e2e")]
   if super::mock::active() {
     let saved = super::mock::save_playbook(Some(id), draft)?;
+    plans::made_here(Plan::playbook(&saved)).await;
     changed();
     return Ok(saved);
   }
   let url = format!("{}/playbooks/{id}", super::cloud::base());
   let body = serde_json::to_value(draft).unwrap_or(Value::Null);
-  let saved = super::cloud::call_with(
+  let saved: Playbook = super::cloud::call_with(
     "playbook_update",
     reqwest::Method::PATCH,
     url,
@@ -255,6 +260,7 @@ pub async fn update_agent_playbook(
     PLAYBOOK_CODES,
   )
   .await?;
+  plans::made_here(Plan::playbook(&saved)).await;
   changed();
   Ok(saved)
 }

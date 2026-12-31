@@ -100,6 +100,21 @@ fn launch_cancelled(profile_id: &str) -> bool {
     .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::SeqCst))
 }
 
+/// Whether a launch of any profile is in progress.
+pub(crate) fn is_any_profile_launching() -> bool {
+  !LAUNCH_CANCELS
+    .lock()
+    .unwrap_or_else(|e| e.into_inner())
+    .is_empty()
+}
+
+pub(crate) fn is_profile_launching(profile_id: &str) -> bool {
+  LAUNCH_CANCELS
+    .lock()
+    .unwrap_or_else(|e| e.into_inner())
+    .contains_key(profile_id)
+}
+
 fn is_cancelled_error(error: &str) -> bool {
   error.contains("\"LAUNCH_CANCELLED\"")
 }
@@ -277,7 +292,12 @@ impl BrowserRunner {
       None => return Ok(None),
     };
 
-    if PROXY_MANAGER.is_cloud_or_derived(proxy_id) {
+    let on_route = PROXY_MANAGER.proxies_before(proxy_id);
+    if on_route
+      .iter()
+      .chain([proxy_id])
+      .any(|id| PROXY_MANAGER.is_cloud_or_derived(id))
+    {
       log::debug!("Refreshing cloud proxy credentials proxy={proxy_id}");
       CLOUD_AUTH.sync_cloud_proxy().await;
     }
@@ -466,6 +486,18 @@ impl BrowserRunner {
       }
       let mut xray_launch_guard = XrayLaunchGuard { worker_id: None };
 
+      // A proxy behind other proxies is used through its relay from here on:
+      // the checks below, the profile's own worker, and so the browser.
+      let relay = match upstream_proxy.as_ref() {
+        Some(proxy) => crate::proxy_chain::open(proxy, Some(&profile.id.to_string()))
+          .await
+          .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?,
+        None => None,
+      };
+      if let Some(relay) = &relay {
+        upstream_proxy = Some(relay.local_settings());
+      }
+
       if upstream_proxy
         .as_ref()
         .is_some_and(|proxy| crate::xray::is_xray_proxy_type(&proxy.proxy_type))
@@ -535,6 +567,7 @@ impl BrowserRunner {
                   username: None,
                   password: None,
                   vless_uri: None,
+                  via: None,
                 });
               }
             }
@@ -961,11 +994,29 @@ impl BrowserRunner {
         }
       }
 
+      if relay
+        .as_ref()
+        .is_some_and(|relay| !relay.hand_to_browser(process_id))
+      {
+        if let Err(error) = self.wayfern_manager.stop_wayfern(&wayfern_result.id).await {
+          log::warn!(
+            "Browser stop after launch error failed profile={} step=relay_owner err=\"{error}\"",
+            profile.id
+          );
+        }
+        return Err(crate::backend_error("INTERNAL_ERROR").into());
+      }
+
       // The browser and every detached routing worker now share one verified
       // process identity, so later profile-persistence failures must not tear
       // down a live route.
       proxy_launch_guard.armed = false;
       let xray_worker_id = xray_launch_guard.worker_id.take();
+      let relay_worker_id = relay.map(|relay| {
+        let id = relay.worker_id().to_string();
+        relay.release();
+        id
+      });
       if let Some(guard) = vpn_launch_guard.as_mut() {
         guard.worker_id = None;
       }
@@ -986,6 +1037,9 @@ impl BrowserRunner {
       }
       if let Some(id) = xray_worker_id.as_deref() {
         launched.push_str(&format!(" xray_worker={id}"));
+      }
+      if let Some(id) = relay_worker_id.as_deref() {
+        launched.push_str(&format!(" relay={id}"));
       }
       if let Some(port) = wayfern_result.cdp_port {
         launched.push_str(&format!(" cdp_port={port}"));
@@ -1318,6 +1372,7 @@ impl BrowserRunner {
       {
         log::warn!("Xray worker stop failed profile={profile_id_str} err=\"{error}\"");
       }
+      crate::proxy_chain::stop_for_profile(&profile_id_str, "profile_stop").await;
 
       let mut process_actually_stopped = false;
       match self

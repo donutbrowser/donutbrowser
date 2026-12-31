@@ -375,7 +375,7 @@ export function CookiePastePanel({
             {t("cookies.paste.previewTitle", { n: analysis.cookies.length })}
           </Label>
           <Table
-            containerClassName="max-h-[clamp(120px,28vh,340px)] overflow-y-auto rounded-md border"
+            containerClassName="max-h-[clamp(120px,28vh,340px)] overflow-y-auto rounded-lg bg-foreground/5"
             className="text-xs"
           >
             <TableHeader className="sticky top-0 bg-background">

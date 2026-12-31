@@ -91,6 +91,11 @@ pub(crate) fn host_platform() -> (String, String) {
   (os.to_string(), arch.to_string())
 }
 
+/// Whether this is the x64 build of Donut on an ARM PC.
+pub(crate) fn is_emulated() -> bool {
+  cfg!(all(target_os = "windows", target_arch = "x86_64")) && host_platform().1 == "arm64"
+}
+
 /// The native CPU of a Windows machine, also when this process is emulated.
 #[cfg(target_os = "windows")]
 fn windows_native_arch() -> Option<&'static str> {

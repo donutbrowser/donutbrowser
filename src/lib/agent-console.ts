@@ -23,6 +23,8 @@ export interface AgentSession {
   errors: number;
   ended: boolean;
   status: AgentStatus | null;
+  /** The person lets this agent approve steps of the tasks it gives. */
+  may_approve: boolean;
 }
 
 export interface AgentActivity {
@@ -164,6 +166,16 @@ export function setAgentsPaused(
   note: string | null,
 ): Promise<AgentsPause | null> {
   return invoke<AgentsPause | null>("set_agents_paused", { paused, note });
+}
+
+export function allowAgentApprovals(
+  sessionId: string,
+  allowed: boolean,
+): Promise<AgentSession> {
+  return invoke<AgentSession>("allow_agent_approvals", {
+    sessionId,
+    allowed,
+  });
 }
 
 export function clearAgentActivity(): Promise<void> {

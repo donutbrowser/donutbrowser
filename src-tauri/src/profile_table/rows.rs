@@ -391,6 +391,7 @@ pub fn parse_proxy(cell: &str) -> Result<ProxySettings, String> {
     username: parsed.username.filter(|name| !name.is_empty()),
     password: parsed.password.filter(|password| !password.is_empty()),
     vless_uri: parsed.vless_uri,
+    via: None,
   })
   .map_err(|_| invalid())?;
   let host_ok = !settings.host.is_empty() && !settings.host.contains(char::is_whitespace);

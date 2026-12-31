@@ -4,6 +4,7 @@
 
 use super::model::{Task, TaskStatus};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 pub const MAX_CONCURRENCY: usize = 20;
 pub const MAX_PROFILES: usize = 500;
@@ -26,7 +27,7 @@ impl Autonomy {
 }
 
 /// What every task of a batch is asked to do.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Order {
   pub prompt: String,
@@ -37,7 +38,7 @@ pub struct Order {
   pub brief: super::briefing::Brief,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Batch {
   pub id: String,
@@ -49,7 +50,31 @@ pub struct Batch {
   pub concurrency: usize,
   pub tasks: Vec<Task>,
   pub created_at: u64,
+  /// The last change, for the sync with the person's other devices.
+  #[serde(default)]
+  pub updated_at: u64,
   pub stopping: bool,
+  /// Written on the account page, not at this window.
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  pub from_account: bool,
+  /// The device that runs it, and the names of its profiles there.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub computer: Option<String>,
+  #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+  pub names: HashMap<String, String>,
+  /// Another device runs it. Nothing of it happens here.
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  pub elsewhere: bool,
+  /// The agent outside the app that gave this run.
+  pub given_by: Option<super::given::GivenBy>,
+  /// The most credits all profiles may use together.
+  pub budget: Option<u64>,
+  /// The part of `budget` each started task may use, by its index.
+  #[serde(skip)]
+  shares: HashMap<usize, u64>,
+  /// It ended before Donut last started, so its end is no news.
+  #[serde(skip)]
+  pub restored: bool,
 }
 
 /// The totals the run view shows.
@@ -90,8 +115,25 @@ impl Batch {
       concurrency: concurrency.clamp(1, MAX_CONCURRENCY),
       tasks,
       created_at,
+      updated_at: created_at,
       stopping: false,
+      from_account: false,
+      computer: None,
+      names: HashMap::new(),
+      elsewhere: false,
+      given_by: None,
+      budget: None,
+      shares: HashMap::new(),
+      restored: false,
     }
+  }
+
+  /// Whether a browser that was closed before its task closes again after it.
+  /// A person looks at the page that a task in one profile leaves, and has
+  /// the result table for several: nobody closes eight windows by hand.
+  /// Nobody is at the window of a run from the account page either.
+  pub fn closes_browsers(&self) -> bool {
+    self.order.headless || self.given_by.is_some() || self.from_account || self.tasks.len() > 1
   }
 
   pub fn active(&self) -> usize {
@@ -99,17 +141,66 @@ impl Batch {
   }
 
   /// The next queued task to start, and marks it launching. `None` while the
-  /// batch is full, stopping, or has nothing queued.
-  pub fn take_next(&mut self) -> Option<usize> {
+  /// batch is full, stopping, or has nothing queued in a profile that is not
+  /// `held` by the person.
+  pub fn take_next(&mut self, held: impl Fn(&str) -> bool) -> Option<usize> {
     if self.stopping || self.active() >= self.concurrency {
       return None;
     }
     let index = self
       .tasks
       .iter()
-      .position(|t| t.status == TaskStatus::Queued)?;
+      .position(|t| t.status == TaskStatus::Queued && !held(&t.profile_id))?;
+    if let Some(share) = self.next_share() {
+      self.shares.insert(index, share);
+    }
     self.tasks[index].status = TaskStatus::Launching;
     Some(index)
+  }
+
+  /// The credits one more task may use: what the budget has left after the
+  /// ended tasks and the shares of the running ones, split over the queue. A
+  /// task that ends under its share leaves the rest to the next ones.
+  fn next_share(&self) -> Option<u64> {
+    let budget = self.budget?;
+    let mut taken = 0;
+    let mut queued = 0;
+    for (index, task) in self.tasks.iter().enumerate() {
+      if task.status == TaskStatus::Queued {
+        queued += 1;
+      }
+      let share = self.shares.get(&index).copied().unwrap_or(0);
+      taken += if task.status.is_active() {
+        task.credits_before + share.max(task.credits_used)
+      } else {
+        task.total_credits()
+      };
+    }
+    Some(budget.saturating_sub(taken) / queued.max(1))
+  }
+
+  /// The most credits the task at `index` may use, of the order or of the
+  /// budget.
+  pub fn max_credits(&self, index: usize) -> Option<u64> {
+    match self.budget {
+      Some(_) => Some(self.shares.get(&index).copied().unwrap_or(0)),
+      None => self.order.max_credits,
+    }
+  }
+
+  /// Whether a profile has work of this run on this device, or will have.
+  pub fn holds(&self, profile_id: &str) -> bool {
+    !self.elsewhere
+      && self
+        .tasks
+        .iter()
+        .any(|task| task.profile_id == profile_id && !task.status.is_final())
+  }
+
+  /// Whether the run is kept over a restart and goes to the person's other
+  /// devices. The cloud keeps the runs of a routine.
+  pub fn is_kept(&self) -> bool {
+    self.routine_id.is_none()
   }
 
   pub fn is_finished(&self) -> bool {
@@ -241,16 +332,28 @@ mod tests {
   }
 
   #[test]
+  fn the_page_of_one_profile_stays_and_the_windows_of_several_close() {
+    let run = |profiles, headless| {
+      let mut batch = batch(profiles, 2);
+      batch.order.headless = headless;
+      batch.closes_browsers()
+    };
+    assert!(!run(1, false));
+    assert!(run(2, false));
+    assert!(run(1, true), "nobody sees a headless browser");
+  }
+
+  #[test]
   fn never_more_than_the_concurrency_run_at_once() {
     let mut batch = batch(5, 2);
-    assert_eq!(batch.take_next(), Some(0));
-    assert_eq!(batch.take_next(), Some(1));
-    assert_eq!(batch.take_next(), None, "two are running");
+    assert_eq!(batch.take_next(|_| false), Some(0));
+    assert_eq!(batch.take_next(|_| false), Some(1));
+    assert_eq!(batch.take_next(|_| false), None, "two are running");
     batch.tasks[0].status = TaskStatus::Done;
-    assert_eq!(batch.take_next(), Some(2));
+    assert_eq!(batch.take_next(|_| false), Some(2));
     batch.tasks[1].status = TaskStatus::NeedsApproval;
     assert_eq!(
-      batch.take_next(),
+      batch.take_next(|_| false),
       None,
       "waiting for a person still holds a slot"
     );
@@ -278,7 +381,7 @@ mod tests {
   fn stop_all_ends_the_queue_and_names_the_running_tasks() {
     let mut batch = batch(4, 2);
     for index in [0, 1] {
-      batch.take_next();
+      batch.take_next(|_| false);
       batch.tasks[index].task_id = Some(format!("t{index}"));
       batch.tasks[index].status = TaskStatus::Running;
     }
@@ -289,7 +392,11 @@ mod tests {
     );
     assert_eq!(ended, vec![2, 3], "each queued task ends and is reported");
     assert_eq!(batch.tasks[2].status, TaskStatus::Stopped);
-    assert_eq!(batch.take_next(), None, "a stopping batch starts nothing");
+    assert_eq!(
+      batch.take_next(|_| false),
+      None,
+      "a stopping batch starts nothing"
+    );
     batch.tasks[0].status = TaskStatus::Stopped;
     batch.tasks[1].status = TaskStatus::Stopped;
     assert!(batch.is_finished());
@@ -324,7 +431,7 @@ mod tests {
     );
     assert!(!batch.stopping);
     assert_eq!(batch.tasks[1].status, TaskStatus::Queued);
-    assert_eq!(batch.take_next(), Some(1));
+    assert_eq!(batch.take_next(|_| false), Some(1));
   }
 
   #[test]
@@ -353,7 +460,7 @@ mod tests {
   fn a_silent_task_is_named_once_the_limit_passes() {
     let mut batch = batch(3, 3);
     for index in 0..3 {
-      batch.take_next();
+      batch.take_next(|_| false);
       batch.tasks[index].task_id = Some(format!("t{index}"));
       batch.tasks[index].started_at = Some(0);
       batch.tasks[index].status = TaskStatus::Running;
@@ -368,7 +475,7 @@ mod tests {
   #[test]
   fn ending_all_leaves_nothing_open() {
     let mut batch = batch(3, 1);
-    batch.take_next();
+    batch.take_next(|_| false);
     batch.tasks[1].status = TaskStatus::Done;
     assert_eq!(batch.end_all(5), vec![0, 2]);
     assert!(batch.is_finished() && batch.stopping);

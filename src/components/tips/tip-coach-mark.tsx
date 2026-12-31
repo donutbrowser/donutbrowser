@@ -18,6 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useProfilesView } from "@/hooks/use-profiles-view";
 import type { TipsFlow } from "@/hooks/use-tips";
 import { isMacOS } from "@/lib/platform";
 import { formatShortcut, SHORTCUTS } from "@/lib/shortcuts";
@@ -56,6 +57,7 @@ export function TipCoachMark({
   onAction: (action: TipAction) => void;
 }) {
   const { t } = useTranslation();
+  const view = useProfilesView("view");
   const current = flow.pageTip;
   const id = current?.tip.id;
   // Read before the effect below records the tip, so only a return visit
@@ -71,7 +73,7 @@ export function TipCoachMark({
   const keys = tipTextKeys(tip.id);
   const mod = isMacOS() ? "⌘" : "Ctrl";
   const title = t(keys.title, { mod });
-  const showAction = !actionStaysOn(tip.action, page);
+  const showAction = !actionStaysOn(tip.action, page, view);
 
   return (
     <CoachMark

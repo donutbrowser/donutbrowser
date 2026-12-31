@@ -2,8 +2,11 @@ import { motion } from "motion/react";
 import type * as React from "react";
 import { useTranslation } from "react-i18next";
 import { LuFolderOpen, LuTriangleAlert, LuUserSearch } from "react-icons/lu";
+import { BittenDonut } from "@/components/bitten-donut";
 import { Logo } from "@/components/icons/logo";
+import { SlowLoader } from "@/components/slow-loader";
 import { RippleButton } from "@/components/ui/ripple";
+import { useDownloadProgress } from "@/hooks/use-download-progress";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { MOTION_EASE_OUT } from "@/lib/motion";
 
@@ -57,7 +60,7 @@ function DrawnLogo({ animate }: { animate: boolean }) {
   );
 }
 
-/** The round mark at the top of an empty page. */
+/** The icon at the top of an empty page. */
 export function EmptyIcon({
   icon: Icon,
   animate,
@@ -68,7 +71,6 @@ export function EmptyIcon({
   return (
     <motion.div
       aria-hidden="true"
-      className="grid size-12 place-items-center rounded-full bg-foreground/8"
       initial={animate ? { scale: 0.9 } : false}
       animate={{ scale: 1 }}
       transition={{ duration: 0.24, ease: MOTION_EASE_OUT }}
@@ -104,6 +106,7 @@ export function ProfilesEmptyState({
 }) {
   const { t } = useTranslation();
   const animate = useMotionAllowed();
+  const download = useDownloadProgress(kind === "onboarding");
 
   const createHere = onCreateProfileInGroup ?? onCreateProfile;
   const content: {
@@ -201,7 +204,18 @@ export function ProfilesEmptyState({
       transition={{ duration: 0.24, ease: MOTION_EASE_OUT }}
     >
       {kind === "onboarding" ? (
-        <DrawnLogo animate={animate} />
+        <SlowLoader
+          loading={download !== null}
+          label={
+            download === null
+              ? ""
+              : t("profiles.table.emptyDownload", { percent: download })
+          }
+          showLabel
+          className="!min-h-24 tabular-nums"
+        >
+          <DrawnLogo animate={animate} />
+        </SlowLoader>
       ) : (
         <EmptyIcon icon={EMPTY_ICONS[kind]} animate={animate} />
       )}
@@ -236,6 +250,7 @@ export function ProfilesEmptyState({
           ))}
         </div>
       )}
+      {kind === "filtered" && <BittenDonut className="mt-4" />}
     </motion.div>
   );
 }

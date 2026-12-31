@@ -1,0 +1,839 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  font-family: Geist, "Geist Variable", system-ui, sans-serif;
+  color: #fff;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+}
+.dim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #000;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.dim[data-on] {
+  opacity: 0.36;
+}
+
+/* The window: Wayfern on a Mac. */
+.wf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(474px * var(--fit, 1));
+  height: calc(424px * var(--fit, 1));
+  pointer-events: auto;
+}
+.wf-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.6),
+    0 14px 28px rgb(0 0 0 / 0.42),
+    0 48px 90px -6px rgb(0 0 0 / 0.7);
+}
+.wf-frame {
+  position: relative;
+  display: grid;
+  grid-template: 34px 36px minmax(0, 1fr) / minmax(0, 1fr);
+  width: 474px;
+  height: 424px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #1f1f21;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.22),
+    0 0 0 0.5px #000;
+  zoom: var(--fit, 1);
+  user-select: none;
+}
+.wf-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.16);
+  pointer-events: none;
+}
+.wf-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #c7c7cb;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wf-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  cursor: grab;
+  touch-action: none;
+}
+.wf-strip:active {
+  cursor: grabbing;
+}
+.wf-lights {
+  display: flex;
+  gap: 7px;
+}
+.wf-lights > * {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: #febc2e;
+}
+.wf-lights > :last-child {
+  background: #28c840;
+}
+.wf-close {
+  position: relative;
+  background: #ff5f57;
+  cursor: pointer;
+}
+.wf-close::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px -12px -14px;
+}
+.wf-lights:hover .wf-close::before {
+  content: "×";
+  position: absolute;
+  inset: 0;
+  color: #5a0f0b;
+  font: 700 10px / 10.5px system-ui;
+}
+.wf-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.wf-search {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.08);
+}
+.wf-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  align-self: end;
+  width: 196px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px 8px 0 0;
+  background: #35353a;
+  font-size: 11.5px;
+}
+.wf-tab .wf-icon {
+  width: 11px;
+  height: 11px;
+}
+.wf-title {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  mask: linear-gradient(90deg, #000 82%, transparent);
+}
+.wf-mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #56565c;
+}
+.wf-mark-tidewear {
+  background: linear-gradient(180deg, #f4efe4 46%, #1d4f6e 46%);
+}
+.wf-mark-nordlicht {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 100%, #ffc46b 34%, #3a2a1c 36%);
+}
+.wf-mark-osaka {
+  border-radius: 50%;
+  background: #c2412d;
+}
+[data-loading] .wf-mark {
+  border: 1.6px solid rgb(255 255 255 / 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  background: none;
+  animation: turn 640ms linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+.wf-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  background: #35353a;
+}
+.wf-off {
+  opacity: 0.35;
+}
+.wf-menu {
+  stroke-width: 2.2;
+}
+.wf-address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px 0 3px;
+  border-radius: 13px;
+  background: #222226;
+  color: #dcdce0;
+  font-size: 11.5px;
+}
+.wf-profile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: #3f3f45;
+  color: #fff;
+  font-weight: 500;
+}
+.wf-profile .wf-icon {
+  width: 12px;
+  height: 12px;
+}
+.wf-url {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wf-page {
+  position: relative;
+  overflow: hidden;
+  background: #0f0f11;
+}
+.wf-page > * {
+  position: absolute;
+  inset: 0;
+}
+
+/* What a website sees. */
+.id {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 28px 22px;
+  background: #101012;
+}
+.id-sees {
+  color: #a4a4ab;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.id-place {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.id-flag {
+  width: 60px;
+  height: 45px;
+  border-radius: 6px;
+}
+.id-city {
+  font-size: 42px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.id-time {
+  font-size: 108px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+  line-height: 0.86;
+  margin-left: -6px;
+}
+.id-device {
+  display: grid;
+  gap: 5px;
+  font-size: 21px;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.id-system {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500;
+}
+.id-system svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+}
+.id-gpu {
+  color: #a4a4ab;
+}
+
+/* The inbox, before it is the inbox of a shop. */
+.sh {
+  display: grid;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sh-inbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sh-count:empty {
+  display: none;
+}
+.sh-row {
+  position: relative;
+  display: grid;
+}
+.sh-row b {
+  font-weight: 600;
+}
+.sh-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sh-dot,
+.sh-tick {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+}
+.sh-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.sh-tick {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+.sh-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sh-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+.sh-ask,
+.sh-answer {
+  max-width: 88%;
+  padding: 7px 11px;
+  border-radius: 12px;
+}
+.sh-ask {
+  align-self: flex-start;
+}
+.sh-answer {
+  align-self: flex-end;
+  animation: arrive 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.sh-answer small {
+  display: block;
+  opacity: 0.65;
+  font-size: 10.5px;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(34px) scale(0.96);
+  }
+}
+.sh-reply {
+  position: relative;
+}
+.sh-field:empty::before {
+  content: attr(data-empty);
+  opacity: 0.45;
+}
+.sh-field[data-typing]::after {
+  content: "";
+  display: inline-block;
+  width: 1.5px;
+  height: 1.1em;
+  margin-left: 1px;
+  background: currentColor;
+  vertical-align: -0.18em;
+}
+.sh-send {
+  position: absolute;
+  font-weight: 600;
+}
+.sh-send[data-down] {
+  scale: 0.94;
+}
+.sh-pointer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 2;
+  width: 22px;
+  height: 24px;
+  margin: -2px 0 0 -3px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  will-change: transform;
+}
+.sh-pointer[data-down] svg {
+  scale: 0.86;
+  transform-origin: 15% 10%;
+}
+
+/* Tidewear: cold morning light on paper, the list at the left. */
+.sh-tidewear {
+  grid-template: 42px minmax(0, 1fr) / 158px minmax(0, 1fr);
+  background: #f3f1ea;
+  color: #14303f;
+}
+.sh-tidewear .sh-head {
+  grid-column: 1 / -1;
+  padding: 0 16px;
+  background: #1d4f6e;
+  color: #f7f4ec;
+}
+.sh-tidewear .sh-head strong {
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+.sh-tidewear .sh-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #f0b34a;
+  color: #1c2a33;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+.sh-tidewear .sh-list {
+  padding-top: 6px;
+  background: #e8e4d9;
+}
+.sh-tidewear .sh-row {
+  padding: 9px 22px 9px 24px;
+}
+.sh-tidewear .sh-row[data-open] {
+  background: #f3f1ea;
+}
+.sh-tidewear .sh-row span {
+  color: #5a6c76;
+  font-size: 12px;
+}
+.sh-tidewear .sh-dot {
+  left: 10px;
+  background: #d3722b;
+}
+.sh-tidewear .sh-tick {
+  right: 7px;
+  stroke: #2f7f5f;
+}
+.sh-tidewear .sh-main {
+  gap: 10px;
+  padding: 14px 14px 14px 16px;
+}
+.sh-tidewear h4 {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.sh-tidewear .sh-ask {
+  background: #fff;
+}
+.sh-tidewear .sh-answer {
+  background: #1d4f6e;
+  color: #fff;
+}
+.sh-tidewear .sh-field {
+  height: 92px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #d8d3c5;
+}
+.sh-tidewear .sh-field[data-typing] {
+  box-shadow: 0 0 0 2px #1d4f6e;
+}
+.sh-tidewear .sh-send {
+  right: 9px;
+  bottom: 9px;
+  padding: 5px 15px;
+  border-radius: 8px;
+  background: #1d4f6e;
+  color: #fff;
+}
+
+/* Nordlicht Home: a room in the evening. The letters lie over each other in one column. */
+.sh-nordlicht {
+  grid-template: 46px 58px minmax(0, 1fr) / minmax(0, 1fr);
+  background: radial-gradient(
+    130% 90% at 82% -8%,
+    #6b4524,
+    #2b1e15 52%,
+    #1c140f
+  );
+  color: #f6e7d3;
+}
+.sh-nordlicht .sh-head {
+  padding: 0 20px;
+}
+.sh-nordlicht .sh-head strong {
+  font:
+    400 19px / 1 Georgia,
+    "Times New Roman",
+    serif;
+}
+.sh-nordlicht .sh-count {
+  color: #ffc46b;
+  font-weight: 600;
+}
+.sh-nordlicht .sh-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 16px;
+}
+.sh-nordlicht .sh-row {
+  align-content: center;
+  padding: 0 26px 0 14px;
+  border-radius: 10px;
+  background: rgb(255 226 189 / 0.08);
+}
+.sh-nordlicht .sh-row[data-open] {
+  background: rgb(255 226 189 / 0.2);
+}
+.sh-nordlicht .sh-row span {
+  color: #cdb497;
+  font-size: 12px;
+}
+.sh-nordlicht .sh-dot {
+  right: 11px;
+  background: #ffc46b;
+}
+.sh-nordlicht .sh-tick {
+  right: 8px;
+  stroke: #ffc46b;
+}
+.sh-nordlicht .sh-main {
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+.sh-nordlicht h4 {
+  font:
+    400 19px / 1.2 Georgia,
+    "Times New Roman",
+    serif;
+}
+.sh-nordlicht .sh-ask {
+  background: rgb(255 226 189 / 0.12);
+}
+.sh-nordlicht .sh-answer {
+  background: #ffc46b;
+  color: #2b1b0c;
+}
+.sh-nordlicht .sh-field {
+  height: 62px;
+  padding: 10px 104px 10px 14px;
+  border-radius: 12px;
+  background: #f8ead7;
+  color: #2b1b0c;
+}
+.sh-nordlicht .sh-send {
+  right: 12px;
+  bottom: 14px;
+  padding: 7px 14px;
+  border-radius: 18px;
+  background: #2b1b0c;
+  color: #ffdca6;
+}
+
+/* Osaka Craft: washi, ink and one red seal, the list at the right. */
+.sh-osaka {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 150px;
+  background: #efe9dd;
+  color: #221d18;
+  font-family:
+    "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP",
+    serif;
+  line-height: 1.55;
+}
+.sh-osaka .sh-head {
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: 1;
+  display: block;
+  width: 150px;
+  padding: 16px 16px 0;
+}
+.sh-osaka .sh-head strong {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.sh-osaka .sh-head strong::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 9px;
+  border-radius: 50%;
+  background: #c2412d;
+}
+.sh-osaka .sh-inbox {
+  margin-top: 4px;
+  color: #6d6255;
+  font-size: 12px;
+}
+.sh-osaka .sh-count {
+  color: #c2412d;
+  font-weight: 700;
+}
+.sh-osaka .sh-list {
+  order: 2;
+  padding-top: 104px;
+  background: #e2dac9;
+}
+.sh-osaka .sh-main {
+  gap: 12px;
+  padding: 20px 20px 18px 24px;
+}
+.sh-osaka .sh-row {
+  padding: 9px 16px 9px 26px;
+}
+.sh-osaka .sh-row[data-open] {
+  background: #efe9dd;
+}
+.sh-osaka .sh-row span {
+  color: #6d6255;
+  font-size: 11.5px;
+}
+.sh-osaka .sh-dot {
+  left: 12px;
+  background: #c2412d;
+}
+.sh-osaka .sh-tick {
+  left: 8px;
+  stroke: #c2412d;
+}
+.sh-osaka h4 {
+  font-size: 19px;
+  font-weight: 600;
+}
+.sh-osaka .sh-ask {
+  max-width: none;
+  padding: 0;
+}
+.sh-osaka .sh-answer {
+  max-width: 94%;
+  border-radius: 3px;
+  background: #221d18;
+  color: #f4eee2;
+}
+.sh-osaka .sh-field {
+  height: 104px;
+  padding: 11px 13px;
+  border-radius: 3px;
+  background: #faf6ee;
+}
+.sh-osaka .sh-send {
+  right: 10px;
+  bottom: 10px;
+  padding: 4px 16px;
+  border-radius: 3px;
+  background: #c2412d;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dim {
+    transition: none;
+  }
+  [data-loading] .wf-mark,
+  .sh-answer {
+    animation: none;
+  }
+}
+
+/* A read message has no dot, and an answered one has a tick. */
+.sh-row[data-read] .sh-dot {
+  visibility: hidden;
+}
+.sh-row[data-done] .sh-tick {
+  visibility: visible;
+}
+
+/* On a phone: the task, and the windows as a fan. */
+.ph {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 342px;
+  height: 460px;
+  margin-left: -171px;
+  pointer-events: none;
+}
+.ph-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 14px 0 18px;
+  border-radius: 14px;
+  background: #1a1a1a;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.ph-tick {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  border-radius: 9px;
+  background: #fff;
+  fill: none;
+  stroke: #070707;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.ph-task[data-done] .ph-tick {
+  opacity: 1;
+}
+.ph-fan {
+  position: absolute;
+  inset: 142px 8px 0;
+}
+.wf-small {
+  width: 326px;
+  height: 312px;
+  transform-origin: 50% 100%;
+  transition: transform 460ms cubic-bezier(0.25, 0.9, 0.25, 1);
+}
+.wf-small[data-depth="1"] {
+  transform: translate(10px, -36px) scale(0.96);
+}
+.wf-small[data-depth="2"] {
+  transform: translate(-10px, -64px) scale(0.92);
+}
+.wf-small[data-leaves] {
+  transform: translate(74px, -34px) scale(0.97);
+  transition: transform 230ms cubic-bezier(0.5, 0, 0.8, 0.6);
+}
+.wf-small .wf-frame {
+  grid-template-rows: 32px 34px minmax(0, 1fr);
+  width: 326px;
+  height: 312px;
+}
+.wf-small .wf-tab {
+  width: 168px;
+}
+.wf-small .id {
+  padding: 14px 20px 16px;
+}
+.wf-small .id-sees {
+  font-size: 14px;
+}
+.wf-small .id-place {
+  gap: 12px;
+}
+.wf-small .id-flag {
+  width: 44px;
+  height: 33px;
+}
+.wf-small .id-city {
+  font-size: 31px;
+}
+.wf-small .id-time {
+  margin-left: -4px;
+  font-size: 80px;
+}
+.wf-small .id-device {
+  gap: 2px;
+  font-size: 16px;
+}
+.wf-small .sh {
+  grid-template: 40px minmax(0, 1fr) / minmax(0, 1fr);
+}
+.wf-small .sh-list {
+  display: none;
+}
+.wf-small .sh .sh-head {
+  position: static;
+  display: flex;
+  width: auto;
+  padding: 0 16px;
+}
+.wf-small .sh-osaka .sh-head strong::before {
+  display: none;
+}
+.wf-small .sh .sh-main {
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+.wf-small .sh h4 {
+  display: none;
+}
+.wf-small .sh .sh-field {
+  height: 66px;
+}
+@media (max-width: 381px) {
+  .ph {
+    zoom: 0.82;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-small {
+    transition: none;
+  }
+}

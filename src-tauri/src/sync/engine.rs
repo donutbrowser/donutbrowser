@@ -76,7 +76,8 @@ impl ProfileSyncOutcome {
         | "profile is running locally"
         | "profile is locked elsewhere"
         | "remote manifest is not available yet"
-        | LOCAL_CHANGES_WAIT,
+        | LOCAL_CHANGES_WAIT
+        | OPEN_FILES_LEFT,
       ) => "waiting",
       Self::Completed | Self::Skipped(_) => "synced",
     }
@@ -94,6 +95,10 @@ pub(super) enum SyncPass {
   /// go up after the session, so the browser never waits for them.
   PullForLaunch,
 }
+
+/// The skip of a sync that left open files of an encrypted profile in the
+/// cloud: another device holds the profile, or one of them is too new.
+pub(super) const OPEN_FILES_LEFT: &str = "open files are left in the cloud";
 
 /// The skip of a launch pull that found only local changes.
 pub(super) const LOCAL_CHANGES_WAIT: &str = "local changes go up after the session";
@@ -136,6 +141,53 @@ pub fn request_sync_cancel(profile_id: &str) -> bool {
   } else {
     false
   }
+}
+
+/// Profiles whose cloud copy is about to go.
+static ENDING: std::sync::LazyLock<StdMutex<HashSet<String>>> =
+  std::sync::LazyLock::new(Default::default);
+
+pub(super) fn ending() -> std::sync::MutexGuard<'static, HashSet<String>> {
+  ENDING
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+pub(super) fn is_ending(profile_id: &str) -> bool {
+  ending().contains(profile_id)
+}
+
+struct EndingGuard<'a>(&'a str);
+impl Drop for EndingGuard<'_> {
+  fn drop(&mut self) {
+    ending().remove(self.0);
+  }
+}
+
+/// How long a delete waits for the requests of a stopped sync. The server
+/// removes what a later one still writes.
+const LAST_REQUESTS_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Stops the profile's running sync and waits until its open requests ended.
+/// No other sync of it starts while the guard lives.
+async fn end_sync(
+  profile_id: &str,
+  limit: std::time::Duration,
+) -> Option<tokio::sync::OwnedMutexGuard<()>> {
+  ending().insert(profile_id.to_string());
+  let _ending = EndingGuard(profile_id);
+  let mut lock = std::pin::pin!(sync_lock(profile_id).lock_owned());
+  let started = std::time::Instant::now();
+  while started.elapsed() < limit {
+    // Again and again: a sync that has the lock already may not listen yet.
+    request_sync_cancel(profile_id);
+    let wait = std::time::Duration::from_millis(100);
+    if let Ok(guard) = tokio::time::timeout(wait, lock.as_mut()).await {
+      return Some(guard);
+    }
+  }
+  log::warn!("Profile sync did not stop for its cloud delete profile={profile_id}");
+  None
 }
 
 pub(super) struct SyncCancelGuard(pub(super) String);
@@ -1123,6 +1175,7 @@ impl SyncEngine {
     if self.skips_remote_write(&format!("profile={profile_id}")) {
       return Ok(());
     }
+    let _ended = end_sync(profile_id, LAST_REQUESTS_LIMIT).await;
     let prefix = format!("profiles/{}/", profile_id);
     let tombstone_key = format!("tombstones/profiles/{}.json", profile_id);
 
@@ -2238,8 +2291,16 @@ impl SyncEngine {
   }
 }
 
-/// Check if proxy is used by any synced profile
+/// Check if proxy is used by any synced profile, or by a synced proxy that
+/// connects through it
 pub fn is_proxy_used_by_synced_profile(proxy_id: &str) -> bool {
+  if crate::proxy_manager::PROXY_MANAGER
+    .get_stored_proxies()
+    .iter()
+    .any(|proxy| proxy.sync_enabled && proxy.via_proxy_id.as_deref() == Some(proxy_id))
+  {
+    return true;
+  }
   let profile_manager = ProfileManager::instance();
   if let Ok(profiles) = profile_manager.list_profiles() {
     profiles
@@ -2276,8 +2337,30 @@ pub async fn enable_proxy_sync_if_needed(proxy_id: &str) -> Result<(), String> {
     let _ = events::emit("stored-proxies-changed", ());
     log::info!("Sync auto-enabled proxy={proxy_id}");
   }
+  sync_proxies_before(proxy_id);
 
   Ok(())
+}
+
+/// Turns sync on for the proxies that a synced proxy connects through. Another
+/// device cannot use it without them.
+pub fn sync_proxies_before(proxy_id: &str) {
+  let manager = &crate::proxy_manager::PROXY_MANAGER;
+  let before = manager.proxies_before(proxy_id);
+  for proxy in manager
+    .get_stored_proxies()
+    .iter()
+    .filter(|proxy| before.contains(&proxy.id) && !proxy.sync_enabled && !proxy.is_cloud_managed)
+  {
+    match manager.set_stored_proxy_sync_state(&proxy.id, true, proxy.last_sync) {
+      Ok(_) => {
+        log::info!("Sync auto-enabled proxy={} for={proxy_id}", proxy.id);
+        let _ = events::emit("stored-proxies-changed", ());
+        super::queue_sync(EntityKind::Proxy, &proxy.id);
+      }
+      Err(e) => log::warn!("Sync enable failed proxy={} err=\"{e}\"", proxy.id),
+    }
+  }
 }
 
 /// Check if VPN is used by any synced profile
@@ -2531,9 +2614,34 @@ async fn apply_profile_sync_mode(
     return Err(crate::backend_error("NO_E2E_PASSWORD_SET"));
   }
 
-  // If switching between Regular<->Encrypted, delete remote manifest to force full re-upload
+  if enabling && old_mode == SyncMode::Disabled {
+    let ids = [profile_id.clone()];
+    // Nobody saw a price for a profile that comes back from the trash.
+    if require_tombstone_cleared {
+      let quote = crate::cloud_profiles::quote(&ids).await?;
+      if quote.is_some_and(|quote| quote.credits > 0.0) {
+        return Err(crate::backend_error("CLOUD_SYNC_HAS_PRICE"));
+      }
+    }
+    crate::cloud_profiles::start(&ids).await?;
+  }
+
   let mode_switched = old_mode != SyncMode::Disabled && enabling && old_mode != new_mode;
-  if mode_switched {
+  // A sync that runs now would store the files the old way. It ends first,
+  // and none starts before the new mode is saved.
+  let between_syncs = match mode_switched {
+    true => end_sync(&profile_id, LAST_REQUESTS_LIMIT).await,
+    false => None,
+  };
+  if new_mode != SyncMode::Encrypted {
+    super::sealed_check::forget(&profile_id);
+  } else if old_mode != SyncMode::Encrypted {
+    // The open copy stays until the encrypted one replaces it. Without a
+    // manifest another device would store its own open copy again.
+    super::sealed_check::switched_to_encrypted(&profile_id);
+  }
+  // Without the manifest every file goes up again, now open.
+  if mode_switched && new_mode == SyncMode::Regular {
     if let Ok(engine) = SyncEngine::create_from_settings(&app_handle).await {
       let key_prefix = SyncEngine::get_team_key_prefix(&profile).await;
       let manifest_key = format!("{}profiles/{}/manifest.json", key_prefix, profile_id);
@@ -2558,17 +2666,13 @@ async fn apply_profile_sync_mode(
         .map_err(|e| e.to_string()),
       Err(e) => Err(e),
     };
+    // With the mark still there the profile counts as deleted, and the next
+    // sync would erase it on this device too.
     if let Err(e) = cleared {
-      if require_tombstone_cleared {
-        return Err(crate::backend_error_with_detail(
-          "SYNC_TOMBSTONE_NOT_CLEARED",
-          e,
-        ));
-      }
-      log::warn!(
-        "Profile tombstone not cleared profile={} err=\"{e}\"",
-        Plain(&profile_id)
-      );
+      return Err(crate::backend_error_with_detail(
+        "SYNC_TOMBSTONE_NOT_CLEARED",
+        e,
+      ));
     }
   }
 
@@ -2577,6 +2681,7 @@ async fn apply_profile_sync_mode(
   profile_manager
     .save_profile(&profile)
     .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
+  drop(between_syncs);
 
   // A remote run obtains the profile through sync, so a local-only profile has
   // nothing there — and switching to Encrypted leaves a copy that cannot be
@@ -2901,6 +3006,7 @@ pub async fn set_proxy_sync_enabled(
     );
 
     super::queue_sync(EntityKind::Proxy, &proxy_id);
+    sync_proxies_before(&proxy_id);
   } else {
     let _ = events::emit(
       "proxy-sync-status",
@@ -3515,6 +3621,44 @@ mod tests {
     cancel.store(false, Ordering::SeqCst);
     assert!(!super::stop_upload_for_launch(&profile_id));
     assert!(!cancel.load(Ordering::SeqCst));
+  }
+
+  #[tokio::test]
+  async fn a_cloud_delete_waits_until_the_sync_has_ended() {
+    let id = "end-sync-for-delete";
+    let limit = std::time::Duration::from_secs(5);
+    let running = super::sync_lock(id).try_lock_owned().unwrap();
+    let ended = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let sync = tokio::spawn({
+      let ended = ended.clone();
+      async move {
+        // It registers late, so the first request to stop finds nobody.
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+        let cancel = super::register_sync_cancel(id);
+        while !cancel.load(Ordering::SeqCst) {
+          tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(super::is_ending(id), "its open requests are waited for");
+        ended.store(true, Ordering::SeqCst);
+        drop(running);
+      }
+    });
+    let guard = super::end_sync(id, limit).await;
+    assert!(ended.load(Ordering::SeqCst));
+    assert!(
+      super::sync_lock(id).try_lock_owned().is_err(),
+      "none starts"
+    );
+    assert!(!super::is_ending(id));
+    drop(guard);
+    sync.await.unwrap();
+    super::clear_sync_cancel(id);
+
+    // One that never ends does not hold the delete for ever.
+    let _stuck = super::sync_lock(id).try_lock_owned().unwrap();
+    assert!(super::end_sync(id, std::time::Duration::from_millis(20))
+      .await
+      .is_none());
   }
 
   #[test]

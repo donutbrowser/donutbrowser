@@ -24,6 +24,7 @@ import {
 import { useProfilePreviews } from "@/hooks/use-profile-previews";
 import { showProfileWindow } from "@/lib/agent-console";
 import { hostOf, isTaskMoving, STATE_TEXT, taskState } from "@/lib/agent-tasks";
+import { partialReason } from "@/lib/agent-work";
 import { translateBackendError } from "@/lib/backend-errors";
 import { tipAnchor } from "@/lib/coach-mark";
 import { formatTimeAgo } from "@/lib/relative-time";
@@ -37,7 +38,14 @@ type T = ReturnType<typeof useTranslation>["t"];
 export function agentRowLine(t: T, state: AgentRowState): string {
   if (state.status === "needs_approval") return t("agent.tasks.needsYou");
   if (state.status === "done" && state.result) return resultLine(state.result);
-  if (state.error && taskState(state.status) === "failed") {
+  if (state.partial) {
+    const { reason, steps } = partialReason(state);
+    return t(`agent.partial.${reason}`, { n: steps });
+  }
+  if (
+    state.error &&
+    (state.status === "stopped" || taskState(state.status) === "failed")
+  ) {
     return translateBackendError(t, state.error);
   }
   if (state.step && state.status !== "queued") return state.step;
@@ -127,8 +135,11 @@ function AgentPeek({
       </div>
       {live ? (
         <LiveLine text={line} className="text-xs text-muted-foreground" />
-      ) : state.status === "done" && state.result ? (
-        <ResultBody text={state.result} />
+      ) : (state.status === "done" || state.partial) && state.result ? (
+        <>
+          {state.partial && <p className="text-xs text-warning-text">{line}</p>}
+          <ResultBody text={state.result} />
+        </>
       ) : (
         <p className="text-xs text-muted-foreground">{line}</p>
       )}

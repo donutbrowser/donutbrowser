@@ -1,0 +1,4279 @@
+{
+ "Account": {
+  "label": "アカウント",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "Signed in": {
+  "label": "ログイン中",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Warning": {
+  "label": "警告",
+  "samples": [
+   "なし",
+   "電話番号の確認"
+  ]
+ },
+ "Unread": {
+  "label": "未読",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "Needs a reply": {
+  "label": "要返信",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Most urgent": {
+  "label": "最も急ぎの件",
+  "samples": [
+   "返金依頼、今日が期限",
+   "署名待ちの契約書"
+  ]
+ },
+ "Date": {
+  "label": "日付",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Subject": {
+  "label": "件名",
+  "samples": [
+   "新しいログイン",
+   "ポリシーの更新"
+  ]
+ },
+ "Action needed": {
+  "label": "必要な対応",
+  "samples": [
+   "カードを交換",
+   "なし"
+  ]
+ },
+ "Deadline": {
+  "label": "期限",
+  "samples": [
+   "2027-01-04",
+   "2027-01-09"
+  ]
+ },
+ "Site": {
+  "label": "サイト",
+  "samples": [
+   "Instagram",
+   "Amazon"
+  ]
+ },
+ "Page": {
+  "label": "ページ",
+  "samples": [
+   "/pricing",
+   "/contact"
+  ]
+ },
+ "Problem": {
+  "label": "問題",
+  "samples": [
+   "なし",
+   "リンクが開かない"
+  ]
+ },
+ "Device": {
+  "label": "デバイス",
+  "samples": [
+   "Chrome, Windows",
+   "Safari, iPhone"
+  ]
+ },
+ "Place": {
+  "label": "場所",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Last active": {
+  "label": "最終アクティブ",
+  "samples": [
+   "2026-12-28",
+   "2026-11-02"
+  ]
+ },
+ "Known": {
+  "label": "見覚えあり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Last changed": {
+  "label": "最終変更",
+  "samples": [
+   "2026-08-14",
+   "2026-12-01"
+  ]
+ },
+ "Days": {
+  "label": "日数",
+  "samples": [
+   "138",
+   "28"
+  ]
+ },
+ "Recovery email set": {
+  "label": "再設定用メールあり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Recovery phone set": {
+  "label": "再設定用電話あり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Two-step sign-in": {
+  "label": "2 段階認証",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Card ending": {
+  "label": "カードの下 4 桁",
+  "samples": [
+   "4242",
+   "1881"
+  ]
+ },
+ "Expires": {
+  "label": "有効期限",
+  "samples": [
+   "2027-01-31",
+   "2028-06-30"
+  ]
+ },
+ "Next charge": {
+  "label": "次回の請求",
+  "samples": [
+   "2027-01-05",
+   "2027-01-12"
+  ]
+ },
+ "App": {
+  "label": "アプリ",
+  "samples": [
+   "Zapier",
+   "Canva"
+  ]
+ },
+ "Access": {
+  "label": "アクセス権",
+  "samples": [
+   "ファイルの閲覧",
+   "代理で投稿"
+  ]
+ },
+ "Last used": {
+  "label": "最終利用",
+  "samples": [
+   "2026-12-20",
+   "2026-07-03"
+  ]
+ },
+ "Still needed": {
+  "label": "まだ必要",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Member": {
+  "label": "メンバー",
+  "samples": [
+   "Alex",
+   "Sam"
+  ]
+ },
+ "Role": {
+  "label": "役割",
+  "samples": [
+   "管理者",
+   "編集者"
+  ]
+ },
+ "Name": {
+  "label": "名前",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Description": {
+  "label": "説明",
+  "samples": [
+   "街で乗る自転車",
+   "自転車と修理"
+  ]
+ },
+ "Link": {
+  "label": "リンク",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "Matches": {
+  "label": "一致",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Plan": {
+  "label": "プラン",
+  "samples": [
+   "Pro",
+   "Team"
+  ]
+ },
+ "Price": {
+  "label": "価格",
+  "samples": [
+   "24.90",
+   "31.50"
+  ]
+ },
+ "Currency": {
+  "label": "通貨",
+  "samples": [
+   "EUR",
+   "USD"
+  ]
+ },
+ "Renews on": {
+  "label": "更新日",
+  "samples": [
+   "2027-01-15",
+   "2027-03-01"
+  ]
+ },
+ "Used": {
+  "label": "使用量",
+  "samples": [
+   "9.1",
+   "410"
+  ]
+ },
+ "Limit": {
+  "label": "上限",
+  "samples": [
+   "15",
+   "500"
+  ]
+ },
+ "Percent used": {
+  "label": "使用率",
+  "samples": [
+   "61",
+   "82"
+  ]
+ },
+ "Post": {
+  "label": "投稿",
+  "samples": [
+   "セールは金曜から",
+   "新色が出ました"
+  ]
+ },
+ "Posted": {
+  "label": "投稿済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Comment": {
+  "label": "コメント",
+  "samples": [
+   "28 インチに合いますか?",
+   "壊れて届きました"
+  ]
+ },
+ "Draft reply": {
+  "label": "返信の下書き",
+  "samples": [
+   "はい、合います。",
+   "申し訳ありません。交換いたします。"
+  ]
+ },
+ "Sender": {
+  "label": "送信者",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Urgency": {
+  "label": "緊急度",
+  "samples": [
+   "今日",
+   "後で"
+  ]
+ },
+ "Followers": {
+  "label": "フォロワー",
+  "samples": [
+   "12840",
+   "3910"
+  ]
+ },
+ "Following": {
+  "label": "フォロー中",
+  "samples": [
+   "310",
+   "122"
+  ]
+ },
+ "Posts": {
+  "label": "投稿数",
+  "samples": [
+   "482",
+   "96"
+  ]
+ },
+ "Change in 7 days": {
+  "label": "7 日間の変化",
+  "samples": [
+   "+120",
+   "-8"
+  ]
+ },
+ "Average likes": {
+  "label": "平均いいね数",
+  "samples": [
+   "214",
+   "57"
+  ]
+ },
+ "Country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "Language": {
+  "label": "言語",
+  "samples": [
+   "ドイツ語",
+   "ポルトガル語"
+  ]
+ },
+ "Channel": {
+  "label": "チャンネル",
+  "samples": [
+   "@nordbikes",
+   "@citycycling"
+  ]
+ },
+ "Subscribers": {
+  "label": "登録者数",
+  "samples": [
+   "48200",
+   "9100"
+  ]
+ },
+ "Videos": {
+  "label": "動画数",
+  "samples": [
+   "312",
+   "87"
+  ]
+ },
+ "Latest video": {
+  "label": "最新の動画",
+  "samples": [
+   "タイヤの交換方法",
+   "雨の街を走る"
+  ]
+ },
+ "Views": {
+  "label": "表示回数",
+  "samples": [
+   "18400",
+   "2950"
+  ]
+ },
+ "Average views": {
+  "label": "平均表示回数",
+  "samples": [
+   "9600",
+   "1800"
+  ]
+ },
+ "Likes": {
+  "label": "いいね",
+  "samples": [
+   "640",
+   "88"
+  ]
+ },
+ "Comments": {
+  "label": "コメント数",
+  "samples": [
+   "41",
+   "6"
+  ]
+ },
+ "Final address": {
+  "label": "最終アドレス",
+  "samples": [
+   "https://shop.example/de",
+   "https://shop.example/en"
+  ]
+ },
+ "Works": {
+  "label": "動作",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Tone": {
+  "label": "トーン",
+  "samples": [
+   "良い",
+   "悪い"
+  ]
+ },
+ "Hashtag": {
+  "label": "ハッシュタグ",
+  "samples": [
+   "#ebike",
+   "#citybike"
+  ]
+ },
+ "Latest post": {
+  "label": "最新の投稿",
+  "samples": [
+   "2026-12-28",
+   "2026-12-24"
+  ]
+ },
+ "Good match": {
+  "label": "相性がよい",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Brand": {
+  "label": "ブランド",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Posts this week": {
+  "label": "今週の投稿数",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "Top post": {
+  "label": "一番の投稿",
+  "samples": [
+   "舞台裏",
+   "タイヤのテスト"
+  ]
+ },
+ "Position": {
+  "label": "順位",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Topic": {
+  "label": "トピック",
+  "samples": [
+   "冬用タイヤ",
+   "夜行列車"
+  ]
+ },
+ "Reason": {
+  "label": "理由",
+  "samples": [
+   "セール終了",
+   "サイズ違い"
+  ]
+ },
+ "Deleted": {
+  "label": "削除済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Order number": {
+  "label": "注文番号",
+  "samples": [
+   "302-4471",
+   "302-4468"
+  ]
+ },
+ "Item": {
+  "label": "品目",
+  "samples": [
+   "自転車ライト",
+   "レインカバー"
+  ]
+ },
+ "Total": {
+  "label": "合計",
+  "samples": [
+   "64.90",
+   "119.00"
+  ]
+ },
+ "Status": {
+  "label": "ステータス",
+  "samples": [
+   "発送済み",
+   "対応中"
+  ]
+ },
+ "Shop": {
+  "label": "ショップ",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Sales": {
+  "label": "売上",
+  "samples": [
+   "1840.50",
+   "620.00"
+  ]
+ },
+ "Orders": {
+  "label": "注文数",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Visitors": {
+  "label": "訪問者",
+  "samples": [
+   "940",
+   "310"
+  ]
+ },
+ "Returns": {
+  "label": "返品",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Shipping": {
+  "label": "送料",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "Stock": {
+  "label": "在庫",
+  "samples": [
+   "18",
+   "4"
+  ]
+ },
+ "Question": {
+  "label": "質問",
+  "samples": [
+   "バッテリーは付属しますか?",
+   "返品できますか?"
+  ]
+ },
+ "Sent": {
+  "label": "送信済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Rating": {
+  "label": "評価",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "Product": {
+  "label": "商品",
+  "samples": [
+   "Canon EOS R50",
+   "Nord City 3"
+  ]
+ },
+ "Review": {
+  "label": "レビュー",
+  "samples": [
+   "明るくて取り付けも簡単。",
+   "ベルトが切れました。"
+  ]
+ },
+ "Suggestion": {
+  "label": "提案",
+  "samples": [
+   "承認",
+   "写真を依頼"
+  ]
+ },
+ "Listing": {
+  "label": "出品",
+  "samples": [
+   "Nord City 3",
+   "Volta Trail 5"
+  ]
+ },
+ "SKU": {
+  "label": "SKU",
+  "samples": [
+   "NB-0312",
+   "VT-0508"
+  ]
+ },
+ "Fix": {
+  "label": "直し方",
+  "samples": [
+   "ブランド名を追加",
+   "写真を差し替え"
+  ]
+ },
+ "Title problem": {
+  "label": "タイトルの問題",
+  "samples": [
+   "ブランド名がない",
+   "長すぎる"
+  ]
+ },
+ "Photos": {
+  "label": "写真",
+  "samples": [
+   "7",
+   "2"
+  ]
+ },
+ "Missing details": {
+  "label": "足りない情報",
+  "samples": [
+   "重さ、素材",
+   "なし"
+  ]
+ },
+ "Sold in 30 days": {
+  "label": "30 日間の販売数",
+  "samples": [
+   "96",
+   "21"
+  ]
+ },
+ "Days left": {
+  "label": "残り日数",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "Ship by": {
+  "label": "発送期限",
+  "samples": [
+   "2026-12-29",
+   "2026-12-30"
+  ]
+ },
+ "Days late": {
+  "label": "遅れ日数",
+  "samples": [
+   "2",
+   "1"
+  ]
+ },
+ "Amount": {
+  "label": "金額",
+  "samples": [
+   "412.30",
+   "89.90"
+  ]
+ },
+ "Fee": {
+  "label": "手数料",
+  "samples": [
+   "12%",
+   "0.30"
+  ]
+ },
+ "Share of sales": {
+  "label": "売上に占める割合",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "Seller": {
+  "label": "販売者",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Same photo": {
+  "label": "同じ写真",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Same text": {
+  "label": "同じ文章",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Case number": {
+  "label": "ケース番号",
+  "samples": [
+   "C-1048",
+   "C-1052"
+  ]
+ },
+ "Next step": {
+  "label": "次の対応",
+  "samples": [
+   "請求書を送る",
+   "購入者を待つ"
+  ]
+ },
+ "Detail": {
+  "label": "項目",
+  "samples": [
+   "価格",
+   "在庫"
+  ]
+ },
+ "Old value": {
+  "label": "古い値",
+  "samples": [
+   "24.90",
+   "12"
+  ]
+ },
+ "New value": {
+  "label": "新しい値",
+  "samples": [
+   "22.90",
+   "30"
+  ]
+ },
+ "Saved": {
+  "label": "保存済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Saved as draft": {
+  "label": "下書き保存済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Units sold": {
+  "label": "販売個数",
+  "samples": [
+   "96",
+   "41"
+  ]
+ },
+ "Reviews": {
+  "label": "レビュー数",
+  "samples": [
+   "1284",
+   "312"
+  ]
+ },
+ "Listed": {
+  "label": "出品中",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Advertiser": {
+  "label": "広告主",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Headline": {
+  "label": "見出し",
+  "samples": [
+   "シティバイク 20% オフ",
+   "今日試乗できます"
+  ]
+ },
+ "Website": {
+  "label": "ウェブサイト",
+  "samples": [
+   "nordbikes.example",
+   "volta.example"
+  ]
+ },
+ "Campaign": {
+  "label": "キャンペーン",
+  "samples": [
+   "Search 01",
+   "Shopping 02"
+  ]
+ },
+ "Spend": {
+  "label": "費用",
+  "samples": [
+   "84.20",
+   "31.75"
+  ]
+ },
+ "Clicks": {
+  "label": "クリック数",
+  "samples": [
+   "412",
+   "96"
+  ]
+ },
+ "Results": {
+  "label": "成果数",
+  "samples": [
+   "18",
+   "3"
+  ]
+ },
+ "Cost per result": {
+  "label": "成果あたりの費用",
+  "samples": [
+   "4.68",
+   "10.58"
+  ]
+ },
+ "Text": {
+  "label": "本文",
+  "samples": [
+   "もっと走ろう。",
+   "今週は送料無料。"
+  ]
+ },
+ "Load time": {
+  "label": "読み込み時間",
+  "samples": [
+   "1.4",
+   "3.2"
+  ]
+ },
+ "Ad": {
+  "label": "広告",
+  "samples": [
+   "A-14",
+   "A-22"
+  ]
+ },
+ "Loads": {
+  "label": "読み込み可",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Budget": {
+  "label": "予算",
+  "samples": [
+   "1,500",
+   "400"
+  ]
+ },
+ "Balance": {
+  "label": "残高",
+  "samples": [
+   "128.40",
+   "0"
+  ]
+ },
+ "Search term": {
+  "label": "検索語",
+  "samples": [
+   "シティバイク",
+   "かご付き自転車"
+  ]
+ },
+ "Cost": {
+  "label": "コスト",
+  "samples": [
+   "212.80",
+   "64.10"
+  ]
+ },
+ "Program": {
+  "label": "プログラム",
+  "samples": [
+   "Nord Partner",
+   "Volta Affiliates"
+  ]
+ },
+ "Commission": {
+  "label": "報酬",
+  "samples": [
+   "5%",
+   "8%"
+  ]
+ },
+ "Cookie days": {
+  "label": "Cookie の日数",
+  "samples": [
+   "30",
+   "90"
+  ]
+ },
+ "Minimum payout": {
+  "label": "最低支払額",
+  "samples": [
+   "50 EUR",
+   "25 USD"
+  ]
+ },
+ "Rules": {
+  "label": "ルール",
+  "samples": [
+   "ブランド名での広告は禁止",
+   "クーポンサイトは禁止"
+  ]
+ },
+ "Conversion": {
+  "label": "コンバージョン",
+  "samples": [
+   "購入",
+   "登録"
+  ]
+ },
+ "Last recorded": {
+  "label": "最終記録",
+  "samples": [
+   "2026-12-28",
+   "2026-12-19"
+  ]
+ },
+ "Discount": {
+  "label": "割引",
+  "samples": [
+   "-10%",
+   "-20%"
+  ]
+ },
+ "Billing period": {
+  "label": "請求期間",
+  "samples": [
+   "月ごと",
+   "年ごと"
+  ]
+ },
+ "Tax included": {
+  "label": "税込み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Delivery time": {
+  "label": "配送日数",
+  "samples": [
+   "2 日",
+   "5 日"
+  ]
+ },
+ "Duties": {
+  "label": "関税",
+  "samples": [
+   "0",
+   "12%"
+  ]
+ },
+ "Free shipping from": {
+  "label": "送料無料の条件",
+  "samples": [
+   "49 EUR",
+   "60 USD"
+  ]
+ },
+ "In stock": {
+  "label": "在庫あり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Old price": {
+  "label": "以前の価格",
+  "samples": [
+   "27.90",
+   "64.00"
+  ]
+ },
+ "Minimum price": {
+  "label": "最低価格",
+  "samples": [
+   "250",
+   "250"
+  ]
+ },
+ "Below minimum": {
+  "label": "最低価格を下回る",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Code": {
+  "label": "コード",
+  "samples": [
+   "WELCOME10",
+   "SUMMER"
+  ]
+ },
+ "Rule": {
+  "label": "条件",
+  "samples": [
+   "新規のお客様のみ",
+   "50 EUR 以上"
+  ]
+ },
+ "Posted on": {
+  "label": "掲載日",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Main difference": {
+  "label": "主な違い",
+  "samples": [
+   "軽い",
+   "バッテリーが長持ち"
+  ]
+ },
+ "Best for": {
+  "label": "向いている人",
+  "samples": [
+   "毎日の移動",
+   "長距離"
+  ]
+ },
+ "Provider": {
+  "label": "提供会社",
+  "samples": [
+   "Provider A",
+   "Provider B"
+  ]
+ },
+ "Contract length": {
+  "label": "契約期間",
+  "samples": [
+   "12 か月",
+   "24 か月"
+  ]
+ },
+ "Extra costs": {
+  "label": "追加費用",
+  "samples": [
+   "49 EUR",
+   "0"
+  ]
+ },
+ "Change": {
+  "label": "変化",
+  "samples": [
+   "-3",
+   "+12"
+  ]
+ },
+ "Added on": {
+  "label": "追加日",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "Airline": {
+  "label": "航空会社",
+  "samples": [
+   "Lufthansa",
+   "TAP"
+  ]
+ },
+ "Stops": {
+  "label": "経由回数",
+  "samples": [
+   "0",
+   "1"
+  ]
+ },
+ "Departure": {
+  "label": "出発",
+  "samples": [
+   "08:15",
+   "11:40"
+  ]
+ },
+ "Difference": {
+  "label": "差額",
+  "samples": [
+   "-8.00",
+   "0"
+  ]
+ },
+ "Hotel": {
+  "label": "ホテル",
+  "samples": [
+   "Hotel Central",
+   "Park Hotel"
+  ]
+ },
+ "Distance": {
+  "label": "距離",
+  "samples": [
+   "0.8 km",
+   "1.4 km"
+  ]
+ },
+ "Breakfast": {
+  "label": "朝食",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cancellation": {
+  "label": "キャンセル",
+  "samples": [
+   "5 月 10 日まで無料",
+   "不可"
+  ]
+ },
+ "Car": {
+  "label": "車種",
+  "samples": [
+   "VW Golf",
+   "Fiat 500"
+  ]
+ },
+ "Insurance": {
+  "label": "保険",
+  "samples": [
+   "フル補償、免責なし",
+   "基本、免責 900 EUR"
+  ]
+ },
+ "Deposit": {
+  "label": "デポジット",
+  "samples": [
+   "500",
+   "0"
+  ]
+ },
+ "Arrival": {
+  "label": "到着",
+  "samples": [
+   "11:20",
+   "15:05"
+  ]
+ },
+ "Changes": {
+  "label": "乗り換え",
+  "samples": [
+   "1",
+   "0"
+  ]
+ },
+ "Visa needed": {
+  "label": "ビザが必要",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Length of stay": {
+  "label": "滞在期間",
+  "samples": [
+   "90 日",
+   "30 日"
+  ]
+ },
+ "Processing time": {
+  "label": "審査期間",
+  "samples": [
+   "3 日",
+   "15 日"
+  ]
+ },
+ "Documents": {
+  "label": "必要書類",
+  "samples": [
+   "パスポート、写真",
+   "パスポート、残高証明"
+  ]
+ },
+ "Source": {
+  "label": "出典",
+  "samples": [
+   "example.com",
+   "example.org"
+  ]
+ },
+ "Time": {
+  "label": "時刻",
+  "samples": [
+   "09:30",
+   "14:00"
+  ]
+ },
+ "Booking": {
+  "label": "予約",
+  "samples": [
+   "フライト",
+   "ホテル"
+  ]
+ },
+ "Booking number": {
+  "label": "予約番号",
+  "samples": [
+   "X7K2PQ",
+   "88410257"
+  ]
+ },
+ "Seats": {
+  "label": "席数",
+  "samples": [
+   "2",
+   "4"
+  ]
+ },
+ "Event": {
+  "label": "イベント",
+  "samples": [
+   "ジャズフェスティバル",
+   "修理教室"
+  ]
+ },
+ "Available": {
+  "label": "空きあり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cabin bag": {
+  "label": "機内持ち込み",
+  "samples": [
+   "40 x 30 x 20 cm",
+   "55 x 40 x 23 cm"
+  ]
+ },
+ "Checked bag": {
+  "label": "預け荷物",
+  "samples": [
+   "35 EUR",
+   "40 EUR"
+  ]
+ },
+ "Seat choice": {
+  "label": "座席指定",
+  "samples": [
+   "8 EUR",
+   "12 EUR"
+  ]
+ },
+ "Change fee": {
+  "label": "変更手数料",
+  "samples": [
+   "45 EUR",
+   "0"
+  ]
+ },
+ "Title": {
+  "label": "タイトル",
+  "samples": [
+   "毎日乗れるシティバイク",
+   "お問い合わせ"
+  ]
+ },
+ "First result": {
+  "label": "最初の結果",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "Video": {
+  "label": "動画",
+  "samples": [
+   "雨の街を走る",
+   "タイヤの交換方法"
+  ]
+ },
+ "Page number": {
+  "label": "ページ番号",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "Sponsored": {
+  "label": "スポンサー枠",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Searches": {
+  "label": "検索数",
+  "samples": [
+   "5400",
+   "880"
+  ]
+ },
+ "Competition": {
+  "label": "競合性",
+  "samples": [
+   "高い",
+   "低い"
+  ]
+ },
+ "Brand named": {
+  "label": "ブランド名が出た",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Other brands": {
+  "label": "ほかのブランド",
+  "samples": [
+   "Volta, Urbano",
+   "Volta"
+  ]
+ },
+ "Sources": {
+  "label": "出典一覧",
+  "samples": [
+   "example.com, example.org",
+   "example.org"
+  ]
+ },
+ "Answer shown": {
+  "label": "回答枠あり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "My site shown": {
+  "label": "自分のサイトあり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Average position": {
+  "label": "平均順位",
+  "samples": [
+   "8.4",
+   "21.7"
+  ]
+ },
+ "Indexed": {
+  "label": "インデックス済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Title length": {
+  "label": "タイトルの長さ",
+  "samples": [
+   "58",
+   "74"
+  ]
+ },
+ "Company": {
+  "label": "会社",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Category": {
+  "label": "カテゴリ",
+  "samples": [
+   "自転車店",
+   "カフェ"
+  ]
+ },
+ "Address": {
+  "label": "住所",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "Phone": {
+  "label": "電話",
+  "samples": [
+   "+49 30 5550142",
+   "+351 21 555 0199"
+  ]
+ },
+ "City": {
+  "label": "都市",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Minimum order": {
+  "label": "最小注文数",
+  "samples": [
+   "50",
+   "100"
+  ]
+ },
+ "Pack size": {
+  "label": "入数",
+  "samples": [
+   "6",
+   "12"
+  ]
+ },
+ "File": {
+  "label": "ファイル",
+  "samples": [
+   "catalog-2026.pdf",
+   "price-list.pdf"
+  ]
+ },
+ "Downloaded": {
+  "label": "ダウンロード済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Share": {
+  "label": "割合",
+  "samples": [
+   "34%",
+   "18%"
+  ]
+ },
+ "Quote": {
+  "label": "引用",
+  "samples": [
+   "「1 週間もちます。」",
+   "「2 週間遅れて届いた。」"
+  ]
+ },
+ "Main praise": {
+  "label": "主な良い点",
+  "samples": [
+   "使いやすい",
+   "値段が手頃"
+  ]
+ },
+ "Main complaint": {
+  "label": "主な不満",
+  "samples": [
+   "サポートが遅い",
+   "広告が多い"
+  ]
+ },
+ "Limits": {
+  "label": "制限",
+  "samples": [
+   "5 ユーザー",
+   "無制限"
+  ]
+ },
+ "Claim": {
+  "label": "主張",
+  "samples": [
+   "売上が 10% 増えた",
+   "初代モデルは 1998 年"
+  ]
+ },
+ "Result": {
+  "label": "結果",
+  "samples": [
+   "正しい",
+   "一部正しい"
+  ]
+ },
+ "Finding": {
+  "label": "わかったこと",
+  "samples": [
+   "成果は変わらない",
+   "病欠が減る"
+  ]
+ },
+ "Confidence": {
+  "label": "確かさ",
+  "samples": [
+   "高い",
+   "低い"
+  ]
+ },
+ "Opinion": {
+  "label": "意見",
+  "samples": [
+   "値段の価値がある",
+   "重すぎる"
+  ]
+ },
+ "Media": {
+  "label": "媒体",
+  "samples": [
+   "Daily News",
+   "City Post"
+  ]
+ },
+ "Who can apply": {
+  "label": "応募できる人",
+  "samples": [
+   "小規模企業",
+   "学生"
+  ]
+ },
+ "Owner": {
+  "label": "権利者",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Class": {
+  "label": "区分",
+  "samples": [
+   "12",
+   "35"
+  ]
+ },
+ "Registration number": {
+  "label": "登録番号",
+  "samples": [
+   "HRB 104412",
+   "HRB 98301"
+  ]
+ },
+ "Founded": {
+  "label": "設立",
+  "samples": [
+   "1998",
+   "2015"
+  ]
+ },
+ "Return period": {
+  "label": "返品期間",
+  "samples": [
+   "30 日",
+   "14 日"
+  ]
+ },
+ "Return cost": {
+  "label": "返品費用",
+  "samples": [
+   "無料",
+   "購入者負担"
+  ]
+ },
+ "Exceptions": {
+  "label": "例外",
+  "samples": [
+   "セール品",
+   "開封済みの商品"
+  ]
+ },
+ "What changed": {
+  "label": "変わった点",
+  "samples": [
+   "Pro の新価格",
+   "修理の新しいページ"
+  ]
+ },
+ "Found": {
+  "label": "見つかった",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Updated on": {
+  "label": "更新日",
+  "samples": [
+   "2026-12-20",
+   "2025-03-11"
+  ]
+ },
+ "Job": {
+  "label": "求人",
+  "samples": [
+   "データアナリスト",
+   "整備士"
+  ]
+ },
+ "Service": {
+  "label": "サービス",
+  "samples": [
+   "Cloudflare",
+   "Stripe"
+  ]
+ },
+ "Since": {
+  "label": "いつから",
+  "samples": [
+   "08:20",
+   "10:05"
+  ]
+ },
+ "Affected": {
+  "label": "影響範囲",
+  "samples": [
+   "決済",
+   "なし"
+  ]
+ },
+ "Registrar": {
+  "label": "レジストラ",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "Online": {
+  "label": "公開中",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Looks like mine": {
+  "label": "自分のものに似ている",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Applies from": {
+  "label": "適用開始日",
+  "samples": [
+   "2027-02-01",
+   "2027-06-30"
+  ]
+ },
+ "Who it affects": {
+  "label": "対象者",
+  "samples": [
+   "オンラインショップ",
+   "雇用主"
+  ]
+ },
+ "Office": {
+  "label": "窓口",
+  "samples": [
+   "市民課",
+   "領事館"
+  ]
+ },
+ "Parcel": {
+  "label": "荷物",
+  "samples": [
+   "0034...4000",
+   "1Z99...0217"
+  ]
+ },
+ "Carrier": {
+  "label": "配送会社",
+  "samples": [
+   "DHL",
+   "UPS"
+  ]
+ },
+ "Expected on": {
+  "label": "到着予定",
+  "samples": [
+   "2026-12-30",
+   "2027-01-02"
+  ]
+ },
+ "Length": {
+  "label": "長さ",
+  "samples": [
+   "12:40",
+   "08:05"
+  ]
+ },
+ "Untranslated text": {
+  "label": "未翻訳の文章",
+  "samples": [
+   "Add to cart",
+   "Forgot your password?"
+  ]
+ },
+ "Arrived": {
+  "label": "届いた",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Folder": {
+  "label": "フォルダ",
+  "samples": [
+   "受信トレイ",
+   "迷惑メール"
+  ]
+ },
+ "Field": {
+  "label": "フィールド",
+  "samples": [
+   "メール",
+   "電話"
+  ]
+ },
+ "Entered": {
+  "label": "入力した値",
+  "samples": [
+   "test@",
+   "+49 abc"
+  ]
+ },
+ "Where": {
+  "label": "場所の詳細",
+  "samples": [
+   "フッター",
+   "メインメニュー"
+  ]
+ },
+ "Image shown": {
+  "label": "画像表示",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Supplier": {
+  "label": "仕入先",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "Invoice number": {
+  "label": "請求書番号",
+  "samples": [
+   "INV-2041",
+   "INV-2038"
+  ]
+ },
+ "Due on": {
+  "label": "支払期日",
+  "samples": [
+   "2027-01-05",
+   "2026-12-20"
+  ]
+ },
+ "Period": {
+  "label": "期間",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "Row": {
+  "label": "行",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Record": {
+  "label": "レコード",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Overlap": {
+  "label": "重複",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Emails": {
+  "label": "メール数",
+  "samples": [
+   "26",
+   "9"
+  ]
+ },
+ "Last opened": {
+  "label": "最後に開いた日",
+  "samples": [
+   "2026-11-30",
+   "2026-06-12"
+  ]
+ },
+ "Unsubscribed": {
+  "label": "配信停止済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "VAT number": {
+  "label": "VAT 番号",
+  "samples": [
+   "DE123456789",
+   "FR12345678901"
+  ]
+ },
+ "Valid": {
+  "label": "有効",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Registered name": {
+  "label": "登録名",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Ticket": {
+  "label": "チケット",
+  "samples": [
+   "T-3307",
+   "T-3310"
+  ]
+ },
+ "Days waiting": {
+  "label": "待ち日数",
+  "samples": [
+   "5",
+   "8"
+  ]
+ },
+ "In the help center": {
+  "label": "ヘルプに記載あり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Article": {
+  "label": "記事",
+  "samples": [
+   "注文の追跡",
+   "商品の返品"
+  ]
+ },
+ "Salary": {
+  "label": "給与",
+  "samples": [
+   "55,000 EUR",
+   "62,000 EUR"
+  ]
+ },
+ "Sent on": {
+  "label": "送信日",
+  "samples": [
+   "2026-12-12",
+   "2026-12-18"
+  ]
+ },
+ "Missing": {
+  "label": "不足",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Low": {
+  "label": "下限",
+  "samples": [
+   "48000",
+   "52000"
+  ]
+ },
+ "Average": {
+  "label": "平均",
+  "samples": [
+   "56000",
+   "61000"
+  ]
+ },
+ "High": {
+  "label": "上限額",
+  "samples": [
+   "68000",
+   "74000"
+  ]
+ },
+ "Shown": {
+  "label": "表示あり",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Project": {
+  "label": "案件",
+  "samples": [
+   "新しいオンラインショップ",
+   "カフェのロゴ"
+  ]
+ },
+ "Skills": {
+  "label": "スキル",
+  "samples": [
+   "Shopify、CSS",
+   "Illustrator"
+  ]
+ },
+ "Area": {
+  "label": "面積",
+  "samples": [
+   "62",
+   "85"
+  ]
+ },
+ "Rooms": {
+  "label": "部屋数",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Available from": {
+  "label": "入居可能日",
+  "samples": [
+   "2027-02-01",
+   "2027-03-15"
+  ]
+ },
+ "New price": {
+  "label": "新しい価格",
+  "samples": [
+   "249000",
+   "315000"
+  ]
+ },
+ "District": {
+  "label": "地区",
+  "samples": [
+   "Mitte",
+   "Altona"
+  ]
+ },
+ "Average rent": {
+  "label": "平均家賃",
+  "samples": [
+   "980",
+   "1240"
+  ]
+ },
+ "Listings": {
+  "label": "掲載数",
+  "samples": [
+   "15",
+   "12"
+  ]
+ },
+ "Enquiries": {
+  "label": "問い合わせ",
+  "samples": [
+   "4",
+   "0"
+  ]
+ },
+ "Ends on": {
+  "label": "終了日",
+  "samples": [
+   "2027-01-06",
+   "2027-01-20"
+  ]
+ },
+ "Next arrival": {
+  "label": "次の到着",
+  "samples": [
+   "2026-12-30",
+   "2027-01-03"
+  ]
+ },
+ "Free nights": {
+  "label": "空いている夜",
+  "samples": [
+   "9",
+   "14"
+  ]
+ },
+ "Name matches": {
+  "label": "名前が一致",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Address matches": {
+  "label": "住所が一致",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Phone matches": {
+  "label": "電話が一致",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Opening hours": {
+  "label": "営業時間",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Weekdays": {
+  "label": "平日",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Saturday": {
+  "label": "土曜",
+  "samples": [
+   "10:00-16:00",
+   "10:00-18:00"
+  ]
+ },
+ "Sunday": {
+  "label": "日曜",
+  "samples": [
+   "-",
+   "12:00-17:00"
+  ]
+ },
+ "Course": {
+  "label": "コース",
+  "samples": [
+   "統計学",
+   "生物学"
+  ]
+ },
+ "Task": {
+  "label": "課題",
+  "samples": [
+   "レポート",
+   "テスト"
+  ]
+ },
+ "Grade": {
+  "label": "成績",
+  "samples": [
+   "85%",
+   "92%"
+  ]
+ },
+ "Weight": {
+  "label": "配点",
+  "samples": [
+   "30%",
+   "20%"
+  ]
+ },
+ "Level": {
+  "label": "レベル",
+  "samples": [
+   "B1",
+   "B2"
+  ]
+ },
+ "Year": {
+  "label": "年",
+  "samples": [
+   "2024",
+   "2021"
+  ]
+ },
+ "Journal": {
+  "label": "掲載誌",
+  "samples": [
+   "Nature",
+   "The Lancet"
+  ]
+ },
+ "Week": {
+  "label": "週",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Type": {
+  "label": "種類",
+  "samples": [
+   "必須",
+   "任意"
+  ]
+ },
+ "Pages": {
+  "label": "ページ数",
+  "samples": [
+   "24",
+   "12"
+  ]
+ },
+ "Exam": {
+  "label": "試験",
+  "samples": [
+   "IELTS Academic",
+   "IELTS General"
+  ]
+ },
+ "Register by": {
+  "label": "申込期限",
+  "samples": [
+   "2027-01-20",
+   "2027-02-10"
+  ]
+ },
+ "Can be renewed": {
+  "label": "延長可",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "IP address": {
+  "label": "IP アドレス",
+  "samples": [
+   "203.0.113.24",
+   "198.51.100.7"
+  ]
+ },
+ "IP time zone": {
+  "label": "IP のタイムゾーン",
+  "samples": [
+   "Europe/Berlin",
+   "America/Sao_Paulo"
+  ]
+ },
+ "Browser time zone": {
+  "label": "ブラウザのタイムゾーン",
+  "samples": [
+   "Europe/Berlin",
+   "Europe/Berlin"
+  ]
+ },
+ "Browser language": {
+  "label": "ブラウザの言語",
+  "samples": [
+   "de-DE",
+   "pt-BR"
+  ]
+ },
+ "Note": {
+  "label": "備考",
+  "samples": [
+   "なし",
+   "コードを要求"
+  ]
+ },
+ "Asks for": {
+  "label": "求められるもの",
+  "samples": [
+   "なし",
+   "CAPTCHA"
+  ]
+ },
+ "DNS countries": {
+  "label": "DNS の国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "WebRTC addresses": {
+  "label": "WebRTC アドレス",
+  "samples": [
+   "203.0.113.24",
+   "-"
+  ]
+ },
+ "Leak": {
+  "label": "漏れ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Blocklists": {
+  "label": "ブロックリスト",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "Connection type": {
+  "label": "接続の種類",
+  "samples": [
+   "家庭用",
+   "データセンター"
+  ]
+ },
+ "Database": {
+  "label": "データベース",
+  "samples": [
+   "MaxMind",
+   "IP2Location"
+  ]
+ },
+ "Download": {
+  "label": "下り速度",
+  "samples": [
+   "86",
+   "42"
+  ]
+ },
+ "Upload": {
+  "label": "上り速度",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Delay": {
+  "label": "遅延",
+  "samples": [
+   "48",
+   "132"
+  ]
+ },
+ "Used for": {
+  "label": "用途",
+  "samples": [
+   "仕事のメール",
+   "買い物"
+  ]
+ },
+ "accountStatus.account": {
+  "label": "アカウント",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountStatus.state": {
+  "label": "状態",
+  "samples": [
+   "良好",
+   "警告"
+  ]
+ },
+ "accountStatus.says": {
+  "label": "表示内容",
+  "samples": [
+   "-",
+   "一部の機能が制限中"
+  ]
+ },
+ "accountStatus.until": {
+  "label": "期限",
+  "samples": [
+   "-",
+   "2027-01-08"
+  ]
+ },
+ "postAcross.account": {
+  "label": "アカウント",
+  "samples": [
+   "@nordbikes.fr",
+   "@nordbikes.de"
+  ]
+ },
+ "postAcross.first_line": {
+  "label": "最初の行",
+  "samples": [
+   "Nouveaux sacs d'automne",
+   "Die Herbsttaschen sind da"
+  ]
+ },
+ "postAcross.state": {
+  "label": "状態",
+  "samples": [
+   "公開済み",
+   "承認待ち"
+  ]
+ },
+ "replyComments.comment": {
+  "label": "コメント",
+  "samples": [
+   "ベルギーに送れますか?",
+   "注文が届きません。"
+  ]
+ },
+ "replyComments.kind": {
+  "label": "種類",
+  "samples": [
+   "質問",
+   "不満"
+  ]
+ },
+ "replyComments.needs_you": {
+  "label": "要判断",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyComments.draft": {
+  "label": "下書き",
+  "samples": [
+   "はい、3から5日で届きます。",
+   "-"
+  ]
+ },
+ "inboxDigest.account": {
+  "label": "アカウント",
+  "samples": [
+   "Instagram、ショップ",
+   "Facebook、ショップ"
+  ]
+ },
+ "inboxDigest.wants": {
+  "label": "希望",
+  "samples": [
+   "遅れた注文の問い合わせ",
+   "協業の提案"
+  ]
+ },
+ "inboxDigest.waits": {
+  "label": "返事待ち",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "inboxDigest.next_step": {
+  "label": "次の一手",
+  "samples": [
+   "注文を調べる",
+   "提案を読む"
+  ]
+ },
+ "inboxDigest.hours": {
+  "label": "時間",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "instagramCommentsToExcel.number": {
+  "label": "番号",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "instagramCommentsToExcel.comment": {
+  "label": "コメント",
+  "samples": [
+   "青は再入荷した?",
+   "大好き!"
+  ]
+ },
+ "instagramCommentsToExcel.kind": {
+  "label": "種類",
+  "samples": [
+   "質問",
+   "称賛"
+  ]
+ },
+ "instagramCommentsToExcel.needs_answer": {
+  "label": "要返信",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "instagramCommentsToExcel.likes": {
+  "label": "いいね",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "instagramCommentsToExcel.date": {
+  "label": "日付",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "newOrders.shop": {
+  "label": "ショップ",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "newOrders.open": {
+  "label": "未処理の注文",
+  "samples": [
+   "12",
+   "4"
+  ]
+ },
+ "newOrders.send_today": {
+  "label": "今日発送",
+  "samples": [
+   "5",
+   "0"
+  ]
+ },
+ "newOrders.value": {
+  "label": "金額",
+  "samples": [
+   "640 EUR",
+   "118 EUR"
+  ]
+ },
+ "newOrders.problems": {
+  "label": "問題",
+  "samples": [
+   "住所なし",
+   "-"
+  ]
+ },
+ "sellerAccountHealth.account": {
+  "label": "アカウント",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "sellerAccountHealth.rating": {
+  "label": "スコア",
+  "samples": [
+   "248",
+   "196"
+  ]
+ },
+ "sellerAccountHealth.state": {
+  "label": "状態",
+  "samples": [
+   "良好",
+   "リスクあり"
+  ]
+ },
+ "sellerAccountHealth.closest": {
+  "label": "上限に最も近い指標",
+  "samples": [
+   "出荷遅延 3.1% / 4%",
+   "注文不良 0.9% / 1%"
+  ]
+ },
+ "sellerAccountHealth.issues": {
+  "label": "未解決の違反",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "listingPrice.time": {
+  "label": "時刻",
+  "samples": [
+   "09:00",
+   "13:00"
+  ]
+ },
+ "listingPrice.seller": {
+  "label": "おすすめ出品者",
+  "samples": [
+   "Northlight Goods",
+   "Shop B"
+  ]
+ },
+ "listingPrice.price": {
+  "label": "価格",
+  "samples": [
+   "24.90",
+   "23.80"
+  ]
+ },
+ "listingPrice.ships_from": {
+  "label": "出荷元",
+  "samples": [
+   "Amazon",
+   "Shop B"
+  ]
+ },
+ "listingPrice.note": {
+  "label": "備考",
+  "samples": [
+   "6",
+   "7"
+  ]
+ },
+ "buyerMessages.topic": {
+  "label": "用件",
+  "samples": [
+   "どこにある?",
+   "返金"
+  ]
+ },
+ "buyerMessages.message": {
+  "label": "メッセージ",
+  "samples": [
+   "12月12日の注文",
+   "ランプが割れて届いた"
+  ]
+ },
+ "buyerMessages.needs_you": {
+  "label": "要判断",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "buyerMessages.answer": {
+  "label": "返信",
+  "samples": [
+   "火曜日に届きます。",
+   "-"
+  ]
+ },
+ "buyerMessages.hours_left": {
+  "label": "残り時間",
+  "samples": [
+   "9",
+   "4"
+  ]
+ },
+ "returnRequests.reason": {
+  "label": "理由",
+  "samples": [
+   "小さすぎる",
+   "破損"
+  ]
+ },
+ "returnRequests.returns": {
+  "label": "返品数",
+  "samples": [
+   "14",
+   "6"
+  ]
+ },
+ "returnRequests.sellable": {
+  "label": "再販売可",
+  "samples": [
+   "12",
+   "0"
+  ]
+ },
+ "returnRequests.comment": {
+  "label": "購入者の声",
+  "samples": [
+   "表記より1サイズ小さい。",
+   "箱が開いていた。"
+  ]
+ },
+ "etsyCompetitorAnalysis.shop": {
+  "label": "ショップ",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "etsyCompetitorAnalysis.sales_month": {
+  "label": "月間販売数",
+  "samples": [
+   "140",
+   "62"
+  ]
+ },
+ "etsyCompetitorAnalysis.middle_price": {
+  "label": "価格の中央値",
+  "samples": [
+   "28 EUR",
+   "34 EUR"
+  ]
+ },
+ "etsyCompetitorAnalysis.items": {
+  "label": "商品数",
+  "samples": [
+   "86",
+   "41"
+  ]
+ },
+ "etsyCompetitorAnalysis.rating": {
+  "label": "評価",
+  "samples": [
+   "4.9",
+   "4.7"
+  ]
+ },
+ "etsyCompetitorAnalysis.best_item": {
+  "label": "一番人気",
+  "samples": [
+   "オークのランプ",
+   "陶器の花瓶"
+  ]
+ },
+ "competitorAds.advertiser": {
+  "label": "広告主",
+  "samples": [
+   "Folda",
+   "Nettle"
+  ]
+ },
+ "competitorAds.promise": {
+  "label": "訴求",
+  "samples": [
+   "10秒で折りたためる",
+   "今週20%オフ"
+  ]
+ },
+ "competitorAds.days_live": {
+  "label": "掲載日数",
+  "samples": [
+   "64",
+   "5"
+  ]
+ },
+ "competitorAds.format": {
+  "label": "形式",
+  "samples": [
+   "動画",
+   "画像"
+  ]
+ },
+ "competitorAds.button": {
+  "label": "ボタン",
+  "samples": [
+   "今すぐ購入",
+   "詳しくはこちら"
+  ]
+ },
+ "offerLinks.link": {
+  "label": "リンク",
+  "samples": [
+   "vpn-us",
+   "loan-de"
+  ]
+ },
+ "offerLinks.final_page": {
+  "label": "最終ページ",
+  "samples": [
+   "vpn.example/offer",
+   "loan.example"
+  ]
+ },
+ "offerLinks.state": {
+  "label": "状態",
+  "samples": [
+   "有効",
+   "トップページ"
+  ]
+ },
+ "offerLinks.why": {
+  "label": "理由",
+  "samples": [
+   "価格とボタンあり",
+   "商品ページがない"
+  ]
+ },
+ "disapprovedAdsCheck.account": {
+  "label": "アカウント",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "disapprovedAdsCheck.policy": {
+  "label": "ポリシー",
+  "samples": [
+   "リンク先が動作しない",
+   "誤解を招く主張"
+  ]
+ },
+ "disapprovedAdsCheck.days_stopped": {
+  "label": "停止日数",
+  "samples": [
+   "2",
+   "6"
+  ]
+ },
+ "disapprovedAdsCheck.kind": {
+  "label": "種類",
+  "samples": [
+   "検索",
+   "動画"
+  ]
+ },
+ "disapprovedAdsCheck.change": {
+  "label": "直し方の案",
+  "samples": [
+   "最終URLを直す",
+   "主張に出典を付ける"
+  ]
+ },
+ "landingPageCheck.check": {
+  "label": "確認項目",
+  "samples": [
+   "価格が見える",
+   "ボタンが動く"
+  ]
+ },
+ "landingPageCheck.result": {
+  "label": "結果",
+  "samples": [
+   "合格",
+   "不合格"
+  ]
+ },
+ "landingPageCheck.saw": {
+  "label": "見たもの",
+  "samples": [
+   "月9から",
+   "エラーページに移動"
+  ]
+ },
+ "adBudgetPacing.account": {
+  "label": "アカウント",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "adBudgetPacing.spent": {
+  "label": "使用額",
+  "samples": [
+   "4120",
+   "2980"
+  ]
+ },
+ "adBudgetPacing.budget": {
+  "label": "予算",
+  "samples": [
+   "6000",
+   "3000"
+  ]
+ },
+ "adBudgetPacing.expected": {
+  "label": "見込み",
+  "samples": [
+   "5880",
+   "4250"
+  ]
+ },
+ "adBudgetPacing.problem": {
+  "label": "問題",
+  "samples": [
+   "-",
+   "予算超過"
+  ]
+ },
+ "pricesByCountry.country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "pricesByCountry.price": {
+  "label": "表示価格",
+  "samples": [
+   "89.00 €",
+   "R$ 549,00"
+  ]
+ },
+ "pricesByCountry.currency": {
+  "label": "通貨",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "pricesByCountry.shipping": {
+  "label": "送料",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "pricesByCountry.total_usd": {
+  "label": "合計(USD)",
+  "samples": [
+   "103.20",
+   "98.40"
+  ]
+ },
+ "subscriptionPriceByCountry.country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "subscriptionPriceByCountry.price": {
+  "label": "月額",
+  "samples": [
+   "12.99 €",
+   "R$ 23,90"
+  ]
+ },
+ "subscriptionPriceByCountry.price_usd": {
+  "label": "USD換算",
+  "samples": [
+   "14.30",
+   "4.25"
+  ]
+ },
+ "subscriptionPriceByCountry.tax_included": {
+  "label": "税込み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "subscriptionPriceByCountry.sign_up": {
+  "label": "登録に必要なもの",
+  "samples": [
+   "-",
+   "CPF"
+  ]
+ },
+ "appPriceByCountry.purchase": {
+  "label": "課金",
+  "samples": [
+   "Pro 1か月",
+   "Pro 1年"
+  ]
+ },
+ "appPriceByCountry.us": {
+  "label": "米国",
+  "samples": [
+   "9.99",
+   "59.99"
+  ]
+ },
+ "appPriceByCountry.de": {
+  "label": "ドイツ",
+  "samples": [
+   "11.40",
+   "68.20"
+  ]
+ },
+ "appPriceByCountry.tr": {
+  "label": "トルコ",
+  "samples": [
+   "4.10",
+   "24.60"
+  ]
+ },
+ "appPriceByCountry.in": {
+  "label": "インド",
+  "samples": [
+   "4.75",
+   "28.40"
+  ]
+ },
+ "appPriceByCountry.jp": {
+  "label": "日本",
+  "samples": [
+   "10.20",
+   "61.10"
+  ]
+ },
+ "competitorPriceTracker.shop": {
+  "label": "ショップ",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "competitorPriceTracker.ours": {
+  "label": "自社",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.price": {
+  "label": "価格",
+  "samples": [
+   "89.00",
+   "84.50"
+  ]
+ },
+ "competitorPriceTracker.shipping": {
+  "label": "送料",
+  "samples": [
+   "0",
+   "4.90"
+  ]
+ },
+ "competitorPriceTracker.total": {
+  "label": "合計",
+  "samples": [
+   "89.00",
+   "89.40"
+  ]
+ },
+ "competitorPriceTracker.in_stock": {
+  "label": "在庫",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.condition": {
+  "label": "条件",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.day": {
+  "label": "日付",
+  "samples": [
+   "2026-12-27",
+   "2026-12-28"
+  ]
+ },
+ "amazonPriceTracker.to_pay": {
+  "label": "支払額",
+  "samples": [
+   "219.00",
+   "206.10"
+  ]
+ },
+ "amazonPriceTracker.seller": {
+  "label": "出品者",
+  "samples": [
+   "Amazon",
+   "Amazon"
+  ]
+ },
+ "amazonPriceTracker.coupon": {
+  "label": "クーポン",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.delivery": {
+  "label": "配達",
+  "samples": [
+   "2026-12-30",
+   "2026-12-30"
+  ]
+ },
+ "backInStock.variant": {
+  "label": "種類",
+  "samples": [
+   "42",
+   "43"
+  ]
+ },
+ "backInStock.shop": {
+  "label": "ショップ",
+  "samples": [
+   "Shop A",
+   "Shop A"
+  ]
+ },
+ "backInStock.state": {
+  "label": "状態",
+  "samples": [
+   "在庫あり",
+   "売り切れ"
+  ]
+ },
+ "backInStock.note": {
+  "label": "備考",
+  "samples": [
+   "残り2点",
+   "1月入荷予定"
+  ]
+ },
+ "groceryBasketCompare.item": {
+  "label": "品名",
+  "samples": [
+   "牛乳 2 l",
+   "パスタ 1 kg"
+  ]
+ },
+ "groceryBasketCompare.shop_1": {
+  "label": "Fresh Corner",
+  "samples": [
+   "2.18",
+   "1.79"
+  ]
+ },
+ "groceryBasketCompare.shop_2": {
+  "label": "Marketo",
+  "samples": [
+   "2.30",
+   "1.58"
+  ]
+ },
+ "groceryBasketCompare.shop_3": {
+  "label": "Daily",
+  "samples": [
+   "1.98",
+   "1.89"
+  ]
+ },
+ "groceryBasketCompare.shop_4": {
+  "label": "Bigbasket",
+  "samples": [
+   "2.10",
+   "1.69"
+  ]
+ },
+ "groceryBasketCompare.note": {
+  "label": "備考",
+  "samples": [
+   "-",
+   "-10%"
+  ]
+ },
+ "usedItemWatch.offer": {
+  "label": "出品",
+  "samples": [
+   "ロードバイク、フレーム54",
+   "フレームのみ"
+  ]
+ },
+ "usedItemWatch.price_place": {
+  "label": "価格と場所",
+  "samples": [
+   "480, Leipzig",
+   "90, Halle"
+  ]
+ },
+ "usedItemWatch.fits": {
+  "label": "合う",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "usedItemWatch.why": {
+  "label": "理由",
+  "samples": [
+   "サイズも価格も合う",
+   "完成車ではない"
+  ]
+ },
+ "usedCarPriceTracker.offer": {
+  "label": "出品",
+  "samples": [
+   "VW Golf 1.5",
+   "Fiat 500"
+  ]
+ },
+ "usedCarPriceTracker.year": {
+  "label": "年式",
+  "samples": [
+   "2021",
+   "2022"
+  ]
+ },
+ "usedCarPriceTracker.mileage": {
+  "label": "走行距離",
+  "samples": [
+   "48200",
+   "21900"
+  ]
+ },
+ "usedCarPriceTracker.price": {
+  "label": "価格",
+  "samples": [
+   "16900",
+   "12400"
+  ]
+ },
+ "usedCarPriceTracker.days_online": {
+  "label": "掲載日数",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "usedCarPriceTracker.seller": {
+  "label": "売り手",
+  "samples": [
+   "業者",
+   "個人"
+  ]
+ },
+ "usedCarPriceTracker.remark": {
+  "label": "ひと言",
+  "samples": [
+   "2オーナー",
+   "新品タイヤ"
+  ]
+ },
+ "domainPriceComparison.registrar": {
+  "label": "レジストラ",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "domainPriceComparison.first_year": {
+  "label": "初年度",
+  "samples": [
+   "6.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.renewal": {
+  "label": "更新",
+  "samples": [
+   "17.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.transfer": {
+  "label": "移管",
+  "samples": [
+   "11.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.privacy": {
+  "label": "WHOIS非公開",
+  "samples": [
+   "✓",
+   "✓"
+  ]
+ },
+ "domainPriceComparison.condition": {
+  "label": "条件",
+  "samples": [
+   "3年契約",
+   "-"
+  ]
+ },
+ "hotelPriceByCountry.country": {
+  "label": "見た国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "hotelPriceByCountry.room_usd": {
+  "label": "部屋代",
+  "samples": [
+   "312",
+   "298"
+  ]
+ },
+ "hotelPriceByCountry.taxes_usd": {
+  "label": "税と手数料",
+  "samples": [
+   "41",
+   "52"
+  ]
+ },
+ "hotelPriceByCountry.total_usd": {
+  "label": "合計",
+  "samples": [
+   "353",
+   "350"
+  ]
+ },
+ "hotelPriceByCountry.offer": {
+  "label": "特典",
+  "samples": [
+   "-",
+   "-8%"
+  ]
+ },
+ "flightPriceByCountry.country": {
+  "label": "販売国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "flightPriceByCountry.first_usd": {
+  "label": "最初の価格",
+  "samples": [
+   "412",
+   "398"
+  ]
+ },
+ "flightPriceByCountry.final_usd": {
+  "label": "最終価格",
+  "samples": [
+   "486",
+   "505"
+  ]
+ },
+ "flightPriceByCountry.added": {
+  "label": "追加されたもの",
+  "samples": [
+   "20 kgの荷物、座席",
+   "20 kgの荷物、座席、カード手数料"
+  ]
+ },
+ "rankByCountry.country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "rankByCountry.position": {
+  "label": "順位",
+  "samples": [
+   "4",
+   "11"
+  ]
+ },
+ "rankByCountry.our_page": {
+  "label": "自社ページ",
+  "samples": [
+   "/standing-desk",
+   "/"
+  ]
+ },
+ "rankByCountry.above": {
+  "label": "すぐ上",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "competitorContentGap.check": {
+  "label": "確認項目",
+  "samples": [
+   "タイトルに検索語",
+   "出典のある事実"
+  ]
+ },
+ "competitorContentGap.result": {
+  "label": "結果",
+  "samples": [
+   "合格",
+   "不合格"
+  ]
+ },
+ "competitorContentGap.evidence": {
+  "label": "根拠",
+  "samples": [
+   "デスクの高さ: ガイド",
+   "ページに出典なし"
+  ]
+ },
+ "pageToTable.name": {
+  "label": "名前",
+  "samples": [
+   "Nordランプ",
+   "Osloランプ"
+  ]
+ },
+ "pageToTable.price": {
+  "label": "価格",
+  "samples": [
+   "39.00 €",
+   "54.90 €"
+  ]
+ },
+ "pageToTable.rating": {
+  "label": "評価",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "pageToTable.link": {
+  "label": "リンク",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "enrichList.company": {
+  "label": "会社",
+  "samples": [
+   "Brightmetal",
+   "Orla Foods"
+  ]
+ },
+ "enrichList.sells": {
+  "label": "販売品",
+  "samples": [
+   "金属部品",
+   "オーガニック菓子"
+  ]
+ },
+ "enrichList.people": {
+  "label": "人数",
+  "samples": [
+   "51-200",
+   "11-50"
+  ]
+ },
+ "enrichList.country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "enrichList.public_prices": {
+  "label": "価格公開",
+  "samples": [
+   "✓",
+   "-"
+  ]
+ },
+ "googleMapsToExcel.name": {
+  "label": "名前",
+  "samples": [
+   "Café Central",
+   "Garden Café"
+  ]
+ },
+ "googleMapsToExcel.rating": {
+  "label": "評価",
+  "samples": [
+   "4.6",
+   "4.3"
+  ]
+ },
+ "googleMapsToExcel.reviews": {
+  "label": "レビュー数",
+  "samples": [
+   "812",
+   "140"
+  ]
+ },
+ "googleMapsToExcel.address": {
+  "label": "住所",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "googleMapsToExcel.open_today": {
+  "label": "今日の営業時間",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "googleMapsToExcel.website": {
+  "label": "ウェブサイト",
+  "samples": [
+   "https://cafe.example",
+   "https://garden.example"
+  ]
+ },
+ "exhibitorListToTable.company": {
+  "label": "会社",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "exhibitorListToTable.booth": {
+  "label": "ブース",
+  "samples": [
+   "A12",
+   "B04"
+  ]
+ },
+ "exhibitorListToTable.country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "exhibitorListToTable.does": {
+  "label": "事業内容",
+  "samples": [
+   "包装機械",
+   "電池"
+  ]
+ },
+ "exhibitorListToTable.fits": {
+  "label": "合う",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "downloadAllPdfs.date": {
+  "label": "日付",
+  "samples": [
+   "2026-11-02",
+   "2025-06-14"
+  ]
+ },
+ "downloadAllPdfs.title": {
+  "label": "タイトル",
+  "samples": [
+   "サービスマニュアル P40",
+   "データシート P20"
+  ]
+ },
+ "downloadAllPdfs.size": {
+  "label": "サイズ",
+  "samples": [
+   "2.4 MB",
+   "310 KB"
+  ]
+ },
+ "downloadAllPdfs.found_on": {
+  "label": "見つけたページ",
+  "samples": [
+   "/service",
+   "/pumps/p20"
+  ]
+ },
+ "reviewSummary.sentence": {
+  "label": "文",
+  "samples": [
+   "1週間ずっと持つ。",
+   "2週間遅れて届いた。"
+  ]
+ },
+ "reviewSummary.theme": {
+  "label": "テーマ",
+  "samples": [
+   "電池",
+   "配送"
+  ]
+ },
+ "reviewSummary.tone": {
+  "label": "評価",
+  "samples": [
+   "良い",
+   "悪い"
+  ]
+ },
+ "reviewSummary.stars": {
+  "label": "星",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "reviewSummary.month": {
+  "label": "月",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "youtubeCommentsToTable.comment": {
+  "label": "コメント",
+  "samples": [
+   "そのランプはどれ?",
+   "音が小さすぎる。"
+  ]
+ },
+ "youtubeCommentsToTable.theme": {
+  "label": "テーマ",
+  "samples": [
+   "機材",
+   "音"
+  ]
+ },
+ "youtubeCommentsToTable.tone": {
+  "label": "評価",
+  "samples": [
+   "その他",
+   "悪い"
+  ]
+ },
+ "youtubeCommentsToTable.likes": {
+  "label": "高評価",
+  "samples": [
+   "41",
+   "12"
+  ]
+ },
+ "youtubeCommentsToTable.answered": {
+  "label": "返信済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorFeatureTable.point": {
+  "label": "比較点",
+  "samples": [
+   "無料プラン",
+   "書き出し"
+  ]
+ },
+ "competitorFeatureTable.product_1": {
+  "label": "Ledgerly",
+  "samples": [
+   "はい",
+   "CSV"
+  ]
+ },
+ "competitorFeatureTable.product_2": {
+  "label": "Billo",
+  "samples": [
+   "いいえ",
+   "PDF"
+  ]
+ },
+ "competitorFeatureTable.product_3": {
+  "label": "Invoicer",
+  "samples": [
+   "はい",
+   "CSV、PDF"
+  ]
+ },
+ "googleReviewsToExcel.review": {
+  "label": "クチコミ",
+  "samples": [
+   "早くて親切。",
+   "2時間待った。"
+  ]
+ },
+ "googleReviewsToExcel.theme": {
+  "label": "テーマ",
+  "samples": [
+   "接客",
+   "待ち時間"
+  ]
+ },
+ "googleReviewsToExcel.tone": {
+  "label": "評価",
+  "samples": [
+   "良い",
+   "悪い"
+  ]
+ },
+ "googleReviewsToExcel.stars": {
+  "label": "星",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "googleReviewsToExcel.month": {
+  "label": "月",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "googleReviewsToExcel.answered": {
+  "label": "返信済み",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "websiteChangeMonitor.where": {
+  "label": "場所",
+  "samples": [
+   "料金表",
+   "上の文"
+  ]
+ },
+ "websiteChangeMonitor.before": {
+  "label": "前",
+  "samples": [
+   "19.90",
+   "3日で配送"
+  ]
+ },
+ "websiteChangeMonitor.after": {
+  "label": "今",
+  "samples": [
+   "17.90",
+   "2日で配送"
+  ]
+ },
+ "websiteChangeMonitor.matters": {
+  "label": "重要",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "termsChangeMonitor.clause": {
+  "label": "条項",
+  "samples": [
+   "8.2",
+   "14"
+  ]
+ },
+ "termsChangeMonitor.before": {
+  "label": "前",
+  "samples": [
+   "30日",
+   "14日"
+  ]
+ },
+ "termsChangeMonitor.after": {
+  "label": "今",
+  "samples": [
+   "14日",
+   "14日"
+  ]
+ },
+ "termsChangeMonitor.matters": {
+  "label": "重要",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "jobPostingMonitor.job": {
+  "label": "求人",
+  "samples": [
+   "A社、プロダクトデザイナー",
+   "B社、UXライター"
+  ]
+ },
+ "jobPostingMonitor.first_seen": {
+  "label": "初めて見た(日前)",
+  "samples": [
+   "2",
+   "31"
+  ]
+ },
+ "jobPostingMonitor.gone": {
+  "label": "消えた(日前)",
+  "samples": [
+   "0",
+   "4"
+  ]
+ },
+ "jobPostingMonitor.state": {
+  "label": "状態",
+  "samples": [
+   "新着",
+   "終了"
+  ]
+ },
+ "jobPostingMonitor.place": {
+  "label": "勤務地",
+  "samples": [
+   "Berlin",
+   "EU"
+  ]
+ },
+ "redditKeywordMonitor.post": {
+  "label": "投稿",
+  "samples": [
+   "r/freelance、請求書アプリは?",
+   "r/smallbusiness、税金"
+  ]
+ },
+ "redditKeywordMonitor.asks": {
+  "label": "尋ねていること",
+  "samples": [
+   "月10件の請求書に合うアプリ",
+   "税金の申告方法"
+  ]
+ },
+ "redditKeywordMonitor.fits": {
+  "label": "合う",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "redditKeywordMonitor.why": {
+  "label": "理由",
+  "samples": [
+   "ツールを探している",
+   "別の話題"
+  ]
+ },
+ "brandMentionMonitor.says": {
+  "label": "内容",
+  "samples": [
+   "「Tidewellで1時間浮いた。」",
+   "「Tidewellのサポートから返事がない。」"
+  ]
+ },
+ "brandMentionMonitor.kind": {
+  "label": "種類",
+  "samples": [
+   "称賛",
+   "不満"
+  ]
+ },
+ "brandMentionMonitor.tone": {
+  "label": "評価",
+  "samples": [
+   "良い",
+   "悪い"
+  ]
+ },
+ "brandMentionMonitor.place": {
+  "label": "場所",
+  "samples": [
+   "Reddit",
+   "Trustpilot"
+  ]
+ },
+ "brandMentionMonitor.date": {
+  "label": "日付",
+  "samples": [
+   "2026-12-28",
+   "2026-12-26"
+  ]
+ },
+ "tenderMonitor.tender": {
+  "label": "入札",
+  "samples": [
+   "オフィス清掃、3か所",
+   "学校の清掃"
+  ]
+ },
+ "tenderMonitor.buyer": {
+  "label": "発注者",
+  "samples": [
+   "市役所",
+   "県庁"
+  ]
+ },
+ "tenderMonitor.deadline": {
+  "label": "締め切り",
+  "samples": [
+   "2027-01-18",
+   "2027-01-22"
+  ]
+ },
+ "tenderMonitor.value": {
+  "label": "金額",
+  "samples": [
+   "180000",
+   "640000"
+  ]
+ },
+ "tenderMonitor.fits": {
+  "label": "合う",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "tenderMonitor.why": {
+  "label": "理由",
+  "samples": [
+   "地域と規模が合う",
+   "規模が大きすぎる"
+  ]
+ },
+ "accountLimits.account": {
+  "label": "アカウント",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountLimits.state": {
+  "label": "状態",
+  "samples": [
+   "良好",
+   "おすすめ対象外"
+  ]
+ },
+ "accountLimits.non_followers": {
+  "label": "フォロワー以外(%)",
+  "samples": [
+   "46",
+   "12"
+  ]
+ },
+ "accountLimits.last_month": {
+  "label": "先月(%)",
+  "samples": [
+   "44",
+   "39"
+  ]
+ },
+ "accountLimits.says": {
+  "label": "Instagramの表示",
+  "samples": [
+   "-",
+   "1件の投稿がルール違反"
+  ]
+ },
+ "releaseNotesWatch.date": {
+  "label": "日付",
+  "samples": [
+   "2026-12-18",
+   "2026-12-12"
+  ]
+ },
+ "releaseNotesWatch.release": {
+  "label": "リリース",
+  "samples": [
+   "Payments API v4",
+   "Mailer 2.8"
+  ]
+ },
+ "releaseNotesWatch.needs_work": {
+  "label": "作業が必要",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "releaseNotesWatch.change": {
+  "label": "変更点",
+  "samples": [
+   "古いWebhook形式の終了",
+   "新しいダッシュボード"
+  ]
+ },
+ "releaseNotesWatch.until": {
+  "label": "期限",
+  "samples": [
+   "2027-06-30",
+   "-"
+  ]
+ },
+ "checkoutTestByCountry.country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "checkoutTestByCountry.stopped_at": {
+  "label": "止まった段階",
+  "samples": [
+   "-",
+   "配送"
+  ]
+ },
+ "checkoutTestByCountry.result": {
+  "label": "結果",
+  "samples": [
+   "全段階が動く",
+   "この国には配送なし"
+  ]
+ },
+ "checkoutTestByCountry.currency": {
+  "label": "通貨",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "checkoutTestByCountry.payment": {
+  "label": "支払い方法",
+  "samples": [
+   "Visa, PayPal, Klarna",
+   "Visa, Pix"
+  ]
+ },
+ "cookieBannerCheckByCountry.country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "cookieBannerCheckByCountry.banner": {
+  "label": "バナー",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "cookieBannerCheckByCountry.refuse_clicks": {
+  "label": "拒否までのクリック",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_before": {
+  "label": "選択前の追跡",
+  "samples": [
+   "0",
+   "6"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_after": {
+  "label": "拒否後の追跡",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "isMySiteBlocked.country": {
+  "label": "国",
+  "samples": [
+   "ドイツ",
+   "ブラジル"
+  ]
+ },
+ "isMySiteBlocked.stage": {
+  "label": "止まった段階",
+  "samples": [
+   "page",
+   "network"
+  ]
+ },
+ "isMySiteBlocked.result": {
+  "label": "結果",
+  "samples": [
+   "開く",
+   "ブロック"
+  ]
+ },
+ "isMySiteBlocked.evidence": {
+  "label": "根拠",
+  "samples": [
+   "200 OK",
+   "ERR_CONNECTION_RESET"
+  ]
+ },
+ "clickTestWebApp.check": {
+  "label": "確認項目",
+  "samples": [
+   "結果のない検索",
+   "カートから戻る"
+  ]
+ },
+ "clickTestWebApp.result": {
+  "label": "結果",
+  "samples": [
+   "合格",
+   "不合格"
+  ]
+ },
+ "clickTestWebApp.happened": {
+  "label": "起きたこと",
+  "samples": [
+   "ヒントが出る",
+   "カートが空"
+  ]
+ },
+ "signupFlowTest.case": {
+  "label": "ケース",
+  "samples": [
+   "O'Brien",
+   "64文字のパスワード"
+  ]
+ },
+ "signupFlowTest.stopped_at": {
+  "label": "止まった段階",
+  "samples": [
+   "-",
+   "フォーム"
+  ]
+ },
+ "signupFlowTest.result": {
+  "label": "結果",
+  "samples": [
+   "動く",
+   "パスワードが長すぎる"
+  ]
+ },
+ "brokenLinkCheck.on_page": {
+  "label": "掲載ページ",
+  "samples": [
+   "/guide",
+   "/links"
+  ]
+ },
+ "brokenLinkCheck.link": {
+  "label": "リンク",
+  "samples": [
+   "サイズ表",
+   "修理の動画"
+  ]
+ },
+ "brokenLinkCheck.wrong": {
+  "label": "問題",
+  "samples": [
+   "エラーページ",
+   "動画が削除済み"
+  ]
+ },
+ "brokenLinkCheck.better": {
+  "label": "より良いアドレス",
+  "samples": [
+   "/size-chart",
+   "-"
+  ]
+ },
+ "formValidationTest.form": {
+  "label": "フォーム",
+  "samples": [
+   "/contact",
+   "/quote"
+  ]
+ },
+ "formValidationTest.stations": {
+  "label": "通った段階",
+  "samples": [
+   "3",
+   "2"
+  ]
+ },
+ "formValidationTest.where": {
+  "label": "メールの場所",
+  "samples": [
+   "受信箱",
+   "迷惑メール"
+  ]
+ },
+ "formValidationTest.state": {
+  "label": "状態",
+  "samples": [
+   "OK",
+   "Spam"
+  ]
+ },
+ "downloadInvoices.supplier": {
+  "label": "取引先",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "downloadInvoices.date": {
+  "label": "日付",
+  "samples": [
+   "2026-12-03",
+   "-"
+  ]
+ },
+ "downloadInvoices.number": {
+  "label": "番号",
+  "samples": [
+   "INV-2041",
+   "-"
+  ]
+ },
+ "downloadInvoices.total": {
+  "label": "合計",
+  "samples": [
+   "84.00 EUR",
+   "-"
+  ]
+ },
+ "downloadInvoices.status": {
+  "label": "状態",
+  "samples": [
+   "保存済み",
+   "まだない"
+  ]
+ },
+ "downloadAmazonInvoices.date": {
+  "label": "日付",
+  "samples": [
+   "2026-12-04",
+   "2026-12-11"
+  ]
+ },
+ "downloadAmazonInvoices.seller": {
+  "label": "出品者",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "downloadAmazonInvoices.total": {
+  "label": "合計",
+  "samples": [
+   "48.90 EUR",
+   "12.40 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.tax": {
+  "label": "税額",
+  "samples": [
+   "7.81 EUR",
+   "1.98 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.note": {
+  "label": "備考",
+  "samples": [
+   "-",
+   "概要のみ"
+  ]
+ },
+ "spreadsheetToWebForm.name": {
+  "label": "名前",
+  "samples": [
+   "Hill Bakery",
+   "Café Central"
+  ]
+ },
+ "spreadsheetToWebForm.street": {
+  "label": "番地",
+  "samples": [
+   "12 Mill Lane",
+   "4 Station Road"
+  ]
+ },
+ "spreadsheetToWebForm.postcode": {
+  "label": "郵便番号",
+  "samples": [
+   "LS1 4AP",
+   "LS2 7QA"
+  ]
+ },
+ "spreadsheetToWebForm.city": {
+  "label": "市区町村",
+  "samples": [
+   "Leeds",
+   "Leeds"
+  ]
+ },
+ "spreadsheetToWebForm.state": {
+  "label": "状態",
+  "samples": [
+   "送信済み",
+   "拒否"
+  ]
+ },
+ "amazonOrderHistoryToExcel.month": {
+  "label": "月",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "amazonOrderHistoryToExcel.spent": {
+  "label": "支出",
+  "samples": [
+   "184.20 EUR",
+   "96.75 EUR"
+  ]
+ },
+ "amazonOrderHistoryToExcel.orders": {
+  "label": "注文数",
+  "samples": [
+   "6",
+   "3"
+  ]
+ },
+ "amazonOrderHistoryToExcel.largest": {
+  "label": "一番高い商品",
+  "samples": [
+   "オフィスチェア",
+   "本"
+  ]
+ },
+ "replyToGoogleReviews.stars": {
+  "label": "星",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "replyToGoogleReviews.review": {
+  "label": "クチコミ",
+  "samples": [
+   "街で一番のケーキ。",
+   "40分待った。"
+  ]
+ },
+ "replyToGoogleReviews.needs_you": {
+  "label": "要判断",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyToGoogleReviews.draft": {
+  "label": "下書き",
+  "samples": [
+   "ありがとうございます。プラムのケーキは金曜に戻ります。",
+   "お待たせして申し訳ありません。"
+  ]
+ },
+ "companyCheckBeforeInterview.topic": {
+  "label": "項目",
+  "samples": [
+   "規模",
+   "今年"
+  ]
+ },
+ "companyCheckBeforeInterview.fact": {
+  "label": "事実",
+  "samples": [
+   "約80人",
+   "リスボンに新オフィス"
+  ]
+ },
+ "companyCheckBeforeInterview.source": {
+  "label": "出典",
+  "samples": [
+   "kestrel.example/about",
+   "kestrel.example/blog"
+  ]
+ }
+}

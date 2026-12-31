@@ -165,6 +165,7 @@ fn e2e_automation_profile_dir() -> Option<std::path::PathBuf> {
     .flatten()
 }
 
+mod access;
 mod api_client;
 mod api_server;
 mod app_auto_updater;
@@ -203,6 +204,7 @@ mod geoip_downloader;
 mod geolocation;
 mod group_bookmarks;
 mod group_manager;
+mod group_suggestions;
 mod human_hold;
 mod human_typing;
 mod indexed_db;
@@ -228,6 +230,7 @@ mod profile_statuses;
 mod profile_table;
 mod profile_templates;
 mod profile_totp;
+pub mod proxy_chain;
 mod proxy_distribution;
 mod proxy_manager;
 mod proxy_rotation;
@@ -250,6 +253,7 @@ pub mod sync;
 mod synchronizer;
 mod system_notification;
 mod system_proxy;
+mod template_link;
 pub mod traffic_stats;
 pub mod translation;
 mod wayfern_cdp;
@@ -268,12 +272,15 @@ mod autostart;
 mod cloud_api;
 pub mod cloud_auth;
 mod cloud_errors;
+mod cloud_profiles;
 mod commercial_license;
 mod cookie_bot;
 mod cookie_bot_exit;
 mod cookie_health;
 mod cookie_manager;
 mod cookie_paste;
+mod credits;
+mod credits_api;
 mod download_behavior;
 pub mod events;
 mod human_activity;
@@ -301,6 +308,9 @@ mod team_members;
 mod team_rights;
 pub mod team_roles;
 mod team_rules;
+mod telegram;
+#[cfg(test)]
+mod test_secrets;
 mod totp;
 mod tray;
 mod vault;
@@ -523,6 +533,12 @@ pub(crate) fn headless_automation() -> bool {
 async fn handle_url_open(app: tauri::AppHandle, url: String) -> Result<(), String> {
   log::debug!("Opening URL from the OS");
 
+  // Donut's own links open a page of the app, never a browser.
+  let ours = template_link::is_ours(&url);
+  if ours {
+    template_link::open(&url);
+  }
+
   // Check if the main window exists and is ready
   if let Some(window) = app.get_webview_window("main") {
     // Try to show and focus the window first. Skip under a headless automation
@@ -533,9 +549,11 @@ async fn handle_url_open(app: tauri::AppHandle, url: String) -> Result<(), Strin
       let _ = window.unminimize();
     }
 
-    events::emit("show-profile-selector", url.clone())
-      .map_err(|e| format!("Failed to emit URL open event: {e}"))?;
-  } else {
+    if !ours {
+      events::emit("show-profile-selector", url.clone())
+        .map_err(|e| format!("Failed to emit URL open event: {e}"))?;
+    }
+  } else if !ours {
     // Window doesn't exist yet - add to pending URLs
     let mut pending = PENDING_URLS.lock().unwrap();
     pending.push(url);
@@ -560,10 +578,11 @@ async fn create_stored_proxy(
   app_handle: tauri::AppHandle,
   name: String,
   proxy_settings: Option<crate::browser::ProxySettings>,
+  via_proxy_id: Option<String>,
 ) -> Result<crate::proxy_manager::StoredProxy, String> {
   if let Some(settings) = proxy_settings {
     crate::proxy_manager::PROXY_MANAGER
-      .create_stored_proxy(&app_handle, name, settings)
+      .create_stored_proxy_via(&app_handle, name, settings, via_proxy_id)
       .map_err(|e| wrap_backend_error(e, "Failed to create stored proxy"))
   } else {
     Err("proxy_settings is required".to_string())
@@ -604,9 +623,10 @@ async fn update_stored_proxy(
   proxy_id: String,
   name: Option<String>,
   proxy_settings: Option<crate::browser::ProxySettings>,
+  via_proxy_id: Option<String>,
 ) -> Result<crate::proxy_manager::StoredProxy, String> {
   crate::proxy_manager::PROXY_MANAGER
-    .update_stored_proxy(&app_handle, &proxy_id, name, proxy_settings)
+    .update_stored_proxy_via(&app_handle, &proxy_id, name, proxy_settings, via_proxy_id)
     .map_err(|e| wrap_backend_error(e, "Failed to update stored proxy"))
 }
 
@@ -623,7 +643,7 @@ async fn check_proxy_validity(
   proxy_settings: Option<crate::browser::ProxySettings>,
 ) -> Result<crate::proxy_manager::ProxyCheckResult, String> {
   let settings = if let Some(s) = proxy_settings {
-    s
+    crate::proxy_manager::PROXY_MANAGER.on_saved_route(&proxy_id, s)
   } else {
     crate::proxy_manager::PROXY_MANAGER
       .get_proxy_settings_by_id(&proxy_id)
@@ -1068,6 +1088,7 @@ async fn mint_mcp_credential_and_reinstall() -> Result<McpRemoteCredentialRotati
   settings_manager
     .store_mcp_remote_key(&grant.key, &grant.id)
     .map_err(|e| backend_error_with_detail("INTERNAL_ERROR", e))?;
+  access::callers::made_here().await;
 
   if let Some(old) = previous.filter(|id| id != &grant.id) {
     // Best effort: the new key is already stored and installed below, and a
@@ -2442,7 +2463,7 @@ fn urls_from_args<'a>(args: impl IntoIterator<Item = &'a String>) -> Vec<String>
     .into_iter()
     .skip(1)
     .filter_map(|arg| {
-      if arg.starts_with("http://") || arg.starts_with("https://") {
+      if arg.starts_with("http://") || arg.starts_with("https://") || template_link::is_ours(arg) {
         return Some(arg.clone());
       }
 
@@ -2814,6 +2835,10 @@ pub fn run_with_builder(
       {
         let app_handle = app.handle().clone();
         window.on_window_event(move |event| {
+          // The app came in front of the browsers, or went behind one.
+          if let tauri::WindowEvent::Focused(_) = event {
+            live_view::look_again();
+          }
           if let tauri::WindowEvent::CloseRequested { api, .. } = event {
             if QUIT_CONFIRMED.load(Ordering::SeqCst) {
               return;
@@ -2881,6 +2906,7 @@ pub fn run_with_builder(
         log::warn!("Setting the global event emitter failed err=\"{e}\"");
       }
       agent_tasks::init(&handle);
+      telegram::init(&handle);
       sync::lease::init(&handle);
 
       #[cfg(all(windows, not(feature = "e2e")))]
@@ -2890,6 +2916,9 @@ pub fn run_with_builder(
           log::warn!("Deep link registration failed err=\"{e}\"");
         }
       }
+
+      #[cfg(all(target_os = "linux", not(feature = "e2e")))]
+      template_link::register_for_appimage(&handle);
 
       #[cfg(all(target_os = "macos", not(feature = "e2e")))]
       {
@@ -3657,6 +3686,9 @@ pub fn run_with_builder(
       rename_profile,
       get_app_settings,
       settings_manager::set_interface_zoom,
+      settings_manager::get_profiles_view,
+      settings_manager::set_profiles_view,
+      settings_manager::set_profiles_tile_size,
       main_window::main_window_ready,
       app_icon::set_app_icon_state,
       system_notification::get_notification_permission,
@@ -3722,6 +3754,7 @@ pub fn run_with_builder(
       update_wayfern_config,
       generate_sample_fingerprint,
       wayfern_manager::get_wayfern_screen_options,
+      wayfern_manager::update_browser_for_agent,
       wayfern_manager::release_wayfern_screen_helper,
       get_profile_fingerprint,
       get_profile_groups,
@@ -3729,6 +3762,8 @@ pub fn run_with_builder(
       create_profile_group,
       update_profile_group,
       assign_profiles_to_group,
+      group_suggestions::suggest_groups,
+      group_suggestions::get_word_table,
       get_group_bookmarks,
       set_group_bookmarks,
       group_bookmarks::get_shared_bookmarks,
@@ -3746,9 +3781,13 @@ pub fn run_with_builder(
       extension_updates::check_extension_updates,
       extension_updates::update_extension_from_store,
       profile_previews::capture_profile_preview,
-      live_view::start_live_view,
-      live_view::stop_live_view,
+      live_view::open_live_pictures,
+      live_view::watch_live_pictures,
+      live_view::live_pictures_drawn,
       live_view::live_view_input,
+      live_view::get_live_picture_settings,
+      live_view::set_live_pictures_shown,
+      live_view::set_profile_picture_hidden,
       update_extension,
       update_extension_from_path,
       delete_extension,
@@ -3857,11 +3896,19 @@ pub fn run_with_builder(
       agent_tasks::chat::create_agent_chat,
       agent_tasks::chat::send_agent_chat_message,
       agent_tasks::chat::control_agent_chat,
+      agent_tasks::web::get_web_tasks,
+      access::codes::enter_access_code,
+      access::callers::get_mcp_access,
+      access::callers::forget_mcp_access,
+      access::plans::list_foreign_plans,
+      access::plans::answer_foreign_plan,
+      agent_tasks::web::forget_web_browser,
       agent_tasks::chat::answer_agent_chat_approval,
       agent_tasks::chat::delete_agent_chat,
       agent_tasks::chat_sync::get_agent_chat_sync,
       agent_tasks::chat_sync::watch_agent_chats,
       agent_tasks::chat_sync::erase_synced_agent_chats,
+      agent_tasks::chat_sync::show_new_access_code,
       agent_tasks::host::answer_agent_chat_host_call,
       agent_tasks::inbox::list_agent_inbox,
       agent_tasks::memory::get_agent_profile_memory,
@@ -3872,10 +3919,17 @@ pub fn run_with_builder(
       agent_tasks::options::get_agent_action_usage,
       agent_tasks::output::get_agent_routine_table,
       agent_tasks::output::export_agent_routine_table,
+      agent_tasks::output::export_agent_batch,
       agent_tasks::playbooks::list_agent_playbooks,
       agent_tasks::playbooks::create_agent_playbook,
       agent_tasks::playbooks::update_agent_playbook,
       agent_tasks::playbooks::delete_agent_playbook,
+      agent_tasks::templates::list_agent_templates,
+      agent_tasks::templates::create_agent_template,
+      agent_tasks::templates::update_agent_template,
+      agent_tasks::templates::delete_agent_template,
+      agent_tasks::templates::share_agent_template,
+      template_link::take_template_link,
       agent_tasks::integrations::set_agent_routine_hook,
       agent_tasks::integrations::delete_agent_routine_hook,
       agent_tasks::integrations::list_agent_subscriptions,
@@ -3963,11 +4017,21 @@ pub fn run_with_builder(
       cancel_cookie_bot_run,
       get_cookie_bot_presets,
       get_remote_hours_quota,
+      cloud_profiles::get_cloud_profiles,
+      cloud_profiles::quote_cloud_profiles,
+      cloud_profiles::start_cloud_profiles,
+      cloud_profiles::get_cloud_profile_size,
+      credits::get_credits,
+      credits::are_credits_offered,
+      credits::get_credit_usage,
+      credits::get_credit_history,
       get_cookie_bot_usage,
       // Defined in `cookie_bot.rs` rather than here because they carry no local
       // precondition — there is no profile to look up and no `bot_precondition`
       // to apply. Unregistered they are unreachable, and the saved-list tab
       // fails at runtime with "command not found" rather than at build time.
+      cookie_bot::estimate_cookie_bot,
+      cookie_bot::get_cookie_bot_progress,
       cookie_bot::get_cookie_bot_user_templates,
       cookie_bot::create_cookie_bot_user_template,
       cookie_bot::update_cookie_bot_user_template,
@@ -3986,8 +4050,18 @@ pub fn run_with_builder(
       agent_console::take_over_profile,
       agent_console::hand_back_profile,
       agent_console::set_agents_paused,
+      agent_console::allow_agent_approvals,
       agent_console::clear_agent_activity,
       agent_console::show_profile_window,
+      telegram::get_telegram,
+      telegram::set_telegram_texts,
+      telegram::connect_telegram,
+      telegram::disconnect_telegram,
+      telegram::start_telegram_pairing,
+      telegram::unpair_telegram,
+      telegram::send_telegram_test,
+      telegram::set_telegram_options,
+      telegram::dismiss_telegram_warning,
       // Profile password commands
       set_profile_password,
       change_profile_password,
@@ -4024,6 +4098,8 @@ pub fn run_with_builder(
         // Before the running profiles are remembered: it closes the hidden
         // browsers of routines.
         tauri::async_runtime::block_on(agent_tasks::shutdown());
+        // After the tasks: their questions close with them.
+        tauri::async_runtime::block_on(telegram::shutdown());
         autostart::remember_running_profiles();
         crate::profile::activity::close_all();
         remote_session::stop_session_events();

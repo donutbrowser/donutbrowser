@@ -177,6 +177,21 @@ pub fn failed(work: &Work, error: &SyncError, now: u64) -> u64 {
   })
 }
 
+/// The sync went through, and another look is due after `wait`.
+pub fn look_again(work: &Work, wait: u64, now: u64) {
+  with_ledger(|ledger| {
+    ledger.entries.retain(|owed| owed.work != *work);
+    ledger.entries.push(Owed {
+      work: work.clone(),
+      since: now,
+      failures: 0,
+      due_at: now + wait,
+      needs_change: false,
+    });
+    ledger.save();
+  });
+}
+
 /// Takes what is due now. It counts as running until `done` or `failed`, and
 /// comes up again only if neither is heard for as long as the longest wait.
 pub fn take_due(now: u64) -> Vec<Owed> {

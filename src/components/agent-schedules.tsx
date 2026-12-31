@@ -81,6 +81,32 @@ function formatWhen(iso: string | null, language: string): string {
   }).format(date);
 }
 
+/** When a schedule runs, in words. */
+export function useCadenceWords() {
+  const { t, i18n } = useTranslation();
+  const weekdays = useWeekdayNames();
+  return (schedule: Omit<AgentSchedule, "id">) => {
+    if (schedule.cadence === "once") {
+      return t("agent.schedules.summaryOnce", {
+        when: formatWhen(schedule.runOnceAt, i18n.language),
+      });
+    }
+    if (schedule.cadence === "interval") {
+      return t("agent.schedules.summaryInterval", {
+        minutes: schedule.intervalMinutes ?? 0,
+      });
+    }
+    const days = WEEKDAYS.filter((day) => schedule.daysMask & (1 << day))
+      .map((day) => weekdays[day])
+      .join(", ");
+    return t("agent.schedules.summaryWeekly", {
+      days,
+      time: minuteToTime(schedule.runAtMinute),
+      timezone: schedule.timezone,
+    });
+  };
+}
+
 export function AgentSchedules({
   profiles,
   canRunOnDesktop,
@@ -91,6 +117,7 @@ export function AgentSchedules({
 }) {
   const { t, i18n } = useTranslation();
   const weekdays = useWeekdayNames();
+  const summary = useCadenceWords();
   const [schedules, setSchedules] = useState<AgentSchedule[]>([]);
   const [recipes, setRecipes] = useState<AgentRecipe[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -126,27 +153,6 @@ export function AgentSchedules({
 
   const recipeName = (id: string | null) =>
     recipes.find((recipe) => recipe.id === id)?.name ?? "—";
-
-  const summary = (schedule: AgentSchedule) => {
-    if (schedule.cadence === "once") {
-      return t("agent.schedules.summaryOnce", {
-        when: formatWhen(schedule.runOnceAt, i18n.language),
-      });
-    }
-    if (schedule.cadence === "interval") {
-      return t("agent.schedules.summaryInterval", {
-        minutes: schedule.intervalMinutes ?? 0,
-      });
-    }
-    const days = WEEKDAYS.filter((day) => schedule.daysMask & (1 << day))
-      .map((day) => weekdays[day])
-      .join(", ");
-    return t("agent.schedules.summaryWeekly", {
-      days,
-      time: minuteToTime(schedule.runAtMinute),
-      timezone: schedule.timezone,
-    });
-  };
 
   const toggleEnabled = async (schedule: AgentSchedule, enabled: boolean) => {
     try {

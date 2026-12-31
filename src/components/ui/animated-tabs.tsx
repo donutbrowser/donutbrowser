@@ -180,7 +180,7 @@ function AnimatedTabsTrigger({
         "relative inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150",
         "text-muted-foreground hover:text-foreground",
         isActive && !showIndicator && "text-foreground",
-        showIndicator && "text-accent-foreground hover:text-accent-foreground",
+        showIndicator && "text-foreground",
         FOCUS_RING,
         "disabled:pointer-events-none disabled:opacity-50",
         className,
@@ -196,7 +196,7 @@ function AnimatedTabsTrigger({
           }
           initial={false}
           data-slot="animated-tabs-indicator"
-          className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-accent"
+          className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-foreground/10"
           transition={
             animateIndicator ? MOTION_SPRING.position : { duration: 0 }
           }

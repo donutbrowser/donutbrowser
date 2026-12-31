@@ -1,10 +1,11 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useCredits } from "@/hooks/use-credits";
 import {
   type AgentBatch,
-  type AgentCredits,
   type AgentRoutine,
   type AgentStep,
+  agentBalance,
   appendStep,
   getAgentCredits,
   getAgentTaskSteps,
@@ -12,14 +13,15 @@ import {
   listAgentRoutines,
   ROUTINES_CHANGED,
   upsertBatch,
+  withHeard,
 } from "@/lib/agent-tasks";
+import type { CreditBalance } from "@/lib/credits";
 import { hasAgentAccess } from "@/lib/entitlements";
 import type { CloudUser } from "@/types";
 
 /**
- * The agent on this device: whether the account has the `agent` rollout flag.
- * Nothing is asked of the backend without it, so an account without it sees
- * and sends nothing new.
+ * Whether the agent can work here: every signed-in account has it, and
+ * credits limit it. Signed out, nothing is asked of the cloud.
  */
 export interface AgentAvailability {
   entitled: boolean;
@@ -39,24 +41,39 @@ export function useAgentBatches(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    listAgentBatches()
-      .then((list) => {
-        if (!cancelled) setBatches(list);
-      })
-      .catch((error: unknown) => {
-        console.warn("Failed to list agent runs:", error);
-      })
-      .finally(() => {
-        if (!cancelled) setLoaded(true);
-      });
+    let heard = new Map<string, AgentBatch>();
+    const read = () => {
+      const since = new Map<string, AgentBatch>();
+      heard = since;
+      listAgentBatches()
+        .then((list) => {
+          // A later read has the newer list.
+          if (!cancelled && heard === since) setBatches(withHeard(list, since));
+        })
+        .catch((error: unknown) => {
+          console.warn("Failed to list agent runs:", error);
+        })
+        .finally(() => {
+          if (!cancelled) setLoaded(true);
+        });
+    };
     const unlisten = listen<AgentBatch>("agent-batch", (event) => {
+      heard.set(event.payload.id, event.payload);
       setBatches((current) => upsertBatch(current, event.payload));
+    });
+    // Another device deleted a run.
+    const offList = listen("agent-chats-changed", read);
+    // A run that ends before the app listens would look busy for ever.
+    void Promise.allSettled([unlisten, offList]).then(() => {
+      if (!cancelled) read();
     });
     return () => {
       cancelled = true;
-      void unlisten.then((off) => {
-        off();
-      });
+      for (const listening of [unlisten, offList]) {
+        void listening.then((off) => {
+          off();
+        });
+      }
     };
   }, [enabled]);
 
@@ -101,33 +118,39 @@ export function useAgentRoutines(enabled: boolean) {
   return { routines, loaded, error, adopt: setRoutines };
 }
 
-/** The credits left, read again when a run or a chat turn finishes. */
-export function useAgentCredits(
+/**
+ * The balance the agent spends from. A cloud without the credit routes, or
+ * one that does not answer them, is asked over the agent's own route, again
+ * each time a run or a chat turn finishes.
+ */
+export function useAgentBalance(
   enabled: boolean,
   batches: AgentBatch[],
   chatTurnsEnded = 0,
-) {
-  const [credits, setCredits] = useState<AgentCredits | null>(null);
+): CreditBalance | null {
+  const { balance, supported, error } = useCredits(enabled);
+  const [own, setOwn] = useState<CreditBalance | null>(null);
   const finished =
     batches.filter((batch) => batch.finished).length + chatTurnsEnded;
+  const ask = enabled && (supported === false || (error !== null && !balance));
 
   useEffect(() => {
     // Read again each time another run finishes.
-    if (!enabled || finished < 0) return;
+    if (!ask || finished < 0) return;
     let cancelled = false;
     getAgentCredits()
       .then((value) => {
-        if (!cancelled) setCredits(value);
+        if (!cancelled) setOwn(value ? agentBalance(value) : null);
       })
-      .catch((error: unknown) => {
-        console.warn("Failed to read agent credits:", error);
+      .catch((reason: unknown) => {
+        console.warn("Failed to read agent credits:", reason);
       });
     return () => {
       cancelled = true;
     };
-  }, [enabled, finished]);
+  }, [ask, finished]);
 
-  return credits;
+  return balance ?? own;
 }
 
 /** The full step stream of one task, live. */

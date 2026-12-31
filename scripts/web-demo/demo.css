@@ -1,0 +1,53 @@
+/* What the demo adds to the app. */
+.demo-lights {
+  position: fixed;
+  top: 0;
+  left: 14px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  pointer-events: none;
+}
+.demo-lights i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--foreground) 22%, var(--background));
+}
+.demo-cursor {
+  position: fixed;
+  top: -2px;
+  left: -2px;
+  z-index: 100;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  will-change: transform;
+}
+.demo-notice {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 8px 32px color-mix(in oklab, var(--background) 70%, transparent);
+  font-size: 14px;
+  translate: -50% 0;
+}
+.demo-notice button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 500;
+  cursor: pointer;
+}

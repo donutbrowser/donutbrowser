@@ -451,6 +451,7 @@ fn on_menu_event(app: &AppHandle, id: &str) {
     return;
   }
   if let Some(profile_id) = window_profile(id) {
+    crate::agent_tasks::person_looks_at(&profile_id);
     // Raised by the browser itself; Donut's own window stays where it is.
     tauri::async_runtime::spawn(async move {
       let _ = crate::mcp_server::McpServer::instance()

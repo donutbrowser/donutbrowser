@@ -53,7 +53,7 @@ fn lanes() -> MutexGuard<'static, Lanes> {
 pub async fn running(run_id: &str, credits_used: u64) {
   send(
     run_id,
-    cloud::run_patch("running", None, credits_used, None, None),
+    cloud::run_patch("running", None, credits_used, None, None, false),
     false,
   )
   .await;
@@ -67,7 +67,7 @@ pub async fn finished(run_id: &str, patch: Value) {
 /// Runs the cloud holds for a batch that did not start end as failed, with
 /// the reason.
 pub async fn fail_runs(run_ids: impl IntoIterator<Item = String>, error: &str) {
-  let patch = cloud::run_patch("failed", None, 0, Some(error), None);
+  let patch = cloud::run_patch("failed", None, 0, Some(error), None, false);
   let reports: Vec<_> = run_ids
     .into_iter()
     .map(|run_id| {
@@ -84,11 +84,20 @@ async fn send(run_id: &str, patch: Value, last: bool) {
   };
   let turn = lane.lock().await;
   let attempts = if last { FINAL_ATTEMPTS } else { 1 };
-  if let Err(failure) = with_retries(attempts, FIRST_RETRY_AFTER, || {
+  let mut sent = with_retries(attempts, FIRST_RETRY_AFTER, || {
     cloud::report_run(run_id, patch.clone())
   })
-  .await
-  {
+  .await;
+  let refused = sent
+    .as_ref()
+    .is_err_and(|failure| matches!(failure.status, 400 | 413 | 422));
+  if let Some(patch) = cloud::without_list(&patch).filter(|_| refused) {
+    sent = with_retries(attempts, FIRST_RETRY_AFTER, || {
+      cloud::report_run(run_id, patch.clone())
+    })
+    .await;
+  }
+  if let Err(failure) = sent {
     log::warn!(
       "Agent run report failed run={run_id} code={} status={} final={last}",
       failure.code,

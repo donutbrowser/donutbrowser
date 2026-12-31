@@ -110,7 +110,7 @@ function NoteRow({
   );
 }
 
-/** A profile's actions today, in a line: "42 actions today · shop.example 30". */
+/** How much the agent did in the profile today. */
 function Usage({ usage }: { usage: AgentActionUsage | null }) {
   const { t } = useTranslation();
   const format = useNumber();
@@ -118,22 +118,12 @@ function Usage({ usage }: { usage: AgentActionUsage | null }) {
   return (
     <p
       data-slot="agent-usage"
-      className="flex flex-wrap gap-x-1.5 px-2 text-xs text-muted-foreground"
+      className="px-2 text-xs text-muted-foreground tabular-nums"
     >
-      <span>
-        {t("agent.memory.actionsToday", {
-          count: usage.actions,
-          n: format(usage.actions),
-        })}
-      </span>
-      {usage.sites.slice(0, SITES_SHOWN).map((site) => (
-        <span key={site.host} className="flex gap-1.5">
-          <span aria-hidden="true">·</span>
-          <span>
-            {site.host} {format(site.actions)}
-          </span>
-        </span>
-      ))}
+      {t("agent.memory.actionsToday", {
+        count: usage.actions,
+        n: format(usage.actions),
+      })}
     </p>
   );
 }

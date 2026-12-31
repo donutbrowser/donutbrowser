@@ -5,8 +5,6 @@ use crate::wayfern_manager::WayfernManager;
 use serde_json::{json, Value};
 use std::time::Duration;
 
-const PASSWORD: &str = "correct horse battery";
-
 fn wayfern_executable() -> PathBuf {
   let dir = std::env::var("DONUT_TEST_WAYFERN_DIR")
     .ok()
@@ -161,7 +159,7 @@ async fn cookies_survive_reencryption_through_a_real_browser() {
     ..Default::default()
   };
   ProfileManager::instance().save_profile(&profile).unwrap();
-  set_profile_password(profile.id.to_string(), PASSWORD.into())
+  set_profile_password(profile.id.to_string(), crate::test_secrets::password())
     .await
     .unwrap();
   let profile = load_profile(&profile.id).unwrap();
@@ -169,7 +167,7 @@ async fn cookies_survive_reencryption_through_a_real_browser() {
   let mut expected: Vec<String> = Vec::new();
   for session in 0..5 {
     if !has_cached_key(&profile.id) {
-      unlock_profile(profile.id.to_string(), PASSWORD.into())
+      unlock_profile(profile.id.to_string(), crate::test_secrets::password())
         .await
         .unwrap();
     }

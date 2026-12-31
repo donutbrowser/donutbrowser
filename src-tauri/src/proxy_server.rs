@@ -449,22 +449,17 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for SocksHandshakeLogger<S> {
   }
 }
 
-async fn connect_via_socks(
+/// The SOCKS handshake over `stream`, an open connection to the proxy
+/// `socks_host:socks_port`.
+async fn connect_via_socks<S: AsyncStream>(
+  stream: S,
   socks_host: &str,
   socks_port: u16,
   target_host: &str,
   target_port: u16,
   is_socks5: bool,
   auth: Option<(&str, &str)>,
-) -> Result<TcpStream, Box<dyn std::error::Error>> {
-  let stream = crate::dialer::connect_host(
-    "SOCKS upstream",
-    socks_host,
-    socks_port,
-    UPSTREAM_DIAL_TIMEOUT,
-  )
-  .await?;
-
+) -> Result<S, Box<dyn std::error::Error>> {
   if is_socks5 {
     // SOCKS5 connection using async_socks5
     use async_socks5::{connect, AddrKind, Auth};
@@ -490,10 +485,6 @@ async fn connect_via_socks(
       has_auth
     );
 
-    // Disable Nagle so the kernel doesn't further delay/coalesce the
-    // syscalls issued when BufStream flushes
-    let _ = stream.set_nodelay(true);
-
     // BufStream wrapping is required: async_socks5 calls write_u8 for every
     // single-byte SOCKS5 / RFC1929 field, and on a raw TcpStream each call
     // becomes its own TCP segment. Some upstream SOCKS5 implementations
@@ -509,7 +500,7 @@ async fn connect_via_socks(
       connect(&mut buffered, target, auth_info),
     )
     .await;
-    // Unwrap the layered stream: BufStream → SocksHandshakeLogger → TcpStream
+    // Unwrap the layered stream: BufStream → SocksHandshakeLogger → S
     let stream = buffered.into_inner().into_inner();
     match handshake {
       Ok(Ok(_)) => {
@@ -1159,26 +1150,16 @@ async fn forward_http_over_stream<S: AsyncRead + AsyncWrite + Unpin>(
   Ok(hyper_response)
 }
 
-/// Dial the Shadowsocks server and open a tunnel to `target` over it. The
-/// tunnel header goes out with the first write.
-async fn connect_via_shadowsocks(
-  ss_host: &str,
-  ss_port: u16,
+/// Open a tunnel to `target` over `stream`, an open connection to the
+/// Shadowsocks server. The tunnel header goes out with the first write.
+fn connect_via_shadowsocks<S: AsyncStream>(
+  stream: S,
   svr_cfg: &shadowsocks::config::ServerConfig,
   target: shadowsocks::relay::Address,
-) -> io::Result<shadowsocks::relay::tcprelay::proxy_stream::ProxyClientStream<TcpStream>> {
-  let tcp = crate::dialer::connect_host(
-    "Shadowsocks server",
-    ss_host,
-    ss_port,
-    UPSTREAM_DIAL_TIMEOUT,
-  )
-  .await?;
+) -> shadowsocks::relay::tcprelay::proxy_stream::ProxyClientStream<S> {
   let context = shadowsocks::context::Context::new_shared(shadowsocks::config::ServerType::Local);
-  Ok(
-    shadowsocks::relay::tcprelay::proxy_stream::ProxyClientStream::from_stream(
-      context, tcp, svr_cfg, target,
-    ),
+  shadowsocks::relay::tcprelay::proxy_stream::ProxyClientStream::from_stream(
+    context, stream, svr_cfg, target,
   )
 }
 
@@ -1230,8 +1211,15 @@ async fn handle_http_via_shadowsocks(
 
   let target_addr = shadowsocks::relay::Address::DomainNameAddress(domain.clone(), port);
 
-  let mut stream = match connect_via_shadowsocks(ss_host, ss_port, &svr_cfg, target_addr).await {
-    Ok(s) => s,
+  let dialed = crate::dialer::connect_host(
+    "Shadowsocks server",
+    ss_host,
+    ss_port,
+    UPSTREAM_DIAL_TIMEOUT,
+  )
+  .await;
+  let mut stream = match dialed {
+    Ok(tcp) => connect_via_shadowsocks(tcp, &svr_cfg, target_addr),
     Err(e) => {
       let mut resp = Response::new(Full::new(Bytes::from(format!("SS connect: {e}"))));
       *resp.status_mut() = StatusCode::BAD_GATEWAY;
@@ -1808,13 +1796,20 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
     }
   };
 
+  // Checked before anything starts: a relay that ignored a proxy on its way
+  // would connect past it.
+  let relay = crate::proxy_chain::Route::of_worker(&config)?;
+
   // Initialize traffic tracker with profile ID if available.
-  // This can be called multiple times to update the tracker.
-  init_traffic_tracker(
-    config.id.clone(),
-    config.profile_id.clone(),
-    config.record_domains,
-  );
+  // This can be called multiple times to update the tracker. The bytes of a
+  // relay are counted by the worker in front of it.
+  if relay.is_none() {
+    init_traffic_tracker(
+      config.id.clone(),
+      config.profile_id.clone(),
+      config.record_domains,
+    );
+  }
 
   // Determine the bind address
   let bind_addr = SocketAddr::from(([127, 0, 0, 1], config.local_port.unwrap_or(0)));
@@ -1870,7 +1865,8 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
 
   // Before the readiness below, so the upstream's CONNECT-UDP answer is in
   // when the browser launches and asks for it.
-  let bind = serve_socks5.then(|| crate::connect_udp::BindService::start(upstream_url.as_deref()));
+  let bind = (serve_socks5 && relay.is_none())
+    .then(|| crate::connect_udp::BindService::start(upstream_url.as_deref()));
 
   // Update config with actual port and local_url (scheme matches the protocol
   // we serve, so the parent's readiness check and any consumer see the truth)
@@ -2011,13 +2007,20 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
 
   // `dns` names the transport only: a DoH path can carry an account id.
   log::info!(
-    "Worker started kind=proxy id={} pid={} listen=127.0.0.1:{actual_port} serve={local_protocol} upstream={} profile={} dns={} blocklist={} bypass_rules={} record_domains={} connections={connection_limit} elapsed_ms={}",
+    "Worker started kind={} id={} pid={} listen=127.0.0.1:{actual_port} serve={local_protocol} upstream={} profile={} dns={} blocklist={} bypass_rules={} record_domains={} connections={connection_limit} elapsed_ms={}",
+    relay
+      .as_ref()
+      .map_or_else(|| "proxy".to_string(), |route| format!("relay proxies={}", route.len())),
     config.id,
     std::process::id(),
     upstream_url
       .as_deref()
       .map_or_else(|| "direct".to_string(), redacted_upstream),
-    config.profile_id.as_deref().unwrap_or("-"),
+    config
+      .profile_id
+      .as_deref()
+      .or(config.relay_for.as_deref())
+      .unwrap_or("-"),
     resolver
       .as_ref()
       .map_or("route", |r| r.transport().as_str()),
@@ -2051,6 +2054,13 @@ pub async fn run_proxy_server(config: ProxyConfig) -> Result<(), Box<dyn std::er
       .expect("connection semaphore is never closed");
     match listener.accept().await {
       Ok((stream, _peer_addr)) => {
+        if let Some(route) = relay.clone() {
+          tokio::task::spawn(async move {
+            let _permit = permit;
+            crate::socks5_local::relay_connection(stream, route).await;
+          });
+          continue;
+        }
         let upstream = upstream_url.clone();
         let matcher = bypass_matcher.clone();
         let blocker = blocklist_matcher.clone();
@@ -2447,7 +2457,7 @@ async fn connect_via_http_proxy<S: AsyncStream + 'static>(
   }
 }
 
-/// Wrap an established TCP hop to the proxy in TLS, verifying the proxy's
+/// Wrap an established hop to the proxy in TLS, verifying the proxy's
 /// certificate against `proxy_host`.
 ///
 /// There is deliberately no opportunistic downgrade and no
@@ -2457,17 +2467,17 @@ async fn connect_via_http_proxy<S: AsyncStream + 'static>(
 /// switch would be clicked the first time a provider hands out a bare IP.
 ///
 /// `alpn` lists the protocols offered, best first; empty sends no ALPN.
-pub(crate) async fn tls_wrap_upstream_hop(
-  tcp: TcpStream,
+pub(crate) async fn tls_wrap_upstream_hop<S: AsyncStream>(
+  hop: S,
   proxy_host: &str,
   alpn: &[&str],
-) -> Result<tokio_native_tls::TlsStream<TcpStream>, Box<dyn std::error::Error>> {
+) -> Result<tokio_native_tls::TlsStream<S>, Box<dyn std::error::Error>> {
   let connector = tokio_native_tls::TlsConnector::from(
     native_tls::TlsConnector::builder()
       .request_alpns(alpn)
       .build()?,
   );
-  match tokio::time::timeout(UPSTREAM_DIAL_TIMEOUT, connector.connect(proxy_host, tcp)).await {
+  match tokio::time::timeout(UPSTREAM_DIAL_TIMEOUT, connector.connect(proxy_host, hop)).await {
     Ok(result) => Ok(result?),
     Err(_) => Err(format!("TLS handshake with upstream proxy {proxy_host} timed out").into()),
   }
@@ -2559,6 +2569,105 @@ async fn dial_addresses_via_upstream(
   .map(|(stream, address)| (stream, address.ip()))
 }
 
+/// Where the proxy at `upstream` listens. An error for a scheme that no
+/// handshake here speaks.
+pub(crate) fn proxy_endpoint(upstream: &Url) -> Result<(&str, u16), String> {
+  let fallback_port = match upstream.scheme() {
+    "http" | "https" => 8080,
+    "httpstls" => 443,
+    "socks4" | "socks5" => 1080,
+    "ss" | "shadowsocks" => 8388,
+    scheme => return Err(format!("Unsupported upstream proxy scheme: {scheme}")),
+  };
+  Ok(upstream_endpoint(upstream, fallback_port))
+}
+
+/// Ask the proxy `upstream` for `target_host:target_port` over `connection`,
+/// an open connection to that proxy, and return the stream to the target.
+pub(crate) async fn tunnel_through_proxy<S: AsyncStream + 'static>(
+  connection: S,
+  upstream: &Url,
+  target_host: &str,
+  target_port: u16,
+) -> Result<BoxedAsyncStream, Box<dyn std::error::Error>> {
+  let (proxy_host, proxy_port) = proxy_endpoint(upstream)?;
+  match upstream.scheme() {
+    // `https` here is NOT TLS to the proxy: it is a label many providers put on
+    // a plaintext CONNECT endpoint, and Donut has always treated it
+    // byte-for-byte like `http`. Changing that would silently break every
+    // stored `https` proxy, so the encrypted hop is the separate `httpstls`
+    // scheme below.
+    "http" | "https" => {
+      connect_via_http_proxy(
+        connection,
+        proxy_host,
+        proxy_port,
+        target_host,
+        target_port,
+        upstream,
+      )
+      .await
+    }
+    // TLS to the proxy first, CONNECT second. The target hostname and the
+    // `Proxy-Authorization` credentials are written only after the handshake,
+    // so neither reaches the wire in the clear.
+    "httpstls" => {
+      let tls = tls_wrap_upstream_hop(connection, proxy_host, &[]).await?;
+      connect_via_http_proxy(
+        tls,
+        proxy_host,
+        proxy_port,
+        target_host,
+        target_port,
+        upstream,
+      )
+      .await
+    }
+    "socks4" | "socks5" => {
+      let (username, password) = upstream_userpass(upstream);
+      let auth = (!username.is_empty()).then_some((username.as_str(), password.as_str()));
+      let stream = connect_via_socks(
+        connection,
+        proxy_host,
+        proxy_port,
+        target_host,
+        target_port,
+        upstream.scheme() == "socks5",
+        auth,
+      )
+      .await?;
+      Ok(Box::new(stream))
+    }
+    // `ss://method:password@host:port`: the username is the cipher.
+    _ => {
+      let (method, password) = upstream_userpass(upstream);
+      if method.is_empty() || password.is_empty() {
+        return Err(
+          "Shadowsocks requires method and password (URL: ss://method:password@host:port)".into(),
+        );
+      }
+      let cipher = method.parse::<shadowsocks::crypto::CipherKind>().map_err(|_| {
+        format!("Unsupported Shadowsocks cipher: {method}. Use e.g. aes-256-gcm, chacha20-ietf-poly1305, aes-128-gcm")
+      })?;
+      let server = shadowsocks::config::ServerConfig::new(
+        shadowsocks::config::ServerAddr::from((proxy_host.to_string(), proxy_port)),
+        &password,
+        cipher,
+      )
+      .map_err(|e| format!("Invalid Shadowsocks config: {e}"))?;
+      let target = match target_host.parse::<std::net::IpAddr>() {
+        Ok(ip) => shadowsocks::relay::Address::SocketAddress(SocketAddr::new(ip, target_port)),
+        Err(_) => {
+          shadowsocks::relay::Address::DomainNameAddress(target_host.to_string(), target_port)
+        }
+      };
+      Ok(Box::new(connect_via_shadowsocks(
+        connection, &server, target,
+      )))
+    }
+  }
+}
+
 /// Dial `target_host:target_port` over the route as given, with no name
 /// resolution of its own: direct when `bypass` is set or there is no upstream.
 pub(crate) async fn dial_route(
@@ -2573,121 +2682,17 @@ pub(crate) async fn dial_route(
     Some(upstream_url_str) => {
       let dialed: Result<BoxedAsyncStream, Box<dyn std::error::Error>> = async {
         let upstream = Url::parse(upstream_url_str)?;
-        let scheme = upstream.scheme();
-
-        Ok(match scheme {
-          // `https` here is NOT TLS to the proxy: it is a label many providers
-          // put on a plaintext CONNECT endpoint, and Donut has always treated it
-          // byte-for-byte like `http`. Changing that would silently break every
-          // stored `https` proxy, so the encrypted hop is the separate
-          // `httpstls` scheme below.
-          "http" | "https" => {
-            let (proxy_host, proxy_port) = upstream_endpoint(&upstream, 8080);
-            let proxy_stream = crate::dialer::connect_host(
-              "upstream proxy",
-              proxy_host,
-              proxy_port,
-              UPSTREAM_DIAL_TIMEOUT,
-            )
-            .await?;
-
-            connect_via_http_proxy(
-              proxy_stream,
-              proxy_host,
-              proxy_port,
-              target_host,
-              target_port,
-              &upstream,
-            )
-            .await?
-          }
-          // TLS to the proxy first, CONNECT second. The target hostname and the
-          // `Proxy-Authorization` credentials are written only after the
-          // handshake, so neither reaches the wire in the clear.
-          "httpstls" => {
-            let (proxy_host, proxy_port) = upstream_endpoint(&upstream, 443);
-            let tcp = crate::dialer::connect_host(
-              "upstream proxy",
-              proxy_host,
-              proxy_port,
-              UPSTREAM_DIAL_TIMEOUT,
-            )
-            .await?;
-
-            let tls = tls_wrap_upstream_hop(tcp, proxy_host, &[]).await?;
-
-            connect_via_http_proxy(
-              tls,
-              proxy_host,
-              proxy_port,
-              target_host,
-              target_port,
-              &upstream,
-            )
-            .await?
-          }
-          "socks4" | "socks5" => {
-            let (socks_host, socks_port) = upstream_endpoint(&upstream, 1080);
-
-            let (username, password) = upstream_userpass(&upstream);
-            let auth = (!username.is_empty()).then_some((username.as_str(), password.as_str()));
-
-            let stream = connect_via_socks(
-              socks_host,
-              socks_port,
-              target_host,
-              target_port,
-              scheme == "socks5",
-              auth,
-            )
-            .await?;
-            Box::new(stream)
-          }
-          "ss" | "shadowsocks" => {
-            // Shadowsocks: URL format is ss://method:password@host:port
-            // where "method" is the cipher (e.g. aes-256-gcm, chacha20-ietf-poly1305)
-            // and "password" is the SS server password.
-            let (ss_host, ss_port) = upstream_endpoint(&upstream, 8388);
-
-            // The "username" field carries the cipher method
-            let method_str = urlencoding::decode(upstream.username())
-              .unwrap_or_default()
-              .to_string();
-            let password = urlencoding::decode(upstream.password().unwrap_or(""))
-              .unwrap_or_default()
-              .to_string();
-
-            if method_str.is_empty() || password.is_empty() {
-              return Err(
-                "Shadowsocks requires method and password (URL: ss://method:password@host:port)"
-                  .into(),
-              );
-            }
-
-            let cipher = method_str.parse::<shadowsocks::crypto::CipherKind>().map_err(|_| {
-              format!("Unsupported Shadowsocks cipher: {method_str}. Use e.g. aes-256-gcm, chacha20-ietf-poly1305, aes-128-gcm")
-            })?;
-
-            let svr_cfg = shadowsocks::config::ServerConfig::new(
-              shadowsocks::config::ServerAddr::from((ss_host.to_string(), ss_port)),
-              &password,
-              cipher,
-            )
-            .map_err(|e| format!("Invalid Shadowsocks config: {e}"))?;
-
-            let target_addr = match target_host.parse::<std::net::IpAddr>() {
-              Ok(ip) => shadowsocks::relay::Address::SocketAddress(SocketAddr::new(ip, target_port)),
-              Err(_) => {
-                shadowsocks::relay::Address::DomainNameAddress(target_host.to_string(), target_port)
-              }
-            };
-
-            Box::new(connect_via_shadowsocks(ss_host, ss_port, &svr_cfg, target_addr).await?)
-          }
-          _ => {
-            return Err(format!("Unsupported upstream proxy scheme: {}", scheme).into());
-          }
-        })
+        let (proxy_host, proxy_port) = proxy_endpoint(&upstream)?;
+        let tcp = crate::dialer::connect_host(
+          "upstream proxy",
+          proxy_host,
+          proxy_port,
+          UPSTREAM_DIAL_TIMEOUT,
+        )
+        .await?;
+        // The handshakes are small writes that wait for their answer.
+        let _ = tcp.set_nodelay(true);
+        tunnel_through_proxy(tcp, &upstream, target_host, target_port).await
       }
       .await;
       if let Some(tracker) = get_traffic_tracker() {
@@ -3077,7 +3082,8 @@ mod tests {
       request
     });
 
-    connect_via_socks("127.0.0.1", port, "example.com", 443, false, None)
+    let stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    connect_via_socks(stream, "127.0.0.1", port, "example.com", 443, false, None)
       .await
       .expect("SOCKS4a connect");
     let request = server.await.unwrap();

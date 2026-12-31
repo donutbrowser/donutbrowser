@@ -14,33 +14,34 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Held at 26.3.27. From 26.10.21 Xray-core refuses VLESS without TLS or
+// Held at 26.7.28. From 26.9.9 Xray-core refuses VLESS without TLS or
 // encryption, and Trojan without TLS, to a public server address, so those
-// share links stop working. Moving up needs the app to reject them first.
-export const XRAY_VERSION = "v26.3.27";
+// share links stop working. Moving up needs the app to reject them first, and
+// later versions also refuse the `vnext` and `servers` settings it writes.
+export const XRAY_VERSION = "v26.7.28";
 export const XRAY_SOURCE_URL = `https://github.com/XTLS/Xray-core/tree/${XRAY_VERSION}`;
 export const XRAY_LICENSE_FILE = "xray-LICENSE.txt";
 
 export const XRAY_ASSETS = {
   "aarch64-apple-darwin": {
     name: "Xray-macos-arm64-v8a.zip",
-    sha256: "2e93a67e8aa1936ecefb307e120830fcbd4c643ab9b1c46a2d0838d5f8409eaf",
+    sha256: "9b99a351febe31b7e0c7f22deeb1577a1da0b98aaa51aec7fd17832e68cf63d6",
   },
   "x86_64-unknown-linux-gnu": {
     name: "Xray-linux-64.zip",
-    sha256: "23cd9af937744d97776ee35ecad4972cf4b2109d1e0fe6be9930467608f7c8ae",
+    sha256: "8195d909f1109b8f3d99eefe401a3c451d7bf4af71f24d3815420f77e5dd2a40",
   },
   "aarch64-unknown-linux-gnu": {
     name: "Xray-linux-arm64-v8a.zip",
-    sha256: "4d30283ae614e3057f730f67cd088a42be6fdf91f8639d82cb69e48cde80413c",
+    sha256: "f5698bb218ada3b4022db26fafc39601c5f53b46b19eb76c9616325985807501",
   },
   "x86_64-pc-windows-msvc": {
     name: "Xray-windows-64.zip",
-    sha256: "d004c39288ce9ada487c6f398c7c545f7d749e44bdfdd59dbc9f865afba4e1ad",
+    sha256: "c7172078fca4711bcd92a4774dcd1822544579c58816197575c47533317fd8d1",
   },
   "aarch64-pc-windows-msvc": {
     name: "Xray-windows-arm64-v8a.zip",
-    sha256: "35d4ed6ec21224fb22b07c2c3f672e2350cd536f2c74d309150175a76365ea88",
+    sha256: "2d61646f79fdc6724e68a41eb235f6a7253cfac2809caa736ad065f6c10e14a2",
   },
 };
 

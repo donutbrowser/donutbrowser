@@ -19,6 +19,7 @@ import {
 } from "react-icons/lu";
 import { ProgressBar, useTimeFormat } from "@/components/agent-console-parts";
 import { StatusDot } from "@/components/cookie-bot-shared";
+import { AnimatedSwitch } from "@/components/ui/animated-switch";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -232,6 +233,47 @@ function SessionList({
         </button>
       )}
     </nav>
+  );
+}
+
+/** Whether the chosen agent may approve steps of the tasks it gives. */
+function ApprovalSwitch({
+  session,
+  agentConsole,
+}: {
+  session: AgentSession;
+  agentConsole: AgentConsole;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const id = useId();
+  const hintId = useId();
+  return (
+    <div className="flex shrink-0 items-start gap-3 px-3 pt-3">
+      <AnimatedSwitch
+        id={id}
+        checked={session.may_approve}
+        disabled={busy}
+        aria-describedby={hintId}
+        data-testid="agent-may-approve"
+        onCheckedChange={(allowed) => {
+          setBusy(true);
+          void agentConsole
+            .allowApprovals(session.session_id, allowed)
+            .finally(() => {
+              setBusy(false);
+            });
+        }}
+      />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <Label htmlFor={id} className="text-sm font-normal">
+          {t("agent.approve.label")}
+        </Label>
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {t("agent.approve.hint")}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -669,6 +711,9 @@ export function AgentConversation({
 }) {
   const { t } = useTranslation();
   const nameOf = useSessionNamer(agentConsole.sessions);
+  const selected = agentConsole.sessions.find(
+    (session) => session.session_id === selectedSessionId && !session.ended,
+  );
   const threadRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
 
@@ -701,6 +746,9 @@ export function AgentConversation({
             now={now}
           />
           <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-foreground/5">
+            {selected && (
+              <ApprovalSwitch session={selected} agentConsole={agentConsole} />
+            )}
             <div
               ref={threadRef}
               role="log"

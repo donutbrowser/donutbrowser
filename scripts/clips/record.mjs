@@ -9,6 +9,7 @@
 //   --ref=HEAD                  build a commit instead of the working tree
 //   --work=DIR                  scratch folder (default: system temp)
 //   --out=DIR                   where the clips go (default: public/clips)
+//   --chrome=PATH               a Chrome or Chromium that is not installed
 //
 // Needs Google Chrome, and img2webp, cwebp and ffmpeg on PATH.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -23,12 +24,16 @@ import { CLIPS } from "./clips.mjs";
 import { Take } from "./take.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+/** Pages of invented shops, for the windows in the tiles. */
+const SHOPS = path.join(HERE, "../web-demo/shops");
 const ROOT = path.resolve(HERE, "../..");
 const FPS = 24;
 // A clip never shows the app smaller than life: text that is 12 px in the
 // app is at least 12 px in the 800 px frame, which a tip shows at 512 px.
 const MIN_ZOOM = 1;
 const THEMES = ["dark", "light"];
+const MAC_USER_AGENT =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -75,6 +80,7 @@ function build() {
   const paths = [
     "src",
     "public",
+    "templates",
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
@@ -152,7 +158,9 @@ async function serve(dir) {
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
       file = path.join(file, "index.html");
     }
-    if (!file.startsWith(dir) || !fs.existsSync(file)) {
+    const shop = /^\/demo-shops\/([a-z0-9-]+\.webp)$/.exec(req.url);
+    if (shop) file = path.join(SHOPS, shop[1]);
+    if (!(shop || file.startsWith(dir)) || !fs.existsSync(file)) {
       res.writeHead(404);
       res.end();
       return;
@@ -264,7 +272,14 @@ const dist =
 const { server, url } = await serve(dist);
 const browser = encodeOnly
   ? null
-  : await chromium.launch({ channel: "chrome", headless: true });
+  : await chromium.launch({
+      headless: true,
+      // Never the keyring or the Keychain of this desktop.
+      args: ["--password-store=basic", "--use-mock-keychain"],
+      ...(flag("chrome")
+        ? { executablePath: flag("chrome") }
+        : { channel: "chrome" }),
+    });
 fs.mkdirSync(OUT, { recursive: true });
 const totals = [];
 const failed = [];
@@ -298,6 +313,11 @@ async function record(clip, name, theme) {
     deviceScaleFactor: 1,
     colorScheme: theme,
     reducedMotion: "no-preference",
+    // The clips show the app on macOS, whatever system records them.
+    userAgent: MAC_USER_AGENT,
+  });
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, "platform", { get: () => "MacIntel" });
   });
   const demo = { ...(clip.demo || {}), theme };
   await context.addInitScript({
@@ -310,7 +330,9 @@ async function record(clip, name, theme) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(url);
-  await page.waitForSelector(clip.ready || "tbody tr");
+  await page.waitForSelector(
+    clip.ready || "[data-slot=profile-tile], tbody tr",
+  );
   await page.waitForTimeout(800);
   const cdp = await context.newCDPSession(page);
   await cdp.send("Animation.enable");

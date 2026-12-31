@@ -31,6 +31,9 @@
     "active": true,
     "targets": ["app", "dmg", "nsis", "deb", "rpm", "appimage"],
     "category": "Productivity",
+    "homepage": "https://donutbrowser.com",
+    "shortDescription": "The most private anti-detect browser",
+    "longDescription": "Donut Browser runs many browser profiles on one computer. Each profile has its own fingerprint, cookies and proxy, and an agent can work in any of them. It is open source and sends no telemetry. Website: https://donutbrowser.com",
     "externalBin": ["binaries/xray"],
     "resources": {
       "binaries/xray-LICENSE.txt": "licenses/Xray-core-LICENSE.txt"
@@ -55,11 +58,22 @@
     "linux": {
       "deb": {
         "desktopTemplate": "donutbrowser.desktop",
-        "depends": ["xdg-utils", "libxdo3", "libayatana-appindicator3-1"]
+        "depends": [
+          "xdg-utils",
+          "libxdo3",
+          "libayatana-appindicator3-1",
+          "libssl3"
+        ]
       },
       "rpm": {
         "desktopTemplate": "donutbrowser.desktop",
-        "depends": ["xdg-utils", "libxdo", "libayatana-appindicator-gtk3"]
+        "depends": [
+          "xdg-utils",
+          "libxdo",
+          "libayatana-appindicator-gtk3",
+          "libssl.so.3()(64bit)",
+          "libcrypto.so.3()(64bit)"
+        ]
       },
       "appimage": {
         "files": {
@@ -79,7 +93,7 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["http", "https"]
+        "schemes": ["http", "https", "donutbrowser"]
       }
     }
   }

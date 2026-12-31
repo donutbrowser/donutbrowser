@@ -116,7 +116,7 @@ fn device_id() -> String {
   .clone()
 }
 
-fn device_name() -> String {
+pub(crate) fn device_name() -> String {
   sysinfo::System::host_name()
     .ok()
     .map(|h| h.trim().to_string())
@@ -296,6 +296,43 @@ async fn take(profile: &BrowserProfile, force: bool) -> Result<Option<Taken>, St
       Ok(None)
     }
   }
+}
+
+/// A lease taken to repair the stored copy, given back when this ends.
+pub(super) struct RepairLease {
+  profile_id: String,
+  /// The one this repair took. A launch meanwhile takes its own.
+  token: Option<String>,
+}
+
+impl Drop for RepairLease {
+  fn drop(&mut self) {
+    let Some(token) = self.token.take() else {
+      return;
+    };
+    let profile_id = std::mem::take(&mut self.profile_id);
+    tauri::async_runtime::spawn(async move {
+      let is_ours = held().get(&profile_id).is_some_and(|l| l.token == token);
+      if is_ours {
+        release(&profile_id, "repaired").await;
+      }
+    });
+  }
+}
+
+/// Holds the profile while its stored copy is repaired, or gives `None` when
+/// another device runs it. A server without leases never blocks the repair.
+pub(super) async fn hold_for_repair(profile: &BrowserProfile) -> Option<RepairLease> {
+  let profile_id = profile.id.to_string();
+  if held().contains_key(&profile_id) {
+    return Some(RepairLease {
+      profile_id,
+      token: None,
+    });
+  }
+  let taken = take(profile, false).await.ok()?;
+  let token = taken.and_then(|_| held().get(&profile_id).map(|l| l.token.clone()));
+  Some(RepairLease { profile_id, token })
 }
 
 /// Takes a profile's lease from another device of this account, after the

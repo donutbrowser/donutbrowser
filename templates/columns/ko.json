@@ -1,0 +1,4279 @@
+{
+ "Account": {
+  "label": "계정",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "Signed in": {
+  "label": "로그인됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Warning": {
+  "label": "경고",
+  "samples": [
+   "없음",
+   "전화번호 인증"
+  ]
+ },
+ "Unread": {
+  "label": "읽지 않음",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "Needs a reply": {
+  "label": "답장 필요",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Most urgent": {
+  "label": "가장 급한 일",
+  "samples": [
+   "환불 요청, 오늘 마감",
+   "서명할 계약서"
+  ]
+ },
+ "Date": {
+  "label": "날짜",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Subject": {
+  "label": "제목",
+  "samples": [
+   "새 로그인",
+   "정책 변경"
+  ]
+ },
+ "Action needed": {
+  "label": "필요한 조치",
+  "samples": [
+   "카드 교체",
+   "없음"
+  ]
+ },
+ "Deadline": {
+  "label": "기한",
+  "samples": [
+   "2027-01-04",
+   "2027-01-09"
+  ]
+ },
+ "Site": {
+  "label": "사이트",
+  "samples": [
+   "Instagram",
+   "Amazon"
+  ]
+ },
+ "Page": {
+  "label": "페이지",
+  "samples": [
+   "/pricing",
+   "/contact"
+  ]
+ },
+ "Problem": {
+  "label": "문제",
+  "samples": [
+   "없음",
+   "링크가 열리지 않음"
+  ]
+ },
+ "Device": {
+  "label": "기기",
+  "samples": [
+   "Chrome, Windows",
+   "Safari, iPhone"
+  ]
+ },
+ "Place": {
+  "label": "위치",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Last active": {
+  "label": "마지막 활동",
+  "samples": [
+   "2026-12-28",
+   "2026-11-02"
+  ]
+ },
+ "Known": {
+  "label": "아는 기기",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Last changed": {
+  "label": "마지막 변경",
+  "samples": [
+   "2026-08-14",
+   "2026-12-01"
+  ]
+ },
+ "Days": {
+  "label": "일수",
+  "samples": [
+   "138",
+   "28"
+  ]
+ },
+ "Recovery email set": {
+  "label": "복구 이메일 있음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Recovery phone set": {
+  "label": "복구 전화 있음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Two-step sign-in": {
+  "label": "2단계 인증",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Card ending": {
+  "label": "카드 끝자리",
+  "samples": [
+   "4242",
+   "1881"
+  ]
+ },
+ "Expires": {
+  "label": "만료일",
+  "samples": [
+   "2027-01-31",
+   "2028-06-30"
+  ]
+ },
+ "Next charge": {
+  "label": "다음 청구",
+  "samples": [
+   "2027-01-05",
+   "2027-01-12"
+  ]
+ },
+ "App": {
+  "label": "앱",
+  "samples": [
+   "Zapier",
+   "Canva"
+  ]
+ },
+ "Access": {
+  "label": "권한",
+  "samples": [
+   "파일 읽기",
+   "대신 게시"
+  ]
+ },
+ "Last used": {
+  "label": "마지막 사용",
+  "samples": [
+   "2026-12-20",
+   "2026-07-03"
+  ]
+ },
+ "Still needed": {
+  "label": "아직 필요",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Member": {
+  "label": "구성원",
+  "samples": [
+   "Alex",
+   "Sam"
+  ]
+ },
+ "Role": {
+  "label": "역할",
+  "samples": [
+   "관리자",
+   "편집자"
+  ]
+ },
+ "Name": {
+  "label": "이름",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Description": {
+  "label": "설명",
+  "samples": [
+   "도시를 위한 자전거",
+   "자전거와 수리"
+  ]
+ },
+ "Link": {
+  "label": "링크",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "Matches": {
+  "label": "일치",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Plan": {
+  "label": "요금제",
+  "samples": [
+   "Pro",
+   "Team"
+  ]
+ },
+ "Price": {
+  "label": "가격",
+  "samples": [
+   "24.90",
+   "31.50"
+  ]
+ },
+ "Currency": {
+  "label": "통화",
+  "samples": [
+   "EUR",
+   "USD"
+  ]
+ },
+ "Renews on": {
+  "label": "갱신일",
+  "samples": [
+   "2027-01-15",
+   "2027-03-01"
+  ]
+ },
+ "Used": {
+  "label": "사용량",
+  "samples": [
+   "9.1",
+   "410"
+  ]
+ },
+ "Limit": {
+  "label": "한도",
+  "samples": [
+   "15",
+   "500"
+  ]
+ },
+ "Percent used": {
+  "label": "사용률",
+  "samples": [
+   "61",
+   "82"
+  ]
+ },
+ "Post": {
+  "label": "게시물",
+  "samples": [
+   "금요일부터 세일",
+   "새 색상 출시"
+  ]
+ },
+ "Posted": {
+  "label": "게시됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Comment": {
+  "label": "댓글",
+  "samples": [
+   "28인치에 맞나요?",
+   "부서진 채로 왔어요"
+  ]
+ },
+ "Draft reply": {
+  "label": "답장 초안",
+  "samples": [
+   "네, 맞습니다.",
+   "죄송합니다. 새 상품으로 바꿔 드리겠습니다."
+  ]
+ },
+ "Sender": {
+  "label": "보낸 사람",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Urgency": {
+  "label": "긴급도",
+  "samples": [
+   "오늘",
+   "나중에"
+  ]
+ },
+ "Followers": {
+  "label": "팔로워",
+  "samples": [
+   "12840",
+   "3910"
+  ]
+ },
+ "Following": {
+  "label": "팔로잉",
+  "samples": [
+   "310",
+   "122"
+  ]
+ },
+ "Posts": {
+  "label": "게시물 수",
+  "samples": [
+   "482",
+   "96"
+  ]
+ },
+ "Change in 7 days": {
+  "label": "7일간 변화",
+  "samples": [
+   "+120",
+   "-8"
+  ]
+ },
+ "Average likes": {
+  "label": "평균 좋아요",
+  "samples": [
+   "214",
+   "57"
+  ]
+ },
+ "Country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "Language": {
+  "label": "언어",
+  "samples": [
+   "독일어",
+   "포르투갈어"
+  ]
+ },
+ "Channel": {
+  "label": "채널",
+  "samples": [
+   "@nordbikes",
+   "@citycycling"
+  ]
+ },
+ "Subscribers": {
+  "label": "구독자",
+  "samples": [
+   "48200",
+   "9100"
+  ]
+ },
+ "Videos": {
+  "label": "동영상 수",
+  "samples": [
+   "312",
+   "87"
+  ]
+ },
+ "Latest video": {
+  "label": "최신 동영상",
+  "samples": [
+   "타이어 교체 방법",
+   "빗속 도심 주행"
+  ]
+ },
+ "Views": {
+  "label": "조회수",
+  "samples": [
+   "18400",
+   "2950"
+  ]
+ },
+ "Average views": {
+  "label": "평균 조회수",
+  "samples": [
+   "9600",
+   "1800"
+  ]
+ },
+ "Likes": {
+  "label": "좋아요",
+  "samples": [
+   "640",
+   "88"
+  ]
+ },
+ "Comments": {
+  "label": "댓글 수",
+  "samples": [
+   "41",
+   "6"
+  ]
+ },
+ "Final address": {
+  "label": "최종 주소",
+  "samples": [
+   "https://shop.example/de",
+   "https://shop.example/en"
+  ]
+ },
+ "Works": {
+  "label": "작동",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Tone": {
+  "label": "어조",
+  "samples": [
+   "좋음",
+   "나쁨"
+  ]
+ },
+ "Hashtag": {
+  "label": "해시태그",
+  "samples": [
+   "#ebike",
+   "#citybike"
+  ]
+ },
+ "Latest post": {
+  "label": "최신 게시물",
+  "samples": [
+   "2026-12-28",
+   "2026-12-24"
+  ]
+ },
+ "Good match": {
+  "label": "잘 맞음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Brand": {
+  "label": "브랜드",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Posts this week": {
+  "label": "이번 주 게시물",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "Top post": {
+  "label": "인기 게시물",
+  "samples": [
+   "비하인드",
+   "타이어 테스트"
+  ]
+ },
+ "Position": {
+  "label": "순위",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Topic": {
+  "label": "주제",
+  "samples": [
+   "겨울용 타이어",
+   "야간열차"
+  ]
+ },
+ "Reason": {
+  "label": "이유",
+  "samples": [
+   "행사 종료",
+   "사이즈 오류"
+  ]
+ },
+ "Deleted": {
+  "label": "삭제됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Order number": {
+  "label": "주문 번호",
+  "samples": [
+   "302-4471",
+   "302-4468"
+  ]
+ },
+ "Item": {
+  "label": "품목",
+  "samples": [
+   "자전거 조명",
+   "방수 커버"
+  ]
+ },
+ "Total": {
+  "label": "합계",
+  "samples": [
+   "64.90",
+   "119.00"
+  ]
+ },
+ "Status": {
+  "label": "상태",
+  "samples": [
+   "발송됨",
+   "진행 중"
+  ]
+ },
+ "Shop": {
+  "label": "상점",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Sales": {
+  "label": "매출",
+  "samples": [
+   "1840.50",
+   "620.00"
+  ]
+ },
+ "Orders": {
+  "label": "주문 수",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Visitors": {
+  "label": "방문자",
+  "samples": [
+   "940",
+   "310"
+  ]
+ },
+ "Returns": {
+  "label": "반품",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Shipping": {
+  "label": "배송비",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "Stock": {
+  "label": "재고",
+  "samples": [
+   "18",
+   "4"
+  ]
+ },
+ "Question": {
+  "label": "질문",
+  "samples": [
+   "배터리가 포함되나요?",
+   "반품할 수 있나요?"
+  ]
+ },
+ "Sent": {
+  "label": "보냄",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Rating": {
+  "label": "평점",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "Product": {
+  "label": "상품",
+  "samples": [
+   "Canon EOS R50",
+   "Nord City 3"
+  ]
+ },
+ "Review": {
+  "label": "리뷰",
+  "samples": [
+   "밝고 설치가 쉬워요.",
+   "끈이 끊어졌어요."
+  ]
+ },
+ "Suggestion": {
+  "label": "제안",
+  "samples": [
+   "승인",
+   "사진 요청"
+  ]
+ },
+ "Listing": {
+  "label": "판매 상품",
+  "samples": [
+   "Nord City 3",
+   "Volta Trail 5"
+  ]
+ },
+ "SKU": {
+  "label": "SKU",
+  "samples": [
+   "NB-0312",
+   "VT-0508"
+  ]
+ },
+ "Fix": {
+  "label": "해결 방법",
+  "samples": [
+   "브랜드 추가",
+   "사진 교체"
+  ]
+ },
+ "Title problem": {
+  "label": "제목 문제",
+  "samples": [
+   "브랜드 없음",
+   "너무 김"
+  ]
+ },
+ "Photos": {
+  "label": "사진",
+  "samples": [
+   "7",
+   "2"
+  ]
+ },
+ "Missing details": {
+  "label": "빠진 정보",
+  "samples": [
+   "무게, 소재",
+   "없음"
+  ]
+ },
+ "Sold in 30 days": {
+  "label": "30일 판매량",
+  "samples": [
+   "96",
+   "21"
+  ]
+ },
+ "Days left": {
+  "label": "남은 일수",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "Ship by": {
+  "label": "발송 기한",
+  "samples": [
+   "2026-12-29",
+   "2026-12-30"
+  ]
+ },
+ "Days late": {
+  "label": "지연 일수",
+  "samples": [
+   "2",
+   "1"
+  ]
+ },
+ "Amount": {
+  "label": "금액",
+  "samples": [
+   "412.30",
+   "89.90"
+  ]
+ },
+ "Fee": {
+  "label": "수수료",
+  "samples": [
+   "12%",
+   "0.30"
+  ]
+ },
+ "Share of sales": {
+  "label": "매출 비중",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "Seller": {
+  "label": "판매자",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Same photo": {
+  "label": "같은 사진",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Same text": {
+  "label": "같은 글",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Case number": {
+  "label": "사건 번호",
+  "samples": [
+   "C-1048",
+   "C-1052"
+  ]
+ },
+ "Next step": {
+  "label": "다음 단계",
+  "samples": [
+   "청구서 보내기",
+   "구매자 기다리기"
+  ]
+ },
+ "Detail": {
+  "label": "항목",
+  "samples": [
+   "가격",
+   "재고"
+  ]
+ },
+ "Old value": {
+  "label": "이전 값",
+  "samples": [
+   "24.90",
+   "12"
+  ]
+ },
+ "New value": {
+  "label": "새 값",
+  "samples": [
+   "22.90",
+   "30"
+  ]
+ },
+ "Saved": {
+  "label": "저장됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Saved as draft": {
+  "label": "초안으로 저장됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Units sold": {
+  "label": "판매 수량",
+  "samples": [
+   "96",
+   "41"
+  ]
+ },
+ "Reviews": {
+  "label": "리뷰 수",
+  "samples": [
+   "1284",
+   "312"
+  ]
+ },
+ "Listed": {
+  "label": "등록됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Advertiser": {
+  "label": "광고주",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Headline": {
+  "label": "헤드라인",
+  "samples": [
+   "시티바이크 20% 할인",
+   "오늘 시승하세요"
+  ]
+ },
+ "Website": {
+  "label": "웹사이트",
+  "samples": [
+   "nordbikes.example",
+   "volta.example"
+  ]
+ },
+ "Campaign": {
+  "label": "캠페인",
+  "samples": [
+   "Search 01",
+   "Shopping 02"
+  ]
+ },
+ "Spend": {
+  "label": "지출",
+  "samples": [
+   "84.20",
+   "31.75"
+  ]
+ },
+ "Clicks": {
+  "label": "클릭",
+  "samples": [
+   "412",
+   "96"
+  ]
+ },
+ "Results": {
+  "label": "결과 수",
+  "samples": [
+   "18",
+   "3"
+  ]
+ },
+ "Cost per result": {
+  "label": "결과당 비용",
+  "samples": [
+   "4.68",
+   "10.58"
+  ]
+ },
+ "Text": {
+  "label": "본문",
+  "samples": [
+   "더 많이 달리세요.",
+   "이번 주 무료 배송."
+  ]
+ },
+ "Load time": {
+  "label": "로딩 시간",
+  "samples": [
+   "1.4",
+   "3.2"
+  ]
+ },
+ "Ad": {
+  "label": "광고",
+  "samples": [
+   "A-14",
+   "A-22"
+  ]
+ },
+ "Loads": {
+  "label": "열림",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Budget": {
+  "label": "예산",
+  "samples": [
+   "1,500",
+   "400"
+  ]
+ },
+ "Balance": {
+  "label": "잔액",
+  "samples": [
+   "128.40",
+   "0"
+  ]
+ },
+ "Search term": {
+  "label": "검색어",
+  "samples": [
+   "시티바이크",
+   "바구니 자전거"
+  ]
+ },
+ "Cost": {
+  "label": "비용",
+  "samples": [
+   "212.80",
+   "64.10"
+  ]
+ },
+ "Program": {
+  "label": "프로그램",
+  "samples": [
+   "Nord Partner",
+   "Volta Affiliates"
+  ]
+ },
+ "Commission": {
+  "label": "수수료율",
+  "samples": [
+   "5%",
+   "8%"
+  ]
+ },
+ "Cookie days": {
+  "label": "쿠키 유효 일수",
+  "samples": [
+   "30",
+   "90"
+  ]
+ },
+ "Minimum payout": {
+  "label": "최소 지급액",
+  "samples": [
+   "50 EUR",
+   "25 USD"
+  ]
+ },
+ "Rules": {
+  "label": "규칙",
+  "samples": [
+   "브랜드명 광고 금지",
+   "쿠폰 사이트 금지"
+  ]
+ },
+ "Conversion": {
+  "label": "전환",
+  "samples": [
+   "구매",
+   "가입"
+  ]
+ },
+ "Last recorded": {
+  "label": "마지막 기록",
+  "samples": [
+   "2026-12-28",
+   "2026-12-19"
+  ]
+ },
+ "Discount": {
+  "label": "할인",
+  "samples": [
+   "-10%",
+   "-20%"
+  ]
+ },
+ "Billing period": {
+  "label": "청구 기간",
+  "samples": [
+   "월간",
+   "연간"
+  ]
+ },
+ "Tax included": {
+  "label": "세금 포함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Delivery time": {
+  "label": "배송 기간",
+  "samples": [
+   "2일",
+   "5일"
+  ]
+ },
+ "Duties": {
+  "label": "관세",
+  "samples": [
+   "0",
+   "12%"
+  ]
+ },
+ "Free shipping from": {
+  "label": "무료 배송 기준",
+  "samples": [
+   "49 EUR",
+   "60 USD"
+  ]
+ },
+ "In stock": {
+  "label": "재고 있음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Old price": {
+  "label": "이전 가격",
+  "samples": [
+   "27.90",
+   "64.00"
+  ]
+ },
+ "Minimum price": {
+  "label": "최저 판매가",
+  "samples": [
+   "250",
+   "250"
+  ]
+ },
+ "Below minimum": {
+  "label": "최저 판매가 미만",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Code": {
+  "label": "코드",
+  "samples": [
+   "WELCOME10",
+   "SUMMER"
+  ]
+ },
+ "Rule": {
+  "label": "조건",
+  "samples": [
+   "신규 고객만",
+   "50 EUR 이상"
+  ]
+ },
+ "Posted on": {
+  "label": "등록일",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Main difference": {
+  "label": "주요 차이",
+  "samples": [
+   "더 가벼움",
+   "배터리가 오래감"
+  ]
+ },
+ "Best for": {
+  "label": "추천 대상",
+  "samples": [
+   "매일 이동",
+   "장거리"
+  ]
+ },
+ "Provider": {
+  "label": "업체",
+  "samples": [
+   "Provider A",
+   "Provider B"
+  ]
+ },
+ "Contract length": {
+  "label": "계약 기간",
+  "samples": [
+   "12개월",
+   "24개월"
+  ]
+ },
+ "Extra costs": {
+  "label": "추가 비용",
+  "samples": [
+   "49 EUR",
+   "0"
+  ]
+ },
+ "Change": {
+  "label": "변화",
+  "samples": [
+   "-3",
+   "+12"
+  ]
+ },
+ "Added on": {
+  "label": "추가된 날",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "Airline": {
+  "label": "항공사",
+  "samples": [
+   "Lufthansa",
+   "TAP"
+  ]
+ },
+ "Stops": {
+  "label": "경유",
+  "samples": [
+   "0",
+   "1"
+  ]
+ },
+ "Departure": {
+  "label": "출발",
+  "samples": [
+   "08:15",
+   "11:40"
+  ]
+ },
+ "Difference": {
+  "label": "차이",
+  "samples": [
+   "-8.00",
+   "0"
+  ]
+ },
+ "Hotel": {
+  "label": "호텔",
+  "samples": [
+   "Hotel Central",
+   "Park Hotel"
+  ]
+ },
+ "Distance": {
+  "label": "거리",
+  "samples": [
+   "0.8 km",
+   "1.4 km"
+  ]
+ },
+ "Breakfast": {
+  "label": "조식",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cancellation": {
+  "label": "취소",
+  "samples": [
+   "5월 10일까지 무료",
+   "불가"
+  ]
+ },
+ "Car": {
+  "label": "차량",
+  "samples": [
+   "VW Golf",
+   "Fiat 500"
+  ]
+ },
+ "Insurance": {
+  "label": "보험",
+  "samples": [
+   "전액 보장, 자기부담금 없음",
+   "기본, 자기부담금 900 EUR"
+  ]
+ },
+ "Deposit": {
+  "label": "보증금",
+  "samples": [
+   "500",
+   "0"
+  ]
+ },
+ "Arrival": {
+  "label": "도착",
+  "samples": [
+   "11:20",
+   "15:05"
+  ]
+ },
+ "Changes": {
+  "label": "환승",
+  "samples": [
+   "1",
+   "0"
+  ]
+ },
+ "Visa needed": {
+  "label": "비자 필요",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Length of stay": {
+  "label": "체류 기간",
+  "samples": [
+   "90일",
+   "30일"
+  ]
+ },
+ "Processing time": {
+  "label": "처리 기간",
+  "samples": [
+   "3일",
+   "15일"
+  ]
+ },
+ "Documents": {
+  "label": "서류",
+  "samples": [
+   "여권, 사진",
+   "여권, 은행 거래 내역"
+  ]
+ },
+ "Source": {
+  "label": "출처",
+  "samples": [
+   "example.com",
+   "example.org"
+  ]
+ },
+ "Time": {
+  "label": "시간",
+  "samples": [
+   "09:30",
+   "14:00"
+  ]
+ },
+ "Booking": {
+  "label": "예약",
+  "samples": [
+   "항공편",
+   "호텔"
+  ]
+ },
+ "Booking number": {
+  "label": "예약 번호",
+  "samples": [
+   "X7K2PQ",
+   "88410257"
+  ]
+ },
+ "Seats": {
+  "label": "좌석",
+  "samples": [
+   "2",
+   "4"
+  ]
+ },
+ "Event": {
+  "label": "행사",
+  "samples": [
+   "재즈 페스티벌",
+   "수리 워크숍"
+  ]
+ },
+ "Available": {
+  "label": "이용 가능",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cabin bag": {
+  "label": "기내 수하물",
+  "samples": [
+   "40 x 30 x 20 cm",
+   "55 x 40 x 23 cm"
+  ]
+ },
+ "Checked bag": {
+  "label": "위탁 수하물",
+  "samples": [
+   "35 EUR",
+   "40 EUR"
+  ]
+ },
+ "Seat choice": {
+  "label": "좌석 선택",
+  "samples": [
+   "8 EUR",
+   "12 EUR"
+  ]
+ },
+ "Change fee": {
+  "label": "변경 수수료",
+  "samples": [
+   "45 EUR",
+   "0"
+  ]
+ },
+ "Title": {
+  "label": "제목 문구",
+  "samples": [
+   "매일 타는 시티바이크",
+   "문의하기"
+  ]
+ },
+ "First result": {
+  "label": "첫 결과",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "Video": {
+  "label": "동영상",
+  "samples": [
+   "빗속 도심 주행",
+   "타이어 교체 방법"
+  ]
+ },
+ "Page number": {
+  "label": "페이지 번호",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "Sponsored": {
+  "label": "스폰서",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Searches": {
+  "label": "검색량",
+  "samples": [
+   "5400",
+   "880"
+  ]
+ },
+ "Competition": {
+  "label": "경쟁",
+  "samples": [
+   "높음",
+   "낮음"
+  ]
+ },
+ "Brand named": {
+  "label": "브랜드 언급",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Other brands": {
+  "label": "다른 브랜드",
+  "samples": [
+   "Volta, Urbano",
+   "Volta"
+  ]
+ },
+ "Sources": {
+  "label": "출처 목록",
+  "samples": [
+   "example.com, example.org",
+   "example.org"
+  ]
+ },
+ "Answer shown": {
+  "label": "답변 표시",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "My site shown": {
+  "label": "내 사이트 표시",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Average position": {
+  "label": "평균 순위",
+  "samples": [
+   "8.4",
+   "21.7"
+  ]
+ },
+ "Indexed": {
+  "label": "색인됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Title length": {
+  "label": "제목 길이",
+  "samples": [
+   "58",
+   "74"
+  ]
+ },
+ "Company": {
+  "label": "회사",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Category": {
+  "label": "카테고리",
+  "samples": [
+   "자전거 가게",
+   "카페"
+  ]
+ },
+ "Address": {
+  "label": "주소",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "Phone": {
+  "label": "전화",
+  "samples": [
+   "+49 30 5550142",
+   "+351 21 555 0199"
+  ]
+ },
+ "City": {
+  "label": "도시",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Minimum order": {
+  "label": "최소 주문",
+  "samples": [
+   "50",
+   "100"
+  ]
+ },
+ "Pack size": {
+  "label": "포장 단위",
+  "samples": [
+   "6",
+   "12"
+  ]
+ },
+ "File": {
+  "label": "파일",
+  "samples": [
+   "catalog-2026.pdf",
+   "price-list.pdf"
+  ]
+ },
+ "Downloaded": {
+  "label": "다운로드됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Share": {
+  "label": "비율",
+  "samples": [
+   "34%",
+   "18%"
+  ]
+ },
+ "Quote": {
+  "label": "인용",
+  "samples": [
+   "\"일주일 내내 가요.\"",
+   "\"2주 늦게 왔어요.\""
+  ]
+ },
+ "Main praise": {
+  "label": "주된 칭찬",
+  "samples": [
+   "사용하기 쉬움",
+   "가격이 좋음"
+  ]
+ },
+ "Main complaint": {
+  "label": "주된 불만",
+  "samples": [
+   "느린 지원",
+   "광고"
+  ]
+ },
+ "Limits": {
+  "label": "제한",
+  "samples": [
+   "사용자 5명",
+   "무제한"
+  ]
+ },
+ "Claim": {
+  "label": "주장",
+  "samples": [
+   "매출이 10% 늘었다",
+   "첫 모델은 1998년에 나왔다"
+  ]
+ },
+ "Result": {
+  "label": "결과",
+  "samples": [
+   "사실",
+   "일부 사실"
+  ]
+ },
+ "Finding": {
+  "label": "알아낸 점",
+  "samples": [
+   "성과는 그대로",
+   "병가 감소"
+  ]
+ },
+ "Confidence": {
+  "label": "신뢰도",
+  "samples": [
+   "높음",
+   "낮음"
+  ]
+ },
+ "Opinion": {
+  "label": "의견",
+  "samples": [
+   "값어치를 함",
+   "너무 무거움"
+  ]
+ },
+ "Media": {
+  "label": "매체",
+  "samples": [
+   "Daily News",
+   "City Post"
+  ]
+ },
+ "Who can apply": {
+  "label": "신청 자격",
+  "samples": [
+   "소기업",
+   "학생"
+  ]
+ },
+ "Owner": {
+  "label": "소유자",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Class": {
+  "label": "분류",
+  "samples": [
+   "12",
+   "35"
+  ]
+ },
+ "Registration number": {
+  "label": "등록 번호",
+  "samples": [
+   "HRB 104412",
+   "HRB 98301"
+  ]
+ },
+ "Founded": {
+  "label": "설립",
+  "samples": [
+   "1998",
+   "2015"
+  ]
+ },
+ "Return period": {
+  "label": "반품 기간",
+  "samples": [
+   "30일",
+   "14일"
+  ]
+ },
+ "Return cost": {
+  "label": "반품 비용",
+  "samples": [
+   "무료",
+   "고객 부담"
+  ]
+ },
+ "Exceptions": {
+  "label": "예외",
+  "samples": [
+   "할인 상품",
+   "개봉한 상품"
+  ]
+ },
+ "What changed": {
+  "label": "바뀐 점",
+  "samples": [
+   "Pro 새 가격",
+   "수리 안내 새 페이지"
+  ]
+ },
+ "Found": {
+  "label": "찾음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Updated on": {
+  "label": "업데이트 날짜",
+  "samples": [
+   "2026-12-20",
+   "2025-03-11"
+  ]
+ },
+ "Job": {
+  "label": "채용 공고",
+  "samples": [
+   "데이터 분석가",
+   "정비사"
+  ]
+ },
+ "Service": {
+  "label": "서비스",
+  "samples": [
+   "Cloudflare",
+   "Stripe"
+  ]
+ },
+ "Since": {
+  "label": "시작 시각",
+  "samples": [
+   "08:20",
+   "10:05"
+  ]
+ },
+ "Affected": {
+  "label": "영향 범위",
+  "samples": [
+   "결제",
+   "없음"
+  ]
+ },
+ "Registrar": {
+  "label": "등록 기관",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "Online": {
+  "label": "온라인",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Looks like mine": {
+  "label": "내 것과 비슷함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Applies from": {
+  "label": "시행일",
+  "samples": [
+   "2027-02-01",
+   "2027-06-30"
+  ]
+ },
+ "Who it affects": {
+  "label": "대상",
+  "samples": [
+   "온라인 상점",
+   "고용주"
+  ]
+ },
+ "Office": {
+  "label": "기관",
+  "samples": [
+   "주민센터",
+   "영사관"
+  ]
+ },
+ "Parcel": {
+  "label": "소포",
+  "samples": [
+   "0034...4000",
+   "1Z99...0217"
+  ]
+ },
+ "Carrier": {
+  "label": "택배사",
+  "samples": [
+   "DHL",
+   "UPS"
+  ]
+ },
+ "Expected on": {
+  "label": "도착 예정",
+  "samples": [
+   "2026-12-30",
+   "2027-01-02"
+  ]
+ },
+ "Length": {
+  "label": "길이",
+  "samples": [
+   "12:40",
+   "08:05"
+  ]
+ },
+ "Untranslated text": {
+  "label": "번역되지 않은 글",
+  "samples": [
+   "Add to cart",
+   "Forgot your password?"
+  ]
+ },
+ "Arrived": {
+  "label": "도착함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Folder": {
+  "label": "폴더",
+  "samples": [
+   "받은편지함",
+   "스팸"
+  ]
+ },
+ "Field": {
+  "label": "필드",
+  "samples": [
+   "이메일",
+   "전화"
+  ]
+ },
+ "Entered": {
+  "label": "입력한 값",
+  "samples": [
+   "test@",
+   "+49 abc"
+  ]
+ },
+ "Where": {
+  "label": "어디",
+  "samples": [
+   "하단",
+   "메인 메뉴"
+  ]
+ },
+ "Image shown": {
+  "label": "이미지 표시",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Supplier": {
+  "label": "공급업체",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "Invoice number": {
+  "label": "청구서 번호",
+  "samples": [
+   "INV-2041",
+   "INV-2038"
+  ]
+ },
+ "Due on": {
+  "label": "납부 기한",
+  "samples": [
+   "2027-01-05",
+   "2026-12-20"
+  ]
+ },
+ "Period": {
+  "label": "기간",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "Row": {
+  "label": "행",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Record": {
+  "label": "레코드",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Overlap": {
+  "label": "겹침",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Emails": {
+  "label": "이메일 수",
+  "samples": [
+   "26",
+   "9"
+  ]
+ },
+ "Last opened": {
+  "label": "마지막으로 연 날",
+  "samples": [
+   "2026-11-30",
+   "2026-06-12"
+  ]
+ },
+ "Unsubscribed": {
+  "label": "구독 취소됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "VAT number": {
+  "label": "VAT 번호",
+  "samples": [
+   "DE123456789",
+   "FR12345678901"
+  ]
+ },
+ "Valid": {
+  "label": "유효",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Registered name": {
+  "label": "등록된 이름",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Ticket": {
+  "label": "티켓",
+  "samples": [
+   "T-3307",
+   "T-3310"
+  ]
+ },
+ "Days waiting": {
+  "label": "대기 일수",
+  "samples": [
+   "5",
+   "8"
+  ]
+ },
+ "In the help center": {
+  "label": "도움말에 있음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Article": {
+  "label": "문서",
+  "samples": [
+   "주문 추적",
+   "상품 반품"
+  ]
+ },
+ "Salary": {
+  "label": "급여",
+  "samples": [
+   "55,000 EUR",
+   "62,000 EUR"
+  ]
+ },
+ "Sent on": {
+  "label": "보낸 날",
+  "samples": [
+   "2026-12-12",
+   "2026-12-18"
+  ]
+ },
+ "Missing": {
+  "label": "누락",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Low": {
+  "label": "최저",
+  "samples": [
+   "48000",
+   "52000"
+  ]
+ },
+ "Average": {
+  "label": "평균",
+  "samples": [
+   "56000",
+   "61000"
+  ]
+ },
+ "High": {
+  "label": "최고",
+  "samples": [
+   "68000",
+   "74000"
+  ]
+ },
+ "Shown": {
+  "label": "표시됨",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Project": {
+  "label": "프로젝트",
+  "samples": [
+   "새 온라인 상점",
+   "카페 로고"
+  ]
+ },
+ "Skills": {
+  "label": "기술",
+  "samples": [
+   "Shopify, CSS",
+   "Illustrator"
+  ]
+ },
+ "Area": {
+  "label": "면적",
+  "samples": [
+   "62",
+   "85"
+  ]
+ },
+ "Rooms": {
+  "label": "방 수",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Available from": {
+  "label": "입주 가능일",
+  "samples": [
+   "2027-02-01",
+   "2027-03-15"
+  ]
+ },
+ "New price": {
+  "label": "새 가격",
+  "samples": [
+   "249000",
+   "315000"
+  ]
+ },
+ "District": {
+  "label": "지역",
+  "samples": [
+   "Mitte",
+   "Altona"
+  ]
+ },
+ "Average rent": {
+  "label": "평균 월세",
+  "samples": [
+   "980",
+   "1240"
+  ]
+ },
+ "Listings": {
+  "label": "매물 수",
+  "samples": [
+   "15",
+   "12"
+  ]
+ },
+ "Enquiries": {
+  "label": "문의",
+  "samples": [
+   "4",
+   "0"
+  ]
+ },
+ "Ends on": {
+  "label": "종료일",
+  "samples": [
+   "2027-01-06",
+   "2027-01-20"
+  ]
+ },
+ "Next arrival": {
+  "label": "다음 체크인",
+  "samples": [
+   "2026-12-30",
+   "2027-01-03"
+  ]
+ },
+ "Free nights": {
+  "label": "빈 숙박일",
+  "samples": [
+   "9",
+   "14"
+  ]
+ },
+ "Name matches": {
+  "label": "이름 일치",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Address matches": {
+  "label": "주소 일치",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Phone matches": {
+  "label": "전화 일치",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Opening hours": {
+  "label": "영업시간",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Weekdays": {
+  "label": "평일",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Saturday": {
+  "label": "토요일",
+  "samples": [
+   "10:00-16:00",
+   "10:00-18:00"
+  ]
+ },
+ "Sunday": {
+  "label": "일요일",
+  "samples": [
+   "-",
+   "12:00-17:00"
+  ]
+ },
+ "Course": {
+  "label": "강의",
+  "samples": [
+   "통계학",
+   "생물학"
+  ]
+ },
+ "Task": {
+  "label": "과제",
+  "samples": [
+   "에세이",
+   "시험"
+  ]
+ },
+ "Grade": {
+  "label": "성적",
+  "samples": [
+   "85%",
+   "92%"
+  ]
+ },
+ "Weight": {
+  "label": "비중",
+  "samples": [
+   "30%",
+   "20%"
+  ]
+ },
+ "Level": {
+  "label": "수준",
+  "samples": [
+   "B1",
+   "B2"
+  ]
+ },
+ "Year": {
+  "label": "연도",
+  "samples": [
+   "2024",
+   "2021"
+  ]
+ },
+ "Journal": {
+  "label": "학술지",
+  "samples": [
+   "Nature",
+   "The Lancet"
+  ]
+ },
+ "Week": {
+  "label": "주차",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Type": {
+  "label": "유형",
+  "samples": [
+   "필수",
+   "선택"
+  ]
+ },
+ "Pages": {
+  "label": "쪽수",
+  "samples": [
+   "24",
+   "12"
+  ]
+ },
+ "Exam": {
+  "label": "시험",
+  "samples": [
+   "IELTS Academic",
+   "IELTS General"
+  ]
+ },
+ "Register by": {
+  "label": "접수 마감",
+  "samples": [
+   "2027-01-20",
+   "2027-02-10"
+  ]
+ },
+ "Can be renewed": {
+  "label": "연장 가능",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "IP address": {
+  "label": "IP 주소",
+  "samples": [
+   "203.0.113.24",
+   "198.51.100.7"
+  ]
+ },
+ "IP time zone": {
+  "label": "IP 시간대",
+  "samples": [
+   "Europe/Berlin",
+   "America/Sao_Paulo"
+  ]
+ },
+ "Browser time zone": {
+  "label": "브라우저 시간대",
+  "samples": [
+   "Europe/Berlin",
+   "Europe/Berlin"
+  ]
+ },
+ "Browser language": {
+  "label": "브라우저 언어",
+  "samples": [
+   "de-DE",
+   "pt-BR"
+  ]
+ },
+ "Note": {
+  "label": "참고",
+  "samples": [
+   "없음",
+   "코드 요구"
+  ]
+ },
+ "Asks for": {
+  "label": "요구 사항",
+  "samples": [
+   "없음",
+   "캡차"
+  ]
+ },
+ "DNS countries": {
+  "label": "DNS 국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "WebRTC addresses": {
+  "label": "WebRTC 주소",
+  "samples": [
+   "203.0.113.24",
+   "-"
+  ]
+ },
+ "Leak": {
+  "label": "유출",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Blocklists": {
+  "label": "차단 목록",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "Connection type": {
+  "label": "연결 유형",
+  "samples": [
+   "가정용",
+   "데이터 센터"
+  ]
+ },
+ "Database": {
+  "label": "데이터베이스",
+  "samples": [
+   "MaxMind",
+   "IP2Location"
+  ]
+ },
+ "Download": {
+  "label": "다운로드 속도",
+  "samples": [
+   "86",
+   "42"
+  ]
+ },
+ "Upload": {
+  "label": "업로드 속도",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Delay": {
+  "label": "지연",
+  "samples": [
+   "48",
+   "132"
+  ]
+ },
+ "Used for": {
+  "label": "용도",
+  "samples": [
+   "업무 메일",
+   "쇼핑"
+  ]
+ },
+ "accountStatus.account": {
+  "label": "계정",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountStatus.state": {
+  "label": "상태",
+  "samples": [
+   "양호",
+   "경고"
+  ]
+ },
+ "accountStatus.says": {
+  "label": "문구",
+  "samples": [
+   "-",
+   "일부 기능이 제한됨"
+  ]
+ },
+ "accountStatus.until": {
+  "label": "기한",
+  "samples": [
+   "-",
+   "2027-01-08"
+  ]
+ },
+ "postAcross.account": {
+  "label": "계정",
+  "samples": [
+   "@nordbikes.fr",
+   "@nordbikes.de"
+  ]
+ },
+ "postAcross.first_line": {
+  "label": "첫 줄",
+  "samples": [
+   "Nouveaux sacs d'automne",
+   "Die Herbsttaschen sind da"
+  ]
+ },
+ "postAcross.state": {
+  "label": "상태",
+  "samples": [
+   "게시됨",
+   "승인 대기"
+  ]
+ },
+ "replyComments.comment": {
+  "label": "댓글",
+  "samples": [
+   "벨기에로 배송되나요?",
+   "주문이 아직도 안 왔어요."
+  ]
+ },
+ "replyComments.kind": {
+  "label": "종류",
+  "samples": [
+   "질문",
+   "불만"
+  ]
+ },
+ "replyComments.needs_you": {
+  "label": "내가 필요함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyComments.draft": {
+  "label": "초안",
+  "samples": [
+   "네, 3~5일 걸립니다.",
+   "-"
+  ]
+ },
+ "inboxDigest.account": {
+  "label": "계정",
+  "samples": [
+   "Instagram, 상점",
+   "Facebook, 상점"
+  ]
+ },
+ "inboxDigest.wants": {
+  "label": "원하는 것",
+  "samples": [
+   "늦은 주문을 문의",
+   "협업 제안"
+  ]
+ },
+ "inboxDigest.waits": {
+  "label": "나를 기다림",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "inboxDigest.next_step": {
+  "label": "다음 단계",
+  "samples": [
+   "주문 찾아보기",
+   "제안 읽기"
+  ]
+ },
+ "inboxDigest.hours": {
+  "label": "시간",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "instagramCommentsToExcel.number": {
+  "label": "번호",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "instagramCommentsToExcel.comment": {
+  "label": "댓글",
+  "samples": [
+   "파란색 다시 나왔나요?",
+   "너무 좋아요!"
+  ]
+ },
+ "instagramCommentsToExcel.kind": {
+  "label": "종류",
+  "samples": [
+   "질문",
+   "칭찬"
+  ]
+ },
+ "instagramCommentsToExcel.needs_answer": {
+  "label": "답 필요",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "instagramCommentsToExcel.likes": {
+  "label": "좋아요",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "instagramCommentsToExcel.date": {
+  "label": "날짜",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "newOrders.shop": {
+  "label": "상점",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "newOrders.open": {
+  "label": "처리할 주문",
+  "samples": [
+   "12",
+   "4"
+  ]
+ },
+ "newOrders.send_today": {
+  "label": "오늘 보낼 것",
+  "samples": [
+   "5",
+   "0"
+  ]
+ },
+ "newOrders.value": {
+  "label": "금액",
+  "samples": [
+   "640 EUR",
+   "118 EUR"
+  ]
+ },
+ "newOrders.problems": {
+  "label": "문제",
+  "samples": [
+   "주소 없음",
+   "-"
+  ]
+ },
+ "sellerAccountHealth.account": {
+  "label": "계정",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "sellerAccountHealth.rating": {
+  "label": "점수",
+  "samples": [
+   "248",
+   "196"
+  ]
+ },
+ "sellerAccountHealth.state": {
+  "label": "상태",
+  "samples": [
+   "양호",
+   "위험"
+  ]
+ },
+ "sellerAccountHealth.closest": {
+  "label": "한도에 가장 가까움",
+  "samples": [
+   "지연 발송 3.1% / 4%",
+   "주문 결함 0.9% / 1%"
+  ]
+ },
+ "sellerAccountHealth.issues": {
+  "label": "미해결 문제",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "listingPrice.time": {
+  "label": "시각",
+  "samples": [
+   "09:00",
+   "13:00"
+  ]
+ },
+ "listingPrice.seller": {
+  "label": "추천 판매자",
+  "samples": [
+   "Northlight Goods",
+   "Shop B"
+  ]
+ },
+ "listingPrice.price": {
+  "label": "가격",
+  "samples": [
+   "24.90",
+   "23.80"
+  ]
+ },
+ "listingPrice.ships_from": {
+  "label": "발송자",
+  "samples": [
+   "Amazon",
+   "Shop B"
+  ]
+ },
+ "listingPrice.note": {
+  "label": "메모",
+  "samples": [
+   "6",
+   "7"
+  ]
+ },
+ "buyerMessages.topic": {
+  "label": "주제",
+  "samples": [
+   "어디 있나요?",
+   "환불"
+  ]
+ },
+ "buyerMessages.message": {
+  "label": "메시지",
+  "samples": [
+   "12월 12일 주문",
+   "램프가 깨져서 옴"
+  ]
+ },
+ "buyerMessages.needs_you": {
+  "label": "내가 필요함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "buyerMessages.answer": {
+  "label": "답장",
+  "samples": [
+   "화요일에 도착합니다.",
+   "-"
+  ]
+ },
+ "buyerMessages.hours_left": {
+  "label": "남은 시간",
+  "samples": [
+   "9",
+   "4"
+  ]
+ },
+ "returnRequests.reason": {
+  "label": "이유",
+  "samples": [
+   "너무 작음",
+   "파손"
+  ]
+ },
+ "returnRequests.returns": {
+  "label": "반품 수",
+  "samples": [
+   "14",
+   "6"
+  ]
+ },
+ "returnRequests.sellable": {
+  "label": "재판매 가능",
+  "samples": [
+   "12",
+   "0"
+  ]
+ },
+ "returnRequests.comment": {
+  "label": "구매자의 말",
+  "samples": [
+   "표시보다 한 치수 작아요.",
+   "상자가 열려 있었어요."
+  ]
+ },
+ "etsyCompetitorAnalysis.shop": {
+  "label": "상점",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "etsyCompetitorAnalysis.sales_month": {
+  "label": "월 판매량",
+  "samples": [
+   "140",
+   "62"
+  ]
+ },
+ "etsyCompetitorAnalysis.middle_price": {
+  "label": "가격 중앙값",
+  "samples": [
+   "28 EUR",
+   "34 EUR"
+  ]
+ },
+ "etsyCompetitorAnalysis.items": {
+  "label": "상품 수",
+  "samples": [
+   "86",
+   "41"
+  ]
+ },
+ "etsyCompetitorAnalysis.rating": {
+  "label": "평점",
+  "samples": [
+   "4.9",
+   "4.7"
+  ]
+ },
+ "etsyCompetitorAnalysis.best_item": {
+  "label": "대표 상품",
+  "samples": [
+   "참나무 램프",
+   "도자기 화병"
+  ]
+ },
+ "competitorAds.advertiser": {
+  "label": "광고주",
+  "samples": [
+   "Folda",
+   "Nettle"
+  ]
+ },
+ "competitorAds.promise": {
+  "label": "약속",
+  "samples": [
+   "10초 만에 접힘",
+   "이번 주 20% 할인"
+  ]
+ },
+ "competitorAds.days_live": {
+  "label": "게재 일수",
+  "samples": [
+   "64",
+   "5"
+  ]
+ },
+ "competitorAds.format": {
+  "label": "형식",
+  "samples": [
+   "영상",
+   "이미지"
+  ]
+ },
+ "competitorAds.button": {
+  "label": "버튼",
+  "samples": [
+   "지금 구매",
+   "더 알아보기"
+  ]
+ },
+ "offerLinks.link": {
+  "label": "링크",
+  "samples": [
+   "vpn-us",
+   "loan-de"
+  ]
+ },
+ "offerLinks.final_page": {
+  "label": "최종 페이지",
+  "samples": [
+   "vpn.example/offer",
+   "loan.example"
+  ]
+ },
+ "offerLinks.state": {
+  "label": "상태",
+  "samples": [
+   "작동",
+   "홈페이지"
+  ]
+ },
+ "offerLinks.why": {
+  "label": "이유",
+  "samples": [
+   "가격과 버튼이 보임",
+   "상품 페이지가 없어짐"
+  ]
+ },
+ "disapprovedAdsCheck.account": {
+  "label": "계정",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "disapprovedAdsCheck.policy": {
+  "label": "정책",
+  "samples": [
+   "도착 페이지 작동 안 함",
+   "오해를 부르는 주장"
+  ]
+ },
+ "disapprovedAdsCheck.days_stopped": {
+  "label": "멈춘 일수",
+  "samples": [
+   "2",
+   "6"
+  ]
+ },
+ "disapprovedAdsCheck.kind": {
+  "label": "종류",
+  "samples": [
+   "검색",
+   "영상"
+  ]
+ },
+ "disapprovedAdsCheck.change": {
+  "label": "제안하는 수정",
+  "samples": [
+   "최종 URL 고치기",
+   "주장에 출처 넣기"
+  ]
+ },
+ "landingPageCheck.check": {
+  "label": "점검 항목",
+  "samples": [
+   "가격이 보임",
+   "버튼 작동"
+  ]
+ },
+ "landingPageCheck.result": {
+  "label": "결과",
+  "samples": [
+   "통과",
+   "실패"
+  ]
+ },
+ "landingPageCheck.saw": {
+  "label": "본 것",
+  "samples": [
+   "월 9부터",
+   "오류 페이지로 감"
+  ]
+ },
+ "adBudgetPacing.account": {
+  "label": "계정",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "adBudgetPacing.spent": {
+  "label": "지출",
+  "samples": [
+   "4120",
+   "2980"
+  ]
+ },
+ "adBudgetPacing.budget": {
+  "label": "예산",
+  "samples": [
+   "6000",
+   "3000"
+  ]
+ },
+ "adBudgetPacing.expected": {
+  "label": "예상",
+  "samples": [
+   "5880",
+   "4250"
+  ]
+ },
+ "adBudgetPacing.problem": {
+  "label": "문제",
+  "samples": [
+   "-",
+   "예산 초과"
+  ]
+ },
+ "pricesByCountry.country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "pricesByCountry.price": {
+  "label": "표시 가격",
+  "samples": [
+   "89.00 €",
+   "R$ 549,00"
+  ]
+ },
+ "pricesByCountry.currency": {
+  "label": "통화",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "pricesByCountry.shipping": {
+  "label": "배송비",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "pricesByCountry.total_usd": {
+  "label": "합계(USD)",
+  "samples": [
+   "103.20",
+   "98.40"
+  ]
+ },
+ "subscriptionPriceByCountry.country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "subscriptionPriceByCountry.price": {
+  "label": "월 요금",
+  "samples": [
+   "12.99 €",
+   "R$ 23,90"
+  ]
+ },
+ "subscriptionPriceByCountry.price_usd": {
+  "label": "USD 환산",
+  "samples": [
+   "14.30",
+   "4.25"
+  ]
+ },
+ "subscriptionPriceByCountry.tax_included": {
+  "label": "세금 포함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "subscriptionPriceByCountry.sign_up": {
+  "label": "가입 조건",
+  "samples": [
+   "-",
+   "CPF"
+  ]
+ },
+ "appPriceByCountry.purchase": {
+  "label": "항목",
+  "samples": [
+   "Pro, 1개월",
+   "Pro, 1년"
+  ]
+ },
+ "appPriceByCountry.us": {
+  "label": "미국",
+  "samples": [
+   "9.99",
+   "59.99"
+  ]
+ },
+ "appPriceByCountry.de": {
+  "label": "독일",
+  "samples": [
+   "11.40",
+   "68.20"
+  ]
+ },
+ "appPriceByCountry.tr": {
+  "label": "튀르키예",
+  "samples": [
+   "4.10",
+   "24.60"
+  ]
+ },
+ "appPriceByCountry.in": {
+  "label": "인도",
+  "samples": [
+   "4.75",
+   "28.40"
+  ]
+ },
+ "appPriceByCountry.jp": {
+  "label": "일본",
+  "samples": [
+   "10.20",
+   "61.10"
+  ]
+ },
+ "competitorPriceTracker.shop": {
+  "label": "상점",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "competitorPriceTracker.ours": {
+  "label": "우리 것",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.price": {
+  "label": "가격",
+  "samples": [
+   "89.00",
+   "84.50"
+  ]
+ },
+ "competitorPriceTracker.shipping": {
+  "label": "배송비",
+  "samples": [
+   "0",
+   "4.90"
+  ]
+ },
+ "competitorPriceTracker.total": {
+  "label": "합계",
+  "samples": [
+   "89.00",
+   "89.40"
+  ]
+ },
+ "competitorPriceTracker.in_stock": {
+  "label": "재고",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.condition": {
+  "label": "조건",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.day": {
+  "label": "날짜",
+  "samples": [
+   "2026-12-27",
+   "2026-12-28"
+  ]
+ },
+ "amazonPriceTracker.to_pay": {
+  "label": "낼 금액",
+  "samples": [
+   "219.00",
+   "206.10"
+  ]
+ },
+ "amazonPriceTracker.seller": {
+  "label": "판매자",
+  "samples": [
+   "Amazon",
+   "Amazon"
+  ]
+ },
+ "amazonPriceTracker.coupon": {
+  "label": "쿠폰",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.delivery": {
+  "label": "배송",
+  "samples": [
+   "2026-12-30",
+   "2026-12-30"
+  ]
+ },
+ "backInStock.variant": {
+  "label": "옵션",
+  "samples": [
+   "42",
+   "43"
+  ]
+ },
+ "backInStock.shop": {
+  "label": "상점",
+  "samples": [
+   "Shop A",
+   "Shop A"
+  ]
+ },
+ "backInStock.state": {
+  "label": "상태",
+  "samples": [
+   "재고 있음",
+   "품절"
+  ]
+ },
+ "backInStock.note": {
+  "label": "메모",
+  "samples": [
+   "2개 남음",
+   "1월 입고 예정"
+  ]
+ },
+ "groceryBasketCompare.item": {
+  "label": "품목",
+  "samples": [
+   "우유 2 l",
+   "파스타 1 kg"
+  ]
+ },
+ "groceryBasketCompare.shop_1": {
+  "label": "Fresh Corner",
+  "samples": [
+   "2.18",
+   "1.79"
+  ]
+ },
+ "groceryBasketCompare.shop_2": {
+  "label": "Marketo",
+  "samples": [
+   "2.30",
+   "1.58"
+  ]
+ },
+ "groceryBasketCompare.shop_3": {
+  "label": "Daily",
+  "samples": [
+   "1.98",
+   "1.89"
+  ]
+ },
+ "groceryBasketCompare.shop_4": {
+  "label": "Bigbasket",
+  "samples": [
+   "2.10",
+   "1.69"
+  ]
+ },
+ "groceryBasketCompare.note": {
+  "label": "메모",
+  "samples": [
+   "-",
+   "-10%"
+  ]
+ },
+ "usedItemWatch.offer": {
+  "label": "매물",
+  "samples": [
+   "로드 자전거, 프레임 54",
+   "프레임만"
+  ]
+ },
+ "usedItemWatch.price_place": {
+  "label": "가격과 장소",
+  "samples": [
+   "480, Leipzig",
+   "90, Halle"
+  ]
+ },
+ "usedItemWatch.fits": {
+  "label": "맞음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "usedItemWatch.why": {
+  "label": "이유",
+  "samples": [
+   "크기와 가격이 맞음",
+   "완성차가 아님"
+  ]
+ },
+ "usedCarPriceTracker.offer": {
+  "label": "매물",
+  "samples": [
+   "VW Golf 1.5",
+   "Fiat 500"
+  ]
+ },
+ "usedCarPriceTracker.year": {
+  "label": "연식",
+  "samples": [
+   "2021",
+   "2022"
+  ]
+ },
+ "usedCarPriceTracker.mileage": {
+  "label": "주행거리",
+  "samples": [
+   "48200",
+   "21900"
+  ]
+ },
+ "usedCarPriceTracker.price": {
+  "label": "가격",
+  "samples": [
+   "16900",
+   "12400"
+  ]
+ },
+ "usedCarPriceTracker.days_online": {
+  "label": "게시 일수",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "usedCarPriceTracker.seller": {
+  "label": "판매자",
+  "samples": [
+   "딜러",
+   "개인"
+  ]
+ },
+ "usedCarPriceTracker.remark": {
+  "label": "한마디",
+  "samples": [
+   "소유자 2명",
+   "새 타이어"
+  ]
+ },
+ "domainPriceComparison.registrar": {
+  "label": "등록 업체",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "domainPriceComparison.first_year": {
+  "label": "첫해",
+  "samples": [
+   "6.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.renewal": {
+  "label": "갱신",
+  "samples": [
+   "17.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.transfer": {
+  "label": "기관 이전",
+  "samples": [
+   "11.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.privacy": {
+  "label": "WHOIS 비공개",
+  "samples": [
+   "✓",
+   "✓"
+  ]
+ },
+ "domainPriceComparison.condition": {
+  "label": "조건",
+  "samples": [
+   "3년 약정",
+   "-"
+  ]
+ },
+ "hotelPriceByCountry.country": {
+  "label": "본 국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "hotelPriceByCountry.room_usd": {
+  "label": "객실",
+  "samples": [
+   "312",
+   "298"
+  ]
+ },
+ "hotelPriceByCountry.taxes_usd": {
+  "label": "세금과 수수료",
+  "samples": [
+   "41",
+   "52"
+  ]
+ },
+ "hotelPriceByCountry.total_usd": {
+  "label": "합계",
+  "samples": [
+   "353",
+   "350"
+  ]
+ },
+ "hotelPriceByCountry.offer": {
+  "label": "혜택",
+  "samples": [
+   "-",
+   "-8%"
+  ]
+ },
+ "flightPriceByCountry.country": {
+  "label": "판매 국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "flightPriceByCountry.first_usd": {
+  "label": "첫 가격",
+  "samples": [
+   "412",
+   "398"
+  ]
+ },
+ "flightPriceByCountry.final_usd": {
+  "label": "최종 가격",
+  "samples": [
+   "486",
+   "505"
+  ]
+ },
+ "flightPriceByCountry.added": {
+  "label": "추가된 항목",
+  "samples": [
+   "가방 20 kg, 좌석",
+   "가방 20 kg, 좌석, 카드 수수료"
+  ]
+ },
+ "rankByCountry.country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "rankByCountry.position": {
+  "label": "순위",
+  "samples": [
+   "4",
+   "11"
+  ]
+ },
+ "rankByCountry.our_page": {
+  "label": "우리 페이지",
+  "samples": [
+   "/standing-desk",
+   "/"
+  ]
+ },
+ "rankByCountry.above": {
+  "label": "바로 위",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "competitorContentGap.check": {
+  "label": "점검",
+  "samples": [
+   "제목에 검색어",
+   "출처가 있는 사실"
+  ]
+ },
+ "competitorContentGap.result": {
+  "label": "결과",
+  "samples": [
+   "통과",
+   "실패"
+  ]
+ },
+ "competitorContentGap.evidence": {
+  "label": "근거",
+  "samples": [
+   "책상 높이: 안내",
+   "페이지에 출처 없음"
+  ]
+ },
+ "pageToTable.name": {
+  "label": "이름",
+  "samples": [
+   "Nord 램프",
+   "Oslo 램프"
+  ]
+ },
+ "pageToTable.price": {
+  "label": "가격",
+  "samples": [
+   "39.00 €",
+   "54.90 €"
+  ]
+ },
+ "pageToTable.rating": {
+  "label": "평점",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "pageToTable.link": {
+  "label": "링크",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "enrichList.company": {
+  "label": "회사",
+  "samples": [
+   "Brightmetal",
+   "Orla Foods"
+  ]
+ },
+ "enrichList.sells": {
+  "label": "파는 것",
+  "samples": [
+   "금속 부품",
+   "유기농 간식"
+  ]
+ },
+ "enrichList.people": {
+  "label": "직원 수",
+  "samples": [
+   "51-200",
+   "11-50"
+  ]
+ },
+ "enrichList.country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "enrichList.public_prices": {
+  "label": "가격 공개",
+  "samples": [
+   "✓",
+   "-"
+  ]
+ },
+ "googleMapsToExcel.name": {
+  "label": "이름",
+  "samples": [
+   "Café Central",
+   "Garden Café"
+  ]
+ },
+ "googleMapsToExcel.rating": {
+  "label": "평점",
+  "samples": [
+   "4.6",
+   "4.3"
+  ]
+ },
+ "googleMapsToExcel.reviews": {
+  "label": "리뷰 수",
+  "samples": [
+   "812",
+   "140"
+  ]
+ },
+ "googleMapsToExcel.address": {
+  "label": "주소",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "googleMapsToExcel.open_today": {
+  "label": "오늘 영업",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "googleMapsToExcel.website": {
+  "label": "웹사이트",
+  "samples": [
+   "https://cafe.example",
+   "https://garden.example"
+  ]
+ },
+ "exhibitorListToTable.company": {
+  "label": "회사",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "exhibitorListToTable.booth": {
+  "label": "부스",
+  "samples": [
+   "A12",
+   "B04"
+  ]
+ },
+ "exhibitorListToTable.country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "exhibitorListToTable.does": {
+  "label": "하는 일",
+  "samples": [
+   "포장 기계",
+   "배터리"
+  ]
+ },
+ "exhibitorListToTable.fits": {
+  "label": "맞음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "downloadAllPdfs.date": {
+  "label": "날짜",
+  "samples": [
+   "2026-11-02",
+   "2025-06-14"
+  ]
+ },
+ "downloadAllPdfs.title": {
+  "label": "제목",
+  "samples": [
+   "서비스 설명서 P40",
+   "데이터시트 P20"
+  ]
+ },
+ "downloadAllPdfs.size": {
+  "label": "크기",
+  "samples": [
+   "2.4 MB",
+   "310 KB"
+  ]
+ },
+ "downloadAllPdfs.found_on": {
+  "label": "찾은 곳",
+  "samples": [
+   "/service",
+   "/pumps/p20"
+  ]
+ },
+ "reviewSummary.sentence": {
+  "label": "문장",
+  "samples": [
+   "일주일 내내 갑니다.",
+   "2주 늦게 왔어요."
+  ]
+ },
+ "reviewSummary.theme": {
+  "label": "주제",
+  "samples": [
+   "배터리",
+   "배송"
+  ]
+ },
+ "reviewSummary.tone": {
+  "label": "평가",
+  "samples": [
+   "좋음",
+   "나쁨"
+  ]
+ },
+ "reviewSummary.stars": {
+  "label": "별점",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "reviewSummary.month": {
+  "label": "월",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "youtubeCommentsToTable.comment": {
+  "label": "댓글",
+  "samples": [
+   "그 램프 뭐예요?",
+   "소리가 너무 작아요."
+  ]
+ },
+ "youtubeCommentsToTable.theme": {
+  "label": "주제",
+  "samples": [
+   "장비",
+   "소리"
+  ]
+ },
+ "youtubeCommentsToTable.tone": {
+  "label": "평가",
+  "samples": [
+   "기타",
+   "나쁨"
+  ]
+ },
+ "youtubeCommentsToTable.likes": {
+  "label": "좋아요",
+  "samples": [
+   "41",
+   "12"
+  ]
+ },
+ "youtubeCommentsToTable.answered": {
+  "label": "답변함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorFeatureTable.point": {
+  "label": "항목",
+  "samples": [
+   "무료 요금제",
+   "내보내기"
+  ]
+ },
+ "competitorFeatureTable.product_1": {
+  "label": "Ledgerly",
+  "samples": [
+   "예",
+   "CSV"
+  ]
+ },
+ "competitorFeatureTable.product_2": {
+  "label": "Billo",
+  "samples": [
+   "아니요",
+   "PDF"
+  ]
+ },
+ "competitorFeatureTable.product_3": {
+  "label": "Invoicer",
+  "samples": [
+   "예",
+   "CSV, PDF"
+  ]
+ },
+ "googleReviewsToExcel.review": {
+  "label": "리뷰",
+  "samples": [
+   "빠르고 친절해요.",
+   "두 시간 기다렸어요."
+  ]
+ },
+ "googleReviewsToExcel.theme": {
+  "label": "주제",
+  "samples": [
+   "서비스",
+   "대기"
+  ]
+ },
+ "googleReviewsToExcel.tone": {
+  "label": "평가",
+  "samples": [
+   "좋음",
+   "나쁨"
+  ]
+ },
+ "googleReviewsToExcel.stars": {
+  "label": "별점",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "googleReviewsToExcel.month": {
+  "label": "월",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "googleReviewsToExcel.answered": {
+  "label": "답변함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "websiteChangeMonitor.where": {
+  "label": "위치",
+  "samples": [
+   "가격표",
+   "위의 글"
+  ]
+ },
+ "websiteChangeMonitor.before": {
+  "label": "이전",
+  "samples": [
+   "19.90",
+   "3일 안에 배송"
+  ]
+ },
+ "websiteChangeMonitor.after": {
+  "label": "현재",
+  "samples": [
+   "17.90",
+   "2일 안에 배송"
+  ]
+ },
+ "websiteChangeMonitor.matters": {
+  "label": "중요",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "termsChangeMonitor.clause": {
+  "label": "조항",
+  "samples": [
+   "8.2",
+   "14"
+  ]
+ },
+ "termsChangeMonitor.before": {
+  "label": "이전",
+  "samples": [
+   "30일",
+   "14일"
+  ]
+ },
+ "termsChangeMonitor.after": {
+  "label": "현재",
+  "samples": [
+   "14일",
+   "14일"
+  ]
+ },
+ "termsChangeMonitor.matters": {
+  "label": "중요",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "jobPostingMonitor.job": {
+  "label": "공고",
+  "samples": [
+   "A회사, 제품 디자이너",
+   "B회사, UX 라이터"
+  ]
+ },
+ "jobPostingMonitor.first_seen": {
+  "label": "처음 봄(일 전)",
+  "samples": [
+   "2",
+   "31"
+  ]
+ },
+ "jobPostingMonitor.gone": {
+  "label": "내려감(일 전)",
+  "samples": [
+   "0",
+   "4"
+  ]
+ },
+ "jobPostingMonitor.state": {
+  "label": "상태",
+  "samples": [
+   "새 공고",
+   "내려감"
+  ]
+ },
+ "jobPostingMonitor.place": {
+  "label": "근무지",
+  "samples": [
+   "Berlin",
+   "EU"
+  ]
+ },
+ "redditKeywordMonitor.post": {
+  "label": "글",
+  "samples": [
+   "r/freelance, 송장 앱?",
+   "r/smallbusiness, 세금"
+  ]
+ },
+ "redditKeywordMonitor.asks": {
+  "label": "묻는 것",
+  "samples": [
+   "한 달 송장 열 장에 맞는 앱",
+   "세금 신고 방법"
+  ]
+ },
+ "redditKeywordMonitor.fits": {
+  "label": "맞음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "redditKeywordMonitor.why": {
+  "label": "이유",
+  "samples": [
+   "도구를 찾음",
+   "다른 주제"
+  ]
+ },
+ "brandMentionMonitor.says": {
+  "label": "내용",
+  "samples": [
+   "\"Tidewell 덕분에 한 시간 아꼈다.\"",
+   "\"Tidewell 고객지원이 답이 없다.\""
+  ]
+ },
+ "brandMentionMonitor.kind": {
+  "label": "종류",
+  "samples": [
+   "칭찬",
+   "불만"
+  ]
+ },
+ "brandMentionMonitor.tone": {
+  "label": "평가",
+  "samples": [
+   "좋음",
+   "나쁨"
+  ]
+ },
+ "brandMentionMonitor.place": {
+  "label": "장소",
+  "samples": [
+   "Reddit",
+   "Trustpilot"
+  ]
+ },
+ "brandMentionMonitor.date": {
+  "label": "날짜",
+  "samples": [
+   "2026-12-28",
+   "2026-12-26"
+  ]
+ },
+ "tenderMonitor.tender": {
+  "label": "입찰",
+  "samples": [
+   "사무실 청소, 3곳",
+   "학교 청소"
+  ]
+ },
+ "tenderMonitor.buyer": {
+  "label": "발주처",
+  "samples": [
+   "시청",
+   "교육청"
+  ]
+ },
+ "tenderMonitor.deadline": {
+  "label": "마감일",
+  "samples": [
+   "2027-01-18",
+   "2027-01-22"
+  ]
+ },
+ "tenderMonitor.value": {
+  "label": "금액",
+  "samples": [
+   "180000",
+   "640000"
+  ]
+ },
+ "tenderMonitor.fits": {
+  "label": "맞음",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "tenderMonitor.why": {
+  "label": "이유",
+  "samples": [
+   "지역과 규모가 맞음",
+   "너무 큼"
+  ]
+ },
+ "accountLimits.account": {
+  "label": "계정",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountLimits.state": {
+  "label": "상태",
+  "samples": [
+   "양호",
+   "추천 안 됨"
+  ]
+ },
+ "accountLimits.non_followers": {
+  "label": "비팔로워, %",
+  "samples": [
+   "46",
+   "12"
+  ]
+ },
+ "accountLimits.last_month": {
+  "label": "지난달, %",
+  "samples": [
+   "44",
+   "39"
+  ]
+ },
+ "accountLimits.says": {
+  "label": "Instagram 문구",
+  "samples": [
+   "-",
+   "게시물 하나가 규정 위반"
+  ]
+ },
+ "releaseNotesWatch.date": {
+  "label": "날짜",
+  "samples": [
+   "2026-12-18",
+   "2026-12-12"
+  ]
+ },
+ "releaseNotesWatch.release": {
+  "label": "릴리스",
+  "samples": [
+   "Payments API v4",
+   "Mailer 2.8"
+  ]
+ },
+ "releaseNotesWatch.needs_work": {
+  "label": "작업 필요",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "releaseNotesWatch.change": {
+  "label": "바뀌는 점",
+  "samples": [
+   "옛 웹훅 형식 종료",
+   "새 대시보드"
+  ]
+ },
+ "releaseNotesWatch.until": {
+  "label": "기한",
+  "samples": [
+   "2027-06-30",
+   "-"
+  ]
+ },
+ "checkoutTestByCountry.country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "checkoutTestByCountry.stopped_at": {
+  "label": "멈춘 단계",
+  "samples": [
+   "-",
+   "배송"
+  ]
+ },
+ "checkoutTestByCountry.result": {
+  "label": "결과",
+  "samples": [
+   "모든 단계 작동",
+   "이 나라로 배송 안 함"
+  ]
+ },
+ "checkoutTestByCountry.currency": {
+  "label": "통화",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "checkoutTestByCountry.payment": {
+  "label": "결제 수단",
+  "samples": [
+   "Visa, PayPal, Klarna",
+   "Visa, Pix"
+  ]
+ },
+ "cookieBannerCheckByCountry.country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "cookieBannerCheckByCountry.banner": {
+  "label": "배너",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "cookieBannerCheckByCountry.refuse_clicks": {
+  "label": "거부 클릭 수",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_before": {
+  "label": "선택 전 추적",
+  "samples": [
+   "0",
+   "6"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_after": {
+  "label": "거부 후 추적",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "isMySiteBlocked.country": {
+  "label": "국가",
+  "samples": [
+   "독일",
+   "브라질"
+  ]
+ },
+ "isMySiteBlocked.stage": {
+  "label": "멈춘 단계",
+  "samples": [
+   "page",
+   "network"
+  ]
+ },
+ "isMySiteBlocked.result": {
+  "label": "결과",
+  "samples": [
+   "열림",
+   "차단됨"
+  ]
+ },
+ "isMySiteBlocked.evidence": {
+  "label": "근거",
+  "samples": [
+   "200 OK",
+   "ERR_CONNECTION_RESET"
+  ]
+ },
+ "clickTestWebApp.check": {
+  "label": "점검",
+  "samples": [
+   "결과 없는 검색",
+   "장바구니에서 뒤로"
+  ]
+ },
+ "clickTestWebApp.result": {
+  "label": "결과",
+  "samples": [
+   "통과",
+   "실패"
+  ]
+ },
+ "clickTestWebApp.happened": {
+  "label": "일어난 일",
+  "samples": [
+   "도움말이 나옴",
+   "장바구니가 비어 있음"
+  ]
+ },
+ "signupFlowTest.case": {
+  "label": "경우",
+  "samples": [
+   "O'Brien",
+   "64자 비밀번호"
+  ]
+ },
+ "signupFlowTest.stopped_at": {
+  "label": "멈춘 단계",
+  "samples": [
+   "-",
+   "양식"
+  ]
+ },
+ "signupFlowTest.result": {
+  "label": "결과",
+  "samples": [
+   "작동",
+   "비밀번호가 너무 김"
+  ]
+ },
+ "brokenLinkCheck.on_page": {
+  "label": "있는 페이지",
+  "samples": [
+   "/guide",
+   "/links"
+  ]
+ },
+ "brokenLinkCheck.link": {
+  "label": "링크",
+  "samples": [
+   "사이즈 표",
+   "수리 영상"
+  ]
+ },
+ "brokenLinkCheck.wrong": {
+  "label": "문제",
+  "samples": [
+   "오류 페이지",
+   "영상 삭제됨"
+  ]
+ },
+ "brokenLinkCheck.better": {
+  "label": "더 나은 주소",
+  "samples": [
+   "/size-chart",
+   "-"
+  ]
+ },
+ "formValidationTest.form": {
+  "label": "양식",
+  "samples": [
+   "/contact",
+   "/quote"
+  ]
+ },
+ "formValidationTest.stations": {
+  "label": "지난 단계",
+  "samples": [
+   "3",
+   "2"
+  ]
+ },
+ "formValidationTest.where": {
+  "label": "이메일 위치",
+  "samples": [
+   "받은편지함",
+   "스팸"
+  ]
+ },
+ "formValidationTest.state": {
+  "label": "상태",
+  "samples": [
+   "OK",
+   "Spam"
+  ]
+ },
+ "downloadInvoices.supplier": {
+  "label": "공급업체",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "downloadInvoices.date": {
+  "label": "날짜",
+  "samples": [
+   "2026-12-03",
+   "-"
+  ]
+ },
+ "downloadInvoices.number": {
+  "label": "번호",
+  "samples": [
+   "INV-2041",
+   "-"
+  ]
+ },
+ "downloadInvoices.total": {
+  "label": "합계",
+  "samples": [
+   "84.00 EUR",
+   "-"
+  ]
+ },
+ "downloadInvoices.status": {
+  "label": "상태",
+  "samples": [
+   "저장함",
+   "아직 없음"
+  ]
+ },
+ "downloadAmazonInvoices.date": {
+  "label": "날짜",
+  "samples": [
+   "2026-12-04",
+   "2026-12-11"
+  ]
+ },
+ "downloadAmazonInvoices.seller": {
+  "label": "판매자",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "downloadAmazonInvoices.total": {
+  "label": "합계",
+  "samples": [
+   "48.90 EUR",
+   "12.40 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.tax": {
+  "label": "세금",
+  "samples": [
+   "7.81 EUR",
+   "1.98 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.note": {
+  "label": "메모",
+  "samples": [
+   "-",
+   "요약만 있음"
+  ]
+ },
+ "spreadsheetToWebForm.name": {
+  "label": "이름",
+  "samples": [
+   "Hill Bakery",
+   "Café Central"
+  ]
+ },
+ "spreadsheetToWebForm.street": {
+  "label": "도로명",
+  "samples": [
+   "12 Mill Lane",
+   "4 Station Road"
+  ]
+ },
+ "spreadsheetToWebForm.postcode": {
+  "label": "우편번호",
+  "samples": [
+   "LS1 4AP",
+   "LS2 7QA"
+  ]
+ },
+ "spreadsheetToWebForm.city": {
+  "label": "도시",
+  "samples": [
+   "Leeds",
+   "Leeds"
+  ]
+ },
+ "spreadsheetToWebForm.state": {
+  "label": "상태",
+  "samples": [
+   "보냄",
+   "거부됨"
+  ]
+ },
+ "amazonOrderHistoryToExcel.month": {
+  "label": "월",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "amazonOrderHistoryToExcel.spent": {
+  "label": "쓴 돈",
+  "samples": [
+   "184.20 EUR",
+   "96.75 EUR"
+  ]
+ },
+ "amazonOrderHistoryToExcel.orders": {
+  "label": "주문 수",
+  "samples": [
+   "6",
+   "3"
+  ]
+ },
+ "amazonOrderHistoryToExcel.largest": {
+  "label": "가장 비싼 상품",
+  "samples": [
+   "사무용 의자",
+   "책"
+  ]
+ },
+ "replyToGoogleReviews.stars": {
+  "label": "별점",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "replyToGoogleReviews.review": {
+  "label": "리뷰",
+  "samples": [
+   "동네 최고의 케이크.",
+   "40분 기다렸어요."
+  ]
+ },
+ "replyToGoogleReviews.needs_you": {
+  "label": "내가 필요함",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyToGoogleReviews.draft": {
+  "label": "초안",
+  "samples": [
+   "감사합니다. 자두 케이크는 금요일에 다시 나옵니다.",
+   "기다리시게 해서 죄송합니다."
+  ]
+ },
+ "companyCheckBeforeInterview.topic": {
+  "label": "항목",
+  "samples": [
+   "규모",
+   "올해"
+  ]
+ },
+ "companyCheckBeforeInterview.fact": {
+  "label": "사실",
+  "samples": [
+   "약 80명",
+   "리스본에 새 사무실"
+  ]
+ },
+ "companyCheckBeforeInterview.source": {
+  "label": "출처",
+  "samples": [
+   "kestrel.example/about",
+   "kestrel.example/blog"
+  ]
+ }
+}

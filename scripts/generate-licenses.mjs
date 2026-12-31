@@ -46,6 +46,19 @@ export const MANUAL_LICENSES = [
     name: "Geist",
     license: "OFL-1.1",
   },
+  // The icons of the agent templates, in templates/marks.json and lines.json.
+  {
+    name: "Simple Icons",
+    license: "CC0-1.0",
+  },
+  {
+    name: "SVG Logos",
+    license: "CC0-1.0",
+  },
+  {
+    name: "Lucide",
+    license: "ISC",
+  },
 ];
 
 const LEGACY_LICENSE_EXPRESSIONS = new Map([

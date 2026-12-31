@@ -172,13 +172,13 @@ pub struct Entitlements {
   #[serde(rename = "cookieBot", default)]
   pub cookie_bot: bool,
   /// Whether the plan may open a HANDS-ON remote session. Distinct from
-  /// `cookie_bot`: solo funds a nightly bot out of its remote hours but may not
-  /// drive a remote browser itself, so anything that offers interactive remote
-  /// control must read THIS rather than `remote_browser_hours > 0`.
+  /// `cookie_bot`, and of having credits: anything that offers interactive
+  /// remote control must read THIS.
   #[serde(rename = "remoteInteractive", default)]
   pub remote_interactive: bool,
-  /// Whether the plan may drive THIS desktop from Donut cloud: the remote MCP
-  /// endpoint and the API in front of it.
+  /// Whether the account may reach THIS desktop from Donut cloud: the remote
+  /// MCP endpoint and the API in front of it. Every signed-in account may. The
+  /// plan decides about `browser_automation`, which the browser tools need.
   ///
   /// Read only by the UI. The bridge itself never gates on this: the relay
   /// decides who may send work, and a cached entitlement that is a refresh
@@ -190,13 +190,13 @@ pub struct Entitlements {
   /// stale or edited copy here can open a screen but never run anything.
   #[serde(rename = "scheduledAutomation", default)]
   pub scheduled_automation: bool,
-  /// Natural-language tasks and routines that the agent runs. A hidden
-  /// rollout flag the cloud sets per account, on any plan including free.
-  /// Never derived from the plan: a backend that omits it means `false`.
+  /// Natural-language tasks and routines that the agent runs. Every signed-in
+  /// account has it, on any plan including free: credits limit it, not the
+  /// plan. A backend that omits it cannot run the agent.
   #[serde(default)]
   pub agent: bool,
-  /// Agent triggers and subscriptions (webhooks, Slack). A second rollout
-  /// flag, never derived from the plan.
+  /// Agent triggers and subscriptions (webhooks, Slack), never derived from
+  /// the plan.
   #[serde(rename = "agentIntegrations", default)]
   pub agent_integrations: bool,
   #[serde(rename = "profileLimit", default)]
@@ -206,7 +206,7 @@ pub struct Entitlements {
   /// Per-seat monthly remote-session allowance. Reporting only — a team pools
   /// it across seats, so the spendable figure comes from the quota route.
   #[serde(rename = "remoteBrowserHours", default)]
-  pub remote_browser_hours: i64,
+  pub remote_browser_hours: f64,
 }
 
 /// Local fallback mirror of the backend plan -> capability matrix, used only when
@@ -228,13 +228,13 @@ fn derive_entitlements(
       team_collaboration: false,
       cookie_bot: false,
       remote_interactive: false,
-      remote_control: false,
+      remote_control: true,
       scheduled_automation: false,
-      agent: false,
-      agent_integrations: false,
+      agent: true,
+      agent_integrations: true,
       profile_limit: 0,
       requests_per_hour: 0,
-      remote_browser_hours: 0,
+      remote_browser_hours: 0.0,
     };
   }
   // Tuple order: (browser_automation, cross_os_fingerprints, cloud_backup,
@@ -244,12 +244,8 @@ fn derive_entitlements(
   // one row where cookie_bot and browser_automation disagree, which is why
   // cookie_bot can no longer be derived from browser_automation below.
   //
-  // remote_control belongs to solo (MCP without browser automation), pro,
-  // team and enterprise, and is withheld from the unrecognized row rather
-  // than granted with the rest. Everything else here defaults
-  // generous so a comped account is never locked out of what it is paying for;
-  // an internet-facing hook into this machine is the one capability where
-  // guessing "probably yes" is not the safe direction to guess in.
+  // remote_control belongs to every signed-in account. The rest defaults
+  // generous so a comped account is never locked out of what it is paying for.
   let (
     browser_automation,
     cross_os_fingerprints,
@@ -259,11 +255,11 @@ fn derive_entitlements(
     remote_interactive,
     remote_control,
   ) = match plan {
-    "solo" => (false, false, true, false, true, false, true),
+    "solo" => (false, false, true, false, true, true, true),
     "enterprise" => (true, true, true, true, true, true, true),
     "team" => (true, true, true, true, true, true, true),
     "pro" => (true, true, true, false, true, true, true),
-    _ => (true, true, true, false, true, true, false),
+    _ => (true, true, true, false, true, true, true),
   };
   Entitlements {
     active,
@@ -276,8 +272,8 @@ fn derive_entitlements(
     remote_control,
     // Every plan that is sold with it; an unknown one waits for the server.
     scheduled_automation: matches!(plan, "solo" | "pro" | "team" | "enterprise"),
-    agent: false,
-    agent_integrations: false,
+    agent: true,
+    agent_integrations: true,
     profile_limit,
     requests_per_hour: if browser_automation {
       DEFAULT_REQUESTS_PER_HOUR
@@ -286,7 +282,7 @@ fn derive_entitlements(
     },
     // Deliberately 0 in the fallback: the allowance is the server's to state and
     // guessing it here would show a customer hours they may not have.
-    remote_browser_hours: 0,
+    remote_browser_hours: 0.0,
   }
 }
 
@@ -726,6 +722,9 @@ impl CloudAuthManager {
     if !response.status().is_success() {
       let status = response.status();
       let body = response.text().await.unwrap_or_default();
+      if is_account_closed(status.as_u16(), &body) {
+        return Err(crate::backend_error(ACCOUNT_CLOSED));
+      }
       // The cloud API returns { message, code, … } for 4xx. Surface the
       // human-readable message rather than the raw JSON so the sign-in screen
       // is clear.
@@ -783,6 +782,13 @@ impl CloudAuthManager {
 
     // Update in-memory state
     let mut state = self.state.lock().await;
+    if state
+      .as_ref()
+      .is_some_and(|before| before.user.id != auth_state.user.id)
+    {
+      crate::agent_tasks::forget_account();
+      crate::cloud_profiles::forget_account();
+    }
     *state = Some(auth_state.clone());
 
     Ok(auth_state)
@@ -825,6 +831,12 @@ impl CloudAuthManager {
         tauri::async_runtime::spawn(async {
           CLOUD_AUTH.invalidate_session().await;
         });
+      } else if status == reqwest::StatusCode::FORBIDDEN {
+        let body = response.text().await.unwrap_or_default();
+        if is_account_closed(status.as_u16(), &body) {
+          Self::forget_refresh_token();
+          leave_closed_account();
+        }
       }
       return Err(format!("Token refresh failed ({status})"));
     }
@@ -977,6 +989,7 @@ impl CloudAuthManager {
   /// or repeated background refresh failures).
   pub async fn invalidate_session(&self) {
     log::warn!("Session invalidated, auth state cleared");
+    crate::agent_tasks::stop_for_sign_out().await;
     PROXY_MANAGER.remove_cloud_proxy();
     // Same reason `logout` does it: left running, the bridge reconnects with a
     // credential that no longer exists, fails, and backs off into an
@@ -1365,6 +1378,8 @@ impl CloudAuthManager {
   }
 
   pub async fn logout(&self) -> Result<(), String> {
+    // While the session can still report how each run ended.
+    crate::agent_tasks::stop_for_sign_out().await;
     if let Ok(mut tokens) = SERVER_SYNC_TOKENS.lock() {
       tokens.clear();
     }
@@ -1585,6 +1600,12 @@ impl CloudAuthManager {
     *state = None;
     observe_account(None);
     Self::delete_all_cloud_files();
+    // Only now: a token asked for before this is refused when it arrives, and
+    // one asked for later finds no session.
+    crate::agent_tasks::forget_account();
+    crate::agent_tasks::chat_sync::forget_account();
+    crate::access::forget_account();
+    crate::cloud_profiles::forget_account();
     crate::cookie_bot::forget_enrolments();
   }
 
@@ -1611,7 +1632,14 @@ impl CloudAuthManager {
         let new_token = self.refresh_after_rejection(&access_token).await?;
         make_request(new_token).await
       }
-      Err(e) => Err(e),
+      Err(e) => {
+        if crate::cloud_errors::split_status(&e)
+          .is_some_and(|(status, body)| is_account_closed(status, body))
+        {
+          leave_closed_account();
+        }
+        Err(e)
+      }
     }
   }
 
@@ -1689,6 +1717,7 @@ impl CloudAuthManager {
           username: config.username,
           password: config.password,
           vless_uri: None,
+          via: None,
         };
         match PROXY_MANAGER.upsert_cloud_proxy(settings) {
           Ok(_) => {
@@ -2041,6 +2070,27 @@ impl CloudAuthManager {
   }
 }
 
+/// The cloud closed the account; the person sees why and how to reach us.
+const ACCOUNT_CLOSED: &str = "ACCOUNT_CLOSED";
+
+fn is_account_closed(status: u16, body: &str) -> bool {
+  status == 403
+    && serde_json::from_str::<serde_json::Value>(body)
+      .ok()
+      .is_some_and(|body| body["code"] == ACCOUNT_CLOSED)
+}
+
+/// Sign the closed account out and tell the window, which shows the reason.
+fn leave_closed_account() {
+  tauri::async_runtime::spawn(async {
+    if !CLOUD_AUTH.is_logged_in().await {
+      return;
+    }
+    CLOUD_AUTH.invalidate_session().await;
+    let _ = crate::events::emit_empty("cloud-account-closed");
+  });
+}
+
 /// Whether a rejected wayfern-token request was refused by one of the device
 /// rules rather than by the plan's capabilities.
 ///
@@ -2161,6 +2211,7 @@ pub async fn cloud_exchange_device_code(
 
   // Signing out left the connected clients with a dead key; give them a new
   // one without holding up the sign-in.
+  crate::access::signed_in().await;
   tauri::async_runtime::spawn(crate::restore_mcp_credential_after_sign_in());
 
   let _ = crate::events::emit_empty("cloud-auth-changed");
@@ -2501,17 +2552,18 @@ mod tests {
   }
 
   #[test]
-  fn the_agent_flag_is_off_unless_the_server_sends_it() {
+  fn every_signed_in_account_has_the_agent_unless_its_server_omits_it() {
     let older: Entitlements = serde_json::from_str(r#"{"active":true,"browserAutomation":true}"#)
       .expect("an older backend omits agent");
     assert!(!older.agent);
-    let granted: Entitlements =
-      serde_json::from_str(r#"{"active":false,"agent":true}"#).expect("a free account with agent");
-    assert!(granted.agent);
+    let free: Entitlements =
+      serde_json::from_str(r#"{"active":false,"agent":true,"remoteBrowserHours":4.5}"#)
+        .expect("a free account with bought credits");
+    assert!(free.agent);
     for plan in ["free", "solo", "pro", "team", "enterprise", "mystery"] {
       assert!(
-        !derive_entitlements(plan, Some("monthly"), "active", 20).agent,
-        "{plan} must not imply agent"
+        derive_entitlements(plan, Some("monthly"), "active", 20).agent,
+        "{plan}"
       );
     }
   }
@@ -2556,7 +2608,7 @@ mod tests {
   }
 
   #[test]
-  fn remote_control_is_granted_to_every_sold_plan_but_not_an_unknown_one() {
+  fn every_account_has_remote_control_and_only_some_plans_browser_automation() {
     for plan in ["solo", "pro", "team", "enterprise"] {
       let derived = derive_entitlements(plan, Some("monthly"), "active", 50);
       assert!(derived.remote_control, "{plan} should get remote control");
@@ -2565,8 +2617,18 @@ mod tests {
       !active_solo().browser_automation,
       "solo gets MCP without browser automation"
     );
-    assert!(!derive_entitlements("some-comped-plan", Some("monthly"), "active", 50).remote_control);
-    assert!(!derive_entitlements("pro", Some("monthly"), "canceled", 50).remote_control);
+    for (plan, status) in [
+      ("free", ""),
+      ("pro", "canceled"),
+      ("some-comped-plan", "active"),
+    ] {
+      let derived = derive_entitlements(plan, Some("monthly"), status, 0);
+      assert!(derived.remote_control, "{plan} {status}");
+      assert_eq!(
+        derived.browser_automation, derived.active,
+        "{plan} {status}"
+      );
+    }
   }
 
   #[test]
@@ -2653,6 +2715,26 @@ mod tests {
       "revoke before the server closes the session"
     );
     assert!(retire < clear, "revoke before the tokens are deleted");
+  }
+
+  #[test]
+  fn every_way_out_of_an_account_ends_its_agent_tasks_and_tokens() {
+    let source = include_str!("cloud_auth.rs");
+    let body_of = |name: &str| {
+      let rest = source.split(name).nth(1).expect("the function must exist");
+      &rest[..rest.find("\n  }").unwrap_or(rest.len())]
+    };
+    for way in [
+      "pub async fn logout(&self)",
+      "pub async fn invalidate_session(&self)",
+    ] {
+      let body = body_of(way);
+      let stop = body.find("stop_for_sign_out()").expect("tasks must stop");
+      let clear = body.find("clear_auth()").expect("the session must go");
+      assert!(stop < clear, "{way}: stop while the engines have a link");
+    }
+    let clear = body_of("async fn clear_auth(&self)");
+    assert!(clear.find("delete_all_cloud_files()") < clear.find("forget_account()"));
   }
 
   #[test]

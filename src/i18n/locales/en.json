@@ -102,7 +102,10 @@
       "light": "Light",
       "dark": "Dark",
       "system": "System",
-      "interfaceSize": "Interface size"
+      "interfaceSize": "Interface size",
+      "profilesView": "Profiles",
+      "livePictures": "Live pictures",
+      "livePicturesDescription": "The tile of an open profile shows its page. Donut does not store or send these pictures."
     },
     "language": {
       "title": "Language",
@@ -397,7 +400,9 @@
       "emptyFilteredHint": "No profiles match this group or search. Try another filter or create a new one.",
       "bot": "Bot",
       "profileId": "ID",
-      "runningFor": "Running for {{duration}}"
+      "runningFor": "Running for {{duration}}",
+      "emptyDownload": "Downloading the browser: {{percent}}%",
+      "system": "System"
     },
     "actions": {
       "launch": "Launch",
@@ -468,7 +473,7 @@
       "runCount": "Run {{count}}",
       "stopCount": "Stop {{count}}",
       "enableSync": "Enable sync",
-      "runTask": "Run an agent task"
+      "runTask": "Give a task"
     },
     "launchHook": {
       "placeholder": "https://example.com/track-launch"
@@ -766,6 +771,16 @@
       "requestedMany_other": "New IP requested for {{count}} proxies",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "None of these proxies has a change IP link. Add one when you edit a proxy."
+    },
+    "chain": {
+      "label": "Connect through",
+      "direct": "No other proxy",
+      "missing": "a proxy that is not on this computer",
+      "hint": "Optional. Donut connects to that proxy first and reaches this one through it. Websites see the IP of this proxy. UDP is not available on such a route.",
+      "through": "through {{name}}",
+      "bulkTitle": "Connect through another proxy",
+      "bulkHint": "Donut connects to that proxy first and reaches the selected proxies through it. Websites see the IPs of the selected proxies.",
+      "saved": "Saved. Proxies changed: {{changed}}."
     }
   },
   "groups": {
@@ -849,7 +864,6 @@
       "connected": "Connected",
       "plan": "Plan",
       "profiles": "Profiles",
-      "profileUsage": "{{used}} / {{limit}}",
       "manageAccount": "Manage account",
       "logout": "Log out",
       "loginSuccess": "Logged in",
@@ -881,7 +895,18 @@
     "enabledDescription": "Changes now sync to your other devices.",
     "disabledDescription": "Changes stay on this device.",
     "bulkEnabledToast": "Sync is on for {{count}} profiles",
-    "bulkEnableNone": "Sync is already on for the selected profiles."
+    "bulkEnableNone": "Sync is already on for the selected profiles.",
+    "stop": {
+      "title": "Turn off sync for \"{{name}}\"?",
+      "description": "The profile stays on this device. Its copy in the cloud and all of its restore points are deleted, and it goes away on your other devices.",
+      "confirm": "Turn off sync"
+    },
+    "lastCopies": "The cloud removes its last copies within 7 days.",
+    "encrypt": {
+      "title": "Encrypt \"{{name}}\" end to end?",
+      "description": "Restore points from before are deleted, because they are not encrypted.",
+      "confirm": "Encrypt"
+    }
   },
   "integrations": {
     "title": "Integrations",
@@ -1078,7 +1103,42 @@
       "credentialForgetTitle": "Forget the credential?",
       "credentialForgetDescription": "Donut revokes the credential and removes it from this computer. Clients that use it stop working until you create a new one.",
       "credentialForgotten": "Credential forgotten",
-      "credentialForgetFailed": "Could not forget the credential"
+      "credentialForgetFailed": "Could not forget the credential",
+      "managementOnly": "Your agent can manage profiles and give tasks. Browser control is part of Pro and Team."
+    },
+    "access": {
+      "label": "Allowed on this computer",
+      "description": "A browser on donutbrowser.com, an agent and your other computer show a code the first time. Enter it here to let them in.",
+      "enterCode": "Enter code",
+      "codeLabel": "Code",
+      "codeHint": "Enter only a code that you see on a page or computer of yours.",
+      "waits": "waits for its code",
+      "browser": "Browser",
+      "used": "used {{time}}",
+      "remove": "Remove",
+      "removeLabel": "Remove {{name}}",
+      "browserAllowed": "{{name}} can start tasks on this computer",
+      "agentAllowed": "{{name}} can use this computer",
+      "computerAllowed": "Your other computer gets your tasks",
+      "needsRemote": "They reach this computer only while remote control is on.",
+      "wanted": {
+        "browser": {
+          "title": "Your account page waits for its code",
+          "body": "Enter it only if you have that page open."
+        },
+        "agent": {
+          "title": "{{name}} waits for its code",
+          "body": "Enter it only if you connected it yourself. The code is on your account page."
+        },
+        "computer": {
+          "title": "Another computer waits for its code",
+          "body": "Enter it only if that computer is yours."
+        }
+      },
+      "computer": "Computer",
+      "removeComputerTitle": "Remove {{name}}?",
+      "removeUnnamedComputerTitle": "Remove the other computer?",
+      "removeComputerBody": "It gets nothing new from your account. Your other computers and browsers ask for a code again."
     }
   },
   "import": {
@@ -2265,7 +2325,10 @@
       "askAgent": "Ask the agent",
       "showWindow": "Show window",
       "pin": "Pin",
-      "unpin": "Unpin"
+      "unpin": "Unpin",
+      "change": "Change",
+      "hidePicture": "Hide live picture",
+      "showPicture": "Show live picture"
     },
     "emptyGroupTitle": "This group is empty",
     "emptyGroupHint": "Create a profile in this group, or move existing profiles into it.",
@@ -2481,7 +2544,7 @@
     "remoteRateLimited": "Too many requests. Wait a moment and try again.",
     "remoteNoCapacity": "No remote machine is free right now. Try again in a few minutes.",
     "remoteNotEntitled": "Your plan does not include remote sessions.",
-    "remoteInteractiveNotEntitled": "Your plan includes remote hours for Cookie Bot only. You cannot open remote sessions yourself.",
+    "remoteInteractiveNotEntitled": "Your plan does not let you open cloud browsers yourself. Cookie Bot can still use them.",
     "remoteRequiresRemoteExitNode": "This profile's proxy works only on this computer or your home network (for example 127.0.0.1). A remote session needs a proxy with a public address.",
     "remoteProxyKindUnsupported": "Remote machines cannot use a {{kind}} proxy. Give this profile an HTTP, HTTPS or SOCKS proxy, or a WireGuard VPN.",
     "remoteSessionRefused": "The remote machine refused this session.",
@@ -2550,7 +2613,7 @@
     "tooManyBrowsersRunning": "Close one browser window to continue.",
     "wayfernPlanCheckUnavailable": "Could not check your plan right now. Try again in a moment.",
     "wayfernCustomFingerprintRequiresPlan": "Your plan does not include custom fingerprints.",
-    "wayfernGenerationUnavailable": "Could not create a fingerprint right now. Try again later.",
+    "wayfernGenerationUnavailable": "Could not create a fingerprint right now. If you are signed out, sign in to your Donut account. If not, try again later.",
     "profileGenerationLimitReached": "You have reached your plan's limit for new profiles. Wait about {{minutes}} minutes before creating another one.",
     "wayfernBrowserBusy": "The browser was busy. Try again.",
     "wayfernBrowserExited": "The browser closed while starting. {{detail}}",
@@ -2734,11 +2797,15 @@
     "vpnUnreachable": "The VPN server does not answer. If your network blocks WireGuard, ask your VPN provider for an AmneziaWG config.",
     "entityInUse": "In use by {{count}} profiles. Move them to another proxy or VPN first.",
     "syncPasswordBlocksRemoteRun": "The sync encryption password encrypts this profile's synced settings, and a remote machine cannot decrypt them. To run it remotely, remove the password in the Sync encryption settings.",
+    "agentNotAnswered": "Not answered, so the agent stopped before that step.",
     "agentNotEntitled": "The agent is not available on this account.",
-    "noCredits": "No credits are left for the agent.",
-    "agentPlanRequired": "Agent credits come with a paid plan.",
+    "noCredits": "No credits are left. Buy credits to go on.",
+    "agentPlanRequired": "The agent needs credits. Buy some, or choose a plan that includes them.",
     "taskBudget": "The task reached its credit cap.",
     "agentUnsupported": "This browser version cannot run the agent. Update Wayfern.",
+    "agentUpdateBrowser": "Update the browser to use the agent.",
+    "agentNoBrowserUpdate": "No newer browser is out yet. Try again later.",
+    "agentBrowserUpdateFailed": "The browser was not updated. Check your connection and try again.",
     "agentBusy": "This profile is already running a task.",
     "agentTokenRequired": "The agent could not sign in. Try again.",
     "agentEngineFailed": "The agent could not do that.",
@@ -2747,6 +2814,7 @@
     "agentApprovalClosed": "This question is no longer open.",
     "agentBrowserUnreachable": "The browser of the profile did not answer.",
     "agentBrowserClosed": "The browser closed before the task ended.",
+    "agentAppClosed": "Donut closed before the task ended.",
     "agentTaskSilent": "The agent sent nothing for 15 minutes, so the task was ended.",
     "agentPromptEmpty": "Write a task first.",
     "agentStartUrlInvalid": "The start page must be an http or https address.",
@@ -2768,7 +2836,7 @@
     "extensionNotFromStore": "This extension did not come from the Chrome Web Store.",
     "extensionUpdateNeedsConsent": "The new version asks for more access: {{permissions}}",
     "bookmarksFileInvalid": "Donut cannot read bookmarks from this file. Use Chrome's Bookmarks file or an exported HTML file.",
-    "previewsNotEntitled": "Live previews need the Pro plan or higher.",
+    "previewsNotEntitled": "Using a window inside Donut needs the Pro plan or higher. Watching it is free.",
     "agentRoutineLimit": "You have the maximum number of routines. Delete one to add a new one.",
     "agentScheduleTooOften": "A routine can run at most once every 5 minutes.",
     "desktopOffline": "Donut was not open at the scheduled time.",
@@ -2827,7 +2895,40 @@
     "tableCookiesNeedSite": "The cookies have no site. Enter it above the table.",
     "tableCookiesExpired": "All cookies of this row have expired.",
     "tableSaveFailed": "The table could not be saved there. Choose another folder.",
-    "systemNotificationFailed": "The system did not show the notification."
+    "systemNotificationFailed": "The system did not show the notification.",
+    "noCreditsUntil": "No credits are left. Buy credits, or wait until {{date}}.",
+    "telegramTokenInvalid": "This is not a bot token. Copy the whole token from @BotFather.",
+    "telegramTokenRefused": "Telegram does not accept this token. Get a new one from @BotFather.",
+    "telegramUnreachable": "Donut cannot reach Telegram. Check the internet connection.",
+    "telegramBotShared": "Another program uses this bot. If that is not your second computer, make a new token in @BotFather with /revoke.",
+    "telegramWebhookSet": "{{host}} gets the messages of this bot.",
+    "telegramBlocked": "You blocked the bot in Telegram. Unblock it there, then send it /help.",
+    "telegramRefused": "Telegram did not take the message. Try again.",
+    "telegramNotConnected": "Connect a Telegram bot and pair your phone first.",
+    "templateReadOnly": "Only its author or a team owner or admin can change this template.",
+    "templateLimit": "Your team has the maximum of 200 shared templates. Delete one first.",
+    "agentTemplateInvalid": "The template could not be saved. Check its name, task and fields.",
+    "agentTemplatesUnreadable": "Your own templates could not be read on this computer.",
+    "accountClosed": "This account is closed because free credits were misused. Write to contact@donutbrowser.com and a person will look at it.",
+    "storageOpen": "Storage is not paid yet, so no new profile can start in the cloud.",
+    "cloudProfilesNotEntitled": "Cloud profiles are part of Solo, Pro and Team.",
+    "cloudProfilesUnavailable": "Donut cloud did not answer. Try again.",
+    "cloudSyncHasPrice": "Turn on sync for this profile to see its price.",
+    "profileDeleted": "This profile was deleted from the cloud.",
+    "webCodeWrong": "Nothing shows this code. A browser or a computer shows a new one after each try.",
+    "webCodeWait": "Too many wrong codes. Try again in 10 minutes.",
+    "accessListUnavailable": "Donut could not read what waits for a code. Check your connection and try again.",
+    "agentPlanAsks": "Made on another device. Open Donut and allow it first.",
+    "agentNotDue": "The routine was not due at this time, so Donut did not start it.",
+    "webCodesTooMany": "More than 3 devices show a code now, so none was tried. Close the account page where you do not need it. If they are not yours, sign out your other devices on the account page.",
+    "accessCodeElsewhere": "This computer needs a code itself. Enter the code from its Agent page on your other computer first.",
+    "proxyChainBroken": "This proxy connects through a proxy that is not on this computer. Edit it and choose another one.",
+    "proxyChainShareLink": "A proxy with a share link cannot connect through another proxy. It can be the first proxy on the route.",
+    "proxyChainLoop": "These proxies would connect through each other in a circle.",
+    "proxyChainTooLong": "A route can have at most {{max}} proxies.",
+    "proxyChainInUse": "\"{{proxy}}\" connects through this proxy. Change that first.",
+    "proxyChainHopFailed": "This proxy cannot be reached through \"{{proxy}}\". Check \"{{proxy}}\" first.",
+    "proxyChainLocalOnly": "This profile's proxy connects through another proxy, which works only on this computer. A remote machine needs a proxy that connects directly."
   },
   "rail": {
     "profiles": "Profiles",
@@ -2847,9 +2948,7 @@
       "tips": "Tips",
       "tipsHint": "Feature walkthroughs",
       "feedback": "Send feedback",
-      "feedbackHint": "Report a bug or share an idea",
-      "previews": "Live previews",
-      "previewsHint": "Every running profile at a glance"
+      "feedbackHint": "Report a bug or share an idea"
     },
     "network": "Network",
     "integrations": "Integrations",
@@ -2871,8 +2970,7 @@
     "shortcuts": "Keyboard shortcuts",
     "cookieBot": "Cookie Bot",
     "trash": "Trash",
-    "agent": "Agent",
-    "previews": "Live previews"
+    "agent": "Agent"
   },
   "encryption": {
     "required": {
@@ -2901,7 +2999,6 @@
     "refreshed": "Account refreshed",
     "loggedOut": "Logged out",
     "signedOut": "Signed out",
-    "signedOutDescription": "Sign in to enable cloud sync, encrypted profiles, and team features.",
     "plan": "{{plan}} plan · {{period}}",
     "teamSeat": "{{role}} seat on {{team}}",
     "teamSeatUnnamed": "{{role}} seat on a team",
@@ -2970,11 +3067,20 @@
     "seePlans": "See plans",
     "manageSubscription": "Manage subscription",
     "hoursLeftOf": "{{left}} h left of {{total}} h",
-    "benefits": {
-      "sync": "Sync profiles, proxies and groups between your devices",
-      "backup": "Keep an encrypted copy of your profiles in the cloud",
-      "team": "Share profiles with your team",
-      "remote": "Run profiles in the cloud and keep their cookies warm with Cookie Bot"
+    "hours": {
+      "unit": "hours of cloud browser left",
+      "body": "The Cookie Bot and cloud browsers use these hours. Your own browsers on this computer cost nothing.",
+      "amount": "{{hours}} h"
+    },
+    "toCome": {
+      "title": "Credits pay for work in the cloud",
+      "body": "The agent's tasks, the Cookie Bot and cloud browsers cost credits. This account has none yet. Your own browsers on this computer cost nothing."
+    },
+    "out": {
+      "title": "{{n}} free credits each week",
+      "body": "Sign in and give the agent a task. It opens the pages in your profiles, does the work and brings you the answer.",
+      "planTitle": "Let your profiles work in the cloud",
+      "planBody": "With a plan, your profiles run in cloud browsers, stay in sync on all your computers and open for your team. The browsers on this computer need no account."
     }
   },
   "shortcutsPage": {
@@ -3008,7 +3114,8 @@
       "createProfile": "Create profile",
       "about": "About Donut Browser",
       "agentChat": "New agent chat",
-      "showWindow": "Show the window of {{name}}"
+      "showWindow": "Show the window of {{name}}",
+      "sortIntoGroups": "Sort into groups"
     },
     "pages": {
       "launch": {
@@ -3083,7 +3190,12 @@
       "window": "window show focus front switch raise",
       "zoomIn": "zoom in larger bigger size scale",
       "zoomOut": "zoom out smaller size scale",
-      "zoomReset": "zoom reset default actual size 100"
+      "zoomReset": "zoom reset default actual size 100",
+      "toggleProfilesView": "grid table view tiles list layout profiles",
+      "tilesLarger": "tiles grid larger bigger size",
+      "tilesSmaller": "tiles grid smaller size",
+      "tilesReset": "tiles grid standard default size",
+      "sortIntoGroups": "sort organize tidy groups suggest assign ungrouped"
     }
   },
   "shortcuts": {
@@ -3109,7 +3221,11 @@
     "goBack": "Back to Profiles",
     "zoomIn": "Larger interface",
     "zoomOut": "Smaller interface",
-    "zoomReset": "Default interface size"
+    "zoomReset": "Default interface size",
+    "toggleProfilesView": "Grid or table",
+    "tilesLarger": "Larger tiles (grid)",
+    "tilesSmaller": "Smaller tiles (grid)",
+    "tilesReset": "Standard tiles (grid)"
   },
   "closeConfirm": {
     "title": "Close Donut Browser?",
@@ -3129,7 +3245,7 @@
   },
   "welcome": {
     "title": "Welcome to Donut Browser",
-    "tagline": "An open-source anti-detect browser for managing many identities at once.",
+    "tagline": "Each profile has its own fingerprint, cookies and proxy.",
     "skip": "Skip",
     "next": "Next",
     "permissions": {
@@ -3147,7 +3263,11 @@
       "commercialTitle": "Commercial use",
       "commercialDesc": "Free for 2 weeks. After that, you need a paid plan."
     },
-    "progress": "Setup progress"
+    "progress": "Setup progress",
+    "view": {
+      "title": "How do you want to see your profiles?",
+      "body": "You can change it at any time."
+    }
   },
   "wayfernBlocked": {
     "title": "Not your primary device",
@@ -3373,17 +3493,8 @@
       "continue_other": "Continue with {{count}}"
     },
     "enrol": {
-      "titleOne": "Enroll {{name}}",
-      "titleCount_one": "Enroll {{count}} profile",
-      "titleCount_other": "Enroll {{count}} profiles",
       "editTitle": "Edit schedule",
       "description": "Cookie Bot opens the profile on a remote machine and browses the sites you list. Your computer can be off.",
-      "summaryNightly": "Runs every day at {{time}}, up to {{minutes}} min each.",
-      "summaryWeeknights": "Runs Monday to Friday at {{time}}, up to {{minutes}} min each.",
-      "summaryAlternate": "Runs every other day at {{time}}, up to {{minutes}} min each.",
-      "summaryCustom_one": "Runs {{count}} day a week at {{time}}, up to {{minutes}} min each.",
-      "summaryCustom_other": "Runs {{count}} days a week at {{time}}, up to {{minutes}} min each.",
-      "confirm": "Enroll",
       "confirmSome": "Enroll {{eligible}} of {{total}}",
       "fixFirst": "Fix these first",
       "saving": "Enrolling…",
@@ -3406,12 +3517,6 @@
       "sitesHint_other": "{{count}} sites. Only pages you list here are visited.",
       "sitesTooMany": "At most {{max}} sites.",
       "presetsUnavailable": "Could not load the depth presets. Try again in a moment.",
-      "confirmBulkTitle_one": "Enroll {{count}} profile in Cookie Bot?",
-      "confirmBulkTitle_other": "Enroll {{count}} profiles in Cookie Bot?",
-      "confirmBulkDescription_one": "This uses your shared remote hours for one run a day. You choose the time and the sites next.",
-      "confirmBulkDescription_other": "This uses your shared remote hours for {{count}} runs a day. You choose the time and the sites next.",
-      "confirmBulkButton_one": "Continue with {{count}} profile",
-      "confirmBulkButton_other": "Continue with {{count}} profiles",
       "sitesRequired": "Add at least one site.",
       "addSitesFirst": "Add a site first",
       "presetsMissing": "Depth presets unavailable",
@@ -3443,14 +3548,10 @@
       "duplicateSlot": "Two rows have the same days and time",
       "listSites_one": "{{count}} site",
       "listSites_other": "{{count}} sites",
-      "summarySlots_one": "Runs {{count}} time a week, up to {{minutes}} min each.",
-      "summarySlots_other": "Runs {{count}} times a week, up to {{minutes}} min each.",
       "templateNameInvalidNoMax": "That name can't be used for a saved list.",
       "shuffleTime": "Pick another time",
       "ownTimes": "A different time for each profile",
-      "timeRandom": "Random per profile",
-      "summaryOwnTimes_one": "Each profile runs {{count}} time a week at its own random time, up to {{minutes}} min each.",
-      "summaryOwnTimes_other": "Each profile runs {{count}} times a week at its own random time, up to {{minutes}} min each."
+      "timeRandom": "Random per profile"
     },
     "preset": {
       "light": "Light",
@@ -3478,7 +3579,7 @@
     },
     "conflict": {
       "title": "{{email}} already warms this profile at {{time}}",
-      "detail": "Two schedules for one profile use your hours twice and can run at the same time.",
+      "detail": "Two schedules for one profile cost twice the credits and can run at the same time.",
       "keepTheirs": "Use their schedule",
       "replace": "Replace with mine",
       "replaceForbidden": "Only a team owner or admin can change someone else's schedule.",
@@ -3513,10 +3614,6 @@
       "hours": "{{hours}} h",
       "legendBot": "Cookie Bot",
       "legendInteractive": "Interactive",
-      "columnMember": "Member",
-      "columnRuns": "Runs",
-      "columnHours": "Hours",
-      "columnShare": "Share",
       "noActivity": "No remote sessions in this period.",
       "soloNote": "Only your own usage so far. Invite teammates to see the pool split by member.",
       "runsFailed": "· {{n}} failed"
@@ -3536,7 +3633,7 @@
       "touchFingerprint": "Touch fingerprints are not supported",
       "platformUnsupported": "No remote machine runs this profile's operating system",
       "noSites": "No sites to visit",
-      "quotaExhausted": "Remote hours used up",
+      "quotaExhausted": "No credits were left",
       "profileLocked": "The profile was open somewhere else",
       "noCapacity": "No machine was free",
       "cloudBrowserUpdating": "The cloud browser was updating to your Wayfern version",
@@ -3566,6 +3663,51 @@
       "dueSoon_other": "{{count}} profiles in the next 24 h",
       "nothingScheduled": "Nothing scheduled",
       "blocked": "No profile can run. See the list below."
+    },
+    "plan": {
+      "titleOne": "Cookie Bot for {{name}}",
+      "titleCount_one": "Cookie Bot for {{count}} profile",
+      "titleCount_other": "Cookie Bot for {{count}} profiles",
+      "label": "Plan",
+      "keep": "Always",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "keepHint": "Visits go on until you stop them.",
+      "warmupHint_one": "Visits start short and get longer. The plan ends after {{count}} day.",
+      "warmupHint_other": "Visits start short and get longer. The plan ends after {{count}} days.",
+      "length": "Each visit",
+      "ownTimes": "Each profile at its own time",
+      "timesAWeek_one": "{{count}} time a week",
+      "timesAWeek_other": "{{count}} times a week",
+      "pickSites": "Choose sites",
+      "perMonth_one": "Up to {{n}} credit a month",
+      "perMonth_other": "Up to {{n}} credits a month",
+      "perPlan_one": "Up to {{n}} credit for the plan",
+      "perPlan_other": "Up to {{n}} credits for the plan",
+      "start": "Start",
+      "warmupDay": "Warm-up, day {{day}} of {{days}}",
+      "warmupDone": "Warm-up is done",
+      "resting": "Break until {{time}}",
+      "waits": "The visit starts when a place is free"
+    },
+    "brought": {
+      "column": "Brought",
+      "cookies_one": "{{n}} cookie",
+      "cookies_other": "{{n}} cookies",
+      "pages_one": "{{n}} page",
+      "pages_other": "{{n}} pages",
+      "newSites_one": "{{n}} new site",
+      "newSites_other": "{{n}} new sites",
+      "nothingNew": "Ended early, the sites had nothing new"
+    },
+    "progress": {
+      "title": "Cookies each week",
+      "total_one": "{{n}} in {{count}} week",
+      "total_other": "{{n}} in {{count}} weeks",
+      "visits_one": "{{count}} visit",
+      "visits_other": "{{count}} visits",
+      "weekOf": "Week of {{date}}",
+      "held": "Cookies in the profile"
     }
   },
   "prelaunchGate": {
@@ -3698,7 +3840,7 @@
     "confirmed": "Yes",
     "unavailable": "No",
     "apiProbeScope": "Checks the running local API with the saved credential. No profile is launched.",
-    "remoteProbeScope": "Checks only the saved MCP credential. Remote control also needs a connected device and a plan that includes it.",
+    "remoteProbeScope": "Checks only the saved MCP credential. Remote control also needs a connected device.",
     "probeNotConfigured": "No credential is saved.",
     "probeUnreachable": "The server did not answer.",
     "probeRefused": "The server refused the credential.",
@@ -3802,6 +3944,27 @@
     "deletedMany_other": "{{count}} items deleted"
   },
   "agent": {
+    "approval": {
+      "effects": {
+        "post": "Publish a post",
+        "message": "Send a message",
+        "payment": "Pay",
+        "delete": "Delete something",
+        "account": "Change the account",
+        "other": "Confirm an action"
+      },
+      "content": "This text goes out",
+      "more": "There is more text. Scroll to its end to approve.",
+      "noContent": "Donut does not know the text. Look at the window first.",
+      "button": "Button: {{name}}"
+    },
+    "partial": {
+      "actions": "Not complete: stopped at today's limit of actions",
+      "steps": "Not complete: stopped after {{n}} steps",
+      "budget": "Not complete: stopped at the credits you set",
+      "credits": "Not complete: the credits ran out",
+      "early": "Not complete: the agent stopped early"
+    },
     "tabs": {
       "conversation": "Conversation",
       "profiles": "Profiles",
@@ -3825,9 +3988,8 @@
       "resumedToast": "Agents resumed"
     },
     "setup": {
-      "signedOutTitle": "Sign in to work with your agent",
-      "signedOutBody": "Your agent reaches Donut through your Donut account. Sign in to connect it.",
-      "signedOutAction": "Open account",
+      "signedOutTitle": "An agent that works in your profiles",
+      "signedOutAction": "Sign in",
       "planTitle": "Remote control is not part of your plan",
       "planBody": "Connecting your own agent needs a plan that includes remote control.",
       "planAction": "Open account",
@@ -4078,12 +4240,6 @@
         "secretRotated": "New signing secret made."
       }
     },
-    "credits": {
-      "unlimited": "Unlimited credits",
-      "detail": "{{used}} of {{total}} credits used this period",
-      "left": "{{n}} credits left",
-      "meter": "Credits left this period"
-    },
     "tasks": {
       "status": {
         "queued": "Queued",
@@ -4125,36 +4281,27 @@
       "approvalTitle": "The agent asks",
       "decline": "Decline",
       "approve": "Approve",
-      "endedNoCredits": "Stopped: no credits left.",
       "endedBudget": "Stopped at the credit cap.",
       "streamLabel": "Steps on {{name}}",
-      "credits": "{{n}} credits",
+      "credits_one": "{{n}} credit",
+      "credits_other": "{{n}} credits",
       "resume": "Resume",
       "pause": "Pause",
       "stop": "Stop",
       "launching": "Starting the browser…",
       "waitingFirstStep": "Waiting for the first step…",
-      "steerLabel": "Message to the agent",
-      "steerPlaceholder": "Steer the agent, for example: only the unread ones",
-      "steerSend": "Send",
       "needsYou": "Waiting for your answer",
       "unknownProfile": "Deleted profile",
       "progress": "{{done}} of {{total}} finished",
-      "fromRoutine": "Routine",
-      "stopAll": "Stop all",
       "retryFailed": "Retry failed",
-      "dismiss": "Remove from the list",
-      "runOn_one": "Run on {{count}} profile",
-      "runOn_other": "Run on {{count}} profiles",
       "profileCount_one": "{{count}} profile",
       "profileCount_other": "{{count}} profiles",
       "stepCount_one": "{{count}} step",
-      "stepCount_other": "{{count}} steps",
-      "filterLabel": "Show profiles by state",
-      "rowsLabel": "Profiles in this run",
-      "allProfilesBack": "Back to all profiles"
+      "stepCount_other": "{{count}} steps"
     },
     "routines": {
+      "asksNow": "This routine now asks you before it posts, pays, sends or deletes.",
+      "keepAsking": "Keep asking",
       "updated": "Routine saved",
       "created": "Routine created",
       "name": "Name",
@@ -4188,8 +4335,6 @@
     },
     "chat": {
       "chooseProfile": "Choose a profile",
-      "newChat": "New chat",
-      "chats": "Chats",
       "justNow": "Now",
       "delete": "Delete chat",
       "confirmDelete": "Click again to delete",
@@ -4204,8 +4349,6 @@
       "replyLabel": "Reply to the agent",
       "replyPlaceholder": "Reply (optional)",
       "fresh": "The agent could not continue the earlier task and starts fresh. It does not see the earlier messages.",
-      "noCreditsTitle": "No credits left",
-      "noCreditsBody": "The agent stops until the next period, or until you buy more credits.",
       "worked_one": "Worked through {{count}} step",
       "worked_other": "Worked through {{count}} steps",
       "groups": "Groups",
@@ -4242,11 +4385,17 @@
         "declined": "Cancelled"
       },
       "sync": {
-        "locked": "Open Donut on a computer that has your chats to sync them here.",
-        "erase": "Erase synced chats",
-        "eraseTitle": "Erase synced chats?",
-        "eraseBody": "This removes them from every device. Chats on this computer stay.",
-        "eraseConfirm": "Erase"
+        "locked": "To get your tasks here, enter this code in Donut on your other computer: Integrations, Remote MCP.",
+        "connecting": "Your tasks are on your other computer. The code to get them appears here soon.",
+        "startNew": "No other computer? Start new",
+        "startNewTitle": "Start new?",
+        "startNewBody": "This erases the synced tasks that are not on this computer. Your other computers and browsers then ask for a code again.",
+        "eraseConfirm": "Erase",
+        "replaced": "Your synced tasks were erased on another device. If that was you, enter this code in Donut on your other computer: Integrations, Remote MCP. Its tasks then replace the ones here. If it was not you, keep them.",
+        "keep": "Keep them",
+        "usedUp": "A wrong code was typed 3 times. If that was not you, somebody else uses your account.",
+        "newCode": "Show a new code",
+        "unsigned": "You have routines or playbooks from another computer. To use them here without a question, enter this code in Donut on that computer: Integrations, Remote MCP."
       },
       "fillBlank": "Replace {{blank}} with your own words. Tab goes to the next blank."
     },
@@ -4255,13 +4404,11 @@
       "showSidebar": "Show the sidebar"
     },
     "sidebar": {
-      "live": "Working now",
       "noMatch": "Nothing matches.",
       "nextRun": "Next {{when}}"
     },
     "console": {
-      "title": "Connected agents",
-      "back": "Back to chats"
+      "title": "Connected agents"
     },
     "home": {
       "title": "What should your profiles do?"
@@ -4272,196 +4419,84 @@
     "templates": {
       "title": "Templates",
       "all": "All templates",
-      "search": "Search templates",
+      "search": "Search by task, site or result",
       "categoriesLabel": "Categories",
       "allCategories": "All",
-      "noMatch": "No template matches",
-      "asksFirst": "Asks you before it posts, sends, pays or changes settings",
+      "yours": "Yours",
+      "team": "From your team",
+      "recent": "Recently used",
+      "eachOnly": "Runs in each profile",
+      "asksFirst": "Asks first",
+      "asksFirstHint": "It asks you before it posts, sends, deletes or changes something.",
+      "new": "New template",
+      "saveAs": "Save as template",
+      "back": "Back to templates",
+      "use": "Use template",
+      "prompt": "Task",
+      "result": "Example result",
+      "sample": "Sample data",
+      "listHint": "One per line",
+      "optional": "Optional",
+      "searchCountry": "Search countries",
+      "noCountry": "No such country",
+      "noMatch": "Nothing found for \"{{query}}\"",
+      "noEach": "No template here runs in each profile",
+      "showAll": "Show all templates",
+      "write": "Write the task yourself",
+      "emptyYours": "No templates of your own yet",
+      "emptyTeam": "Your team has shared no templates yet",
+      "name": "Name",
+      "description": "Description",
+      "promptHint": "Put the parts that change in square brackets, such as [city].",
+      "fields": "Fields",
+      "fieldType": "Type of {{name}}",
+      "tooManyFields": "A template can have at most {{max}} fields.",
+      "columns": "Result columns",
+      "saved": "Template saved",
+      "savedLocal": "Stays on this computer",
+      "savedShared": "Your team sees the change",
+      "share": "Share with the team",
+      "shareHint": "A shared template is stored in Donut cloud, and your team can use it.",
+      "sharedToast": "Your team can use this template now",
+      "unsharedToast": "The template is only on this computer now",
+      "by": "Shared by {{author}}",
+      "deleteTitle": "Delete \"{{name}}\"?",
+      "deleteLocal": "The template is only on this computer. Tasks made from it stay.",
+      "deleteShared": "Your team loses it too. Tasks made from it stay.",
+      "linkUnknown": "This Donut does not have that template. A newer version may have it.",
       "scope": {
-        "one": "One profile",
-        "each": "Each profile"
+        "one": "Runs in one profile",
+        "each": "Runs in each profile you choose"
+      },
+      "fieldTypes": {
+        "text": "Text",
+        "url": "Link",
+        "list": "List",
+        "country": "Country",
+        "number": "Number"
       },
       "categories": {
         "accounts": "Accounts",
-        "social": "Social media",
-        "sellers": "Sellers",
-        "ads": "Ads and affiliate",
+        "social": "Social",
+        "sellers": "Selling",
+        "ads": "Ads",
+        "prices": "Prices",
+        "travel": "Travel",
+        "search": "SEO",
         "research": "Research",
         "monitoring": "Monitoring",
-        "health": "Profile health"
+        "testing": "Testing",
+        "office": "Office",
+        "support": "Support",
+        "jobs": "Jobs",
+        "property": "Property",
+        "learning": "Study",
+        "health": "Profiles"
       },
-      "items": {
-        "accountStatus": {
-          "title": "Check account status",
-          "description": "Signed in, limited or locked",
-          "prompt": "Open [site] and check the account in this profile. Report one line: the account name, whether it is signed in, and any warning on the page, such as a limit, a lock, a verification request or an unpaid bill. If it is signed out and the browser has the password saved, sign in again. If it asks for a code or a captcha, stop and tell me. Do not change any settings."
-        },
-        "warmUp": {
-          "title": "Warm up a profile",
-          "description": "Browse like a real visitor",
-          "prompt": "Warm up this profile for about 15 minutes. Visit popular news, weather, video and shopping sites of the country of this profile's proxy. Accept cookie banners, scroll, open a few articles and product pages, and watch part of one video. Search for [topic] and open two results. Do not sign in, register or buy anything. At the end, list the sites you visited."
-        },
-        "sessionCheck": {
-          "title": "Check sessions and 2FA",
-          "description": "Signed-in devices and two-step sign-in",
-          "prompt": "Open the security page of my [site] account. List each signed-in session or device with its location, device type and last activity, and tell me whether two-step sign-in is on. Mark each session that is not from the country of this profile's proxy. Ask me before you sign out a session or change a security setting."
-        },
-        "passwordAge": {
-          "title": "Password change reminder",
-          "description": "Finds passwords older than 90 days",
-          "prompt": "Open the security settings of my [site] account and find when the password was last changed. If it was more than 90 days ago, or the page does not say, tell me. Ask me before you change the password, and use only a new password that I give you."
-        },
-        "platformNotices": {
-          "title": "Read platform notices",
-          "description": "Warnings and requests from the site",
-          "prompt": "Open [site] in this profile's account and read the notifications and messages of the last 7 days from the platform itself, not from other users. List each notice that asks for an action: date, subject, what it asks and the deadline. Do not reply, accept or appeal anything."
-        },
-        "postAcross": {
-          "title": "Post on each account",
-          "description": "One post, written for each account",
-          "prompt": "Open [site] in this profile's account and read its last 5 posts. Write a new post about [topic] in the same tone and language, under 280 characters. Show me the text and ask me before you post it. After you post it, give me the link."
-        },
-        "dailyPost": {
-          "title": "Post from a list",
-          "description": "Takes the next post from a document",
-          "prompt": "Open the document at [link] and find the first post in it that is not marked as done. Post it on [site] from this profile's account, with its image if it has one. Ask me before you post. Then mark the post as done in the document and give me the link to the post."
-        },
-        "replyComments": {
-          "title": "Reply to comments",
-          "description": "Drafts replies to new comments",
-          "prompt": "Open the last 3 posts of this profile's account on [site] and read the comments of the last 24 hours. Write a short, friendly reply to each question or complaint. Skip spam and comments that already have a reply from the account. Show me all replies in a list and ask me before you post them."
-        },
-        "inboxDigest": {
-          "title": "Inbox digest",
-          "description": "Unread messages, most urgent first",
-          "prompt": "Open the inbox of this profile's account on [site]. For each unread conversation, give the sender, a one-line summary, and whether it needs a reply today, later or never. Put the ones that need a reply today first. Do not reply to anyone."
-        },
-        "followerStats": {
-          "title": "Follower stats",
-          "description": "Followers and reach in a table",
-          "prompt": "Open the profile page and the statistics of this profile's account on [site]. Make a table with these columns: account, followers, following, posts, follower change in 7 days, average likes of the last 10 posts. Write \"n/a\" for a value the site does not show. Do not follow, like or post anything."
-        },
-        "newOrders": {
-          "title": "New orders",
-          "description": "Orders of the last 24 hours",
-          "prompt": "Open the seller dashboard on [marketplace] for this profile's shop. List the orders of the last 24 hours in a table with these columns: order number, date, item, quantity, total, buyer country, status. Under the table, give the number of orders and the total sales. Do not accept, cancel or ship any order."
-        },
-        "listingHealth": {
-          "title": "Listing health",
-          "description": "Inactive, suppressed or flagged listings",
-          "prompt": "Open the listings or inventory page on [marketplace] for this profile's shop. Find the listings that are inactive, suppressed, out of stock or have a policy warning. Make a table with these columns: listing title, SKU, problem, what the page says to fix it. Do not edit or delete listings."
-        },
-        "reviewReplies": {
-          "title": "Reviews to answer",
-          "description": "New reviews, with draft replies",
-          "prompt": "Open the reviews or feedback page on [marketplace] for this profile's shop. List the reviews of the last 7 days that have no reply: date, rating, product, review text. For each review of 3 stars or less, write a polite reply that offers help. Ask me before you post any reply."
-        },
-        "buyerMessages": {
-          "title": "Buyer messages",
-          "description": "Open questions, with draft answers",
-          "prompt": "Open the buyer messages on [marketplace] for this profile's shop. For each message without an answer, give the order number, the question in one line, and a short answer based on the order details. Ask me before you send any answer. Do not give refunds or discounts."
-        },
-        "listingPrice": {
-          "title": "Price and stock per marketplace",
-          "description": "Your offer next to the others",
-          "prompt": "Open my listing of [product] on [marketplace] in this profile's account. Give one row with these columns: marketplace, my price, shipping, stock, number of sellers, lowest other price, top offer is mine (yes or no). Do not change the price or the stock."
-        },
-        "adsByCountry": {
-          "title": "Search ads by country",
-          "description": "Who advertises in each profile's country",
-          "prompt": "Search for [keywords] on Google in this profile. Its proxy sets the country. List the ads on the first page in a table with these columns: position, advertiser, headline, display URL. Under the table, give the country and language that Google shows at the bottom of the page. Do not click any ad."
-        },
-        "landingByCountry": {
-          "title": "Landing page by country",
-          "description": "Redirects, language and blocks in each country",
-          "prompt": "Open [link] in this profile and follow all redirects. Report the final URL, each step of the redirect chain, the page language, the currency shown and the load time in seconds. Tell me if the page is blocked, shows a captcha or asks for consent. Do not fill in forms or click buttons on the page."
-        },
-        "offerLinks": {
-          "title": "Check offer links",
-          "description": "Broken or expired affiliate links",
-          "prompt": "Open each link in this list, one at a time: [links]. Make a table with these columns: link, final URL after redirects, error if any, offer live (yes or no), country the page targets. An offer is live when the page shows a price or a sign-up form. Do not fill in forms or buy anything."
-        },
-        "competitorAds": {
-          "title": "Competitor ads",
-          "description": "A brand's active ads in the ad library",
-          "prompt": "Open the public ad library of [platform] and search for [brand]. For each active ad, note the start date, format, headline, main text in one line, call to action and landing page domain. Put them in a table, newest first, at most 20 rows. Do not sign in."
-        },
-        "adSpend": {
-          "title": "Ad account spend",
-          "description": "Yesterday's spend and warnings",
-          "prompt": "Open the ads manager of [platform] in this profile's account. For yesterday, make a table with one row per campaign and these columns: campaign, status, spend, impressions, clicks, results, cost per result. Under the table, list each warning or rejected ad on the account. Do not change budgets, bids or ads."
-        },
-        "pageToTable": {
-          "title": "Page to table",
-          "description": "A list on a page, in rows",
-          "prompt": "Open [link] and collect each item of its main list into a table with these columns: name, price, rating, number of reviews, link. Follow the next-page links until you have 50 rows or there are no more pages. Do not sign in or add anything to a cart."
-        },
-        "serpByCountry": {
-          "title": "Search results by country",
-          "description": "The top 10 in each profile's country",
-          "prompt": "Search for [keywords] on Google in this profile. Its proxy sets the country. Make a table of the first 10 organic results with these columns: position, title, domain, URL. Skip ads, maps and videos, but under the table name the ones that showed. Do not open the results."
-        },
-        "pricesByCountry": {
-          "title": "Compare prices across countries",
-          "description": "One product, seen from each profile's country",
-          "prompt": "Open [product link] in this profile. Keep the country and currency that the site chooses. Give one row with these columns: country, price, currency, shipping, discount. Do not add anything to a cart."
-        },
-        "enrichList": {
-          "title": "Enrich a list",
-          "description": "Websites and contacts for a list of names",
-          "prompt": "For each company in this list, find its website, the country of its head office, its LinkedIn page and a contact email from its own site: [companies]. Make a table with these columns: company, website, country, LinkedIn, email, source page. Write \"not found\" for a missing value. Do not guess."
-        },
-        "reviewSummary": {
-          "title": "Summarize reviews",
-          "description": "What buyers like and dislike",
-          "prompt": "Open [product link] and read its reviews: at least 50 if there are that many, both good and bad. Give the 5 most common points of praise and the 5 most common complaints, each with how often it comes up and one short quote. End with the average rating and the number of reviews."
-        },
-        "priceDrop": {
-          "title": "Price drop",
-          "description": "Tells you when a price falls",
-          "prompt": "Open [product link] and read the current price. If it is at or below [target price], start your answer with \"Price drop\" and give the price, the seller and the link. If not, answer with the price in one line. Do not buy anything."
-        },
-        "pageWatch": {
-          "title": "Watch a page for words",
-          "description": "Tells you when a page mentions them",
-          "prompt": "Open [link] and search the page for [words]. If they appear, start your answer with \"Found\", quote each sentence that has them and give the link. If not, answer \"Not found\" in one line. Do not click anything on the page."
-        },
-        "backInStock": {
-          "title": "Back in stock",
-          "description": "Checks every hour until you can buy it",
-          "prompt": "Open [product link] and check whether [size or variant] can be bought now. If it can, start your answer with \"In stock\" and give the price and the link. If not, answer \"Out of stock\" in one line. Do not add it to a cart or buy it."
-        },
-        "rankByCountry": {
-          "title": "Rank by country",
-          "description": "Where your site ranks in each country",
-          "prompt": "Search for [keywords] on Google in this profile. Its proxy sets the country. Find the first result from [your domain] in the first 5 pages. Give one row with these columns: country, keyword, position, ranking URL. If it is not in the first 50 results, write \"not in top 50\". Do not click the results."
-        },
-        "accountLimits": {
-          "title": "Account limits",
-          "description": "Quotas and restrictions per account",
-          "prompt": "Open the account health, limits or quality page of this profile's account on [site]. List each limit the page shows with its current use, for example messages, spend, posts or listings per day. Mark each limit above 80% and each new restriction. Do not change settings or file an appeal."
-        },
-        "proxyMatch": {
-          "title": "Proxy and fingerprint match",
-          "description": "IP country, time zone and language",
-          "prompt": "Open https://ipinfo.io/json in this profile and note the IP address, country, city, time zone and organization. Then open a page that shows the browser's time zone and languages. Give one row with these columns: IP, country, IP time zone, browser time zone, browser language, match (yes or no). When they do not match, say why."
-        },
-        "stillSignedIn": {
-          "title": "Still signed in",
-          "description": "Sessions on the sites you use",
-          "prompt": "Open each of these sites in this profile: [sites]. On each, check whether an account is signed in, without signing in again. Make a table with these columns: site, signed in (yes or no), account name shown, notes such as a verification request. Do not sign in, sign out or accept new terms."
-        },
-        "blockedPages": {
-          "title": "Blocks and captchas",
-          "description": "Sites that block this profile",
-          "prompt": "Open each of these sites in this profile: [sites]. For each, tell whether the page loads normally, shows a captcha, an access-denied or unusual-traffic page, or a cookie wall. Make a table with these columns: site, result, page title, what the page asks for. Do not solve captchas."
-        },
-        "leakCheck": {
-          "title": "DNS and WebRTC leaks",
-          "description": "Checks that nothing goes around the proxy",
-          "prompt": "Open a DNS leak test page in this profile and run its standard test. Note each DNS server with its country and owner. Then open a WebRTC leak test page and note each IP address it finds. Give one row with these columns: proxy IP, DNS countries, WebRTC IPs, leak (yes or no). A leak is a DNS server or IP address outside the proxy's country."
-        }
-      }
+      "found_one": "{{count}} template found",
+      "found_other": "{{count}} templates found",
+      "featured": "Featured",
+      "nearest": "Nothing fits exactly. These come closest."
     },
     "options": {
       "effort": "Effort",
@@ -4525,6 +4560,7 @@
       "hookHint": "A POST to a webhook runs this routine with the body as its input.",
       "hookCreate": "Make a webhook",
       "hookUse": "A POST to this address runs the routine. The body is its input.",
+      "hookAnybody": "Everybody who has this address can start the routine.",
       "hookRotate": "New address",
       "hookDelete": "Delete webhook",
       "copy": "Copy",
@@ -4552,8 +4588,6 @@
       "secret": "Signing secret, shown once:"
     },
     "inbox": {
-      "title": "Inbox",
-      "empty": "Nothing waits for you.",
       "notifyQuestion": "{{name}} needs you",
       "notifyChange": "{{name}} asks to change the app",
       "changes": {
@@ -4593,6 +4627,106 @@
       "paused": "Agents are paused",
       "showMore": "Show {{count}} more",
       "showLess": "Show less"
+    },
+    "work": {
+      "noProxy": "No proxy",
+      "newTab": "New tab",
+      "needsYou": "Needs you",
+      "inProfiles_one": "in {{count}} profile",
+      "inProfiles_other": "in {{count}} profiles",
+      "pickOne": "Pick at least one profile",
+      "start": "Start task",
+      "youGet": "You get:",
+      "oneAnswer": "one answer for each profile",
+      "all": "All",
+      "place": "City and proxy",
+      "system": "System",
+      "state": "State",
+      "lastTask": "Last task",
+      "open": "Open",
+      "closed": "Closed",
+      "results": "Results",
+      "tell": "Tell the agent something",
+      "tellOne": "Tell the agent something about {{name}}",
+      "askMore": "Ask for more",
+      "exportCsv": "Export CSV",
+      "repeatDaily": "Repeat every day",
+      "copied": "Answer copied",
+      "answerDone_one": "{{done}} of {{count}} profile is done",
+      "answerDone_other": "{{done}} of {{count}} profiles are done",
+      "answerFailed_one": "{{count}} profile did not finish",
+      "answerFailed_other": "{{count}} profiles did not finish",
+      "newTask": "New task",
+      "tasks": "Tasks",
+      "listLabel": "What the list shows",
+      "settings": "Agent settings",
+      "emptyList": "Your tasks show up here.",
+      "columns": {
+        "orders": "New orders",
+        "problems": "Problems",
+        "account": "Account",
+        "signedIn": "Signed in",
+        "notices": "Notices",
+        "ip": "IP",
+        "country": "Country",
+        "match": "Match"
+      },
+      "suggestions": {
+        "orders": {
+          "title": "Check my shops for new orders",
+          "prompt": "Open the seller dashboard of this profile's shop. Count the orders of the last 24 hours and note every order that has a problem, such as a missing address or a refund request. Do not change anything."
+        },
+        "signedIn": {
+          "title": "Check that every account is signed in",
+          "prompt": "Open the site this profile uses most and check that the account is still signed in. Note every warning or limit it shows. Do not sign in and do not change anything."
+        },
+        "match": {
+          "title": "Check that proxy and fingerprint match",
+          "prompt": "Open https://ipinfo.io/json and compare the country and the time zone with the time zone and the languages of this browser. Say whether they match."
+        }
+      },
+      "answerIn_one": "{{facts}} in {{count}} profile",
+      "answerIn_other": "{{facts}} in {{count}} profiles",
+      "problems_one": "{{count}} problem",
+      "problems_other": "{{count}} problems",
+      "noProblems": "no problems",
+      "progress_one": "{{done}} of {{count}} done",
+      "progress_other": "{{done}} of {{count}} done",
+      "answer": "Your answer",
+      "startsNext": "Starts next",
+      "rows_one": "{{count}} row",
+      "rows_other": "{{count}} rows",
+      "nothingFound": "Nothing found",
+      "searchRows": "Search the rows",
+      "listCut_one": "{{count}} list is longer. Donut keeps its first {{n}} rows at most.",
+      "listCut_other": "{{count}} lists are longer. Donut keeps their first {{n}} rows at most.",
+      "elsewhere": "Runs on another computer"
+    },
+    "approve": {
+      "label": "May approve steps for me",
+      "hint": "For tasks this agent gives to Donut: it can approve payments, posts, messages and deletions without asking you. This ends when the agent disconnects."
+    },
+    "updateBrowser": {
+      "action": "Update browser",
+      "done": "Browser updated",
+      "next": "Stop open profiles, then start the task again."
+    },
+    "foreign": {
+      "title": "Made on another device",
+      "body": "This computer uses it only if you say yes. After a change Donut asks again.",
+      "notice_one": "Something made on another device waits for your yes.",
+      "notice_other": "{{count}} things made on other devices wait for your yes.",
+      "look": "Look",
+      "kinds": {
+        "routine": "Routine: {{name}}",
+        "recipe": "Recipe: {{name}}",
+        "schedule": "Schedule: {{name}}",
+        "playbook": "Playbook: {{name}}"
+      },
+      "when": "When",
+      "profiles": "Profiles",
+      "runHere": "Use it here",
+      "notHere": "Not here"
     }
   },
   "proxyDistribution": {
@@ -4650,20 +4784,44 @@
       "dnsBlocklist": {
         "label": "DNS blocking",
         "title": "Block ads and trackers before they load",
-        "body": "Pick a blocklist for each profile in the DNS column. The higher levels also block tracking and malware sites.",
+        "body": "Pick a blocklist for each profile. The higher levels also block tracking and malware sites.",
         "action": "Open DNS settings"
       },
       "proxyCheck": {
         "label": "Proxy check",
         "title": "Check a proxy before you launch",
-        "body": "The check shows the proxy's IP address, country, latency and whether UDP works. Run it from the Network page or a profile row. The past checks show when a proxy gets worse.",
+        "body": "The check shows the proxy's IP address, country, latency and whether UDP works. Run it from the Network page or a profile. The past checks show when a proxy gets worse.",
         "action": "Open Network"
+      },
+      "livePictures": {
+        "label": "Live windows",
+        "title": "See what each open profile shows",
+        "body": "The tile of an open profile shows its window. Click the tile to see it large.",
+        "action": "Show the grid"
+      },
+      "longPress": {
+        "label": "Hold to select",
+        "title": "Select several profiles in one move",
+        "body": "Hold a tile for half a second. Then go over other tiles to select them too. Or draw a box from an empty place: every tile it touches is selected.",
+        "action": "Show the grid"
+      },
+      "tileSize": {
+        "label": "Tile size",
+        "title": "Make the tiles larger or smaller",
+        "body": "Move the slider above the profiles. Small tiles show more profiles, large ones more of each window.",
+        "action": "Show the grid"
       },
       "groups": {
         "label": "Groups",
         "title": "Switch groups from the keyboard",
         "body": "Put related profiles in a group. Press {{mod}}+1 to {{mod}}+9 to switch between groups.",
         "action": "Open Groups"
+      },
+      "sortGroups": {
+        "label": "Sort into groups",
+        "title": "Let Donut sort your profiles into groups",
+        "body": "Donut looks at names, tags, proxies and sites, on this computer only. You see each group first, and nothing moves before you say so.",
+        "action": "Sort into groups"
       },
       "commandPalette": {
         "label": "Command palette",
@@ -4728,7 +4886,7 @@
       "cloudBackup": {
         "label": "Cloud sync",
         "title": "Your profiles on every device",
-        "body": "Cloud sync backs up profiles, proxies and groups and restores them on your other computers. Turn it on for each profile in the sync column.",
+        "body": "Cloud sync backs up profiles, proxies and groups and restores them on your other computers. Turn it on for each profile.",
         "action": "Open Account"
       },
       "cookieBot": {
@@ -4788,7 +4946,7 @@
       "statuses": {
         "label": "Statuses",
         "title": "Mark the state of each account",
-        "body": "Give a profile a status, such as Active or Banned, in its Status column. Each status has a color and syncs to your other devices.",
+        "body": "Give a profile a status, such as Active or Banned. Each status has a color and syncs to your other devices.",
         "action": "Open Profiles"
       },
       "templates": {
@@ -4824,25 +4982,25 @@
       "agentChat": {
         "label": "Chat in a profile",
         "title": "Ask the agent to work in a profile",
-        "body": "Write what you need in your own words. The agent works in the profile's browser while you watch it live, and asks before important steps.",
+        "body": "Write what you need in your own words.",
         "action": "Open Agent"
       },
       "agentRun": {
         "label": "One task, many profiles",
         "title": "Run one task on many profiles",
-        "body": "Select profiles, then choose Agent in the bar below the table. Each row shows how its task goes in the Agent column.",
+        "body": "Select profiles, then choose Give a task in the bar at the bottom.",
         "action": "Open Profiles"
       },
       "agentRoutine": {
         "label": "Routines",
         "title": "Repeat a task with a routine",
-        "body": "Save a task as a routine, then run it by hand or on a schedule. Each run keeps its result for every profile.",
+        "body": "Save a task as a routine, then run it by hand or on a schedule.",
         "action": "Open Agent"
       },
       "agentTemplates": {
         "label": "Templates",
         "title": "Start from a template",
-        "body": "Ready-made tasks for accounts, shops, ads, research and profile health. Pick one and fill in the blanks.",
+        "body": "Ready-made tasks for accounts, shops, ads, research and profile health.",
         "action": "Browse templates"
       }
     },
@@ -4867,7 +5025,8 @@
       "gotIt": "Got it",
       "announce": "Tip: {{title}}"
     },
-    "showMe": "Show me"
+    "showMe": "Show me",
+    "agentLine": "Donut also has an agent that does tasks in your profiles. See it"
   },
   "paidWelcome": {
     "title": "Welcome to {{plan}}",
@@ -4930,7 +5089,9 @@
     "selectRowNamed": "Select {{name}}",
     "rowAction": "{{action}}: {{name}}",
     "invertSelection": "Invert selection",
-    "dragToReorder": "Drag to change the order"
+    "dragToReorder": "Drag to change the order",
+    "scrollFiltersLeft": "Scroll filters left",
+    "scrollFiltersRight": "Scroll filters right"
   },
   "feedback": {
     "title": "Send feedback",
@@ -5147,7 +5308,12 @@
     "kind": {
       "auto": "Daily",
       "manual": "Manual"
-    }
+    },
+    "open": "Not encrypted",
+    "openFound": "The cloud has restore points of \"{{name}}\" that are not encrypted.",
+    "openDelete": "Delete them",
+    "openKeep": "Keep",
+    "openDeleted": "Restore points deleted."
   },
   "entities": {
     "empty": {
@@ -5306,17 +5472,6 @@
     "confirm": "Take over",
     "lost": "{{device}} took over {{profile}}. Changes made here will not sync."
   },
-  "previews": {
-    "description": "Click a window to use it here.",
-    "back": "All windows",
-    "showWindow": "Show window",
-    "liveWindowLabel": "The page of {{name}}",
-    "useHere": "Use the window of {{name}} here",
-    "locked": "Live previews of running profiles are part of Pro and higher plans.",
-    "seePlans": "See plans",
-    "empty": "No profile is running",
-    "emptyBody": "Run a profile to see its window here."
-  },
   "whatsNew": {
     "updated": "Updated to {{version}}",
     "open": "What's new",
@@ -5329,30 +5484,26 @@
     "copyDetails": "Copy details"
   },
   "agentIntro": {
-    "notNow": "Not now",
     "hide": "Hide",
     "done": "Done",
     "offer": {
       "title": "Try your agent",
-      "body": "It works in this profile's own browser. Try a real task: check that the proxy and the fingerprint match.",
       "start": "Run it"
     },
     "working": {
-      "title": "The agent is at work",
-      "body": "This is its window, live. You can keep working: the Agent column shows how it goes."
+      "title": "The agent is at work"
     },
     "result": {
-      "title": "Here is what it found",
-      "body": "Save it as a routine to run it again on any profiles, or on a schedule."
+      "title": "Here is what it found"
     },
     "ended": {
       "title": "The task did not finish"
     },
     "saved": {
       "title": "Routine saved",
-      "body": "Select profiles in the table and run it from the Agent menu, or give it a schedule on the Agent page.",
       "open": "Open routine"
-    }
+    },
+    "skip": "Skip"
   },
   "create": {
     "tooltip": "Create a profile, group, proxy or VPN",
@@ -5465,5 +5616,331 @@
     "unsupported": "Donut cannot translate {{from}} to {{to}}.",
     "blocked": "This page cannot be translated.",
     "failed": "The translation did not work."
+  },
+  "credits": {
+    "title": "Credits",
+    "loading": "Loading your credits",
+    "leftLabel": "credits left",
+    "left_one": "{{n}} credit left",
+    "left_other": "{{n}} credits left",
+    "meter": "Share of credits left",
+    "unlimited": "Unlimited credits",
+    "unlimitedBody_one": "Your contract has no credit limit. You used {{n}} credit this month.",
+    "unlimitedBody_other": "Your contract has no credit limit. You used {{n}} credits this month.",
+    "ofTotal": "of {{total}}",
+    "resets": "Reset on {{date}}",
+    "boughtNote": "Never expire",
+    "giftNote": "Until {{date}}",
+    "buy": "Buy credits",
+    "ownerBuys": "The team owner buys credits.",
+    "added_one": "{{n}} credit added",
+    "added_other": "{{n}} credits added",
+    "outTitle": "No credits left",
+    "outAskOwner": "Ask the owner of your team to buy credits.",
+    "botPaused": "Paused: no credits left",
+    "botWaits": "No credits left. Schedules resume when you buy credits.",
+    "botWaitsUntil": "No credits left. Schedules resume on {{date}}, or when you buy credits.",
+    "botWeek_one": "About {{n}} credit per week",
+    "botWeek_other": "About {{n}} credits per week",
+    "botWeekOf_one": "About {{n}} credit per week. You have {{left}} left.",
+    "botWeekOf_other": "About {{n}} credits per week. You have {{left}} left.",
+    "botWeekOver_one": "Needs about {{n}} credit per week, and only {{left}} are left",
+    "botWeekOver_other": "Needs about {{n}} credits per week, and only {{left}} are left",
+    "kinds": {
+      "agent": "Agent",
+      "cookieBot": "Cookie Bot",
+      "cloudBrowser": "Cloud browser",
+      "recipes": "Recipes",
+      "cloudProfiles": "Cloud profiles"
+    },
+    "usage": {
+      "title": "Usage",
+      "range": "Period",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "total_one": "{{credits}} in the last {{count}} day",
+      "total_other": "{{credits}} in the last {{count}} days",
+      "byKind": "Usage by kind",
+      "chart": "Credits by day",
+      "keys": "Use the arrow keys to read each day.",
+      "day": "Day",
+      "ring_one": "One ring is {{n}} credit",
+      "ring_other": "One ring is {{n}} credits"
+    },
+    "history": {
+      "title": "History",
+      "purchase": "Purchase",
+      "grant": "Credits added",
+      "refund": "Refund",
+      "other": "Change",
+      "more": "Show more",
+      "free": "Free credits of the week",
+      "earlierPlan": "From your earlier plan"
+    },
+    "team": {
+      "title": "Credits by member",
+      "empty": "Nobody used credits in this period.",
+      "cloudTitle": "Cloud browsers by month",
+      "runs_one": "{{count}} run",
+      "runs_other": "{{count}} runs"
+    },
+    "topUp": {
+      "name": "Automatic top-up",
+      "off": "Automatic top-up is off.",
+      "on": "Automatic top-up is on.",
+      "onDetail_one": "Automatic top-up is on: {{n}} credit when you have fewer than {{below}}.",
+      "onDetail_other": "Automatic top-up is on: {{n}} credits when you have fewer than {{below}}.",
+      "declined": "Automatic top-up stopped: the card was declined.",
+      "approval": "Automatic top-up stopped: your bank wants you to approve the payment.",
+      "monthlyMax": "Automatic top-up reached your maximum for this month.",
+      "problem": "Automatic top-up stopped. Check it on the website.",
+      "change": "Change",
+      "setUp": "Set up"
+    },
+    "free": {
+      "terms": "One free account for each computer. A second one stops free credits here for 24 hours. We check this with a code of your computer.",
+      "privacy": "Privacy policy",
+      "ready_one": "{{n}} free credit. The week starts with the first use.",
+      "ready_other": "{{n}} free credits. The week starts with the first use.",
+      "starts": "The week starts with the first use.",
+      "left_one": "{{n}} free credit left, new ones on {{day}}",
+      "left_other": "{{n}} free credits left, new ones on {{day}}",
+      "usedUp": "New ones come on {{date}}.",
+      "otherAccount": "Another account used the free credits on this computer. They are back on {{date}}.",
+      "blocked": "Free credits are stopped on this computer until {{date}}, because more than one account asked for them.",
+      "networkLimit": "Many free accounts use this network. Try again next week or buy credits.",
+      "updateBrowser": "Update the browser to use free credits.",
+      "next": "New ones on {{day}}"
+    },
+    "renewsLate": "Your credits renew when the payment arrives",
+    "heaps": {
+      "month": "This month",
+      "week": "Free",
+      "gift": "Gift",
+      "bought": "Bought"
+    },
+    "worth_one": "About {{n}} task for the agent",
+    "worth_other": "About {{n}} tasks for the agent",
+    "outBody": "The agent, the Cookie Bot and cloud browsers wait until you buy more.",
+    "tasks": {
+      "title": "The largest tasks"
+    }
+  },
+  "telegram": {
+    "title": "Telegram",
+    "stepBot": "In Telegram, open @BotFather and send /newbot. Call it, for example, “My Donut agent”.",
+    "openBotFather": "Open @BotFather",
+    "stepToken": "Paste the token that @BotFather gives you.",
+    "token": "Bot token",
+    "connect": "Connect",
+    "connecting": "Connecting…",
+    "safety": "Donut never asks for a bot token, a password or a sign-in code in Telegram.",
+    "limits": "Donut must be open on this computer. Telegram can read the messages of a bot.",
+    "webhook": "{{host}} gets the messages of this bot now. If Donut uses the bot, {{host}} gets no more of them.",
+    "useBot": "Use it for Donut",
+    "pairTitle": "Pair your phone",
+    "pairBody": "Scan the code with your phone, then tap Start in Telegram.",
+    "qrLabel": "QR code with the link to your bot",
+    "openLink": "Open in Telegram",
+    "expires": "The code works once, until {{time}}.",
+    "showCode": "Show the code",
+    "pairFailed": "The code was tried wrong too often. Make a new one.",
+    "writesTo": "Donut writes to {{name}} when an agent needs you.",
+    "bot": "Bot: @{{username}}",
+    "fullText": "Send the question at once",
+    "fullTextHint": "When this is off, a message says only which profile needs you, and you tap to see the question.",
+    "ends": "Say when a run ends",
+    "sendTest": "Send a test message",
+    "testSent": "Test message sent",
+    "unpair": "Remove this phone",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect Telegram?",
+    "disconnectBody": "Donut forgets the bot and its token. To make the token useless, send /revoke to @BotFather.",
+    "shared": "Another program uses this bot. If that is not your second computer, make a new token in @BotFather with /revoke.",
+    "sharedSince": "First seen {{when}}.",
+    "newToken": "Paste a new token",
+    "mySecondComputer": "It is my second computer",
+    "answered": "{{name}}: answered in Telegram",
+    "phone": {
+      "notComplete": "This answer is not complete.",
+      "lookFirst": "Donut has the whole text. Read and approve it there.",
+      "someAgent": "An agent",
+      "show": "Show the question",
+      "stop": "Stop the task",
+      "replyHint": "To answer in words, reply to this message.",
+      "atComputer": "This needs you at Donut on the computer. Tap Hand back when you are done.",
+      "onlyInDonut": "A captcha or a sign-in works only at Donut on the computer.",
+      "cut": "There is more. Read the rest in Donut.",
+      "approved": "You approved this.",
+      "declined": "You declined this.",
+      "answered": "You answered: {{answer}}",
+      "stopped": "You stopped the task.",
+      "handedBack": "You handed the profile back.",
+      "dismissed": "You dismissed this.",
+      "answeredInDonut": "Answered in Donut.",
+      "over": "This no longer waits for you.",
+      "notOpen": "This question is not open in Donut.",
+      "openAgain": "Nothing was answered. Reply to a question or tap its button.",
+      "useButtons": "Use the buttons of this question.",
+      "nothingWaits": "Nothing waits for you.",
+      "moreWait": "More questions in Donut: {{count}}",
+      "failed": "That did not work. Look in Donut.",
+      "profiles": "Profiles: {{names}}",
+      "schedule": "Schedule: {{schedule}}",
+      "aRun": "A run",
+      "endDone": "{{name}} is done",
+      "endFailed": "{{name}} failed",
+      "endStopped": "{{name}} stopped",
+      "endNoCredits": "{{name}} stopped: no credits left",
+      "endBudget": "{{name}} stopped at its credit cap",
+      "endMany": "A run has ended",
+      "endCounts": "Done: {{done}}. Failed: {{failed}}. Stopped: {{stopped}}.",
+      "seeWhy": "Donut shows why.",
+      "working": "Working now",
+      "workingNone": "Nothing works now.",
+      "waiting": "Waiting for you: {{count}}",
+      "stopOne": "Stop: {{name}}",
+      "stopping": "The task is told to stop.",
+      "paired": "Connected. Donut writes here when an agent needs you.\n\nAnswer with the buttons, or reply to a question. /status shows what works now, /stop stops a task.\n\nDo not send passwords or codes: Telegram can read this chat. A captcha or a sign-in needs you at Donut on the computer.",
+      "help": "Donut writes here when an agent needs you. Answer with the buttons, or reply to a question.\n\n/status shows what works now\n/stop stops a task\n\nDonut must be open on your computer.",
+      "removed": "This chat is no longer connected to Donut.",
+      "test": "This is a test from Donut.",
+      "commandStatus": "Show what works now",
+      "commandStop": "Stop a task",
+      "commandHelp": "How to answer",
+      "yesWords": "yes, y, ok, okay, approve",
+      "noWords": "no, n, decline"
+    },
+    "needsLook": "Telegram needs a look"
+  },
+  "agentTasks": {
+    "givenBy": "From {{name}}",
+    "givenByApi": "From the local API",
+    "fromAccount": "From your account"
+  },
+  "cloudProfiles": {
+    "title_one": "Sync {{count}} profile to the cloud",
+    "title_other": "Sync {{count}} profiles to the cloud",
+    "once_one": "One time for each profile. You have {{left}} credit.",
+    "once_other": "One time for each profile. You have {{left}} credits.",
+    "freeOnes_one": "{{count}} profile was in the cloud before and costs nothing",
+    "freeOnes_other": "{{count}} profiles were in the cloud before and cost nothing",
+    "storage_one": "Storage: {{n}} credit a month for each GB",
+    "storage_other": "Storage: {{n}} credits a month for each GB",
+    "start_one": "Sync, {{n}} credit",
+    "start_other": "Sync, {{n}} credits",
+    "blocked": {
+      "plan": "Cloud profiles are part of Solo, Pro and Team.",
+      "role": "Your role in the team cannot start profiles in the cloud.",
+      "storage_one": "{{n}} credit for storage is still open. New profiles can start when it is paid. The profiles in the cloud stay in sync.",
+      "storage_other": "{{n}} credits for storage are still open. New profiles can start when they are paid. The profiles in the cloud stay in sync.",
+      "credits_one": "This costs {{n}} credit, and you have {{left}}.",
+      "credits_other": "This costs {{n}} credits, and you have {{left}}.",
+      "other": "New profiles cannot start in the cloud now."
+    },
+    "name": "Cloud profiles",
+    "count_one": "{{count}} profile",
+    "count_other": "{{count}} profiles",
+    "perMonth_one": "About {{n}} credit a month for storage",
+    "perMonth_other": "About {{n}} credits a month for storage",
+    "openNote_one": "{{n}} credit for storage is still open. Your next monthly credits pay it.",
+    "openNote_other": "{{n}} credits for storage are still open. Your next monthly credits pay them.",
+    "size": "{{size}} in the cloud"
+  },
+  "profileGrid": {
+    "view": {
+      "label": "View of the profiles",
+      "grid": "Grid",
+      "table": "Table"
+    },
+    "size": "Size of the tiles",
+    "count_one": "{{count}} profile",
+    "count_other": "{{count}} profiles",
+    "countOf_one": "{{shown}} of {{count}} profile",
+    "countOf_other": "{{shown}} of {{count}} profiles",
+    "open_one": "{{count}} open",
+    "open_other": "{{count}} open",
+    "cloud": "Runs in the cloud",
+    "elsewhere": "On another device",
+    "foreign": "Made on {{os}}",
+    "window": "The page of {{name}}",
+    "offer": {
+      "title": "A new view for your profiles",
+      "body": "Grid or table: choose one. You can change it at any time.",
+      "grid": "Each profile is a tile. It can show the page while the profile runs.",
+      "table": "One line for each profile, with the columns you choose.",
+      "use": "Use this view"
+    },
+    "holder": {
+      "asked": "Asked {{name}}.",
+      "waiting": "Waiting.",
+      "agreed": "{{name}} agreed.",
+      "saving": "Saving."
+    }
+  },
+  "groupSuggestions": {
+    "line_one": "{{count}} profile fits into a group. Sort it?",
+    "line_other": "{{count}} profiles fit into groups. Sort them?",
+    "title_one": "Sort {{count}} profile",
+    "title_other": "Sort {{count}} profiles",
+    "move_one": "Move {{count}} profile",
+    "move_other": "Move {{count}} profiles",
+    "moved_one": "{{count}} profile moved",
+    "moved_other": "{{count}} profiles moved",
+    "action": "Sort into groups",
+    "review": "Review",
+    "dismiss": "Hide this line",
+    "notNow": "Not now",
+    "never": "Never",
+    "hint": "Click a profile to leave it out. Drag it to put it in another group.",
+    "new": "New",
+    "nameOfNew": "Name of the new group",
+    "working": "Looking at your profiles. This stays on this computer.",
+    "nothing": "No profile without a group clearly belongs in one.",
+    "reasons": {
+      "namesStart": "Names start with “{{text}}”",
+      "namesContain": "Names contain “{{text}}”",
+      "tagged": "All tagged “{{text}}”",
+      "signedIn": "All signed in to {{text}}",
+      "startPage": "All open {{text}} at the start",
+      "uses": "All use {{text}}",
+      "notesMention": "Notes mention {{text}}",
+      "country": "Proxies: {{text}}",
+      "extensions": "Same extensions",
+      "sites": "Sites: {{text}}",
+      "nameOrSite": "“{{text}}” in the name or as a site",
+      "namesCountry": "Names say {{text}}",
+      "namesTopic": {
+        "social": "Names about social media",
+        "shops": "Names about shops",
+        "ads": "Names about ads",
+        "crypto": "Names about crypto",
+        "private": "Names about private life",
+        "testing": "Names about testing",
+        "games": "Names about games",
+        "research": "Names about research",
+        "betting": "Names about betting",
+        "jobs": "Names about jobs",
+        "dating": "Names about dating",
+        "mail": "Names about mail"
+      },
+      "mailAddresses": "Names are mail addresses"
+    },
+    "topics": {
+      "social": "Social media",
+      "shops": "Shops",
+      "ads": "Ads",
+      "crypto": "Crypto",
+      "private": "Private",
+      "testing": "Testing",
+      "games": "Games",
+      "research": "Research",
+      "betting": "Betting",
+      "jobs": "Jobs",
+      "dating": "Dating",
+      "mail": "Mail"
+    },
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more"
   }
 }

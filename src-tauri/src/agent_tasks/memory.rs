@@ -52,16 +52,27 @@ fn same(a: &str, b: &str) -> bool {
 }
 
 impl ProfileMemory {
-  /// Add facts not already known, newest first. Returns how many.
+  /// Add the facts of one answer above the older ones, in their own order. A
+  /// fact learnt before gets the new day. Returns how many are new.
   pub fn absorb(&mut self, facts: &[String], now: u64) -> usize {
     let mut added = 0;
+    let mut place = 0;
     for fact in facts {
       let text: String = fact.trim().chars().take(MAX_NOTE_CHARS).collect();
-      if text.is_empty() || self.notes.iter().any(|note| same(&note.text, &text)) {
+      if text.is_empty() {
+        continue;
+      }
+      if let Some(index) = self.notes.iter().position(|note| same(&note.text, &text)) {
+        if self.notes[index].learnt && index >= place {
+          let mut note = self.notes.remove(index);
+          note.at = now;
+          self.notes.insert(place, note);
+          place += 1;
+        }
         continue;
       }
       self.notes.insert(
-        0,
+        place,
         Note {
           id: uuid::Uuid::new_v4().to_string(),
           text,
@@ -69,6 +80,7 @@ impl ProfileMemory {
           learnt: true,
         },
       );
+      place += 1;
       added += 1;
     }
     self.notes.truncate(MAX_NOTES);
@@ -327,12 +339,17 @@ mod tests {
       1,
       "a fact known in other case is not added again"
     );
-    assert_eq!(memory.notes[0].text, "Window seats");
+    let texts: Vec<&str> = memory.notes.iter().map(|n| n.text.as_str()).collect();
+    assert_eq!(texts, ["Uses the EU store", "Window seats"]);
+    assert_eq!(memory.notes[0].at, 2, "a fact learnt again has the new day");
     assert!(memory.notes[0].learnt);
+    memory.absorb(&["Window seats".into(), "Pays by card".into()], 3);
+    let texts: Vec<&str> = memory.notes.iter().map(|n| n.text.as_str()).collect();
+    assert_eq!(texts, ["Window seats", "Pays by card", "Uses the EU store"]);
     let many: Vec<String> = (0..80).map(|i| format!("fact {i}")).collect();
-    memory.absorb(&many, 3);
+    memory.absorb(&many, 4);
     assert_eq!(memory.notes.len(), MAX_NOTES);
-    assert_eq!(memory.notes[0].text, "fact 79");
+    assert_eq!(memory.notes[0].text, "fact 0");
   }
 
   #[test]

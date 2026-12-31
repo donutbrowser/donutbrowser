@@ -2,7 +2,8 @@
 //! tests, and for the native E2E suites under the agent mock, where it lives
 //! in a file the suite can seed and read.
 
-use super::remote::{Item, KeyState, Page, Remote, Waiting, WaitingDevice};
+use super::remote::{DeviceKind, Item, KeyState, Page, Remote, Waiting, WaitingDevice};
+use super::syncer::Link;
 use crate::cloud_errors::BackendFailure;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -18,17 +19,27 @@ const PAGE_CHATS: usize = 100;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
-  pub public_key: String,
+  pub link_key: String,
+  /// It shows a code.
   #[serde(default)]
-  pub key_id: Option<String>,
-  #[serde(default)]
-  pub wrapped_key: Option<String>,
+  pub waits: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Row {
   pub rev: i64,
   pub data: Option<String>,
+}
+
+/// How a request fails, for tests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(test), allow(dead_code))]
+pub enum Failure {
+  /// The server did it, and the answer gets lost.
+  AnswerLost,
+  /// It did not come to the server, or comes later.
+  NotThere,
+  Refused(u16),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,12 +51,17 @@ pub struct Server {
   pub purged_rev: i64,
   pub devices: BTreeMap<String, Device>,
   pub chats: BTreeMap<String, Row>,
+  /// Whether it is a server that knows the account page's orders.
+  pub codes: bool,
   /// Chats per page and the largest chat, smaller in tests.
   pub page: usize,
   pub max_bytes: usize,
   /// Requests that failed as if the network were down, for tests.
   #[serde(skip)]
   pub offline: bool,
+  /// The next request of this name fails.
+  #[serde(skip)]
+  pub fails: Option<(String, Failure)>,
   #[serde(skip)]
   pub requests: Vec<String>,
 }
@@ -59,9 +75,11 @@ impl Default for Server {
       purged_rev: 0,
       devices: BTreeMap::new(),
       chats: BTreeMap::new(),
+      codes: true,
       page: PAGE_CHATS,
       max_bytes: MAX_CHAT_BYTES,
       offline: false,
+      fails: None,
       requests: Vec::new(),
     }
   }
@@ -259,11 +277,21 @@ impl Memory {
     if server.offline {
       return Err(crate::cloud_errors::transport_failure("offline"));
     }
+    let fails = server.fails.take_if(|(name, _)| name == request);
+    let fails = fails.map(|(_, failure)| failure);
+    match fails {
+      Some(Failure::NotThere) => return Err(crate::cloud_errors::transport_failure("timed out")),
+      Some(Failure::Refused(status)) => return Err(refusal(status, "REFUSED")),
+      Some(Failure::AnswerLost) | None => {}
+    }
     let out = change(&mut server)?;
     if let Some(file) = &self.file {
       if let Ok(bytes) = serde_json::to_vec_pretty(&*server) {
         let _ = crate::profile::encryption::atomic_write(file, &bytes);
       }
+    }
+    if fails == Some(Failure::AnswerLost) {
+      return Err(crate::cloud_errors::transport_failure("lost"));
     }
     Ok(out)
   }
@@ -271,95 +299,51 @@ impl Memory {
 
 #[async_trait]
 impl Remote for Memory {
-  async fn key(&self, device_id: &str) -> Result<KeyState, BackendFailure> {
+  async fn key(&self, _device_id: &str) -> Result<KeyState, BackendFailure> {
     self.with("key", |s| {
-      let wrapped_key = s
-        .devices
-        .get(device_id)
-        .filter(|d| d.key_id.is_some() && d.key_id == s.key_id)
-        .and_then(|d| d.wrapped_key.clone());
       Ok(KeyState {
         key_id: s.key_id.clone(),
-        wrapped_key,
       })
     })
   }
 
-  async fn register(&self, device_id: &str, public_key: &str) -> Result<(), BackendFailure> {
+  async fn register(&self, device_id: &str, link: &Link) -> Result<(), BackendFailure> {
     self.with("register", |s| {
-      let device = s
-        .devices
-        .entry(device_id.to_string())
-        .or_insert_with(|| Device {
-          public_key: public_key.to_string(),
-          key_id: None,
-          wrapped_key: None,
-        });
-      if device.public_key != public_key {
-        *device = Device {
-          public_key: public_key.to_string(),
-          key_id: None,
-          wrapped_key: None,
-        };
-      }
+      let waits = s.devices.get(device_id).is_some_and(|device| device.waits);
+      let device = Device {
+        link_key: link.key.clone(),
+        waits,
+      };
+      s.devices.insert(device_id.to_string(), device);
       Ok(())
     })
   }
 
-  async fn create_key(&self, key_id: &str, device_id: &str) -> Result<(), BackendFailure> {
+  async fn create_key(&self, key_id: &str, _device_id: &str) -> Result<(), BackendFailure> {
     self.with("create_key", |s| {
       if s.key_id.is_some() {
         return Err(refusal(409, "CHAT_KEY_EXISTS"));
       }
       s.key_id = Some(key_id.to_string());
-      if let Some(device) = s.devices.get_mut(device_id) {
-        device.key_id = Some(key_id.to_string());
-        device.wrapped_key = None;
-      }
       Ok(())
     })
   }
 
   async fn waiting(&self) -> Result<Waiting, BackendFailure> {
     self.with("waiting", |s| {
-      let devices = match &s.key_id {
-        Some(key_id) => s
-          .devices
-          .iter()
-          .filter(|(_, d)| d.key_id.as_ref() != Some(key_id))
-          .map(|(id, d)| WaitingDevice {
-            device_id: id.clone(),
-            public_key: d.public_key.clone(),
-          })
-          .collect(),
-        None => Vec::new(),
-      };
-      Ok(Waiting {
-        key_id: s.key_id.clone(),
-        devices,
-      })
-    })
-  }
-
-  async fn put_wrap(
-    &self,
-    device_id: &str,
-    key_id: &str,
-    public_key: &str,
-    wrapped_key: &str,
-  ) -> Result<(), BackendFailure> {
-    self.with("put_wrap", |s| {
-      if s.key_id.as_deref() != Some(key_id) {
-        return Err(key_changed());
-      }
-      let device = s
+      let devices = s
         .devices
-        .get_mut(device_id)
-        .filter(|d| d.public_key == public_key)
-        .ok_or_else(key_changed)?;
-      device.key_id = Some(key_id.to_string());
-      device.wrapped_key = Some(wrapped_key.to_string());
-      Ok(())
+        .iter()
+        .filter(|(_, device)| device.waits)
+        .map(|(id, _)| WaitingDevice {
+          device_id: id.clone(),
+          kind: DeviceKind::App,
+        })
+        .collect();
+      Ok(Waiting {
+        devices,
+        codes: s.codes,
+      })
     })
   }
 

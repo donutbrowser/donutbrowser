@@ -1,4 +1,5 @@
-import type { TFunction } from "i18next";
+import i18next, { type TFunction } from "i18next";
+import { creditDay, creditMoment, freeCreditDay } from "./credit-dates.ts";
 
 /**
  * Backend error codes returned from Rust Tauri commands.
@@ -40,6 +41,13 @@ export type BackendErrorCode =
   | "PROXY_ROTATION_TIMEOUT"
   | "PROXY_ROTATION_UNREACHABLE"
   | "PROXY_ROTATION_FAILED"
+  | "PROXY_CHAIN_BROKEN"
+  | "PROXY_CHAIN_SHARE_LINK"
+  | "PROXY_CHAIN_LOOP"
+  | "PROXY_CHAIN_TOO_LONG"
+  | "PROXY_CHAIN_IN_USE"
+  | "PROXY_CHAIN_HOP_FAILED"
+  | "PROXY_CHAIN_LOCAL_ONLY"
   | "BYPASS_RULE_INVALID"
   | "START_URL_INVALID"
   | "START_URLS_TOO_MANY"
@@ -119,6 +127,14 @@ export type BackendErrorCode =
   | "BROWSER_CHECKSUM_UNAVAILABLE"
   | "BROWSER_CHECKSUM_MISMATCH"
   | "SYSTEM_PROXY_UNREACHABLE"
+  | "TELEGRAM_TOKEN_INVALID"
+  | "TELEGRAM_TOKEN_REFUSED"
+  | "TELEGRAM_UNREACHABLE"
+  | "TELEGRAM_BOT_SHARED"
+  | "TELEGRAM_WEBHOOK_SET"
+  | "TELEGRAM_BLOCKED"
+  | "TELEGRAM_REFUSED"
+  | "TELEGRAM_NOT_CONNECTED"
   | "PROFILE_ROUTE_REQUIRED"
   | "PROFILE_ROUTE_UNAVAILABLE"
   | "UPDATE_PROFILES_RUNNING"
@@ -331,11 +347,32 @@ export type BackendErrorCode =
   | "AGENT_TEXT_TOO_LONG"
   | "AGENT_SESSION_NOT_FOUND"
   | "AGENT_NOT_ENTITLED"
+  | "AGENT_NOT_ANSWERED"
+  | "FREE_CREDITS_BLOCKED"
+  | "FREE_CREDITS_OTHER_ACCOUNT"
+  | "FREE_CREDITS_NETWORK_LIMIT"
+  | "FREE_CREDITS_UPDATE_BROWSER"
   | "NO_CREDITS"
+  | "STORAGE_OPEN"
+  | "CLOUD_PROFILES_NOT_ENTITLED"
+  | "CLOUD_PROFILES_UNAVAILABLE"
+  | "CLOUD_SYNC_HAS_PRICE"
+  | "TEAM_ROLE_FORBIDDEN"
+  | "ACCOUNT_CLOSED"
   | "AGENT_PLAN_REQUIRED"
   | "TASK_BUDGET"
   | "AGENT_UNSUPPORTED"
+  | "AGENT_UPDATE_BROWSER"
+  | "AGENT_NO_BROWSER_UPDATE"
+  | "AGENT_BROWSER_UPDATE_FAILED"
   | "AGENT_BUSY"
+  | "WEB_CODE_WRONG"
+  | "WEB_CODE_WAIT"
+  | "WEB_CODES_TOO_MANY"
+  | "ACCESS_CODE_ELSEWHERE"
+  | "ACCESS_LIST_UNAVAILABLE"
+  | "AGENT_PLAN_ASKS"
+  | "AGENT_NOT_DUE"
   | "AGENT_TOKEN_REQUIRED"
   | "AGENT_ENGINE_FAILED"
   | "AGENT_API_BASE_REFUSED"
@@ -346,6 +383,7 @@ export type BackendErrorCode =
   | "AGENT_ENGINE_RESTARTED"
   | "AGENT_BROWSER_UNREACHABLE"
   | "AGENT_BROWSER_CLOSED"
+  | "AGENT_APP_CLOSED"
   | "AGENT_TASK_SILENT"
   | "AGENT_PROMPT_EMPTY"
   | "AGENT_START_URL_INVALID"
@@ -373,6 +411,11 @@ export type BackendErrorCode =
   | "AGENT_PLAYBOOK_NOT_FOUND"
   | "AGENT_PLAYBOOK_LIMIT"
   | "AGENT_PLAYBOOK_SITE_INVALID"
+  | "TEMPLATE_NOT_FOUND"
+  | "TEMPLATE_READ_ONLY"
+  | "TEMPLATE_LIMIT"
+  | "AGENT_TEMPLATE_INVALID"
+  | "AGENT_TEMPLATES_UNREADABLE"
   | "AGENT_SUBSCRIPTION_INVALID"
   | "AGENT_SUBSCRIPTION_URL_INVALID"
   | "AGENT_SUBSCRIPTION_NOT_FOUND"
@@ -464,6 +507,7 @@ export type BackendErrorCode =
   | "SYNC_CROSS_OS_PROFILE"
   | "SYNC_EPHEMERAL_PROFILE"
   | "SYNC_TOMBSTONE_NOT_CLEARED"
+  | "PROFILE_DELETED"
   | "SYNC_NOT_ENABLED"
   // Proxy and VPN route checks and route health.
   | "PROXY_UPSTREAM_UNREACHABLE"
@@ -482,6 +526,14 @@ export function leaseExpiryTime(expiresAt: string | undefined): string {
   const date = expiresAt ? new Date(expiresAt) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+/** The day new credits come, for a sentence. Empty when it is not known. */
+function creditsReset(resetsAt: string | undefined): string {
+  const date = resetsAt ? new Date(resetsAt) : null;
+  return date && date.getTime() > Date.now()
+    ? creditDay(resetsAt, i18next.language)
+    : "";
 }
 
 /**
@@ -631,6 +683,26 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.proxyRotationFailed", {
         status: parsed.params?.status ?? "",
       });
+    case "PROXY_CHAIN_BROKEN":
+      return t("backendErrors.proxyChainBroken");
+    case "PROXY_CHAIN_SHARE_LINK":
+      return t("backendErrors.proxyChainShareLink");
+    case "PROXY_CHAIN_LOOP":
+      return t("backendErrors.proxyChainLoop");
+    case "PROXY_CHAIN_TOO_LONG":
+      return t("backendErrors.proxyChainTooLong", {
+        max: parsed.params?.max ?? "",
+      });
+    case "PROXY_CHAIN_IN_USE":
+      return t("backendErrors.proxyChainInUse", {
+        proxy: parsed.params?.proxy ?? "",
+      });
+    case "PROXY_CHAIN_HOP_FAILED":
+      return t("backendErrors.proxyChainHopFailed", {
+        proxy: parsed.params?.proxy ?? "",
+      });
+    case "PROXY_CHAIN_LOCAL_ONLY":
+      return t("backendErrors.proxyChainLocalOnly");
     case "BYPASS_RULE_INVALID":
       return t("backendErrors.bypassRuleInvalid", {
         rule: parsed.params?.rule ?? "",
@@ -824,6 +896,24 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.profileRouteRequired");
     case "PROFILE_ROUTE_UNAVAILABLE":
       return t("backendErrors.profileRouteUnavailable");
+    case "TELEGRAM_TOKEN_INVALID":
+      return t("backendErrors.telegramTokenInvalid");
+    case "TELEGRAM_TOKEN_REFUSED":
+      return t("backendErrors.telegramTokenRefused");
+    case "TELEGRAM_UNREACHABLE":
+      return t("backendErrors.telegramUnreachable");
+    case "TELEGRAM_BOT_SHARED":
+      return t("backendErrors.telegramBotShared");
+    case "TELEGRAM_BLOCKED":
+      return t("backendErrors.telegramBlocked");
+    case "TELEGRAM_REFUSED":
+      return t("backendErrors.telegramRefused");
+    case "TELEGRAM_NOT_CONNECTED":
+      return t("backendErrors.telegramNotConnected");
+    case "TELEGRAM_WEBHOOK_SET":
+      return t("backendErrors.telegramWebhookSet", {
+        host: parsed.params?.host ?? "",
+      });
     case "SYSTEM_PROXY_UNREACHABLE":
       return t("backendErrors.systemProxyUnreachable", {
         proxy: parsed.params?.proxy ?? "",
@@ -1285,6 +1375,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       });
     case "AGENT_SESSION_NOT_FOUND":
       return t("backendErrors.agentSessionNotFound");
+    case "AGENT_NOT_ANSWERED":
+      return t("backendErrors.agentNotAnswered");
     case "AGENT_NOT_ENTITLED":
     case "AGENT_NOT_ENABLED":
       return t("backendErrors.agentNotEntitled");
@@ -1294,14 +1386,62 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.desktopRefused");
     case "RUN_LOST":
       return t("backendErrors.runLost");
+    case "ACCOUNT_CLOSED":
+      return t("backendErrors.accountClosed");
+    case "STORAGE_OPEN":
+      return t("backendErrors.storageOpen");
+    case "CLOUD_PROFILES_NOT_ENTITLED":
+      return t("backendErrors.cloudProfilesNotEntitled");
+    case "CLOUD_PROFILES_UNAVAILABLE":
+      return t("backendErrors.cloudProfilesUnavailable");
+    case "CLOUD_SYNC_HAS_PRICE":
+      return t("backendErrors.cloudSyncHasPrice");
+    case "TEAM_ROLE_FORBIDDEN":
+      return t("cloudProfiles.blocked.role");
     case "NO_CREDITS":
-      return t("backendErrors.noCredits");
+      return creditsReset(parsed.params?.resetsAt)
+        ? t("backendErrors.noCreditsUntil", {
+            date: creditsReset(parsed.params?.resetsAt),
+          })
+        : t("backendErrors.noCredits");
+    case "FREE_CREDITS_BLOCKED":
+      return t("credits.free.blocked", {
+        date: creditMoment(parsed.params?.resetsAt, i18next.language),
+      });
+    case "FREE_CREDITS_OTHER_ACCOUNT":
+      return t("credits.free.otherAccount", {
+        date: freeCreditDay(parsed.params?.resetsAt, i18next.language),
+      });
+    case "FREE_CREDITS_NETWORK_LIMIT":
+      return t("credits.free.networkLimit");
+    case "FREE_CREDITS_UPDATE_BROWSER":
+      return t("credits.free.updateBrowser");
     case "AGENT_PLAN_REQUIRED":
       return t("backendErrors.agentPlanRequired");
     case "TASK_BUDGET":
       return t("backendErrors.taskBudget");
+    case "AGENT_UPDATE_BROWSER":
+      return t("backendErrors.agentUpdateBrowser");
+    case "AGENT_NO_BROWSER_UPDATE":
+      return t("backendErrors.agentNoBrowserUpdate");
+    case "AGENT_BROWSER_UPDATE_FAILED":
+      return t("backendErrors.agentBrowserUpdateFailed");
     case "AGENT_UNSUPPORTED":
       return t("backendErrors.agentUnsupported");
+    case "WEB_CODE_WRONG":
+      return t("backendErrors.webCodeWrong");
+    case "WEB_CODE_WAIT":
+      return t("backendErrors.webCodeWait");
+    case "WEB_CODES_TOO_MANY":
+      return t("backendErrors.webCodesTooMany");
+    case "ACCESS_CODE_ELSEWHERE":
+      return t("backendErrors.accessCodeElsewhere");
+    case "ACCESS_LIST_UNAVAILABLE":
+      return t("backendErrors.accessListUnavailable");
+    case "AGENT_PLAN_ASKS":
+      return t("backendErrors.agentPlanAsks");
+    case "AGENT_NOT_DUE":
+      return t("backendErrors.agentNotDue");
     case "AGENT_BUSY":
       return t("backendErrors.agentBusy");
     case "AGENT_TOKEN_REQUIRED":
@@ -1320,6 +1460,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.agentApprovalClosed");
     case "AGENT_BROWSER_UNREACHABLE":
       return t("backendErrors.agentBrowserUnreachable");
+    case "AGENT_APP_CLOSED":
+      return t("backendErrors.agentAppClosed");
     case "AGENT_BROWSER_CLOSED":
       return t("backendErrors.agentBrowserClosed");
     case "AGENT_TASK_SILENT":
@@ -1362,6 +1504,16 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.agentNoteNotFound");
     case "AGENT_PLAYBOOK_INVALID":
       return t("backendErrors.agentPlaybookInvalid");
+    case "TEMPLATE_NOT_FOUND":
+      return t("backendErrors.templateNotFound");
+    case "TEMPLATE_READ_ONLY":
+      return t("backendErrors.templateReadOnly");
+    case "TEMPLATE_LIMIT":
+      return t("backendErrors.templateLimit");
+    case "AGENT_TEMPLATE_INVALID":
+      return t("backendErrors.agentTemplateInvalid");
+    case "AGENT_TEMPLATES_UNREADABLE":
+      return t("backendErrors.agentTemplatesUnreadable");
     case "AGENT_PLAYBOOK_READ_ONLY":
       return t("backendErrors.agentPlaybookReadOnly");
     case "AGENT_PLAYBOOK_NOT_FOUND":
@@ -1588,6 +1740,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.syncCrossOsProfile");
     case "SYNC_EPHEMERAL_PROFILE":
       return t("backendErrors.syncEphemeralProfile");
+    case "PROFILE_DELETED":
+      return t("backendErrors.profileDeleted");
     case "SYNC_TOMBSTONE_NOT_CLEARED":
       return t("backendErrors.syncTombstoneNotCleared");
     case "SYNC_NOT_ENABLED":

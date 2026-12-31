@@ -9,7 +9,6 @@ import {
   LuEllipsis,
   LuInfo,
   LuKeyboard,
-  LuLayoutGrid,
   LuLightbulb,
   LuMessageSquareHeart,
   LuPlug,
@@ -49,7 +48,6 @@ export type AppPage =
   | "account"
   | "import"
   | "shortcuts"
-  | "previews"
   | "trash";
 
 /** The Settings gear as a fidget spinner. */
@@ -159,7 +157,6 @@ export const PAGE_ICONS: Record<AppPage, PageIcon> = {
   account: LuCloud,
   import: LuDownload,
   shortcuts: LuKeyboard,
-  previews: LuLayoutGrid,
   trash: LuTrash2,
   settings: LuSettings,
 };
@@ -167,16 +164,15 @@ export const PAGE_ICONS: Record<AppPage, PageIcon> = {
 /** Rail order, top to bottom: page transitions move in this direction. */
 const PAGE_ORDER: AppPage[] = [
   "profiles",
+  "agent",
   "proxies",
   "extensions",
   "groups",
   "cookieBot",
-  "agent",
   "integrations",
   "account",
   "import",
   "shortcuts",
-  "previews",
   "trash",
   "settings",
 ];
@@ -246,6 +242,7 @@ interface RailItem {
 
 const TOP_ITEMS: RailItem[] = [
   { page: "profiles", labelKey: "rail.profiles", anchor: "rail-profiles" },
+  { page: "agent", labelKey: "rail.agent", anchor: "rail-agent" },
   { page: "proxies", labelKey: "rail.network", anchor: "rail-proxies" },
   {
     page: "extensions",
@@ -254,7 +251,6 @@ const TOP_ITEMS: RailItem[] = [
   },
   { page: "groups", labelKey: "rail.groups", anchor: "rail-groups" },
   { page: "cookieBot", labelKey: "rail.cookieBot", anchor: "rail-cookieBot" },
-  { page: "agent", labelKey: "rail.agent", anchor: "rail-agent" },
   {
     page: "integrations",
     labelKey: "rail.integrations",
@@ -287,13 +283,6 @@ const MORE_PAGES: Array<MoreMenuItem & { page: AppPage }> = [
     hintKey: "rail.more.keyboardShortcutsHint",
   },
   {
-    id: "previews",
-    page: "previews",
-    Icon: PAGE_ICONS.previews,
-    labelKey: "rail.more.previews",
-    hintKey: "rail.more.previewsHint",
-  },
-  {
     id: "trash",
     page: "trash",
     Icon: PAGE_ICONS.trash,
@@ -302,8 +291,7 @@ const MORE_PAGES: Array<MoreMenuItem & { page: AppPage }> = [
   },
 ];
 
-const MORE_ITEM_CLASS =
-  "gap-2 px-2 py-1.5 focus:bg-foreground/5 focus:text-foreground";
+const MORE_ITEM_CLASS = "gap-2 px-2 py-1.5";
 
 export function RailNav({
   currentPage,

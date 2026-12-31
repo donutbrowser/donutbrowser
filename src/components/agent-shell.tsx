@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import {
   createContext,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type Ref,
   useCallback,
@@ -26,12 +27,15 @@ const COMPACT_PX = 1000;
 
 interface ShellState {
   narrow: boolean;
+  /** Under a header that already names the pane. */
+  nested: boolean;
   openSidebar: () => void;
   closeSidebar: () => void;
 }
 
 const ShellContext = createContext<ShellState>({
   narrow: false,
+  nested: false,
   openSidebar: () => {},
   closeSidebar: () => {},
 });
@@ -99,7 +103,7 @@ export function AgentShell({
     setDrawer(false);
   }, []);
   const state = useMemo(
-    () => ({ narrow, openSidebar, closeSidebar }),
+    () => ({ narrow, nested: false, openSidebar, closeSidebar }),
     [narrow, openSidebar, closeSidebar],
   );
 
@@ -165,6 +169,22 @@ export function AgentShell({
   );
 }
 
+const NESTED: ShellState = {
+  narrow: false,
+  nested: true,
+  openSidebar: () => {},
+  closeSidebar: () => {},
+};
+
+/** A pane under a header that has the page's sidebar control already. */
+export function NestedPane({ children }: { children: ReactNode }) {
+  return (
+    <ShellContext.Provider value={NESTED}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+    </ShellContext.Provider>
+  );
+}
+
 /** Opens the sidebar on a narrow page; renders nothing on a wide one. */
 export function SidebarToggle() {
   const { t } = useTranslation();
@@ -221,6 +241,7 @@ export function SearchField({
   placeholder,
   slot,
   className,
+  onKeyDown,
 }: {
   ref?: Ref<HTMLInputElement>;
   value: string;
@@ -228,6 +249,8 @@ export function SearchField({
   placeholder: string;
   slot: string;
   className?: string;
+  /** Keys the field does not take itself, such as an arrow into a list. */
+  onKeyDown?: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
 }) {
   return (
     <label
@@ -251,7 +274,9 @@ export function SearchField({
           if (event.key === "Escape" && value) {
             event.stopPropagation();
             onChange("");
+            return;
           }
+          onKeyDown?.(event);
         }}
         className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
       />

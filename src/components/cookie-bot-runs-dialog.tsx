@@ -1,6 +1,11 @@
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import {
+  CookieBotProgress,
+  restingUntil,
+  useBrought,
+} from "@/components/cookie-bot-progress";
+import {
   formatDateTime,
   formatDuration,
   hasRunCounters,
@@ -74,7 +79,8 @@ export function CookieBotRunsDialog({
   profileName,
   onRunCancelled,
 }: CookieBotRunsDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const broughtOf = useBrought();
   const [runs, setRuns] = React.useState<CookieBotRun[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -133,6 +139,13 @@ export function CookieBotRunsDialog({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
+          {profileId && (
+            <CookieBotProgress
+              profileId={profileId}
+              stamp={runs[0]?.id}
+              className="mb-3"
+            />
+          )}
           {error ? (
             <p className="py-8 text-center text-sm text-destructive-text">
               {error}
@@ -165,6 +178,9 @@ export function CookieBotRunsDialog({
                   </TableHead>
                   <TableHead className={DATA_TABLE_CLASSES.head}>
                     {t("cookieBot.history.columnSites")}
+                  </TableHead>
+                  <TableHead className={DATA_TABLE_CLASSES.head}>
+                    {t("cookieBot.brought.column")}
                   </TableHead>
                   <TableHead className={cn(DATA_TABLE_CLASSES.head, "w-40")}>
                     {t("cookieBot.history.columnStatus")}
@@ -215,8 +231,28 @@ export function CookieBotRunsDialog({
                           </span>
                         )}
                       </TableCell>
+                      <TableCell
+                        data-slot="cookie-bot-brought"
+                        className="py-1.5 text-xs tabular-nums"
+                      >
+                        {broughtOf(run.brought) ?? (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                        {run.note === "nothing_new" && (
+                          <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">
+                            {t("cookieBot.brought.nothingNew")}
+                          </span>
+                        )}
+                      </TableCell>
                       <TableCell className="py-1.5 text-xs">
                         <RunStatusBadge status={run.status} />
+                        {restingUntil(run, i18n.language) && (
+                          <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">
+                            {t("cookieBot.plan.resting", {
+                              time: restingUntil(run, i18n.language),
+                            })}
+                          </span>
+                        )}
                         {run.outcome_code && (
                           <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">
                             {outcomeLabel(t, run.outcome_code)}

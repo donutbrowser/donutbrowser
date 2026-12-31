@@ -26,6 +26,10 @@ export type TipAction =
   /** Puts an example query in the profile search box. */
   | { kind: "search"; query: string }
   | { kind: "createProfile" }
+  /** The profiles as tiles. */
+  | { kind: "grid" }
+  /** The review that sorts profiles into groups. */
+  | { kind: "sortIntoGroups" }
   | { kind: "totp" }
   /** The agent page, on a new chat or on the templates gallery. */
   | { kind: "agent"; pane: "new" | "templates" };
@@ -54,7 +58,11 @@ export type TipId =
   | "commandPalette"
   | "searchSyntax"
   | "shortcuts"
+  | "livePictures"
+  | "longPress"
+  | "tileSize"
   | "groups"
+  | "sortGroups"
   | "statuses"
   | "templates"
   | "extensionGroups"
@@ -93,6 +101,10 @@ export type NotedFeature = Extract<
   | "importProfiles"
   | "totp"
   | "synchronizer"
+  | "livePictures"
+  | "longPress"
+  | "tileSize"
+  | "sortGroups"
 >;
 
 /** The profile fields the relevance checks read. */
@@ -272,6 +284,27 @@ export const TIPS: readonly TipDefinition[] = [
     inUse: noted("shortcuts"),
   },
   {
+    id: "livePictures",
+    section: "everyday",
+    action: { kind: "grid" },
+    anchors: ["tile", "profile-view", "rail-profiles"],
+    inUse: noted("livePictures"),
+  },
+  {
+    id: "longPress",
+    section: "everyday",
+    action: { kind: "grid" },
+    anchors: ["tile", "profile-view", "rail-profiles"],
+    inUse: noted("longPress"),
+  },
+  {
+    id: "tileSize",
+    section: "everyday",
+    action: { kind: "grid" },
+    anchors: ["tile-size", "profile-view", "rail-profiles"],
+    inUse: noted("tileSize"),
+  },
+  {
     id: "groups",
     section: "everyday",
     editsTeamData: true,
@@ -282,11 +315,19 @@ export const TIPS: readonly TipDefinition[] = [
       anyProfile(usage, (profile) => !!profile.group_id),
   },
   {
+    id: "sortGroups",
+    section: "everyday",
+    editsTeamData: true,
+    action: { kind: "sortIntoGroups" },
+    anchors: ["group-strip", "rail-groups"],
+    inUse: noted("sortGroups"),
+  },
+  {
     id: "statuses",
     section: "everyday",
     editsTeamData: true,
     action: { kind: "page", page: "profiles" },
-    anchors: ["column-state", "row-inspect", "rail-profiles"],
+    anchors: ["column-state", "row-status", "row-inspect", "rail-profiles"],
     inUse: (usage) => anyProfile(usage, (profile) => !!profile.status_id),
   },
   {
@@ -319,7 +360,7 @@ export const TIPS: readonly TipDefinition[] = [
     id: "proxyCheck",
     section: "network",
     action: { kind: "page", page: "proxies" },
-    anchors: ["column-proxy", "rail-proxies"],
+    anchors: ["column-proxy", "row-proxy", "rail-proxies"],
     inUse: (usage) => usage.proxyChecked === true,
   },
   {
@@ -416,6 +457,13 @@ export const TIPS: readonly TipDefinition[] = [
     inUse: (usage) => usage.feedbackSent === true,
   },
   {
+    id: "remoteControl",
+    section: "connect",
+    action: { kind: "page", page: "integrations" },
+    anchors: ["rail-integrations"],
+    inUse: (usage) => usage.remoteControlEnabled === true,
+  },
+  {
     id: "cloudBackup",
     section: "plan",
     action: { kind: "page", page: "account" },
@@ -466,7 +514,7 @@ export const TIPS: readonly TipDefinition[] = [
     section: "plan",
     action: { kind: "page", page: "agent" },
     anchors: ["rail-agent"],
-    requires: "remoteControl",
+    requires: "browserAutomation",
     inUse: (usage) => usage.agentUsed === true,
   },
   {
@@ -476,14 +524,6 @@ export const TIPS: readonly TipDefinition[] = [
     anchors: ["rail-account"],
     requires: "teamCollaboration",
     inUse: (usage) => usage.inTeam,
-  },
-  {
-    id: "remoteControl",
-    section: "plan",
-    action: { kind: "page", page: "integrations" },
-    anchors: ["rail-integrations"],
-    requires: "remoteControl",
-    inUse: (usage) => usage.remoteControlEnabled === true,
   },
 ];
 
@@ -576,7 +616,12 @@ export function pickInlineTip(
  * The coach mark on that page then shows no action button: it points at
  * where the feature is.
  */
-export function actionStaysOn(action: TipAction, page: AppPage): boolean {
+export function actionStaysOn(
+  action: TipAction,
+  page: AppPage,
+  view: "grid" | "table" = "grid",
+): boolean {
+  if (action.kind === "grid") return page === "profiles" && view === "grid";
   return action.kind === "page" && action.page === page;
 }
 

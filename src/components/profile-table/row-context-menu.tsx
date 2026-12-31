@@ -1,10 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
+import type { IconType } from "react-icons";
 import {
+  LuActivity,
   LuAppWindow,
   LuCloud,
   LuCopy,
+  LuEye,
+  LuEyeOff,
   LuFolderInput,
   LuInfo,
   LuLock,
@@ -13,6 +17,7 @@ import {
   LuPin,
   LuPinOff,
   LuPlay,
+  LuSlidersHorizontal,
   LuSquare,
   LuSquareStack,
   LuTrash2,
@@ -23,6 +28,9 @@ import {
   ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
 import { keyToken } from "@/lib/shortcuts";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
@@ -39,6 +47,18 @@ export interface RowMenuActions {
   onShowWindow?: () => void;
   onOpenDetails: () => void;
   onRename: () => void;
+  /** The facts a tile can change in place, where there are no cells. */
+  changes?: {
+    id: string;
+    label: string;
+    /** On the first level of the menu, with this icon. */
+    icon?: IconType;
+    onSelect: () => void;
+  }[];
+  onOpenTraffic?: () => void;
+  /** Hides or shows the live picture of this one profile. */
+  onTogglePicture?: () => void;
+  isPictureHidden?: boolean;
   onDuplicate?: () => void;
   onMoveToGroup?: () => void;
   isPinned: boolean;
@@ -130,10 +150,60 @@ export function RowContextMenuContent({
           {t("profileTable.menu.showWindow")}
         </ContextMenuItem>
       )}
+      {actions.onTogglePicture && (
+        <ContextMenuItem
+          data-slot="profile-row-picture"
+          onSelect={actions.onTogglePicture}
+        >
+          {actions.isPictureHidden ? <LuEye /> : <LuEyeOff />}
+          {actions.isPictureHidden
+            ? t("profileTable.menu.showPicture")
+            : t("profileTable.menu.hidePicture")}
+        </ContextMenuItem>
+      )}
       <ContextMenuItem onSelect={actions.onOpenDetails}>
         <LuInfo />
         {t("profileTable.menu.openDetails")}
       </ContextMenuItem>
+      {actions.onOpenTraffic && (
+        <ContextMenuItem
+          data-slot="profile-row-traffic"
+          onSelect={actions.onOpenTraffic}
+        >
+          <LuActivity />
+          {t("traffic.title")}
+        </ContextMenuItem>
+      )}
+      {actions.changes?.map(
+        ({ id, label, icon: Icon, onSelect }) =>
+          Icon && (
+            <ContextMenuItem key={id} data-change={id} onSelect={onSelect}>
+              <Icon />
+              {label}
+            </ContextMenuItem>
+          ),
+      )}
+      {actions.changes?.some((change) => !change.icon) && (
+        <ContextMenuSub>
+          <ContextMenuSubTrigger data-slot="profile-row-change">
+            <LuSlidersHorizontal />
+            {t("profileTable.menu.change")}
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent>
+            {actions.changes
+              .filter((change) => !change.icon)
+              .map((change) => (
+                <ContextMenuItem
+                  key={change.id}
+                  data-change={change.id}
+                  onSelect={change.onSelect}
+                >
+                  {change.label}
+                </ContextMenuItem>
+              ))}
+          </ContextMenuSubContent>
+        </ContextMenuSub>
+      )}
       <ContextMenuItem
         disabled={!actions.canRename}
         onSelect={actions.onRename}

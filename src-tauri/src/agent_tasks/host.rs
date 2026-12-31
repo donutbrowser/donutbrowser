@@ -552,6 +552,8 @@ fn save_request(
     effort: current.and_then(|routine| routine.effort),
     pace: current.and_then(|routine| routine.pace),
     caps: current.and_then(|routine| routine.caps),
+    // The agent never gives itself more: a new one asks.
+    autonomy: current.map_or(Some(Autonomy::Ask), |routine| routine.autonomy),
     output: current.and_then(|routine| routine.output.clone()),
     playbook_ids: current
       .map(|routine| routine.playbook_ids.clone())
@@ -688,6 +690,7 @@ async fn conclude(
     // The turn ended meanwhile; the engine let the call go.
     return;
   }
+  super::answers::note(super::answers::key(task_id, call_id));
   log::info!(
     "Agent host call answered chat={chat_id} method={method} answer={}",
     match &reply_with {
@@ -777,6 +780,76 @@ pub async fn answer_agent_chat_host_call(
     }
     Err(e) => Err(e),
   }
+}
+
+/// The profiles a waiting change acts in, its task, and its schedule, for
+/// a person who reads it away from the window.
+pub fn change_details(chat_id: &str, call_id: &str) -> Option<ChangeDetails> {
+  let turn = chat::current_turn(chat_id).ok()?;
+  let call = turn
+    .host_calls
+    .iter()
+    .find(|call| call.call_id == call_id && call.state == CallState::Pending)?;
+  Some(match &call.request {
+    HostRequest::SaveRoutine { routine, .. } => ChangeDetails {
+      profile_ids: routine.profile_ids.clone(),
+      prompt: Some(routine.prompt.clone()),
+      schedule: routine.schedule.clone(),
+    },
+    HostRequest::RunRoutine { profile_ids, .. } => ChangeDetails {
+      profile_ids: profile_ids.clone(),
+      ..ChangeDetails::default()
+    },
+    HostRequest::DeleteRoutine { .. } => ChangeDetails::default(),
+    HostRequest::RunTask {
+      prompt,
+      profile_ids,
+      ..
+    } => ChangeDetails {
+      profile_ids: profile_ids.clone(),
+      prompt: Some(prompt.clone()),
+      schedule: None,
+    },
+  })
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ChangeDetails {
+  pub profile_ids: Vec<String>,
+  pub prompt: Option<String>,
+  pub schedule: Option<RoutineSchedule>,
+}
+
+/// Answer a change as the agent asked for it, completed the way its card in
+/// the window completes it: this device's time zone for a schedule without
+/// one, and no schedule where the plan has none.
+pub async fn answer_as_asked(
+  chat_id: String,
+  call_id: String,
+  approve: bool,
+) -> Result<(), String> {
+  if !approve {
+    return answer_agent_chat_host_call(chat_id, call_id, None).await;
+  }
+  let turn = chat::current_turn(&chat_id)?;
+  let mut request = turn
+    .host_calls
+    .iter()
+    .find(|call| call.call_id == call_id && call.state == CallState::Pending)
+    .ok_or_else(|| crate::backend_error("AGENT_APPROVAL_UNKNOWN"))?
+    .request
+    .clone();
+  if let HostRequest::SaveRoutine { routine, .. } = &mut request {
+    if !super::can_schedule().await {
+      routine.schedule = None;
+    }
+    if let Some(schedule) = &mut routine.schedule {
+      if schedule.timezone.is_empty() {
+        schedule.timezone = iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".to_string());
+      }
+    }
+  }
+  answer_agent_chat_host_call(chat_id, call_id, Some(request)).await
 }
 
 #[cfg(test)]

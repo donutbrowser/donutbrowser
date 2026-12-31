@@ -1,14 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import type { TFunction } from "i18next";
-import { animate, motion, useReducedMotion } from "motion/react";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { IconType } from "react-icons";
 import {
@@ -20,6 +12,7 @@ import {
   LuClock,
   LuLoaderCircle,
 } from "react-icons/lu";
+import { RollingNumber } from "@/components/credits/rolling-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +22,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { parseBackendError, translateBackendError } from "@/lib/backend-errors";
+import { setProfileSync } from "@/lib/cloud-profiles";
 import {
   type CookieBotRun,
   type CookieBotSchedule,
@@ -371,57 +365,6 @@ export function useNow(intervalMs: number, active = true): number {
   return now;
 }
 
-/**
- * A number that counts to its new value when it changes. The first paint is
- * the true value; only later changes animate, and reduced motion jumps.
- */
-export function TickingNumber({
-  value,
-  format,
-  className,
-}: {
-  value: number;
-  format: (value: number) => string;
-  className?: string;
-}) {
-  const reduceMotion = useReducedMotion();
-  const ref = useRef<HTMLSpanElement>(null);
-  const shown = useRef(value);
-  const formatRef = useRef(format);
-  formatRef.current = format;
-  const text = format(value);
-
-  // The text is written here rather than rendered, so a frame of the count
-  // never fights React over the same text node.
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const from = shown.current;
-    if (reduceMotion || from === value || !Number.isFinite(from)) {
-      shown.current = value;
-      node.textContent = text;
-      return;
-    }
-    const controls = animate(from, value, {
-      duration: 0.6,
-      ease: MOTION_EASE_OUT,
-      onUpdate: (latest) => {
-        shown.current = latest;
-        node.textContent = formatRef.current(latest);
-      },
-      onComplete: () => {
-        shown.current = value;
-        node.textContent = formatRef.current(value);
-      },
-    });
-    return () => {
-      controls.stop();
-    };
-  }, [value, reduceMotion, text]);
-
-  return <span ref={ref} className={cn("tabular-nums", className)} />;
-}
-
 /* -------------------------------------------------------------------------- */
 /* Preflight                                                                  */
 /* -------------------------------------------------------------------------- */
@@ -544,11 +487,8 @@ export function preflightFixLabel(
 }
 
 /** Turning sync on is the one repair the dialog can perform by itself. */
-export function enableProfileSync(profileId: string): Promise<void> {
-  return invoke<void>("set_profile_sync_mode", {
-    profileId,
-    syncMode: "Regular",
-  });
+export function enableProfileSync(profile: BrowserProfile): Promise<boolean> {
+  return setProfileSync(profile, "Regular");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -772,6 +712,9 @@ export function sessionCloseReason(
       return t("cookieBot.closeReason.stoppedByUser");
     case "max_duration":
       return t("cookieBot.closeReason.maxDuration");
+    case "out of credits":
+    case "out_of_credits":
+      return t("cookieBot.outcome.quotaExhausted");
     default:
       // The vocabulary is the fleet's and it grows. An unknown reason still
       // beats no reason, but it is labelled so it does not read as a sentence.
@@ -1074,7 +1017,7 @@ export function RemoteHoursMeter({
         {isLoading ? (
           <Skeleton className="h-3.5 w-20" />
         ) : (
-          <TickingNumber
+          <RollingNumber
             value={remaining}
             format={(value) =>
               t("cookieBot.hours.left", {

@@ -125,7 +125,7 @@ export function ProxyExportDialog({ isOpen, onClose }: ProxyExportDialogProps) {
 
           <div className="space-y-2">
             <Label>{t("proxies.exportDialog.preview")}</Label>
-            <ScrollArea className="h-[clamp(120px,30vh,400px)] rounded-md border bg-muted/30">
+            <ScrollArea className="h-[clamp(120px,30vh,400px)] rounded-lg bg-foreground/5">
               {isLoading ? (
                 <div className="flex h-full items-center justify-center p-4 text-sm text-muted-foreground">
                   {t("common.buttons.loading")}

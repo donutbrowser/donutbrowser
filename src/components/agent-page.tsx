@@ -1,12 +1,11 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuLogIn } from "react-icons/lu";
+import { AgentSignedOut } from "@/components/agent-chat/signed-out";
 import {
   type AgentView,
   AgentWorkspace,
   type ChatSeed,
 } from "@/components/agent-chat/workspace";
-import { SetupPanel } from "@/components/agent-console-parts";
 import { AgentShell } from "@/components/agent-shell";
 import {
   ConnectedAgentsNav,
@@ -14,7 +13,6 @@ import {
   type ConsoleTab,
   useConnectedAgents,
 } from "@/components/connected-agents";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SoftFields } from "@/components/ui/field-variant";
 import type { AgentConsole } from "@/hooks/use-agent-console";
@@ -41,6 +39,9 @@ interface AgentPageProps {
   /** Opens Integrations on its remote tab. */
   onConnectAgent: () => void;
   onOpenAccount: () => void;
+  onOpenSignIn: () => void;
+  /** The agent's chat or run in view, or null. */
+  onTaskShown: (id: string | null) => void;
   agent: AgentAvailability;
   /**
    * Opens a new chat, from a profile's menu or the command palette, or a run
@@ -50,8 +51,9 @@ interface AgentPageProps {
 }
 
 /**
- * The agent page. With the agent: chats first, and connected agents from the
- * sidebar. Without it: the console of agents connected over remote control.
+ * The agent page: chats first, and connected agents from the sidebar. Signed
+ * out it says what the agent does. An account whose cloud has no agent gets
+ * the console of agents connected over remote control.
  */
 export function AgentPage({
   isOpen,
@@ -64,6 +66,8 @@ export function AgentPage({
   agentConsole,
   onConnectAgent,
   onOpenAccount,
+  onOpenSignIn,
+  onTaskShown,
   agent,
   chatSeed,
 }: AgentPageProps) {
@@ -94,23 +98,7 @@ export function AgentPage({
 
   const body = () => {
     if (!cloudUser) {
-      return (
-        <SetupPanel
-          testId="agent-setup-signed-out"
-          icon={<LuLogIn />}
-          title={t("agent.setup.signedOutTitle")}
-          body={t("agent.setup.signedOutBody")}
-        >
-          <Button
-            size="sm"
-            className="h-8 rounded-lg text-xs"
-            data-testid="agent-setup-sign-in"
-            onClick={onOpenAccount}
-          >
-            {t("agent.setup.signedOutAction")}
-          </Button>
-        </SetupPanel>
-      );
+      return <AgentSignedOut onSignIn={onOpenSignIn} />;
     }
     if (agent.entitled) {
       return (
@@ -125,6 +113,7 @@ export function AgentPage({
           integrations={hasAgentIntegrations(cloudUser)}
           seed={chatSeed}
           onConnectAgent={onConnectAgent}
+          onTaskShown={onTaskShown}
           onOpenAccount={onOpenAccount}
         />
       );

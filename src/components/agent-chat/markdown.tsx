@@ -54,15 +54,13 @@ const COMPONENTS: Components = {
     </ol>
   ),
   h1: ({ children }) => (
-    <h3 className="mt-3 mb-1.5 text-base font-semibold first:mt-0">
-      {children}
-    </h3>
+    <h3 className="mt-3 mb-1.5 text-base font-medium first:mt-0">{children}</h3>
   ),
   h2: ({ children }) => (
-    <h4 className="mt-3 mb-1.5 text-sm font-semibold first:mt-0">{children}</h4>
+    <h4 className="mt-3 mb-1.5 text-sm font-medium first:mt-0">{children}</h4>
   ),
   h3: ({ children }) => (
-    <h5 className="mt-3 mb-1 text-sm font-semibold first:mt-0">{children}</h5>
+    <h5 className="mt-3 mb-1 text-sm font-medium first:mt-0">{children}</h5>
   ),
   blockquote: ({ children }) => (
     <blockquote className="my-2 rounded-lg bg-foreground/5 px-3 py-1.5 text-muted-foreground">

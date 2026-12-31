@@ -56,6 +56,9 @@ pub enum ExitReachability {
     /// Which part of the config it came from: "proxy" or "VPN".
     source: &'static str,
   },
+  /// A proxy that is reached through another one. The relay for that runs on
+  /// this computer, and a remote host would connect past the first proxy.
+  Chained,
   /// Configured, but this code could not determine the host.
   ///
   /// Treated as unreachable by [`ExitReachability::is_remote`] — see the
@@ -85,6 +88,10 @@ impl ExitReachability {
          run, so the fleet cannot dial it however reachable its server is. An HTTP, HTTPS, SOCKS \
          or WireGuard exit works."
       )),
+      ExitReachability::Chained => Some(
+        "The proxy for this profile connects through another proxy, which only this computer does."
+          .to_string(),
+      ),
       ExitReachability::Unknown { reason, source } => Some(format!(
         "The {source} for this profile could not be read ({reason}), so we cannot confirm a \
          remote host could use it."
@@ -290,6 +297,9 @@ fn unsupported_remote_kind(settings: &crate::browser::ProxySettings) -> Option<S
 /// at. (`proxy_exit_host` still resolves a VLESS server, because "which machine
 /// does this dial" remains a real question for a log line.)
 pub fn classify_proxy(settings: &crate::browser::ProxySettings) -> ExitReachability {
+  if settings.via.is_some() {
+    return ExitReachability::Chained;
+  }
   if let Some(kind) = unsupported_remote_kind(settings) {
     return ExitReachability::UnsupportedKind {
       kind,
@@ -347,6 +357,7 @@ mod tests {
       username: None,
       password: None,
       vless_uri: None,
+      via: None,
     }
   }
 

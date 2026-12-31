@@ -1,0 +1,435 @@
+// The first final set. It gave 88.2 % at first sight, and was then used to find
+// what was not learned. second.txt is the one that counts.
+## en etsy and ebay seller |
+Etsy | Etsy Linen Loft | US etsy.com* google.com @2
+Etsy | Etsy Moss & Pine | US etsy.com* pinterest.com @2
+Etsy | Etsy Candle Co | GB etsy.com* @14
+Etsy | Etsy Bookbinder | CA etsy.com* @30
+eBay | eBay parts 1 | US ebay.com* paypal.com
+eBay | eBay parts 2 | US ebay.com* paypal.com
+eBay | eBay vintage | GB ebay.co.uk* 
+- | Accountant | US
+- | Netflix | US netflix.com*
+## en agency with six clients | Halcyon, Birchwood Dental
+Halcyon< | Halcyon - Meta | US facebook.com*
+Halcyon< | Halcyon - TikTok | US tiktok.com*
+Halcyon< | Halcyon - Google | US google.com
+Halcyon | Halcyon - Pinterest | US pinterest.com*
+Birchwood Dental< | Birchwood Dental Meta | US facebook.com*
+Birchwood Dental< | Birchwood Dental Yelp | US yelp.com*
+Birchwood Dental | Birchwood Dental Google | US
+Northgate | Northgate - Meta | CA facebook.com*
+Northgate | Northgate - LinkedIn | CA linkedin.com*
+Northgate | Northgate - Google | CA google.com
+Suki Ramen | Suki Ramen - Meta | US facebook.com*
+Suki Ramen | Suki Ramen - Yelp | US yelp.com*
+Suki Ramen | Suki Ramen - TikTok | US tiktok.com*
+- | Invoices | US stripe.com
+- | New client? | US
+## en private person | Work
+Work< | Work mail | outlook.com*
+Work< | Work Jira | atlassian.net*
+Private | Bank | chase.com*
+Private | Flights | skyscanner.com booking.com*
+Private | Doctor | 
+Private | Taxes | paypal.com
+- | YouTube no ads | youtube.com
+## en social manager by platform, names of people |
+Instagram | Cassidy | US instagram.com*
+Instagram | Devon | US instagram.com*
+Instagram | Marlowe | GB instagram.com*
+Instagram | Quinn | US instagram.com* google.com
+TikTok | Blair | US tiktok.com*
+TikTok | Emerson | US tiktok.com*
+TikTok | Lennox | CA tiktok.com*
+- | Arden | US
+- | Skyler | US github.com
+## en media buyer | FB farm, Trackers
+FB farm< | fb-us-101 | US facebook.com* #warm
+FB farm< | fb-us-102 | US facebook.com* #ready
+FB farm< | fb-de-103 | DE facebook.com* #banned
+FB farm | fb-us-104 | US facebook.com* #warm
+FB farm | fb-de-105 | DE facebook.com*
+FB farm | fb-fr-106 | FR facebook.com* #warm
+Trackers< | Voluum | voluum.com*
+Trackers< | Binom | binom.org*
+- | spy tool | adplexity.com
+- | gads-1 | US google.com
+- | gads-2 | US google.com
+## en airdrop hunter |
+zkSync | zksync 1 | zksync.io debank.com @4 ~9
+zkSync | zksync 2 | zksync.io debank.com @4 ~9
+zkSync | zksync 3 | zksync.io @4 ~9
+zkSync | zksync 4 | zksync.io @4 ~9
+Linea | linea-a | linea.build galxe.com @8 ~12
+Linea | linea-b | linea.build @8 ~12
+Linea | linea-c | linea.build galxe.com @8 ~12
+- | main wallet | binance.com*
+- | discord | discord.com*
+## en QA team | Chrome tests
+Chrome tests< | regression cart win | win browserstack.com
+Chrome tests< | regression cart mac | mac browserstack.com
+Chrome tests< | regression login win | win
+Chrome tests | regression login mac | mac
+Chrome tests | regression search | lin
+Localization | localization ja | JP
+Localization | localization ar | AE
+Localization | localization ko | KR
+- | Sentry | sentry.io*
+## en nothing in common |
+- | Harbor | US google.com
+- | ztest | 
+- | Uncle Bob | US facebook.com
+- | 4471 | DE
+- | old laptop | US amazon.com
+- | orange | GB
+- | meeting tues | US zoom.us
+- | qqq | 
+- | Priya | IN linkedin.com
+- | recipes | US pinterest.com
+## en only numbers |
+- | 1 | US facebook.com
+- | 2 | US amazon.com
+- | 3 | US
+- | 4 | DE google.com
+- | 5 | DE
+- | 6 | FR
+- | 7 | US
+- | 8 | GB
+- | 9 | US
+- | 10 | US reddit.com
+## en everything is the same shop account |
+- | Seller 1 | US amazon.com* @1
+- | Seller 2 | US amazon.com* @1
+- | Seller 3 | US amazon.com* @1
+- | Seller 4 | US amazon.com* @1
+- | Seller 5 | US amazon.com* @1
+- | Seller 6 | US amazon.com* @1
+- | Seller 7 | US amazon.com* @1
+## en recruiters | Sourcing
+Sourcing< | LinkedIn Maya | US linkedin.com*
+Sourcing< | LinkedIn Owen | US linkedin.com*
+Sourcing | LinkedIn Tess | US linkedin.com*
+Sourcing | LinkedIn Raj | IN linkedin.com*
+- | Payroll | US gusto.com*
+- | Canva | canva.com*
+## en sneaker reseller |
+StockX | StockX 1 | US stockx.com*
+StockX | StockX 2 | US stockx.com*
+StockX | StockX 3 | US stockx.com*
+StockX | StockX 4 | US stockx.com*
+Raffles | raffle NYC | US
+Raffles | raffle London | GB
+Raffles | raffle Paris | FR
+Raffles | raffle Tokyo | JP
+- | PayPal | US paypal.com*
+## en groups by market, plain names | UK, Germany, Spain
+UK< | Oliver | GB amazon.co.uk*
+UK< | Amelia | GB amazon.co.uk*
+UK< | George | GB amazon.co.uk*
+Germany< | Lukas | DE amazon.de*
+Germany< | Hanna | DE amazon.de*
+Spain< | Pablo | ES amazon.es*
+Spain< | Carmen | ES amazon.es*
+UK | Harry | GB amazon.co.uk*
+UK | Isla | GB amazon.co.uk*
+Germany | Finn | DE amazon.de*
+Spain | Javier | ES amazon.es*
+- | Backup | US
+## de Haendler | Kleinanzeigen, Privat
+Kleinanzeigen< | Kleinanzeigen Möbel | DE kleinanzeigen.de*
+Kleinanzeigen< | Kleinanzeigen Räder | DE kleinanzeigen.de*
+Kleinanzeigen | Kleinanzeigen Technik | DE kleinanzeigen.de*
+Kleinanzeigen | Kleinanzeigen Kinder | DE kleinanzeigen.de*
+Privat< | Sparkasse | DE sparkasse.de*
+Privat< | GMX | DE gmx.net*
+Privat | Urlaub | DE booking.com
+Privat | Versicherung | DE
+eBay | eBay Hauptkonto | DE ebay.de*
+eBay | eBay Zweitkonto | DE ebay.de*
+eBay | eBay Ersatzteile | DE ebay.de*
+- | Tor 3 | DE
+## de Werbeagentur |
+Autohaus Krämer | Autohaus Krämer Meta | DE facebook.com*
+Autohaus Krämer | Autohaus Krämer Google | DE google.com
+Autohaus Krämer | Autohaus Krämer Website | DE wordpress.com*
+Bäckerei Ott | Bäckerei Ott Meta | DE facebook.com*
+Bäckerei Ott | Bäckerei Ott Insta | DE instagram.com*
+Bäckerei Ott | Bäckerei Ott Website | DE wix.com*
+Physio Süd | Physio Süd Meta | DE facebook.com*
+Physio Süd | Physio Süd Google | DE
+Physio Süd | Physio Süd Jameda | DE jameda.de*
+- | Praktikant | DE
+- | Belege | DE
+## de Tester mit Tags |
+Login | Hase | win #login
+Login | Igel | mac #login
+Login | Dachs | lin #login
+Zahlung | Reh | win #zahlung
+Zahlung | Fuchs | mac #zahlung
+Zahlung | Luchs | win #zahlung
+Zahlung | Wolf | lin #zahlung
+- | Biber | win
+## de Durcheinander | Neu, Sonstiges
+Neu< | Test | DE
+Neu< | Oma | DE google.com
+Sonstiges< | blau | FR
+Sonstiges< | 0815 | DE
+- | Drucker | DE
+- | Peter alt | DE facebook.com
+- | asd | 
+- | Küche | DE pinterest.com
+- | Notebook | DE
+- | egal | US
+## de Wetten | Wetten
+Wetten< | bet365 Konto A | DE bet365.com*
+Wetten< | Tipico Anna | DE tipico.de*
+Wetten< | bwin | AT bwin.com*
+Wetten | Betano neu | DE betano.de*
+Wetten | Tipico Jens | DE tipico.de*
+Wetten | Unibet | DE unibet.de*
+- | Arbeit | DE outlook.com
+- | Steuer | DE elster.de*
+## de Standardnamen |
+- | Profil 1 | DE
+- | Profil 2 | DE amazon.de
+- | Profil 3 | AT
+- | Profil 4 | DE facebook.com
+- | Profil 5 | DE
+- | Neues Profil | DE
+- | Neues Profil 2 | CH
+## de Reiseblog |
+Reise | Reise Island | DE booking.com
+Reise | Reise Marokko | DE booking.com airbnb.de
+Reise | Reise Azoren | DE airbnb.de
+Reise | Reise Vietnam | DE skyscanner.de
+- | Blog | DE wordpress.com*
+- | Kamera | DE amazon.de
+- | Mutti | DE
+## ru смм агентство | Кофейня Бланш
+Кофейня Бланш< | Бланш инста | RU instagram.com*
+Кофейня Бланш< | Бланш вк | RU vk.com*
+Кофейня Бланш | Бланш телега | RU telegram.org*
+Фитнес Поток | Поток инста | RU instagram.com*
+Фитнес Поток | Поток вк | RU vk.com*
+Фитнес Поток | Поток тикток | RU tiktok.com*
+Мебель Дубрава | Дубрава вк | RU vk.com*
+Мебель Дубрава | Дубрава инста | RU instagram.com*
+Мебель Дубрава | Дубрава авито | RU avito.ru*
+- | Отчёты | RU
+## ru маркетплейсы | Вайлдберриз
+Вайлдберриз< | ВБ Иванов | RU wildberries.ru*
+Вайлдберриз< | ВБ Смирнова | RU wildberries.ru*
+Вайлдберриз | ВБ Петров | RU wildberries.ru*
+Вайлдберриз | ВБ Козлова | RU wildberries.ru*
+Озон | Озон Иванов | RU ozon.ru*
+Озон | Озон Смирнова | RU ozon.ru*
+Озон | Озон Петров | RU ozon.ru*
+- | Склад | RU
+- | 1С | RU
+## ru крипта |
+Кошельки | Кошелёк 1 | metamask.io @5
+Кошельки | Кошелёк 2 | metamask.io @5
+Кошельки | Кошелёк 3 | metamask.io uniswap.org @5
+Кошельки | Кошелёк 4 | uniswap.org @5
+Биржи | Биржа Байбит | bybit.com*
+Биржи | Биржа ОКХ | okx.com*
+Биржи | Биржа Бинанс | binance.com*
+- | Твиттер | x.com*
+## ru беспорядок |
+- | Новый профиль | RU
+- | Новый профиль 2 | RU yandex.ru
+- | вася | UA vk.com
+- | ноут | RU
+- | 123 | KZ
+- | красный | RU youtube.com
+- | хз | 
+- | для Лены | RU avito.ru
+- | акк | RU
+## ru ставки | Ставки, Личное
+Ставки< | Фонбет 1 | RU fonbet.ru*
+Ставки< | Винлайн 1 | RU winline.ru*
+Ставки< | Фонбет 2 | RU fonbet.ru*
+Ставки | Винлайн 2 | RU winline.ru*
+Ставки | Фонбет 3 | RU fonbet.ru*
+Личное< | Сбер | RU sberbank.ru*
+Личное< | Почта | RU mail.ru*
+Личное | Госуслуги | RU gosuslugi.ru*
+- | Музыка | RU
+## ru акки по гео |
+США | США 01 | US facebook.com*
+США | США 02 | US facebook.com*
+США | США 03 | US facebook.com*
+Польша | Польша 01 | PL facebook.com*
+Польша | Польша 02 | PL facebook.com*
+Польша | Польша 03 | PL facebook.com*
+Германия | Германия 01 | DE facebook.com*
+Германия | Германия 02 | DE facebook.com*
+Германия | Германия 03 | DE facebook.com*
+- | тех | RU
+## ja 運用代行 | カフェ青葉
+カフェ青葉< | 青葉 インスタ | JP instagram.com*
+カフェ青葉< | 青葉 X | JP x.com*
+カフェ青葉 | 青葉 LINE | JP line.me*
+美容室ルナ | ルナ インスタ | JP instagram.com*
+美容室ルナ | ルナ TikTok | JP tiktok.com*
+美容室ルナ | ルナ ホットペッパー | JP hotpepper.jp*
+- | 請求書 | JP
+- | 研修 | JP
+## ja 物販 |
+楽天 | 楽天 1号店 | JP rakuten.co.jp*
+楽天 | 楽天 2号店 | JP rakuten.co.jp*
+楽天 | 楽天 3号店 | JP rakuten.co.jp*
+アマゾン | アマゾン 本体 | JP amazon.co.jp*
+アマゾン | アマゾン 予備 | JP amazon.co.jp*
+アマゾン | アマゾン 米国 | US amazon.com*
+- | 銀行 | JP
+- | 仕入れメモ | JP
+## ja 個人 |
+- | メイン | JP google.com
+- | サブ | JP youtube.com
+- | 旅行 | JP jalan.net
+- | お母さん | JP
+- | ゲーム | JP
+- | 仮 | JP
+- | あ | JP
+## ja アカウント検証 | 検証
+検証< | 検証 ログイン | win
+検証< | 検証 決済 | win
+検証< | 検証 検索 | mac
+検証 | 検証 退会 | win
+検証 | 検証 通知 | mac
+- | 経費 | JP
+- | 田中 | JP
+## es agencia | Clínica Sol
+Clínica Sol< | Clínica Sol Facebook | ES facebook.com*
+Clínica Sol< | Clínica Sol Google | ES google.com
+Clínica Sol | Clínica Sol Instagram | ES instagram.com*
+Bodega Rivas | Bodega Rivas Facebook | ES facebook.com*
+Bodega Rivas | Bodega Rivas Instagram | ES instagram.com*
+Bodega Rivas | Bodega Rivas Tienda | ES shopify.com*
+Gimnasio Atlas | Gimnasio Atlas Facebook | MX facebook.com*
+Gimnasio Atlas | Gimnasio Atlas TikTok | MX tiktok.com*
+Gimnasio Atlas | Gimnasio Atlas Web | MX wix.com*
+- | Facturas | ES
+## es vendedor en mercado libre | Mercado Libre
+Mercado Libre< | ML México | MX mercadolibre.com.mx*
+Mercado Libre< | ML Argentina | AR mercadolibre.com.ar*
+Mercado Libre | ML Chile | CL mercadolibre.cl*
+Mercado Libre | ML Colombia | CO mercadolibre.com.co*
+- | Banco | MX
+- | Mamá | MX
+## es desorden |
+- | cosa | ES
+- | Perfil 1 | ES google.com
+- | prueba | 
+- | Juanito | MX youtube.com
+- | verde 2 | ES
+- | trabajo viejo | ES linkedin.com
+- | aaaa | 
+- | Perfil 2 | ES
+## es apuestas |
+Bet365 | Bet365 Ana | ES bet365.es*
+Bet365 | Bet365 Luis | ES bet365.es*
+Bet365 | Bet365 Marta | ES bet365.es*
+Codere | Codere Ana | ES codere.es*
+Codere | Codere Luis | ES codere.es*
+Codere | Codere Marta | ES codere.es*
+- | Hacienda | ES
+## fr community manager | Clients
+Instagram | Insta Boulangerie | FR instagram.com*
+Instagram | Insta Fleuriste | FR instagram.com*
+Instagram | Insta Garage | FR instagram.com*
+Instagram | Insta Yoga | FR instagram.com*
+Clients< | Contrats | FR notion.so*
+Clients< | Factures | FR
+- | Vinted | FR vinted.fr*
+- | Impôts | FR impots.gouv.fr*
+## fr vendeurs | Vinted, Leboncoin
+Vinted< | Vinted Léa | FR vinted.fr*
+Vinted< | Vinted Hugo | FR vinted.fr*
+Vinted | Vinted Manon | FR vinted.fr*
+Vinted | Vinted pro | FR vinted.fr*
+Leboncoin< | Leboncoin meubles | FR leboncoin.fr*
+Leboncoin< | Leboncoin vélos | FR leboncoin.fr*
+Leboncoin | Leboncoin jouets | FR leboncoin.fr*
+- | Banque | FR bnpparibas.fr*
+- | Voyage | FR sncf-connect.com
+## fr n'importe quoi | Divers
+Divers< | truc | FR
+Divers< | Paul | FR facebook.com
+Divers< | 22 | BE
+- | machin | FR
+- | Paul bis | FR
+- | rouge | CH
+- | mardi | FR google.com
+- | zzz | 
+## fr equipe de test |
+Panier | panier invité | win
+Panier | panier connecté | mac
+Panier | panier vide | lin
+Recherche | recherche mobile | win
+Recherche | recherche filtres | mac
+Recherche | recherche vide | win
+- | admin | win
+## pt lojas |
+Shopee | Shopee Casa | BR shopee.com.br*
+Shopee | Shopee Moda | BR shopee.com.br*
+Shopee | Shopee Pet | BR shopee.com.br*
+Tráfego | Tráfego conta 1 | BR facebook.com*
+Tráfego | Tráfego conta 2 | BR facebook.com*
+Tráfego | Tráfego conta 3 | BR facebook.com*
+Tráfego | Tráfego conta 4 | BR facebook.com*
+- | Nubank | BR nubank.com.br*
+- | Netflix | BR netflix.com*
+## zh 跨境电商 | 亚马逊
+亚马逊< | 亚马逊美国站 | US amazon.com*
+亚马逊< | 亚马逊德国站 | DE amazon.de*
+亚马逊 | 亚马逊日本站 | JP amazon.co.jp*
+亚马逊 | 亚马逊英国站 | GB amazon.co.uk*
+速卖通 | 速卖通一店 | CN aliexpress.com*
+速卖通 | 速卖通二店 | CN aliexpress.com*
+速卖通 | 速卖通三店 | CN aliexpress.com*
+- | 邮箱 | CN
+- | 财务 | CN
+## en dating coach team | Tinder
+Tinder< | Tinder Jake | US tinder.com*
+Tinder< | Tinder Cole | US tinder.com*
+Tinder | Tinder Reid | US tinder.com*
+Hinge | Hinge Jake | US hinge.co*
+Hinge | Hinge Cole | US hinge.co*
+Hinge | Hinge Reid | US hinge.co*
+- | Calendly | US calendly.com*
+## en team where people have two ways to sort |
+Amazon/US | Amazon US 1 | US amazon.com*
+Amazon/US | Amazon US 2 | US amazon.com*
+Amazon/US | Amazon US 3 | US amazon.com*
+Amazon/DE | Amazon DE 1 | DE amazon.de*
+Amazon/DE | Amazon DE 2 | DE amazon.de*
+Amazon/DE | Amazon DE 3 | DE amazon.de*
+Walmart/US | Walmart US 1 | US walmart.com*
+Walmart/US | Walmart US 2 | US walmart.com*
+Walmart/US | Walmart US 3 | US walmart.com*
+Kaufland/DE | Kaufland DE 1 | DE kaufland.de*
+Kaufland/DE | Kaufland DE 2 | DE kaufland.de*
+Kaufland/DE | Kaufland DE 3 | DE kaufland.de*
+- | VA laptop | PH
+## en household, all private, no groups |
+- | Mum | GB bbc.co.uk
+- | Dad | GB ebay.co.uk*
+- | Kids | GB youtube.com
+- | Banking | GB barclays.co.uk*
+- | Recipes | GB
+- | School | GB
+- | Guest | GB google.com
+## en names of people with random sites |
+- | Theo | US reddit.com amazon.com
+- | June | US facebook.com* amazon.com
+- | Wes | US instagram.com*
+- | Opal | CA amazon.com
+- | Bram | NL facebook.com*
+- | Kit | US youtube.com
+- | Dale | US linkedin.com*
+- | Faye | US amazon.com*
+- | Gus | US
+- | Hope | US etsy.com*

@@ -622,8 +622,10 @@ PersistentKeepalive = 25\n";
   /// page, a chat or a PDF.
   #[test]
   fn a_real_key_reads_however_it_was_copied() {
-    let key = "KX1k79rMQo12hIOHiQnet4GnY6KQ4nxnGq+SXnLwuT4=";
-    let bytes = decode_key(key, "PrivateKey").unwrap();
+    use base64::Engine;
+    // Bytes whose base64 has a `+` and a `/`.
+    let key = base64::engine::general_purpose::STANDARD.encode([0xfb; 32]);
+    let bytes = decode_key(&key, "PrivateKey").unwrap();
     for copied in [
       format!(" {key}\n"),
       format!("{}\r\n{}", &key[..22], &key[22..]),

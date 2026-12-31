@@ -76,7 +76,7 @@ export function PaidWelcomeDialog({
             >
               <Logo className="size-12" />
             </motion.div>
-            <DialogTitle className="text-2xl font-semibold text-balance">
+            <DialogTitle className="text-2xl font-medium text-balance">
               {t("paidWelcome.title", { plan: displayPlan(plan) })}
             </DialogTitle>
             <p className="max-w-[40ch] text-sm/6 text-pretty text-muted-foreground">
@@ -109,7 +109,7 @@ export function PaidWelcomeDialog({
                     >
                       <span
                         aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-text [&_svg]:size-4"
+                        className="shrink-0 text-muted-foreground [&_svg]:size-4"
                       >
                         <TipIcon id={tip.id} />
                       </span>

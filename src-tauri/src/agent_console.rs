@@ -62,6 +62,9 @@ pub struct AgentSession {
   pub errors: u64,
   pub ended: bool,
   pub status: Option<AgentStatus>,
+  /// The person lets this agent approve steps of the tasks it gives to
+  /// Donut's agent. It ends with the session.
+  pub may_approve: bool,
   #[serde(skip)]
   joined: bool,
 }
@@ -515,6 +518,9 @@ fn thread_item(kind: ThreadKind, at: u64) -> AgentThreadItem {
 }
 
 async fn emit_state(force: bool) {
+  if force {
+    crate::agent_tasks::given::person_acted();
+  }
   let now = now_ms();
   {
     let mut state = console();
@@ -556,6 +562,7 @@ pub fn session_started(
       errors: 0,
       ended: false,
       status: None,
+      may_approve: false,
       joined: false,
     },
   );
@@ -570,6 +577,7 @@ pub fn session_ended(session_id: &str) {
       return;
     };
     session.ended = true;
+    session.may_approve = false;
     let joined = session.joined;
     let session = session.clone();
     let left = joined.then(|| {
@@ -586,7 +594,8 @@ pub fn session_ended(session_id: &str) {
   }
 }
 
-fn targeted_profiles(arguments: &serde_json::Value) -> Vec<String> {
+/// The profiles a call names.
+pub fn targeted_profiles(arguments: &serde_json::Value) -> Vec<String> {
   let mut ids = Vec::new();
   for key in ["profile_id", "leader_profile_id"] {
     if let Some(id) = arguments.get(key).and_then(serde_json::Value::as_str) {
@@ -606,6 +615,11 @@ fn targeted_profiles(arguments: &serde_json::Value) -> Vec<String> {
 pub fn person_in_control(profile_id: &str) -> bool {
   let state = console();
   state.paused.is_some() || state.holds.contains_key(profile_id)
+}
+
+/// Whether the person took this profile over, or has it for a help request.
+pub fn held_by_person(profile_id: &str) -> bool {
+  console().holds.contains_key(profile_id)
 }
 
 /// `passive` tools (reads and the human tools) are never refused.
@@ -940,6 +954,39 @@ async fn release_closed(profile_id: &str) {
     "Help hold released, window closed profile={profile_id} requests={}",
     requests.len()
   );
+}
+
+/// The requests that wait for the person, oldest first.
+pub fn open_requests() -> Vec<AgentThreadItem> {
+  console()
+    .thread
+    .iter()
+    .filter(|item| is_request(item) && item.state == ThreadState::Open)
+    .cloned()
+    .collect()
+}
+
+/// How a request stands now. `None` when nobody knows it any more.
+pub fn request_state(request_id: u64) -> Option<ThreadState> {
+  console()
+    .thread
+    .iter()
+    .find(|item| item.id == request_id && is_request(item))
+    .map(|item| item.state)
+}
+
+/// The name an agent's client gave itself.
+pub fn client_name(session_id: Option<&str>) -> Option<String> {
+  let state = console();
+  state.sessions.get(session_id?)?.client_name.clone()
+}
+
+/// Whether the person lets this connected agent approve steps for them.
+pub fn may_approve(session_id: Option<&str>) -> bool {
+  let state = console();
+  session_id
+    .and_then(|id| state.sessions.get(id))
+    .is_some_and(|session| session.may_approve && !session.ended)
 }
 
 pub fn request_exists(request_id: u64) -> bool {
@@ -1341,6 +1388,7 @@ pub async fn take_over_profile(
 ) -> Result<AgentHold, String> {
   let note = optional_text(note)?;
   profile_exists(&profile_id)?;
+  crate::agent_tasks::person_looks_at(&profile_id);
   let hold = {
     let mut state = console();
     let hold = state
@@ -1410,6 +1458,28 @@ pub async fn set_agents_paused(
   Ok(pause)
 }
 
+/// Lets a connected agent approve steps of the tasks it gives to Donut's
+/// agent, or takes that back. Only the window calls this.
+#[tauri::command]
+pub async fn allow_agent_approvals(
+  session_id: String,
+  allowed: bool,
+) -> Result<AgentSession, String> {
+  let session = {
+    let mut state = console();
+    let session = state
+      .sessions
+      .get_mut(&session_id)
+      .filter(|session| !session.ended)
+      .ok_or_else(|| crate::backend_error("AGENT_SESSION_NOT_FOUND"))?;
+    session.may_approve = allowed;
+    session.clone()
+  };
+  log::info!("Agent approvals changed allowed={allowed}");
+  emit(EVENT_SESSION, &session);
+  Ok(session)
+}
+
 #[tauri::command]
 pub async fn clear_agent_activity() -> Result<(), String> {
   console().activity.clear();
@@ -1420,6 +1490,8 @@ pub async fn clear_agent_activity() -> Result<(), String> {
 #[tauri::command]
 pub async fn show_profile_window(profile_id: String) -> Result<(), String> {
   profile_exists(&profile_id)?;
+  // Before the window comes up: the task can end meanwhile.
+  crate::agent_tasks::person_looks_at(&profile_id);
   crate::mcp_server::McpServer::instance()
     .bring_profile_to_front(&profile_id)
     .await

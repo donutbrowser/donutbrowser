@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext } from "react";
 
-const FieldVariantContext = createContext<"default" | "soft">("default");
+const FieldVariantContext = createContext<"default" | "soft">("soft");
 
 /** Inputs and selects inside take the soft, borderless look by default. */
 export function SoftFields({ children }: { children: ReactNode }) {

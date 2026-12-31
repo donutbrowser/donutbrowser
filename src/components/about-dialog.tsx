@@ -605,10 +605,7 @@ function SectionLabel({
   return (
     <h3
       id={id}
-      className={cn(
-        "text-[11px] font-medium tracking-wide text-muted-foreground uppercase",
-        className,
-      )}
+      className={cn("text-xs font-medium text-muted-foreground", className)}
     >
       {children}
     </h3>

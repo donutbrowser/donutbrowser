@@ -102,7 +102,10 @@
       "light": "Sáng",
       "dark": "Tối",
       "system": "Theo hệ thống",
-      "interfaceSize": "Cỡ giao diện"
+      "interfaceSize": "Cỡ giao diện",
+      "profilesView": "Hồ sơ",
+      "livePictures": "Hình trực tiếp",
+      "livePicturesDescription": "Ô của hồ sơ đang mở hiện trang web của nó. Donut không lưu và không gửi các hình này."
     },
     "language": {
       "title": "Ngôn ngữ",
@@ -397,7 +400,9 @@
       "emptyFilteredHint": "Không có hồ sơ nào khớp với nhóm hoặc tìm kiếm này. Hãy thử bộ lọc khác hoặc tạo mới.",
       "bot": "Bot",
       "profileId": "ID",
-      "runningFor": "Đang chạy {{duration}}"
+      "runningFor": "Đang chạy {{duration}}",
+      "emptyDownload": "Đang tải trình duyệt: {{percent}}%",
+      "system": "Hệ điều hành"
     },
     "actions": {
       "launch": "Khởi chạy",
@@ -468,7 +473,7 @@
       "runCount": "Chạy {{count}}",
       "stopCount": "Dừng {{count}}",
       "enableSync": "Bật đồng bộ",
-      "runTask": "Chạy tác vụ của tác nhân"
+      "runTask": "Giao tác vụ"
     },
     "launchHook": {
       "placeholder": "https://example.com/track-launch"
@@ -766,6 +771,16 @@
       "requestedMany_other": "Đã yêu cầu IP mới cho {{count}} proxy",
       "failedFor": "{{name}}: {{error}}",
       "noneSelected": "Không proxy nào trong số này có liên kết đổi IP. Hãy thêm khi chỉnh sửa proxy."
+    },
+    "chain": {
+      "label": "Kết nối qua",
+      "direct": "Không qua proxy khác",
+      "missing": "một proxy không có trên máy tính này",
+      "hint": "Không bắt buộc. Donut kết nối tới proxy đó trước rồi đi qua nó để tới proxy này. Trang web thấy IP của proxy này. Tuyến này không dùng được UDP.",
+      "through": "qua {{name}}",
+      "bulkTitle": "Kết nối qua proxy khác",
+      "bulkHint": "Donut kết nối tới proxy đó trước rồi đi qua nó để tới các proxy đã chọn. Trang web thấy IP của các proxy đã chọn.",
+      "saved": "Đã lưu. Số proxy đã thay đổi: {{changed}}."
     }
   },
   "groups": {
@@ -849,7 +864,6 @@
       "connected": "Đã kết nối",
       "plan": "Gói",
       "profiles": "Hồ sơ",
-      "profileUsage": "{{used}} / {{limit}}",
       "manageAccount": "Quản lý tài khoản",
       "logout": "Đăng xuất",
       "loginSuccess": "Đã đăng nhập",
@@ -881,7 +895,18 @@
     "enabledDescription": "Các thay đổi giờ được đồng bộ sang các thiết bị khác của bạn.",
     "disabledDescription": "Các thay đổi chỉ nằm trên thiết bị này.",
     "bulkEnabledToast": "Đã bật đồng bộ cho {{count}} hồ sơ",
-    "bulkEnableNone": "Các hồ sơ đã chọn đã bật đồng bộ."
+    "bulkEnableNone": "Các hồ sơ đã chọn đã bật đồng bộ.",
+    "stop": {
+      "title": "Tắt đồng bộ cho \"{{name}}\"?",
+      "description": "Hồ sơ vẫn ở trên thiết bị này. Bản sao trên đám mây và tất cả điểm khôi phục của nó bị xóa, và nó biến mất khỏi các thiết bị khác của bạn.",
+      "confirm": "Tắt đồng bộ"
+    },
+    "lastCopies": "Đám mây xóa các bản sao cuối cùng trong vòng 7 ngày.",
+    "encrypt": {
+      "title": "Mã hóa đầu cuối \"{{name}}\"?",
+      "description": "Các điểm khôi phục trước đó sẽ bị xóa vì chúng chưa được mã hóa.",
+      "confirm": "Mã hóa"
+    }
   },
   "integrations": {
     "title": "Tích hợp",
@@ -1078,7 +1103,42 @@
       "credentialForgetTitle": "Quên thông tin xác thực?",
       "credentialForgetDescription": "Donut thu hồi thông tin xác thực và xóa nó khỏi máy tính này. Các ứng dụng khách dùng nó sẽ ngừng hoạt động cho đến khi bạn tạo cái mới.",
       "credentialForgotten": "Đã quên thông tin xác thực",
-      "credentialForgetFailed": "Không thể quên thông tin xác thực"
+      "credentialForgetFailed": "Không thể quên thông tin xác thực",
+      "managementOnly": "Tác nhân của bạn có thể quản lý hồ sơ và giao tác vụ. Điều khiển trình duyệt thuộc gói Pro và Team."
+    },
+    "access": {
+      "label": "Được phép trên máy tính này",
+      "description": "Trình duyệt mở donutbrowser.com, tác nhân và máy tính khác của bạn hiển thị một mã trong lần đầu. Nhập mã vào đây để cho phép.",
+      "enterCode": "Nhập mã",
+      "codeLabel": "Mã",
+      "codeHint": "Chỉ nhập mã mà bạn thấy trên trang hoặc máy tính của chính bạn.",
+      "waits": "đang chờ mã",
+      "browser": "Trình duyệt",
+      "used": "dùng {{time}}",
+      "remove": "Xóa",
+      "removeLabel": "Xóa {{name}}",
+      "browserAllowed": "{{name}} có thể bắt đầu tác vụ trên máy tính này",
+      "agentAllowed": "{{name}} có thể dùng máy tính này",
+      "computerAllowed": "Máy tính khác của bạn nhận được các tác vụ",
+      "needsRemote": "Chúng chỉ kết nối được với máy tính này khi điều khiển từ xa đang bật.",
+      "wanted": {
+        "browser": {
+          "title": "Trang tài khoản đang chờ mã",
+          "body": "Chỉ nhập khi chính bạn đang mở trang đó."
+        },
+        "agent": {
+          "title": "{{name}} đang chờ mã",
+          "body": "Chỉ nhập nếu chính bạn đã kết nối. Mã có trên trang tài khoản của bạn."
+        },
+        "computer": {
+          "title": "Một máy tính khác đang chờ mã",
+          "body": "Chỉ nhập nếu đó là máy tính của bạn."
+        }
+      },
+      "computer": "Máy tính",
+      "removeComputerTitle": "Xóa {{name}}?",
+      "removeUnnamedComputerTitle": "Xóa máy tính kia?",
+      "removeComputerBody": "Máy này không nhận gì mới từ tài khoản của bạn nữa. Các máy tính và trình duyệt khác của bạn sẽ hỏi mã lại."
     }
   },
   "import": {
@@ -2265,7 +2325,10 @@
       "askAgent": "Hỏi tác nhân",
       "showWindow": "Hiện cửa sổ",
       "pin": "Ghim",
-      "unpin": "Bỏ ghim"
+      "unpin": "Bỏ ghim",
+      "change": "Thay đổi",
+      "hidePicture": "Ẩn hình trực tiếp",
+      "showPicture": "Hiện hình trực tiếp"
     },
     "emptyGroupTitle": "Nhóm này đang trống",
     "emptyGroupHint": "Tạo một hồ sơ trong nhóm này hoặc chuyển các hồ sơ hiện có vào đây.",
@@ -2481,7 +2544,7 @@
     "remoteRateLimited": "Quá nhiều yêu cầu. Hãy đợi một lát rồi thử lại.",
     "remoteNoCapacity": "Hiện không có máy từ xa nào rảnh. Hãy thử lại sau vài phút.",
     "remoteNotEntitled": "Gói của bạn không bao gồm phiên từ xa.",
-    "remoteInteractiveNotEntitled": "Gói của bạn chỉ có giờ từ xa cho Cookie Bot. Bạn không thể tự mở phiên từ xa.",
+    "remoteInteractiveNotEntitled": "Gói của bạn không cho phép tự mở trình duyệt đám mây. Cookie Bot vẫn dùng được.",
     "remoteRequiresRemoteExitNode": "Proxy của hồ sơ này chỉ hoạt động trên máy tính này hoặc mạng nhà bạn (ví dụ 127.0.0.1). Phiên từ xa cần proxy có địa chỉ công khai.",
     "remoteProxyKindUnsupported": "Máy từ xa không dùng được proxy {{kind}}. Hãy gán cho hồ sơ này một proxy HTTP, HTTPS hoặc SOCKS, hoặc một VPN WireGuard.",
     "remoteSessionRefused": "Máy từ xa đã từ chối phiên này.",
@@ -2550,7 +2613,7 @@
     "tooManyBrowsersRunning": "Hãy đóng một cửa sổ trình duyệt để tiếp tục.",
     "wayfernPlanCheckUnavailable": "Hiện không thể kiểm tra gói của bạn. Hãy thử lại sau giây lát.",
     "wayfernCustomFingerprintRequiresPlan": "Gói của bạn không bao gồm vân tay tùy chỉnh.",
-    "wayfernGenerationUnavailable": "Hiện không thể tạo vân tay. Thử lại sau.",
+    "wayfernGenerationUnavailable": "Hiện không thể tạo vân tay. Nếu bạn đã đăng xuất, hãy đăng nhập tài khoản Donut. Nếu đã đăng nhập, hãy thử lại sau.",
     "profileGenerationLimitReached": "Bạn đã đạt giới hạn hồ sơ mới của gói hiện tại. Hãy đợi khoảng {{minutes}} phút trước khi tạo hồ sơ tiếp theo.",
     "wayfernBrowserBusy": "Trình duyệt đang bận. Hãy thử lại.",
     "wayfernBrowserExited": "Trình duyệt đã đóng khi đang khởi động. {{detail}}",
@@ -2649,7 +2712,7 @@
     "totpEntryNotFound": "Khóa 2FA này không còn tồn tại.",
     "dnsBlocklistInvalid": "Mức danh sách chặn DNS này không tồn tại.",
     "webrtcModeInvalid": "WebRTC phải là Tự động, Chỉ IP proxy hoặc Chặn.",
-    "templateNotFound": "Mẫu này không còn tồn tại.",
+    "templateNotFound": "Mẫu này không còn nữa.",
     "templateExists": "Đã có mẫu với tên này.",
     "templateNameTooLong": "Tên mẫu có tối đa 60 ký tự.",
     "templateLimitReached": "Bạn chỉ có thể giữ tối đa 100 mẫu. Hãy xóa một mẫu trước.",
@@ -2734,11 +2797,15 @@
     "vpnUnreachable": "Máy chủ VPN không phản hồi. Nếu mạng của bạn chặn WireGuard, hãy yêu cầu nhà cung cấp VPN cấu hình AmneziaWG.",
     "entityInUse": "Đang được {{count}} hồ sơ sử dụng. Hãy chuyển chúng sang proxy hoặc VPN khác trước.",
     "syncPasswordBlocksRemoteRun": "Mật khẩu mã hóa đồng bộ mã hóa các cài đặt đã đồng bộ của hồ sơ này, và máy từ xa không giải mã được. Để chạy từ xa, hãy xóa mật khẩu trong cài đặt Mã hóa đồng bộ.",
+    "agentNotAnswered": "Không có câu trả lời nên tác nhân đã dừng trước bước đó.",
     "agentNotEntitled": "Tác nhân không khả dụng cho tài khoản này.",
-    "noCredits": "Tác nhân đã hết tín dụng.",
-    "agentPlanRequired": "Tín dụng tác nhân đi kèm gói trả phí.",
+    "noCredits": "Hết tín dụng. Hãy mua tín dụng để tiếp tục.",
+    "agentPlanRequired": "Tác nhân cần tín dụng. Hãy mua hoặc chọn gói có sẵn tín dụng.",
     "taskBudget": "Tác vụ đã chạm giới hạn tín dụng.",
     "agentUnsupported": "Phiên bản trình duyệt này không chạy được tác nhân. Hãy cập nhật Wayfern.",
+    "agentUpdateBrowser": "Hãy cập nhật trình duyệt để dùng tác nhân.",
+    "agentNoBrowserUpdate": "Chưa có trình duyệt mới hơn. Hãy thử lại sau.",
+    "agentBrowserUpdateFailed": "Trình duyệt chưa được cập nhật. Hãy kiểm tra kết nối rồi thử lại.",
     "agentBusy": "Hồ sơ này đang chạy một tác vụ.",
     "agentTokenRequired": "Tác nhân không đăng nhập được. Hãy thử lại.",
     "agentEngineFailed": "Tác nhân không làm được việc đó.",
@@ -2747,6 +2814,7 @@
     "agentApprovalClosed": "Câu hỏi này không còn mở.",
     "agentBrowserUnreachable": "Trình duyệt của hồ sơ không phản hồi.",
     "agentBrowserClosed": "Trình duyệt đã đóng trước khi tác vụ xong.",
+    "agentAppClosed": "Donut đã đóng trước khi tác vụ kết thúc.",
     "agentTaskSilent": "Tác nhân không gửi gì trong 15 phút nên tác vụ đã kết thúc.",
     "agentPromptEmpty": "Hãy viết một tác vụ trước.",
     "agentStartUrlInvalid": "Trang bắt đầu phải là địa chỉ http hoặc https.",
@@ -2768,7 +2836,7 @@
     "extensionNotFromStore": "Tiện ích này không đến từ Chrome Web Store.",
     "extensionUpdateNeedsConsent": "Phiên bản mới yêu cầu thêm quyền: {{permissions}}",
     "bookmarksFileInvalid": "Donut không đọc được dấu trang từ tệp này. Hãy dùng tệp Bookmarks của Chrome hoặc tệp HTML đã xuất.",
-    "previewsNotEntitled": "Xem trước trực tiếp cần gói Pro trở lên.",
+    "previewsNotEntitled": "Dùng cửa sổ ngay trong Donut cần gói Pro trở lên. Xem thì miễn phí.",
     "agentRoutineLimit": "Bạn đã có số quy trình tối đa. Xóa một quy trình để thêm quy trình mới.",
     "agentScheduleTooOften": "Một quy trình chỉ có thể chạy tối đa 5 phút một lần.",
     "desktopOffline": "Donut không mở vào thời điểm đã lên lịch.",
@@ -2827,7 +2895,40 @@
     "tableCookiesNeedSite": "Cookie không có trang web. Hãy nhập ở phía trên bảng.",
     "tableCookiesExpired": "Tất cả cookie của hàng này đã hết hạn.",
     "tableSaveFailed": "Không thể lưu bảng ở đó. Hãy chọn thư mục khác.",
-    "systemNotificationFailed": "Hệ thống không hiển thị thông báo."
+    "systemNotificationFailed": "Hệ thống không hiển thị thông báo.",
+    "noCreditsUntil": "Hết tín dụng. Hãy mua tín dụng hoặc chờ đến {{date}}.",
+    "telegramTokenInvalid": "Đây không phải token của bot. Hãy sao chép toàn bộ token từ @BotFather.",
+    "telegramTokenRefused": "Telegram không chấp nhận token này. Hãy lấy token mới từ @BotFather.",
+    "telegramUnreachable": "Donut không kết nối được với Telegram. Hãy kiểm tra kết nối internet.",
+    "telegramBotShared": "Một chương trình khác đang dùng bot này. Nếu đó không phải máy tính thứ hai của bạn, hãy tạo token mới trong @BotFather bằng /revoke.",
+    "telegramWebhookSet": "{{host}} đang nhận tin nhắn của bot này.",
+    "telegramBlocked": "Bạn đã chặn bot trong Telegram. Hãy bỏ chặn, rồi gửi /help cho bot.",
+    "telegramRefused": "Telegram không nhận tin nhắn. Hãy thử lại.",
+    "telegramNotConnected": "Trước tiên hãy kết nối một bot Telegram và ghép đôi điện thoại.",
+    "templateReadOnly": "Chỉ người tạo, chủ nhóm hoặc quản trị viên nhóm mới sửa được mẫu này.",
+    "templateLimit": "Nhóm của bạn đã có 200 mẫu chia sẻ, mức tối đa. Hãy xóa một mẫu trước.",
+    "agentTemplateInvalid": "Không lưu được mẫu. Hãy kiểm tra tên, nội dung yêu cầu và các trường.",
+    "agentTemplatesUnreadable": "Không đọc được các mẫu của bạn trên máy tính này.",
+    "accountClosed": "Tài khoản này đã bị đóng vì tín dụng miễn phí bị lạm dụng. Hãy viết tới contact@donutbrowser.com, một người sẽ xem xét.",
+    "storageOpen": "Lưu trữ chưa được thanh toán, nên không thể bắt đầu hồ sơ mới trên đám mây.",
+    "cloudProfilesNotEntitled": "Hồ sơ đám mây thuộc gói Solo, Pro và Team.",
+    "cloudProfilesUnavailable": "Đám mây Donut không phản hồi. Hãy thử lại.",
+    "cloudSyncHasPrice": "Hãy bật đồng bộ cho hồ sơ này để xem giá.",
+    "profileDeleted": "Hồ sơ này đã bị xóa khỏi đám mây.",
+    "webCodeWrong": "Không có nơi nào hiển thị mã này. Trình duyệt hoặc máy tính hiển thị mã mới sau mỗi lần thử.",
+    "webCodeWait": "Quá nhiều mã sai. Hãy thử lại sau 10 phút.",
+    "accessListUnavailable": "Donut không đọc được những gì đang chờ mã. Hãy kiểm tra kết nối và thử lại.",
+    "agentPlanAsks": "Được tạo trên thiết bị khác. Hãy mở Donut và cho phép trước.",
+    "agentNotDue": "Quy trình này chưa đến giờ chạy nên Donut không khởi động nó.",
+    "webCodesTooMany": "Hiện có hơn 3 thiết bị đang hiển thị mã, nên không mã nào được thử. Hãy đóng trang tài khoản ở nơi bạn không cần. Nếu không phải thiết bị của bạn, hãy đăng xuất các thiết bị khác trên trang tài khoản.",
+    "accessCodeElsewhere": "Chính máy tính này cũng cần mã. Trước tiên hãy nhập mã trên trang Tác nhân của máy này vào máy tính khác của bạn.",
+    "proxyChainBroken": "Proxy này kết nối qua một proxy không có trên máy tính này. Hãy sửa và chọn proxy khác.",
+    "proxyChainShareLink": "Proxy dùng liên kết chia sẻ không thể kết nối qua proxy khác. Nó có thể là proxy đầu tiên trên tuyến.",
+    "proxyChainLoop": "Các proxy này sẽ kết nối qua nhau thành vòng lặp.",
+    "proxyChainTooLong": "Một tuyến có tối đa {{max}} proxy.",
+    "proxyChainInUse": "\"{{proxy}}\" kết nối qua proxy này. Hãy đổi proxy đó trước.",
+    "proxyChainHopFailed": "Không tới được proxy này qua \"{{proxy}}\". Hãy kiểm tra \"{{proxy}}\" trước.",
+    "proxyChainLocalOnly": "Proxy của hồ sơ này kết nối qua proxy khác, và điều đó chỉ hoạt động trên máy tính này. Máy từ xa cần một proxy kết nối trực tiếp."
   },
   "rail": {
     "profiles": "Hồ sơ",
@@ -2847,9 +2948,7 @@
       "tips": "Mẹo",
       "tipsHint": "Hướng dẫn tính năng",
       "feedback": "Gửi phản hồi",
-      "feedbackHint": "Báo lỗi hoặc chia sẻ ý tưởng",
-      "previews": "Xem trước trực tiếp",
-      "previewsHint": "Mọi hồ sơ đang chạy trong một màn hình"
+      "feedbackHint": "Báo lỗi hoặc chia sẻ ý tưởng"
     },
     "network": "Mạng",
     "integrations": "Tích hợp",
@@ -2871,8 +2970,7 @@
     "shortcuts": "Phím tắt",
     "cookieBot": "Cookie Bot",
     "trash": "Thùng rác",
-    "agent": "Tác nhân",
-    "previews": "Xem trước trực tiếp"
+    "agent": "Tác nhân"
   },
   "encryption": {
     "required": {
@@ -2901,7 +2999,6 @@
     "refreshed": "Đã làm mới tài khoản",
     "loggedOut": "Đã đăng xuất",
     "signedOut": "Đã đăng xuất",
-    "signedOutDescription": "Đăng nhập để bật đồng bộ đám mây, hồ sơ mã hóa và tính năng nhóm.",
     "plan": "Gói {{plan}} · {{period}}",
     "teamSeat": "Ghế {{role}} trong {{team}}",
     "teamSeatUnnamed": "Ghế {{role}} trong một nhóm",
@@ -2970,11 +3067,20 @@
     "seePlans": "Xem các gói",
     "manageSubscription": "Quản lý gói đăng ký",
     "hoursLeftOf": "Còn {{left}} giờ trên {{total}} giờ",
-    "benefits": {
-      "sync": "Đồng bộ hồ sơ, proxy và nhóm giữa các thiết bị",
-      "backup": "Lưu bản sao mã hóa của hồ sơ trên đám mây",
-      "team": "Chia sẻ hồ sơ với nhóm",
-      "remote": "Chạy hồ sơ trên đám mây và giữ cookie bằng Cookie Bot"
+    "hours": {
+      "unit": "giờ trình duyệt đám mây còn lại",
+      "body": "Cookie Bot và trình duyệt đám mây dùng số giờ này. Trình duyệt của bạn trên máy tính này không tốn gì.",
+      "amount": "{{hours}} giờ"
+    },
+    "toCome": {
+      "title": "Tín dụng trả cho công việc trên đám mây",
+      "body": "Tác vụ của tác nhân, Cookie Bot và trình duyệt đám mây tốn tín dụng. Tài khoản này chưa có tín dụng nào. Trình duyệt của bạn trên máy tính này không tốn gì."
+    },
+    "out": {
+      "title": "{{n}} tín dụng miễn phí mỗi tuần",
+      "body": "Đăng nhập và giao cho tác nhân một tác vụ. Nó mở trang trong hồ sơ của bạn, làm việc và mang câu trả lời về.",
+      "planTitle": "Để hồ sơ làm việc trên đám mây",
+      "planBody": "Khi có gói, hồ sơ của bạn chạy trong trình duyệt đám mây, đồng bộ trên mọi máy tính của bạn và mở được cho cả nhóm. Trình duyệt trên máy tính này không cần tài khoản."
     }
   },
   "shortcutsPage": {
@@ -3008,7 +3114,8 @@
       "createProfile": "Tạo hồ sơ",
       "about": "Giới thiệu về Donut Browser",
       "agentChat": "Trò chuyện mới với tác nhân",
-      "showWindow": "Hiện cửa sổ của {{name}}"
+      "showWindow": "Hiện cửa sổ của {{name}}",
+      "sortIntoGroups": "Sắp xếp vào nhóm"
     },
     "pages": {
       "launch": {
@@ -3083,7 +3190,12 @@
       "window": "cửa sổ hiện chuyển lên trước",
       "zoomIn": "phóng to lớn hơn cỡ thu phóng",
       "zoomOut": "thu nhỏ nhỏ hơn cỡ thu phóng",
-      "zoomReset": "thu phóng đặt lại mặc định cỡ 100"
+      "zoomReset": "thu phóng đặt lại mặc định cỡ 100",
+      "toggleProfilesView": "lưới bảng xem ô danh sách bố cục hồ sơ",
+      "tilesLarger": "ô lưới lớn cỡ",
+      "tilesSmaller": "ô lưới nhỏ cỡ",
+      "tilesReset": "ô lưới chuẩn cỡ",
+      "sortIntoGroups": "sắp xếp nhóm gợi ý gán"
     }
   },
   "shortcuts": {
@@ -3109,7 +3221,11 @@
     "goBack": "Quay lại Hồ sơ",
     "zoomIn": "Giao diện lớn hơn",
     "zoomOut": "Giao diện nhỏ hơn",
-    "zoomReset": "Cỡ giao diện mặc định"
+    "zoomReset": "Cỡ giao diện mặc định",
+    "toggleProfilesView": "Lưới hoặc bảng",
+    "tilesLarger": "Ô lớn hơn (lưới)",
+    "tilesSmaller": "Ô nhỏ hơn (lưới)",
+    "tilesReset": "Ô cỡ chuẩn (lưới)"
   },
   "closeConfirm": {
     "title": "Đóng Donut Browser?",
@@ -3129,7 +3245,7 @@
   },
   "welcome": {
     "title": "Chào mừng đến với Donut Browser",
-    "tagline": "Trình duyệt chống phát hiện mã nguồn mở để dùng nhiều danh tính cùng lúc.",
+    "tagline": "Mỗi hồ sơ có dấu vân tay, cookie và proxy riêng.",
     "skip": "Bỏ qua",
     "next": "Tiếp theo",
     "permissions": {
@@ -3147,7 +3263,11 @@
       "commercialTitle": "Sử dụng thương mại",
       "commercialDesc": "Miễn phí trong 2 tuần. Sau đó, bạn cần gói trả phí."
     },
-    "progress": "Tiến độ thiết lập"
+    "progress": "Tiến độ thiết lập",
+    "view": {
+      "title": "Bạn muốn xem hồ sơ theo kiểu nào?",
+      "body": "Bạn có thể đổi bất cứ lúc nào."
+    }
   },
   "wayfernBlocked": {
     "title": "Không phải thiết bị chính",
@@ -3373,17 +3493,8 @@
       "continue_other": "Tiếp tục với {{count}}"
     },
     "enrol": {
-      "titleOne": "Đăng ký {{name}}",
-      "titleCount_one": "Đăng ký {{count}} hồ sơ",
-      "titleCount_other": "Đăng ký {{count}} hồ sơ",
       "editTitle": "Sửa lịch chạy",
       "description": "Cookie Bot mở hồ sơ trên máy từ xa và duyệt các trang bạn liệt kê. Máy tính của bạn có thể tắt.",
-      "summaryNightly": "Chạy mỗi ngày lúc {{time}}, tối đa {{minutes}} phút mỗi lần.",
-      "summaryWeeknights": "Chạy từ thứ Hai đến thứ Sáu lúc {{time}}, tối đa {{minutes}} phút mỗi lần.",
-      "summaryAlternate": "Chạy cách ngày lúc {{time}}, tối đa {{minutes}} phút mỗi lần.",
-      "summaryCustom_one": "Chạy {{count}} ngày mỗi tuần lúc {{time}}, tối đa {{minutes}} phút mỗi lần.",
-      "summaryCustom_other": "Chạy {{count}} ngày mỗi tuần lúc {{time}}, tối đa {{minutes}} phút mỗi lần.",
-      "confirm": "Đăng ký",
       "confirmSome": "Đăng ký {{eligible}} trong {{total}}",
       "fixFirst": "Hãy khắc phục những mục này trước",
       "saving": "Đang đăng ký…",
@@ -3406,12 +3517,6 @@
       "sitesHint_other": "{{count}} trang. Chỉ những trang bạn liệt kê ở đây mới được truy cập.",
       "sitesTooMany": "Tối đa {{max}} trang.",
       "presetsUnavailable": "Không tải được các mức độ sâu định sẵn. Hãy thử lại sau giây lát.",
-      "confirmBulkTitle_one": "Đăng ký {{count}} hồ sơ vào Cookie Bot?",
-      "confirmBulkTitle_other": "Đăng ký {{count}} hồ sơ vào Cookie Bot?",
-      "confirmBulkDescription_one": "Việc này dùng quỹ giờ từ xa dùng chung cho một lần chạy mỗi ngày. Bạn sẽ chọn giờ và các trang ở bước tiếp theo.",
-      "confirmBulkDescription_other": "Việc này dùng quỹ giờ từ xa dùng chung cho {{count}} lần chạy mỗi ngày. Bạn sẽ chọn giờ và các trang ở bước tiếp theo.",
-      "confirmBulkButton_one": "Tiếp tục với {{count}} hồ sơ",
-      "confirmBulkButton_other": "Tiếp tục với {{count}} hồ sơ",
       "sitesRequired": "Hãy thêm ít nhất một trang.",
       "addSitesFirst": "Hãy thêm một trang trước",
       "presetsMissing": "Không có cài đặt sẵn về độ sâu",
@@ -3443,14 +3548,10 @@
       "duplicateSlot": "Hai hàng có cùng ngày và giờ",
       "listSites_one": "{{count}} trang",
       "listSites_other": "{{count}} trang",
-      "summarySlots_one": "Chạy {{count}} lần mỗi tuần, tối đa {{minutes}} phút mỗi lần.",
-      "summarySlots_other": "Chạy {{count}} lần mỗi tuần, tối đa {{minutes}} phút mỗi lần.",
       "templateNameInvalidNoMax": "Không thể dùng tên đó cho danh sách đã lưu.",
       "shuffleTime": "Chọn giờ khác",
       "ownTimes": "Mỗi hồ sơ một giờ khác nhau",
-      "timeRandom": "Ngẫu nhiên theo hồ sơ",
-      "summaryOwnTimes_one": "Mỗi hồ sơ chạy {{count}} lần mỗi tuần vào một giờ ngẫu nhiên riêng, tối đa {{minutes}} phút mỗi lần.",
-      "summaryOwnTimes_other": "Mỗi hồ sơ chạy {{count}} lần mỗi tuần vào một giờ ngẫu nhiên riêng, tối đa {{minutes}} phút mỗi lần."
+      "timeRandom": "Ngẫu nhiên theo hồ sơ"
     },
     "preset": {
       "light": "Nhẹ",
@@ -3478,7 +3579,7 @@
     },
     "conflict": {
       "title": "{{email}} đã có lịch làm ấm hồ sơ này lúc {{time}}",
-      "detail": "Hai lịch chạy cho cùng một hồ sơ tốn giờ gấp đôi và có thể chạy cùng lúc.",
+      "detail": "Hai lịch cho một hồ sơ tốn gấp đôi tín dụng và có thể chạy cùng lúc.",
       "keepTheirs": "Dùng lịch của họ",
       "replace": "Thay bằng lịch của tôi",
       "replaceForbidden": "Chỉ chủ sở hữu hoặc quản trị viên nhóm mới đổi được lịch của người khác.",
@@ -3513,10 +3614,6 @@
       "hours": "{{hours}} giờ",
       "legendBot": "Cookie Bot",
       "legendInteractive": "Tương tác",
-      "columnMember": "Thành viên",
-      "columnRuns": "Lần chạy",
-      "columnHours": "Giờ",
-      "columnShare": "Tỷ lệ",
       "noActivity": "Không có phiên từ xa nào trong kỳ này.",
       "soloNote": "Hiện chỉ có mức dùng của bạn. Mời đồng đội để xem quỹ giờ chia theo từng thành viên.",
       "runsFailed": "· {{n}} thất bại"
@@ -3536,7 +3633,7 @@
       "touchFingerprint": "Không hỗ trợ vân tay thiết bị cảm ứng",
       "platformUnsupported": "Không có máy từ xa nào chạy hệ điều hành của hồ sơ này",
       "noSites": "Không có trang nào để truy cập",
-      "quotaExhausted": "Đã dùng hết số giờ từ xa",
+      "quotaExhausted": "Đã hết tín dụng",
       "profileLocked": "Hồ sơ đang mở ở nơi khác",
       "noCapacity": "Không có máy nào rảnh",
       "cloudBrowserUpdating": "Trình duyệt đám mây đang cập nhật lên phiên bản Wayfern của bạn",
@@ -3566,6 +3663,51 @@
       "dueSoon_other": "{{count}} hồ sơ trong 24 giờ tới",
       "nothingScheduled": "Chưa lên lịch gì",
       "blocked": "Chưa có hồ sơ nào chạy được. Xem danh sách bên dưới."
+    },
+    "plan": {
+      "titleOne": "Cookie Bot cho {{name}}",
+      "titleCount_one": "Cookie Bot cho {{count}} hồ sơ",
+      "titleCount_other": "Cookie Bot cho {{count}} hồ sơ",
+      "label": "Kế hoạch",
+      "keep": "Luôn luôn",
+      "days_one": "{{count}} ngày",
+      "days_other": "{{count}} ngày",
+      "keepHint": "Các lượt truy cập tiếp tục cho đến khi bạn dừng.",
+      "warmupHint_one": "Các lượt truy cập bắt đầu ngắn rồi dài dần. Kế hoạch kết thúc sau {{count}} ngày.",
+      "warmupHint_other": "Các lượt truy cập bắt đầu ngắn rồi dài dần. Kế hoạch kết thúc sau {{count}} ngày.",
+      "length": "Mỗi lượt",
+      "ownTimes": "Mỗi hồ sơ vào giờ riêng",
+      "timesAWeek_one": "{{count}} lần một tuần",
+      "timesAWeek_other": "{{count}} lần một tuần",
+      "pickSites": "Chọn trang web",
+      "perMonth_one": "Tối đa {{n}} tín dụng mỗi tháng",
+      "perMonth_other": "Tối đa {{n}} tín dụng mỗi tháng",
+      "perPlan_one": "Tối đa {{n}} tín dụng cho kế hoạch",
+      "perPlan_other": "Tối đa {{n}} tín dụng cho kế hoạch",
+      "start": "Bắt đầu",
+      "warmupDay": "Làm nóng, ngày {{day}}/{{days}}",
+      "warmupDone": "Đã làm nóng xong",
+      "resting": "Nghỉ đến {{time}}",
+      "waits": "Lượt truy cập bắt đầu khi có chỗ trống"
+    },
+    "brought": {
+      "column": "Kết quả",
+      "cookies_one": "{{n}} cookie",
+      "cookies_other": "{{n}} cookie",
+      "pages_one": "{{n}} trang",
+      "pages_other": "{{n}} trang",
+      "newSites_one": "{{n}} trang web mới",
+      "newSites_other": "{{n}} trang web mới",
+      "nothingNew": "Kết thúc sớm, các trang web không có gì mới"
+    },
+    "progress": {
+      "title": "Cookie mỗi tuần",
+      "total_one": "{{n}} trong {{count}} tuần",
+      "total_other": "{{n}} trong {{count}} tuần",
+      "visits_one": "{{count}} lượt truy cập",
+      "visits_other": "{{count}} lượt truy cập",
+      "weekOf": "Tuần từ {{date}}",
+      "held": "Cookie trong hồ sơ"
     }
   },
   "prelaunchGate": {
@@ -3698,7 +3840,7 @@
     "confirmed": "Có",
     "unavailable": "Không",
     "apiProbeScope": "Kiểm tra API cục bộ đang chạy bằng thông tin xác thực đã lưu. Không khởi chạy hồ sơ.",
-    "remoteProbeScope": "Chỉ kiểm tra thông tin xác thực MCP đã lưu. Điều khiển từ xa còn cần một thiết bị được kết nối và gói có tính năng này.",
+    "remoteProbeScope": "Chỉ kiểm tra thông tin xác thực MCP đã lưu. Điều khiển từ xa còn cần một thiết bị được kết nối.",
     "probeNotConfigured": "Chưa lưu thông tin xác thực nào.",
     "probeUnreachable": "Máy chủ không phản hồi.",
     "probeRefused": "Máy chủ đã từ chối thông tin xác thực.",
@@ -3802,6 +3944,27 @@
     "deletedMany_other": "Đã xóa {{count}} mục"
   },
   "agent": {
+    "approval": {
+      "effects": {
+        "post": "Đăng bài",
+        "message": "Gửi tin nhắn",
+        "payment": "Thanh toán",
+        "delete": "Xóa nội dung",
+        "account": "Thay đổi tài khoản",
+        "other": "Xác nhận thao tác"
+      },
+      "content": "Nội dung sẽ được gửi",
+      "more": "Còn nội dung bên dưới. Cuộn đến cuối để duyệt.",
+      "noContent": "Donut không biết nội dung. Hãy xem cửa sổ trước.",
+      "button": "Nút: {{name}}"
+    },
+    "partial": {
+      "actions": "Chưa hoàn tất: dừng ở giới hạn thao tác hôm nay",
+      "steps": "Chưa hoàn tất: dừng sau {{n}} bước",
+      "budget": "Chưa hoàn tất: dừng ở mức tín dụng bạn đặt",
+      "credits": "Chưa hoàn tất: đã hết tín dụng",
+      "early": "Chưa hoàn tất: tác nhân dừng sớm"
+    },
     "tabs": {
       "conversation": "Hội thoại",
       "profiles": "Hồ sơ",
@@ -3825,9 +3988,8 @@
       "resumedToast": "Tác nhân đã tiếp tục"
     },
     "setup": {
-      "signedOutTitle": "Đăng nhập để làm việc với tác nhân của bạn",
-      "signedOutBody": "Tác nhân kết nối với Donut qua tài khoản Donut của bạn. Hãy đăng nhập để kết nối.",
-      "signedOutAction": "Mở tài khoản",
+      "signedOutTitle": "Tác nhân làm việc trong hồ sơ của bạn",
+      "signedOutAction": "Đăng nhập",
       "planTitle": "Gói của bạn không có điều khiển từ xa",
       "planBody": "Để kết nối tác nhân của riêng bạn, bạn cần gói có điều khiển từ xa.",
       "planAction": "Mở tài khoản",
@@ -4078,12 +4240,6 @@
         "secretRotated": "Đã tạo khóa ký mới."
       }
     },
-    "credits": {
-      "unlimited": "Tín dụng không giới hạn",
-      "detail": "Đã dùng {{used}} / {{total}} tín dụng trong kỳ này",
-      "left": "Còn {{n}} tín dụng",
-      "meter": "Tín dụng còn lại trong kỳ này"
-    },
     "tasks": {
       "status": {
         "queued": "Đang chờ",
@@ -4125,36 +4281,27 @@
       "approvalTitle": "Tác nhân hỏi",
       "decline": "Từ chối",
       "approve": "Đồng ý",
-      "endedNoCredits": "Đã dừng: hết tín dụng.",
       "endedBudget": "Đã dừng ở giới hạn tín dụng.",
       "streamLabel": "Các bước trên {{name}}",
-      "credits": "{{n}} tín dụng",
+      "credits_one": "{{n}} tín dụng",
+      "credits_other": "{{n}} tín dụng",
       "resume": "Tiếp tục",
       "pause": "Tạm dừng",
       "stop": "Dừng",
       "launching": "Đang khởi động trình duyệt…",
       "waitingFirstStep": "Đang chờ bước đầu tiên…",
-      "steerLabel": "Tin nhắn cho tác nhân",
-      "steerPlaceholder": "Điều hướng tác nhân, ví dụ: chỉ những thư chưa đọc",
-      "steerSend": "Gửi",
       "needsYou": "Đang chờ câu trả lời của bạn",
       "unknownProfile": "Hồ sơ đã xóa",
       "progress": "Xong {{done}} / {{total}}",
-      "fromRoutine": "Quy trình",
-      "stopAll": "Dừng tất cả",
       "retryFailed": "Thử lại các tác vụ lỗi",
-      "dismiss": "Xóa khỏi danh sách",
-      "runOn_one": "Chạy trên {{count}} hồ sơ",
-      "runOn_other": "Chạy trên {{count}} hồ sơ",
       "profileCount_one": "{{count}} hồ sơ",
       "profileCount_other": "{{count}} hồ sơ",
       "stepCount_one": "{{count}} bước",
-      "stepCount_other": "{{count}} bước",
-      "filterLabel": "Hiện hồ sơ theo trạng thái",
-      "rowsLabel": "Các hồ sơ trong lần chạy này",
-      "allProfilesBack": "Quay lại tất cả hồ sơ"
+      "stepCount_other": "{{count}} bước"
     },
     "routines": {
+      "asksNow": "Quy trình này giờ hỏi bạn trước khi đăng, thanh toán, gửi hoặc xóa.",
+      "keepAsking": "Tiếp tục hỏi",
       "updated": "Đã lưu quy trình",
       "created": "Đã tạo quy trình",
       "name": "Tên",
@@ -4188,8 +4335,6 @@
     },
     "chat": {
       "chooseProfile": "Chọn hồ sơ",
-      "newChat": "Cuộc trò chuyện mới",
-      "chats": "Cuộc trò chuyện",
       "justNow": "Bây giờ",
       "delete": "Xóa cuộc trò chuyện",
       "confirmDelete": "Nhấn lần nữa để xóa",
@@ -4204,8 +4349,6 @@
       "replyLabel": "Trả lời tác nhân",
       "replyPlaceholder": "Trả lời (tùy chọn)",
       "fresh": "Tác nhân không thể tiếp tục tác vụ trước và bắt đầu lại. Tác nhân không thấy các tin nhắn trước.",
-      "noCreditsTitle": "Hết tín dụng",
-      "noCreditsBody": "Tác nhân dừng đến kỳ tiếp theo hoặc đến khi bạn mua thêm tín dụng.",
       "worked_one": "Đã làm {{count}} bước",
       "worked_other": "Đã làm {{count}} bước",
       "groups": "Nhóm",
@@ -4242,11 +4385,17 @@
         "declined": "Đã hủy"
       },
       "sync": {
-        "locked": "Mở Donut trên máy tính có các cuộc trò chuyện của bạn để đồng bộ chúng tại đây.",
-        "erase": "Xóa các cuộc trò chuyện đã đồng bộ",
-        "eraseTitle": "Xóa các cuộc trò chuyện đã đồng bộ?",
-        "eraseBody": "Chúng sẽ bị xóa khỏi mọi thiết bị. Các cuộc trò chuyện trên máy tính này vẫn giữ nguyên.",
-        "eraseConfirm": "Xóa"
+        "locked": "Để lấy các tác vụ về đây, hãy nhập mã này trong Donut trên máy tính khác của bạn: Tích hợp, MCP từ xa.",
+        "connecting": "Các tác vụ nằm trên máy tính khác của bạn. Mã để lấy chúng sẽ sớm hiện ở đây.",
+        "startNew": "Không còn máy tính nào khác? Bắt đầu lại",
+        "startNewTitle": "Bắt đầu lại?",
+        "startNewBody": "Thao tác này xóa các tác vụ đã đồng bộ không có trên máy tính này. Các máy tính và trình duyệt khác của bạn sẽ hỏi mã lại.",
+        "eraseConfirm": "Xóa",
+        "replaced": "Các tác vụ đã đồng bộ của bạn bị xóa trên một thiết bị khác. Nếu bạn đã xóa, hãy nhập mã này trong Donut trên máy tính khác của bạn: Tích hợp, MCP từ xa. Các tác vụ của máy đó sẽ thay cho các tác vụ ở đây. Nếu không phải bạn, hãy giữ lại.",
+        "keep": "Giữ lại",
+        "usedUp": "Mã sai đã được nhập 3 lần. Nếu không phải bạn, có người khác đang dùng tài khoản của bạn.",
+        "newCode": "Hiện mã mới",
+        "unsigned": "Bạn có quy trình hoặc hướng dẫn từ một máy tính khác. Để dùng chúng ở đây mà không bị hỏi, hãy nhập mã này trong Donut trên máy tính đó: Tích hợp, MCP từ xa."
       },
       "fillBlank": "Thay {{blank}} bằng nội dung của bạn. Tab chuyển đến chỗ trống tiếp theo."
     },
@@ -4255,13 +4404,11 @@
       "showSidebar": "Hiện thanh bên"
     },
     "sidebar": {
-      "live": "Đang chạy",
       "noMatch": "Không có kết quả phù hợp.",
       "nextRun": "Lần tới {{when}}"
     },
     "console": {
-      "title": "Tác nhân đã kết nối",
-      "back": "Quay lại trò chuyện"
+      "title": "Tác nhân đã kết nối"
     },
     "home": {
       "title": "Các hồ sơ của bạn nên làm gì?"
@@ -4272,196 +4419,84 @@
     "templates": {
       "title": "Mẫu",
       "all": "Tất cả mẫu",
-      "search": "Tìm mẫu",
+      "search": "Tìm theo việc, trang web hoặc kết quả",
       "categoriesLabel": "Danh mục",
       "allCategories": "Tất cả",
-      "noMatch": "Không có mẫu nào khớp",
-      "asksFirst": "Tác nhân hỏi bạn trước khi đăng, gửi, thanh toán hoặc đổi cài đặt",
+      "yours": "Của bạn",
+      "team": "Từ nhóm của bạn",
+      "recent": "Dùng gần đây",
+      "eachOnly": "Chạy trong từng hồ sơ",
+      "asksFirst": "Hỏi trước",
+      "asksFirstHint": "Tác nhân hỏi bạn trước khi đăng, gửi, xóa hoặc thay đổi điều gì.",
+      "new": "Mẫu mới",
+      "saveAs": "Lưu thành mẫu",
+      "back": "Quay lại danh sách mẫu",
+      "use": "Dùng mẫu",
+      "prompt": "Tác vụ",
+      "result": "Kết quả ví dụ",
+      "sample": "Dữ liệu mẫu",
+      "listHint": "Mỗi dòng một mục",
+      "optional": "Không bắt buộc",
+      "searchCountry": "Tìm quốc gia",
+      "noCountry": "Không có quốc gia này",
+      "noMatch": "Không tìm thấy gì cho \"{{query}}\"",
+      "noEach": "Ở đây không có mẫu nào chạy trong từng hồ sơ",
+      "showAll": "Hiện tất cả mẫu",
+      "write": "Tự viết yêu cầu",
+      "emptyYours": "Bạn chưa có mẫu nào của mình",
+      "emptyTeam": "Nhóm của bạn chưa chia sẻ mẫu nào",
+      "name": "Tên",
+      "description": "Mô tả",
+      "promptHint": "Đặt phần thay đổi trong ngoặc vuông, ví dụ [thành phố].",
+      "fields": "Các trường",
+      "fieldType": "Loại của {{name}}",
+      "tooManyFields": "Một mẫu có tối đa {{max}} trường.",
+      "columns": "Các cột kết quả",
+      "saved": "Đã lưu mẫu",
+      "savedLocal": "Chỉ nằm trên máy tính này",
+      "savedShared": "Nhóm của bạn sẽ thấy thay đổi",
+      "share": "Chia sẻ với nhóm",
+      "shareHint": "Mẫu được chia sẻ nằm trên đám mây Donut và nhóm của bạn dùng được.",
+      "sharedToast": "Nhóm của bạn đã dùng được mẫu này",
+      "unsharedToast": "Mẫu này giờ chỉ nằm trên máy tính này",
+      "by": "Người chia sẻ: {{author}}",
+      "deleteTitle": "Xóa \"{{name}}\"?",
+      "deleteLocal": "Mẫu chỉ nằm trên máy tính này. Các tác vụ tạo từ mẫu vẫn còn.",
+      "deleteShared": "Nhóm của bạn cũng mất mẫu này. Các tác vụ tạo từ mẫu vẫn còn.",
+      "linkUnknown": "Bản Donut này không có mẫu đó. Bản mới hơn có thể có.",
       "scope": {
-        "one": "Một hồ sơ",
-        "each": "Từng hồ sơ"
+        "one": "Chạy trong một hồ sơ",
+        "each": "Chạy trong từng hồ sơ bạn chọn"
+      },
+      "fieldTypes": {
+        "text": "Văn bản",
+        "url": "Đường dẫn",
+        "list": "Danh sách",
+        "country": "Quốc gia",
+        "number": "Số"
       },
       "categories": {
         "accounts": "Tài khoản",
         "social": "Mạng xã hội",
-        "sellers": "Người bán",
-        "ads": "Quảng cáo và affiliate",
+        "sellers": "Bán hàng",
+        "ads": "Quảng cáo",
+        "prices": "Giá",
+        "travel": "Du lịch",
+        "search": "SEO",
         "research": "Nghiên cứu",
         "monitoring": "Theo dõi",
-        "health": "Tình trạng hồ sơ"
+        "testing": "Kiểm thử",
+        "office": "Văn phòng",
+        "support": "Hỗ trợ",
+        "jobs": "Việc làm",
+        "property": "Nhà đất",
+        "learning": "Học tập",
+        "health": "Hồ sơ"
       },
-      "items": {
-        "accountStatus": {
-          "title": "Kiểm tra trạng thái tài khoản",
-          "description": "Đã đăng nhập, bị giới hạn hay bị khóa",
-          "prompt": "Mở [trang web] và kiểm tra tài khoản trong hồ sơ này. Báo cáo một dòng: tên tài khoản, có đang đăng nhập không, và mọi cảnh báo trên trang, như giới hạn, khóa, yêu cầu xác minh hoặc hóa đơn chưa thanh toán. Nếu đã đăng xuất và trình duyệt có lưu mật khẩu, hãy đăng nhập lại. Nếu trang yêu cầu mã hoặc captcha, hãy dừng lại và báo cho tôi. Không thay đổi cài đặt nào."
-        },
-        "warmUp": {
-          "title": "Làm ấm hồ sơ",
-          "description": "Duyệt web như một khách truy cập thật",
-          "prompt": "Làm ấm hồ sơ này trong khoảng 15 phút. Truy cập các trang tin tức, thời tiết, video và mua sắm phổ biến của quốc gia proxy của hồ sơ này. Chấp nhận thông báo cookie, cuộn trang, mở vài bài viết và trang sản phẩm, và xem một phần của một video. Tìm kiếm [chủ đề] và mở hai kết quả. Không đăng nhập, không đăng ký và không mua gì. Cuối cùng, liệt kê các trang đã truy cập."
-        },
-        "sessionCheck": {
-          "title": "Kiểm tra phiên và 2FA",
-          "description": "Thiết bị đang đăng nhập và xác minh hai bước",
-          "prompt": "Mở trang bảo mật của tài khoản của tôi trên [trang web]. Liệt kê từng phiên hoặc thiết bị đang đăng nhập kèm vị trí, loại thiết bị và hoạt động gần nhất, và cho tôi biết xác minh hai bước có bật không. Đánh dấu mỗi phiên không đến từ quốc gia proxy của hồ sơ này. Hỏi tôi trước khi đăng xuất một phiên hoặc đổi một cài đặt bảo mật."
-        },
-        "passwordAge": {
-          "title": "Nhắc đổi mật khẩu",
-          "description": "Tìm mật khẩu cũ hơn 90 ngày",
-          "prompt": "Mở cài đặt bảo mật của tài khoản của tôi trên [trang web] và tìm lần đổi mật khẩu gần nhất. Nếu đã hơn 90 ngày, hoặc trang không cho biết, hãy báo cho tôi. Hỏi tôi trước khi đổi mật khẩu, và chỉ dùng mật khẩu mới do tôi đưa."
-        },
-        "platformNotices": {
-          "title": "Đọc thông báo của nền tảng",
-          "description": "Cảnh báo và yêu cầu từ trang web",
-          "prompt": "Mở [trang web] trong tài khoản của hồ sơ này và đọc thông báo và tin nhắn trong 7 ngày qua từ chính nền tảng, không phải từ người dùng khác. Liệt kê từng thông báo cần hành động: ngày, tiêu đề, yêu cầu gì và hạn chót. Không trả lời, chấp nhận hay khiếu nại gì."
-        },
-        "postAcross": {
-          "title": "Đăng trên từng tài khoản",
-          "description": "Một bài đăng, viết riêng cho từng tài khoản",
-          "prompt": "Mở [trang web] trong tài khoản của hồ sơ này và đọc 5 bài đăng gần nhất. Viết một bài mới về [chủ đề] với cùng giọng văn và ngôn ngữ, dưới 280 ký tự. Cho tôi xem nội dung và hỏi tôi trước khi đăng. Sau khi đăng, gửi tôi đường dẫn."
-        },
-        "dailyPost": {
-          "title": "Đăng từ danh sách",
-          "description": "Lấy bài tiếp theo từ một tài liệu",
-          "prompt": "Mở tài liệu tại [đường dẫn] và tìm bài đầu tiên chưa được đánh dấu là xong. Đăng bài đó lên [trang web] từ tài khoản của hồ sơ này, kèm hình ảnh nếu có. Hỏi tôi trước khi đăng. Sau đó đánh dấu bài là xong trong tài liệu và gửi tôi đường dẫn đến bài đăng."
-        },
-        "replyComments": {
-          "title": "Trả lời bình luận",
-          "description": "Bản nháp trả lời cho bình luận mới",
-          "prompt": "Mở 3 bài đăng gần nhất của tài khoản hồ sơ này trên [trang web] và đọc bình luận trong 24 giờ qua. Viết một câu trả lời ngắn, thân thiện cho từng câu hỏi hoặc phàn nàn. Bỏ qua spam và bình luận mà tài khoản đã trả lời. Cho tôi xem tất cả câu trả lời trong một danh sách và hỏi tôi trước khi đăng."
-        },
-        "inboxDigest": {
-          "title": "Tóm tắt hộp thư",
-          "description": "Tin nhắn chưa đọc, việc gấp trước",
-          "prompt": "Mở hộp thư của tài khoản hồ sơ này trên [trang web]. Với mỗi cuộc trò chuyện chưa đọc, cho biết người gửi, tóm tắt một dòng, và cần trả lời hôm nay, để sau hay không cần. Xếp những cuộc cần trả lời hôm nay lên đầu. Không trả lời ai."
-        },
-        "followerStats": {
-          "title": "Thống kê người theo dõi",
-          "description": "Người theo dõi và lượt tiếp cận trong một bảng",
-          "prompt": "Mở trang hồ sơ và trang thống kê của tài khoản hồ sơ này trên [trang web]. Lập bảng với các cột: tài khoản, người theo dõi, đang theo dõi, bài đăng, thay đổi người theo dõi trong 7 ngày, lượt thích trung bình của 10 bài gần nhất. Ghi \"không có\" cho giá trị mà trang không hiển thị. Không theo dõi, thích hay đăng gì."
-        },
-        "newOrders": {
-          "title": "Đơn hàng mới",
-          "description": "Đơn hàng trong 24 giờ qua",
-          "prompt": "Mở bảng điều khiển người bán trên [sàn] cho cửa hàng của hồ sơ này. Liệt kê đơn hàng trong 24 giờ qua trong bảng với các cột: mã đơn, ngày, sản phẩm, số lượng, tổng tiền, quốc gia người mua, trạng thái. Bên dưới bảng, cho biết số đơn và tổng doanh số. Không xác nhận, hủy hay giao đơn nào."
-        },
-        "listingHealth": {
-          "title": "Tình trạng tin đăng",
-          "description": "Tin đăng không hoạt động, bị ẩn hoặc bị gắn cờ",
-          "prompt": "Mở trang tin đăng hoặc kho hàng trên [sàn] cho cửa hàng của hồ sơ này. Tìm các tin đăng không hoạt động, bị ẩn, hết hàng hoặc có cảnh báo chính sách. Lập bảng với các cột: tiêu đề tin đăng, SKU, vấn đề, trang hướng dẫn sửa thế nào. Không sửa hay xóa tin đăng."
-        },
-        "reviewReplies": {
-          "title": "Đánh giá cần trả lời",
-          "description": "Đánh giá mới, kèm bản nháp trả lời",
-          "prompt": "Mở trang đánh giá hoặc phản hồi trên [sàn] cho cửa hàng của hồ sơ này. Liệt kê các đánh giá trong 7 ngày qua chưa được trả lời: ngày, số sao, sản phẩm, nội dung đánh giá. Với mỗi đánh giá từ 3 sao trở xuống, viết một câu trả lời lịch sự đề nghị hỗ trợ. Hỏi tôi trước khi đăng bất kỳ câu trả lời nào."
-        },
-        "buyerMessages": {
-          "title": "Tin nhắn người mua",
-          "description": "Câu hỏi chưa trả lời, kèm bản nháp",
-          "prompt": "Mở tin nhắn người mua trên [sàn] cho cửa hàng của hồ sơ này. Với mỗi tin nhắn chưa trả lời, cho biết mã đơn, câu hỏi trong một dòng, và một câu trả lời ngắn dựa trên thông tin đơn hàng. Hỏi tôi trước khi gửi bất kỳ câu trả lời nào. Không hoàn tiền hay giảm giá."
-        },
-        "listingPrice": {
-          "title": "Giá và tồn kho theo sàn",
-          "description": "Ưu đãi của bạn bên cạnh các bên khác",
-          "prompt": "Mở tin đăng [sản phẩm] của tôi trên [sàn] trong tài khoản của hồ sơ này. Cho một dòng với các cột: sàn, giá của tôi, phí vận chuyển, tồn kho, số người bán, giá thấp nhất của người bán khác, ưu đãi tốt nhất là của tôi (có hoặc không). Không đổi giá hay tồn kho."
-        },
-        "adsByCountry": {
-          "title": "Quảng cáo tìm kiếm theo quốc gia",
-          "description": "Ai quảng cáo ở quốc gia của từng hồ sơ",
-          "prompt": "Tìm [từ khóa] trên Google trong hồ sơ này. Proxy của hồ sơ quyết định quốc gia. Liệt kê quảng cáo trên trang đầu tiên trong bảng với các cột: vị trí, nhà quảng cáo, tiêu đề, URL hiển thị. Bên dưới bảng, ghi quốc gia và ngôn ngữ mà Google hiển thị ở cuối trang. Không nhấp vào quảng cáo nào."
-        },
-        "landingByCountry": {
-          "title": "Trang đích theo quốc gia",
-          "description": "Chuyển hướng, ngôn ngữ và chặn ở mỗi quốc gia",
-          "prompt": "Mở [đường dẫn] trong hồ sơ này và đi theo mọi chuyển hướng. Báo cáo URL cuối cùng, từng bước trong chuỗi chuyển hướng, ngôn ngữ trang, đơn vị tiền tệ hiển thị và thời gian tải tính bằng giây. Cho tôi biết nếu trang bị chặn, hiện captcha hoặc yêu cầu đồng ý. Không điền biểu mẫu hay nhấp nút trên trang."
-        },
-        "offerLinks": {
-          "title": "Kiểm tra liên kết ưu đãi",
-          "description": "Liên kết affiliate hỏng hoặc hết hạn",
-          "prompt": "Mở lần lượt từng liên kết trong danh sách này: [liên kết]. Lập bảng với các cột: liên kết, URL cuối cùng sau chuyển hướng, lỗi nếu có, ưu đãi còn hoạt động (có hoặc không), quốc gia trang nhắm đến. Ưu đãi còn hoạt động khi trang hiển thị giá hoặc biểu mẫu đăng ký. Không điền biểu mẫu hay mua gì."
-        },
-        "competitorAds": {
-          "title": "Quảng cáo của đối thủ",
-          "description": "Quảng cáo đang chạy của một thương hiệu trong thư viện quảng cáo",
-          "prompt": "Mở thư viện quảng cáo công khai của [nền tảng] và tìm [thương hiệu]. Với mỗi quảng cáo đang chạy, ghi ngày bắt đầu, định dạng, tiêu đề, nội dung chính trong một dòng, lời kêu gọi hành động và tên miền trang đích. Đưa vào bảng, mới nhất trước, tối đa 20 dòng. Không đăng nhập."
-        },
-        "adSpend": {
-          "title": "Chi tiêu tài khoản quảng cáo",
-          "description": "Chi tiêu và cảnh báo của hôm qua",
-          "prompt": "Mở trình quản lý quảng cáo của [nền tảng] trong tài khoản của hồ sơ này. Với hôm qua, lập bảng mỗi chiến dịch một dòng với các cột: chiến dịch, trạng thái, chi tiêu, lượt hiển thị, lượt nhấp, kết quả, chi phí mỗi kết quả. Bên dưới bảng, liệt kê mọi cảnh báo hoặc quảng cáo bị từ chối của tài khoản. Không đổi ngân sách, giá thầu hay quảng cáo."
-        },
-        "pageToTable": {
-          "title": "Từ trang thành bảng",
-          "description": "Danh sách trên một trang, thành từng dòng",
-          "prompt": "Mở [đường dẫn] và thu thập từng mục trong danh sách chính vào bảng với các cột: tên, giá, điểm đánh giá, số lượt đánh giá, đường dẫn. Đi theo liên kết trang tiếp theo cho đến khi có 50 dòng hoặc hết trang. Không đăng nhập hay thêm gì vào giỏ hàng."
-        },
-        "serpByCountry": {
-          "title": "Kết quả tìm kiếm theo quốc gia",
-          "description": "Top 10 ở quốc gia của từng hồ sơ",
-          "prompt": "Tìm [từ khóa] trên Google trong hồ sơ này. Proxy của hồ sơ quyết định quốc gia. Lập bảng 10 kết quả tự nhiên đầu tiên với các cột: vị trí, tiêu đề, tên miền, URL. Bỏ qua quảng cáo, bản đồ và video, nhưng bên dưới bảng ghi những mục đã xuất hiện. Không mở các kết quả."
-        },
-        "pricesByCountry": {
-          "title": "So sánh giá giữa các quốc gia",
-          "description": "Một sản phẩm, nhìn từ quốc gia của từng hồ sơ",
-          "prompt": "Mở [đường dẫn sản phẩm] trong hồ sơ này. Giữ quốc gia và đơn vị tiền tệ mà trang chọn. Cho một dòng với các cột: quốc gia, giá, đơn vị tiền tệ, phí vận chuyển, giảm giá. Không thêm gì vào giỏ hàng."
-        },
-        "enrichList": {
-          "title": "Bổ sung danh sách",
-          "description": "Trang web và liên hệ cho một danh sách tên",
-          "prompt": "Với mỗi công ty trong danh sách này, tìm trang web, quốc gia đặt trụ sở chính, trang LinkedIn và email liên hệ trên chính trang web của họ: [công ty]. Lập bảng với các cột: công ty, trang web, quốc gia, LinkedIn, email, trang nguồn. Ghi \"không tìm thấy\" cho giá trị thiếu. Không đoán."
-        },
-        "reviewSummary": {
-          "title": "Tóm tắt đánh giá",
-          "description": "Người mua thích và không thích điều gì",
-          "prompt": "Mở [đường dẫn sản phẩm] và đọc các đánh giá: ít nhất 50 nếu có đủ, cả tốt lẫn xấu. Nêu 5 lời khen phổ biến nhất và 5 lời phàn nàn phổ biến nhất, mỗi mục kèm mức độ thường gặp và một trích dẫn ngắn. Kết thúc bằng điểm trung bình và số lượt đánh giá."
-        },
-        "priceDrop": {
-          "title": "Giảm giá",
-          "description": "Báo cho bạn khi giá giảm",
-          "prompt": "Mở [đường dẫn sản phẩm] và đọc giá hiện tại. Nếu giá bằng hoặc thấp hơn [giá mục tiêu], hãy bắt đầu câu trả lời bằng \"Giảm giá\" và cho biết giá, người bán và đường dẫn. Nếu không, trả lời giá trong một dòng. Không mua gì."
-        },
-        "pageWatch": {
-          "title": "Theo dõi từ trên một trang",
-          "description": "Báo cho bạn khi trang nhắc đến chúng",
-          "prompt": "Mở [đường dẫn] và tìm [từ] trên trang. Nếu có, hãy bắt đầu câu trả lời bằng \"Đã tìm thấy\", trích từng câu chứa chúng và cho đường dẫn. Nếu không, trả lời \"Không tìm thấy\" trong một dòng. Không nhấp vào gì trên trang."
-        },
-        "backInStock": {
-          "title": "Có hàng trở lại",
-          "description": "Kiểm tra mỗi giờ cho đến khi bạn mua được",
-          "prompt": "Mở [đường dẫn sản phẩm] và kiểm tra xem [kích cỡ hoặc phiên bản] có mua được ngay không. Nếu được, hãy bắt đầu câu trả lời bằng \"Còn hàng\" và cho biết giá và đường dẫn. Nếu không, trả lời \"Hết hàng\" trong một dòng. Không thêm vào giỏ hàng hay mua."
-        },
-        "rankByCountry": {
-          "title": "Thứ hạng theo quốc gia",
-          "description": "Trang của bạn xếp hạng ở đâu tại từng quốc gia",
-          "prompt": "Tìm [từ khóa] trên Google trong hồ sơ này. Proxy của hồ sơ quyết định quốc gia. Tìm kết quả đầu tiên từ [tên miền của bạn] trong 5 trang đầu. Cho một dòng với các cột: quốc gia, từ khóa, vị trí, URL xếp hạng. Nếu không có trong 50 kết quả đầu, ghi \"ngoài top 50\". Không nhấp vào kết quả."
-        },
-        "accountLimits": {
-          "title": "Giới hạn tài khoản",
-          "description": "Hạn mức và hạn chế của từng tài khoản",
-          "prompt": "Mở trang tình trạng, giới hạn hoặc chất lượng của tài khoản hồ sơ này trên [trang web]. Liệt kê mọi giới hạn mà trang hiển thị kèm mức đã dùng, ví dụ tin nhắn, chi tiêu, bài đăng hoặc tin đăng mỗi ngày. Đánh dấu mọi giới hạn trên 80% và mọi hạn chế mới. Không đổi cài đặt hay gửi kháng nghị."
-        },
-        "proxyMatch": {
-          "title": "Khớp proxy và vân tay",
-          "description": "Quốc gia IP, múi giờ và ngôn ngữ",
-          "prompt": "Mở https://ipinfo.io/json trong hồ sơ này và ghi địa chỉ IP, quốc gia, thành phố, múi giờ và tổ chức. Sau đó mở một trang hiển thị múi giờ và ngôn ngữ của trình duyệt. Cho một dòng với các cột: IP, quốc gia, múi giờ IP, múi giờ trình duyệt, ngôn ngữ trình duyệt, khớp (có hoặc không). Nếu không khớp, nói lý do."
-        },
-        "stillSignedIn": {
-          "title": "Vẫn đăng nhập",
-          "description": "Phiên trên các trang bạn dùng",
-          "prompt": "Mở từng trang sau trong hồ sơ này: [trang web]. Trên mỗi trang, kiểm tra xem có tài khoản đang đăng nhập không, mà không đăng nhập lại. Lập bảng với các cột: trang, đã đăng nhập (có hoặc không), tên tài khoản hiển thị, ghi chú như yêu cầu xác minh. Không đăng nhập, đăng xuất hay chấp nhận điều khoản mới."
-        },
-        "blockedPages": {
-          "title": "Chặn và captcha",
-          "description": "Các trang chặn hồ sơ này",
-          "prompt": "Mở từng trang sau trong hồ sơ này: [trang web]. Với mỗi trang, cho biết trang tải bình thường hay hiện captcha, trang từ chối truy cập hoặc lưu lượng bất thường, hay tường cookie. Lập bảng với các cột: trang, kết quả, tiêu đề trang, trang yêu cầu gì. Không giải captcha."
-        },
-        "leakCheck": {
-          "title": "Rò rỉ DNS và WebRTC",
-          "description": "Kiểm tra không có gì đi vòng qua proxy",
-          "prompt": "Mở một trang kiểm tra rò rỉ DNS trong hồ sơ này và chạy bài kiểm tra tiêu chuẩn. Ghi từng máy chủ DNS kèm quốc gia và chủ sở hữu. Sau đó mở một trang kiểm tra rò rỉ WebRTC và ghi mọi địa chỉ IP nó tìm thấy. Cho một dòng với các cột: IP proxy, quốc gia DNS, IP WebRTC, rò rỉ (có hoặc không). Rò rỉ là máy chủ DNS hoặc địa chỉ IP nằm ngoài quốc gia của proxy."
-        }
-      }
+      "found_one": "Tìm thấy {{count}} mẫu",
+      "found_other": "Tìm thấy {{count}} mẫu",
+      "featured": "Nổi bật",
+      "nearest": "Không có mẫu nào khớp hẳn. Đây là các mẫu gần nhất."
     },
     "options": {
       "effort": "Mức công sức",
@@ -4525,6 +4560,7 @@
       "hookHint": "Yêu cầu POST tới webhook sẽ chạy quy trình này và chuyển nội dung làm đầu vào.",
       "hookCreate": "Tạo webhook",
       "hookUse": "Yêu cầu POST tới địa chỉ này sẽ chạy quy trình và chuyển nội dung làm đầu vào.",
+      "hookAnybody": "Bất kỳ ai có địa chỉ này đều có thể khởi động quy trình.",
       "hookRotate": "Địa chỉ mới",
       "hookDelete": "Xóa webhook",
       "copy": "Sao chép",
@@ -4552,8 +4588,6 @@
       "secret": "Khóa ký, chỉ hiện một lần:"
     },
     "inbox": {
-      "title": "Hộp thư",
-      "empty": "Không có gì đang chờ bạn.",
       "notifyQuestion": "{{name}} cần bạn",
       "notifyChange": "{{name}} muốn thay đổi ứng dụng",
       "changes": {
@@ -4593,6 +4627,106 @@
       "paused": "Tác nhân đã tạm dừng",
       "showMore": "Hiện thêm {{count}}",
       "showLess": "Thu gọn"
+    },
+    "work": {
+      "noProxy": "Không có proxy",
+      "newTab": "Tab mới",
+      "needsYou": "Cần bạn",
+      "inProfiles_one": "trong {{count}} hồ sơ",
+      "inProfiles_other": "trong {{count}} hồ sơ",
+      "pickOne": "Chọn ít nhất một hồ sơ",
+      "start": "Bắt đầu tác vụ",
+      "youGet": "Bạn nhận được:",
+      "oneAnswer": "một câu trả lời cho mỗi hồ sơ",
+      "all": "Tất cả",
+      "place": "Thành phố và proxy",
+      "system": "Hệ điều hành",
+      "state": "Trạng thái",
+      "lastTask": "Tác vụ gần nhất",
+      "open": "Đang mở",
+      "closed": "Đã đóng",
+      "results": "Kết quả",
+      "tell": "Nhắn cho tác nhân",
+      "tellOne": "Nhắn cho tác nhân về {{name}}",
+      "askMore": "Hỏi thêm",
+      "exportCsv": "Xuất CSV",
+      "repeatDaily": "Lặp lại mỗi ngày",
+      "copied": "Đã sao chép câu trả lời",
+      "answerDone_one": "{{done}} trên {{count}} hồ sơ đã xong",
+      "answerDone_other": "{{done}} trên {{count}} hồ sơ đã xong",
+      "answerFailed_one": "{{count}} hồ sơ chưa hoàn thành",
+      "answerFailed_other": "{{count}} hồ sơ chưa hoàn thành",
+      "newTask": "Tác vụ mới",
+      "tasks": "Tác vụ",
+      "listLabel": "Danh sách hiển thị gì",
+      "settings": "Cài đặt tác nhân",
+      "emptyList": "Tác vụ của bạn hiện ở đây.",
+      "columns": {
+        "orders": "Đơn hàng mới",
+        "problems": "Vấn đề",
+        "account": "Tài khoản",
+        "signedIn": "Đã đăng nhập",
+        "notices": "Thông báo",
+        "ip": "IP",
+        "country": "Quốc gia",
+        "match": "Khớp"
+      },
+      "suggestions": {
+        "orders": {
+          "title": "Kiểm tra đơn hàng mới của các cửa hàng",
+          "prompt": "Mở trang quản lý người bán của cửa hàng trong hồ sơ này. Đếm đơn hàng trong 24 giờ qua và ghi lại mọi đơn có vấn đề, như thiếu địa chỉ hoặc yêu cầu hoàn tiền. Không thay đổi gì."
+        },
+        "signedIn": {
+          "title": "Kiểm tra mọi tài khoản còn đăng nhập",
+          "prompt": "Mở trang web mà hồ sơ này dùng nhiều nhất và kiểm tra tài khoản còn đăng nhập. Ghi lại mọi cảnh báo hoặc giới hạn hiển thị. Không đăng nhập và không thay đổi gì."
+        },
+        "match": {
+          "title": "Kiểm tra proxy và dấu vân tay có khớp",
+          "prompt": "Mở https://ipinfo.io/json rồi so sánh quốc gia và múi giờ với múi giờ và ngôn ngữ của trình duyệt này. Cho biết chúng có khớp không."
+        }
+      },
+      "answerIn_one": "{{facts}} trong {{count}} hồ sơ",
+      "answerIn_other": "{{facts}} trong {{count}} hồ sơ",
+      "problems_one": "{{count}} vấn đề",
+      "problems_other": "{{count}} vấn đề",
+      "noProblems": "không có vấn đề",
+      "progress_one": "Xong {{done}} trên {{count}}",
+      "progress_other": "Xong {{done}} trên {{count}}",
+      "answer": "Câu trả lời của bạn",
+      "startsNext": "Bắt đầu tiếp theo",
+      "rows_one": "{{count}} dòng",
+      "rows_other": "{{count}} dòng",
+      "nothingFound": "Không tìm thấy gì",
+      "searchRows": "Tìm trong các dòng",
+      "listCut_one": "{{count}} danh sách dài hơn. Donut chỉ giữ tối đa {{n}} dòng đầu tiên.",
+      "listCut_other": "{{count}} danh sách dài hơn. Donut chỉ giữ tối đa {{n}} dòng đầu tiên.",
+      "elsewhere": "Đang chạy trên máy tính khác"
+    },
+    "approve": {
+      "label": "Được phê duyệt các bước thay tôi",
+      "hint": "Với các tác vụ mà tác nhân này giao cho Donut: tác nhân có thể phê duyệt thanh toán, bài đăng, tin nhắn và thao tác xóa mà không hỏi bạn. Quyền này kết thúc khi tác nhân ngắt kết nối."
+    },
+    "updateBrowser": {
+      "action": "Cập nhật trình duyệt",
+      "done": "Đã cập nhật trình duyệt",
+      "next": "Hãy dừng các hồ sơ đang mở rồi bắt đầu lại tác vụ."
+    },
+    "foreign": {
+      "title": "Được tạo trên thiết bị khác",
+      "body": "Máy tính này chỉ dùng khi bạn đồng ý. Sau khi có thay đổi, Donut sẽ hỏi lại.",
+      "notice_other": "{{count}} mục được tạo trên thiết bị khác đang chờ bạn đồng ý.",
+      "notice_one": "{{count}} mục được tạo trên thiết bị khác đang chờ bạn đồng ý.",
+      "look": "Xem",
+      "kinds": {
+        "routine": "Quy trình: {{name}}",
+        "recipe": "Công thức: {{name}}",
+        "schedule": "Lịch chạy: {{name}}",
+        "playbook": "Hướng dẫn: {{name}}"
+      },
+      "when": "Khi nào",
+      "profiles": "Hồ sơ",
+      "runHere": "Dùng ở đây",
+      "notHere": "Không dùng ở đây"
     }
   },
   "proxyDistribution": {
@@ -4650,20 +4784,44 @@
       "dnsBlocklist": {
         "label": "Chặn DNS",
         "title": "Chặn quảng cáo và trình theo dõi trước khi tải",
-        "body": "Chọn danh sách chặn cho từng hồ sơ trong cột DNS. Các mức cao hơn còn chặn trình theo dõi và trang độc hại.",
+        "body": "Chọn danh sách chặn cho từng hồ sơ. Các mức cao hơn còn chặn trình theo dõi và trang độc hại.",
         "action": "Mở cài đặt DNS"
       },
       "proxyCheck": {
         "label": "Kiểm tra proxy",
         "title": "Kiểm tra proxy trước khi khởi chạy",
-        "body": "Kiểm tra cho biết địa chỉ IP, quốc gia, độ trễ của proxy và UDP có hoạt động hay không. Chạy từ trang Mạng hoặc từ một hàng hồ sơ. Các lần kiểm tra trước cho thấy khi nào proxy kém đi.",
+        "body": "Kiểm tra cho biết địa chỉ IP, quốc gia, độ trễ của proxy và UDP có hoạt động hay không. Chạy từ trang Mạng hoặc từ một hồ sơ. Các lần kiểm tra trước cho thấy khi nào proxy kém đi.",
         "action": "Mở Mạng"
+      },
+      "livePictures": {
+        "label": "Cửa sổ trực tiếp",
+        "title": "Xem mỗi hồ sơ đang mở hiển thị gì",
+        "body": "Ô của hồ sơ đang mở hiển thị cửa sổ của nó. Nhấp vào ô để xem lớn.",
+        "action": "Hiện lưới"
+      },
+      "longPress": {
+        "label": "Giữ để chọn",
+        "title": "Chọn nhiều hồ sơ trong một lần",
+        "body": "Giữ một ô trong nửa giây. Sau đó lướt qua các ô khác để chọn cả chúng. Hoặc vẽ một khung từ chỗ trống: mọi ô mà khung chạm vào sẽ được chọn.",
+        "action": "Hiện lưới"
+      },
+      "tileSize": {
+        "label": "Kích thước ô",
+        "title": "Phóng to hoặc thu nhỏ các ô",
+        "body": "Kéo thanh trượt phía trên các hồ sơ. Ô nhỏ cho thấy nhiều hồ sơ hơn, ô lớn cho thấy rõ hơn từng cửa sổ.",
+        "action": "Hiện lưới"
       },
       "groups": {
         "label": "Nhóm",
         "title": "Chuyển nhóm bằng bàn phím",
         "body": "Đưa các hồ sơ liên quan vào một nhóm. Nhấn {{mod}}+1 đến {{mod}}+9 để chuyển giữa các nhóm.",
         "action": "Mở Nhóm"
+      },
+      "sortGroups": {
+        "label": "Sắp xếp vào nhóm",
+        "title": "Để Donut sắp xếp hồ sơ của bạn vào nhóm",
+        "body": "Donut xem tên, thẻ, proxy và trang web, chỉ trên máy tính này. Bạn xem từng nhóm trước, và không có gì được chuyển khi bạn chưa đồng ý.",
+        "action": "Sắp xếp vào nhóm"
       },
       "commandPalette": {
         "label": "Bảng lệnh",
@@ -4728,7 +4886,7 @@
       "cloudBackup": {
         "label": "Đồng bộ đám mây",
         "title": "Hồ sơ của bạn trên mọi thiết bị",
-        "body": "Đồng bộ đám mây sao lưu hồ sơ, proxy và nhóm rồi khôi phục trên các máy tính khác của bạn. Bật cho từng hồ sơ trong cột đồng bộ.",
+        "body": "Đồng bộ đám mây sao lưu hồ sơ, proxy và nhóm rồi khôi phục trên các máy tính khác của bạn. Bật cho từng hồ sơ.",
         "action": "Mở Tài khoản"
       },
       "cookieBot": {
@@ -4788,7 +4946,7 @@
       "statuses": {
         "label": "Trạng thái",
         "title": "Đánh dấu tình trạng của từng tài khoản",
-        "body": "Gán cho hồ sơ một trạng thái, như Hoạt động hoặc Bị cấm, trong cột Trạng thái. Mỗi trạng thái có một màu và được đồng bộ sang các thiết bị khác.",
+        "body": "Gán cho hồ sơ một trạng thái, như Hoạt động hoặc Bị cấm. Mỗi trạng thái có một màu và được đồng bộ sang các thiết bị khác.",
         "action": "Mở Hồ sơ"
       },
       "templates": {
@@ -4824,25 +4982,25 @@
       "agentChat": {
         "label": "Trò chuyện trong hồ sơ",
         "title": "Giao việc cho tác nhân trong một hồ sơ",
-        "body": "Viết điều bạn cần bằng lời của bạn. Tác nhân làm việc trong trình duyệt của hồ sơ và bạn xem trực tiếp. Tác nhân hỏi trước các bước quan trọng.",
+        "body": "Viết điều bạn cần bằng lời của bạn.",
         "action": "Mở Tác nhân"
       },
       "agentRun": {
         "label": "Một tác vụ, nhiều hồ sơ",
         "title": "Chạy một tác vụ trên nhiều hồ sơ",
-        "body": "Chọn hồ sơ, rồi chọn Tác nhân trên thanh bên dưới bảng. Mỗi hàng cho thấy tiến độ tác vụ trong cột Tác nhân.",
+        "body": "Chọn hồ sơ rồi bấm “Giao tác vụ” trên thanh ở phía dưới.",
         "action": "Mở Hồ sơ"
       },
       "agentRoutine": {
         "label": "Quy trình",
         "title": "Lặp lại tác vụ bằng quy trình",
-        "body": "Lưu tác vụ thành quy trình, rồi chạy thủ công hoặc theo lịch. Mỗi lần chạy giữ kết quả cho từng hồ sơ.",
+        "body": "Lưu tác vụ thành quy trình, rồi chạy thủ công hoặc theo lịch.",
         "action": "Mở Tác nhân"
       },
       "agentTemplates": {
         "label": "Mẫu",
         "title": "Bắt đầu từ một mẫu",
-        "body": "Tác vụ có sẵn cho tài khoản, cửa hàng, quảng cáo, nghiên cứu và tình trạng hồ sơ. Chọn một mẫu và điền vào chỗ trống.",
+        "body": "Tác vụ có sẵn cho tài khoản, cửa hàng, quảng cáo, nghiên cứu và tình trạng hồ sơ.",
         "action": "Xem mẫu"
       }
     },
@@ -4867,7 +5025,8 @@
       "gotIt": "Đã hiểu",
       "announce": "Mẹo: {{title}}"
     },
-    "showMe": "Chỉ cho tôi"
+    "showMe": "Chỉ cho tôi",
+    "agentLine": "Donut cũng có tác nhân làm tác vụ trong hồ sơ của bạn. Xem"
   },
   "paidWelcome": {
     "title": "Chào mừng đến với {{plan}}",
@@ -4930,7 +5089,9 @@
     "selectRowNamed": "Chọn {{name}}",
     "rowAction": "{{action}}: {{name}}",
     "invertSelection": "Đảo lựa chọn",
-    "dragToReorder": "Kéo để thay đổi thứ tự"
+    "dragToReorder": "Kéo để thay đổi thứ tự",
+    "scrollFiltersLeft": "Cuộn bộ lọc sang trái",
+    "scrollFiltersRight": "Cuộn bộ lọc sang phải"
   },
   "feedback": {
     "title": "Gửi phản hồi",
@@ -5147,7 +5308,12 @@
     "kind": {
       "auto": "Hằng ngày",
       "manual": "Thủ công"
-    }
+    },
+    "open": "Chưa mã hóa",
+    "openFound": "Đám mây có các điểm khôi phục của \"{{name}}\" chưa được mã hóa.",
+    "openDelete": "Xóa chúng",
+    "openKeep": "Giữ lại",
+    "openDeleted": "Đã xóa các điểm khôi phục."
   },
   "entities": {
     "empty": {
@@ -5306,17 +5472,6 @@
     "confirm": "Tiếp quản",
     "lost": "{{device}} đã tiếp quản {{profile}}. Các thay đổi ở đây sẽ không được đồng bộ."
   },
-  "previews": {
-    "description": "Nhấp vào một cửa sổ để dùng nó tại đây.",
-    "back": "Tất cả cửa sổ",
-    "showWindow": "Hiện cửa sổ",
-    "liveWindowLabel": "Trang của {{name}}",
-    "useHere": "Dùng cửa sổ của {{name}} tại đây",
-    "locked": "Xem trước trực tiếp các hồ sơ đang chạy có trong gói Pro trở lên.",
-    "seePlans": "Xem các gói",
-    "empty": "Không có hồ sơ nào đang chạy",
-    "emptyBody": "Chạy một hồ sơ để xem cửa sổ của nó tại đây."
-  },
   "whatsNew": {
     "updated": "Đã cập nhật lên {{version}}",
     "open": "Có gì mới",
@@ -5329,30 +5484,26 @@
     "copyDetails": "Sao chép chi tiết"
   },
   "agentIntro": {
-    "notNow": "Để sau",
     "hide": "Ẩn",
     "done": "Xong",
     "offer": {
       "title": "Dùng thử tác nhân",
-      "body": "Tác nhân làm việc trong trình duyệt của hồ sơ này. Hãy thử một tác vụ thật: kiểm tra proxy và vân tay có khớp nhau không.",
       "start": "Chạy"
     },
     "working": {
-      "title": "Tác nhân đang làm việc",
-      "body": "Đây là cửa sổ trực tiếp của tác nhân. Bạn có thể tiếp tục làm việc: cột Tác nhân cho thấy tiến độ."
+      "title": "Tác nhân đang làm việc"
     },
     "result": {
-      "title": "Đây là kết quả",
-      "body": "Lưu thành quy trình để chạy lại trên bất kỳ hồ sơ nào, hoặc theo lịch."
+      "title": "Đây là kết quả"
     },
     "ended": {
       "title": "Tác vụ chưa hoàn tất"
     },
     "saved": {
       "title": "Đã lưu quy trình",
-      "body": "Chọn hồ sơ trong bảng và chạy từ menu Tác nhân, hoặc đặt lịch trên trang Tác nhân.",
       "open": "Mở quy trình"
-    }
+    },
+    "skip": "Bỏ qua"
   },
   "create": {
     "tooltip": "Tạo hồ sơ, nhóm, proxy hoặc VPN",
@@ -5465,5 +5616,331 @@
     "unsupported": "Donut không thể dịch {{from}} sang {{to}}.",
     "blocked": "Không thể dịch trang này.",
     "failed": "Dịch không thành công."
+  },
+  "credits": {
+    "title": "Tín dụng",
+    "loading": "Đang tải tín dụng",
+    "leftLabel": "tín dụng còn lại",
+    "left_one": "Còn {{n}} tín dụng",
+    "left_other": "Còn {{n}} tín dụng",
+    "meter": "Tỷ lệ tín dụng còn lại",
+    "unlimited": "Tín dụng không giới hạn",
+    "unlimitedBody_one": "Hợp đồng của bạn không giới hạn tín dụng. Tháng này bạn đã dùng {{n}} tín dụng.",
+    "unlimitedBody_other": "Hợp đồng của bạn không giới hạn tín dụng. Tháng này bạn đã dùng {{n}} tín dụng.",
+    "ofTotal": "/ {{total}}",
+    "resets": "Làm mới ngày {{date}}",
+    "boughtNote": "Không hết hạn",
+    "giftNote": "Đến ngày {{date}}",
+    "buy": "Mua tín dụng",
+    "ownerBuys": "Chủ sở hữu nhóm mua tín dụng.",
+    "added_one": "Đã thêm {{n}} tín dụng",
+    "added_other": "Đã thêm {{n}} tín dụng",
+    "outTitle": "Hết tín dụng",
+    "outAskOwner": "Hãy nhờ chủ sở hữu nhóm mua tín dụng.",
+    "botPaused": "Tạm dừng: hết tín dụng",
+    "botWaits": "Hết tín dụng. Lịch chạy sẽ tiếp tục khi bạn mua tín dụng.",
+    "botWaitsUntil": "Hết tín dụng. Lịch chạy sẽ tiếp tục vào {{date}} hoặc khi bạn mua tín dụng.",
+    "botWeek_one": "Khoảng {{n}} tín dụng mỗi tuần",
+    "botWeek_other": "Khoảng {{n}} tín dụng mỗi tuần",
+    "botWeekOf_one": "Khoảng {{n}} tín dụng mỗi tuần. Bạn còn {{left}}.",
+    "botWeekOf_other": "Khoảng {{n}} tín dụng mỗi tuần. Bạn còn {{left}}.",
+    "botWeekOver_one": "Cần khoảng {{n}} tín dụng mỗi tuần nhưng chỉ còn {{left}}",
+    "botWeekOver_other": "Cần khoảng {{n}} tín dụng mỗi tuần nhưng chỉ còn {{left}}",
+    "kinds": {
+      "agent": "Tác nhân",
+      "cookieBot": "Cookie Bot",
+      "cloudBrowser": "Trình duyệt đám mây",
+      "recipes": "Công thức",
+      "cloudProfiles": "Hồ sơ đám mây"
+    },
+    "usage": {
+      "title": "Mức dùng",
+      "range": "Khoảng thời gian",
+      "days_one": "{{count}} ngày",
+      "days_other": "{{count}} ngày",
+      "total_one": "{{credits}} trong {{count}} ngày qua",
+      "total_other": "{{credits}} trong {{count}} ngày qua",
+      "byKind": "Mức dùng theo loại",
+      "chart": "Tín dụng theo ngày",
+      "keys": "Dùng các phím mũi tên để xem từng ngày.",
+      "day": "Ngày",
+      "ring_one": "Một vòng là {{n}} tín dụng",
+      "ring_other": "Một vòng là {{n}} tín dụng"
+    },
+    "history": {
+      "title": "Lịch sử",
+      "purchase": "Mua",
+      "grant": "Cộng tín dụng",
+      "refund": "Hoàn trả",
+      "other": "Thay đổi",
+      "more": "Xem thêm",
+      "free": "Tín dụng miễn phí của tuần",
+      "earlierPlan": "Từ gói trước của bạn"
+    },
+    "team": {
+      "title": "Tín dụng theo thành viên",
+      "empty": "Không ai dùng tín dụng trong khoảng thời gian này.",
+      "cloudTitle": "Trình duyệt đám mây theo tháng",
+      "runs_one": "{{count}} lần chạy",
+      "runs_other": "{{count}} lần chạy"
+    },
+    "topUp": {
+      "name": "Tự động nạp",
+      "off": "Tự động nạp đang tắt.",
+      "on": "Tự động nạp đang bật.",
+      "onDetail_one": "Tự động nạp đang bật: nạp {{n}} tín dụng khi bạn còn dưới {{below}}.",
+      "onDetail_other": "Tự động nạp đang bật: nạp {{n}} tín dụng khi bạn còn dưới {{below}}.",
+      "declined": "Tự động nạp đã dừng: thẻ bị từ chối.",
+      "approval": "Tự động nạp đã dừng: ngân hàng yêu cầu bạn phê duyệt khoản thanh toán.",
+      "monthlyMax": "Tự động nạp đã đạt mức tối đa của bạn trong tháng này.",
+      "problem": "Tự động nạp đã dừng. Hãy kiểm tra trên trang web.",
+      "change": "Thay đổi",
+      "setUp": "Thiết lập"
+    },
+    "free": {
+      "terms": "Mỗi máy tính có một tài khoản miễn phí. Tài khoản thứ hai sẽ làm dừng tín dụng miễn phí tại đây trong 24 giờ. Chúng tôi kiểm tra điều này bằng một mã của máy tính bạn.",
+      "privacy": "Chính sách quyền riêng tư",
+      "ready_one": "{{n}} tín dụng miễn phí. Tuần bắt đầu từ lần dùng đầu tiên.",
+      "ready_other": "{{n}} tín dụng miễn phí. Tuần bắt đầu từ lần dùng đầu tiên.",
+      "starts": "Tuần bắt đầu từ lần dùng đầu tiên.",
+      "left_one": "Còn {{n}} tín dụng miễn phí, có thêm vào {{day}}",
+      "left_other": "Còn {{n}} tín dụng miễn phí, có thêm vào {{day}}",
+      "usedUp": "Tín dụng mới có vào {{date}}.",
+      "otherAccount": "Một tài khoản khác đã dùng tín dụng miễn phí trên máy tính này. Chúng trở lại vào {{date}}.",
+      "blocked": "Tín dụng miễn phí trên máy tính này bị dừng đến {{date}} vì có nhiều hơn một tài khoản yêu cầu.",
+      "networkLimit": "Nhiều tài khoản miễn phí dùng mạng này. Hãy thử lại vào tuần sau hoặc mua tín dụng.",
+      "updateBrowser": "Cập nhật trình duyệt để dùng tín dụng miễn phí.",
+      "next": "Có thêm vào {{day}}"
+    },
+    "renewsLate": "Tín dụng được làm mới khi nhận được thanh toán",
+    "heaps": {
+      "month": "Tháng này",
+      "week": "Miễn phí",
+      "gift": "Quà tặng",
+      "bought": "Đã mua"
+    },
+    "worth_one": "Khoảng {{n}} tác vụ cho tác nhân",
+    "worth_other": "Khoảng {{n}} tác vụ cho tác nhân",
+    "outBody": "Tác nhân, Cookie Bot và trình duyệt đám mây sẽ chờ đến khi bạn mua thêm.",
+    "tasks": {
+      "title": "Các tác vụ lớn nhất"
+    }
+  },
+  "telegram": {
+    "title": "Telegram",
+    "stepBot": "Trong Telegram, mở @BotFather và gửi /newbot. Đặt tên cho bot, ví dụ “Tác nhân Donut của tôi”.",
+    "openBotFather": "Mở @BotFather",
+    "stepToken": "Dán token mà @BotFather đưa cho bạn.",
+    "token": "Token của bot",
+    "connect": "Kết nối",
+    "connecting": "Đang kết nối…",
+    "safety": "Donut không bao giờ hỏi token bot, mật khẩu hay mã đăng nhập trong Telegram.",
+    "limits": "Donut phải đang mở trên máy tính này. Telegram có thể đọc tin nhắn của bot.",
+    "webhook": "{{host}} đang nhận tin nhắn của bot này. Nếu Donut dùng bot, {{host}} sẽ không nhận được nữa.",
+    "useBot": "Dùng cho Donut",
+    "pairTitle": "Ghép đôi điện thoại",
+    "pairBody": "Quét mã bằng điện thoại, rồi chạm Bắt đầu trong Telegram.",
+    "qrLabel": "Mã QR chứa liên kết tới bot của bạn",
+    "openLink": "Mở trong Telegram",
+    "expires": "Mã dùng được một lần, đến {{time}}.",
+    "showCode": "Hiện mã",
+    "pairFailed": "Mã đã bị nhập sai quá nhiều lần. Hãy tạo mã mới.",
+    "writesTo": "Donut nhắn cho {{name}} khi tác nhân cần bạn.",
+    "bot": "Bot: @{{username}}",
+    "fullText": "Gửi ngay câu hỏi",
+    "fullTextHint": "Khi tắt, tin nhắn chỉ cho biết hồ sơ nào cần bạn, và bạn chạm để xem câu hỏi.",
+    "ends": "Báo khi một lượt chạy kết thúc",
+    "sendTest": "Gửi tin nhắn thử",
+    "testSent": "Đã gửi tin nhắn thử",
+    "unpair": "Gỡ điện thoại này",
+    "disconnect": "Ngắt kết nối",
+    "disconnectTitle": "Ngắt kết nối Telegram?",
+    "disconnectBody": "Donut quên bot và token của nó. Để vô hiệu hóa token, gửi /revoke cho @BotFather.",
+    "shared": "Một chương trình khác đang dùng bot này. Nếu đó không phải máy tính thứ hai của bạn, hãy tạo token mới trong @BotFather bằng /revoke.",
+    "sharedSince": "Thấy lần đầu: {{when}}.",
+    "newToken": "Dán token mới",
+    "mySecondComputer": "Đó là máy tính thứ hai của tôi",
+    "answered": "{{name}}: đã trả lời trong Telegram",
+    "phone": {
+      "notComplete": "Câu trả lời này chưa đầy đủ.",
+      "lookFirst": "Toàn bộ nội dung có trong Donut. Hãy đọc và duyệt ở đó.",
+      "someAgent": "Một tác nhân",
+      "show": "Xem câu hỏi",
+      "stop": "Dừng tác vụ",
+      "replyHint": "Để trả lời bằng lời, hãy trả lời tin nhắn này.",
+      "atComputer": "Việc này cần bạn ở máy tính, trong Donut. Chạm Trả lại khi xong.",
+      "onlyInDonut": "Captcha hoặc đăng nhập chỉ làm được trong Donut trên máy tính.",
+      "cut": "Còn nữa. Đọc phần còn lại trong Donut.",
+      "approved": "Bạn đã đồng ý.",
+      "declined": "Bạn đã từ chối.",
+      "answered": "Bạn đã trả lời: {{answer}}",
+      "stopped": "Bạn đã dừng tác vụ.",
+      "handedBack": "Bạn đã trả lại hồ sơ.",
+      "dismissed": "Bạn đã bỏ qua yêu cầu.",
+      "answeredInDonut": "Đã trả lời trong Donut.",
+      "over": "Việc này không còn chờ bạn.",
+      "notOpen": "Câu hỏi này không mở trong Donut.",
+      "openAgain": "Chưa có gì được trả lời. Hãy trả lời một câu hỏi hoặc chạm nút của nó.",
+      "useButtons": "Hãy dùng các nút của câu hỏi này.",
+      "nothingWaits": "Không có gì chờ bạn.",
+      "moreWait": "Câu hỏi khác trong Donut: {{count}}",
+      "failed": "Không được. Hãy xem trong Donut.",
+      "profiles": "Hồ sơ: {{names}}",
+      "schedule": "Lịch: {{schedule}}",
+      "aRun": "Một lượt chạy",
+      "endDone": "{{name}}: đã xong",
+      "endFailed": "{{name}}: thất bại",
+      "endStopped": "{{name}}: đã dừng",
+      "endNoCredits": "{{name}}: đã dừng, hết tín dụng",
+      "endBudget": "{{name}}: đã dừng ở giới hạn tín dụng",
+      "endMany": "Một lượt chạy đã kết thúc",
+      "endCounts": "Xong: {{done}}. Thất bại: {{failed}}. Đã dừng: {{stopped}}.",
+      "seeWhy": "Donut cho biết lý do.",
+      "working": "Đang làm",
+      "workingNone": "Hiện không có gì đang chạy.",
+      "waiting": "Đang chờ bạn: {{count}}",
+      "stopOne": "Dừng: {{name}}",
+      "stopping": "Tác vụ đang được dừng.",
+      "paired": "Đã kết nối. Donut nhắn ở đây khi tác nhân cần bạn.\n\nTrả lời bằng các nút, hoặc trả lời một câu hỏi. /status cho biết việc đang chạy, /stop dừng một tác vụ.\n\nĐừng gửi mật khẩu hay mã: Telegram có thể đọc cuộc trò chuyện này. Captcha hoặc đăng nhập cần bạn ở Donut trên máy tính.",
+      "help": "Donut nhắn ở đây khi tác nhân cần bạn. Trả lời bằng các nút, hoặc trả lời một câu hỏi.\n\n/status cho biết việc đang chạy\n/stop dừng một tác vụ\n\nDonut phải đang mở trên máy tính của bạn.",
+      "removed": "Cuộc trò chuyện này không còn kết nối với Donut.",
+      "test": "Đây là tin nhắn thử từ Donut.",
+      "commandStatus": "Xem việc đang chạy",
+      "commandStop": "Dừng một tác vụ",
+      "commandHelp": "Cách trả lời",
+      "yesWords": "có, vâng, được, ok, đồng ý, yes",
+      "noWords": "không, từ chối, no"
+    },
+    "needsLook": "Cần kiểm tra Telegram"
+  },
+  "agentTasks": {
+    "givenBy": "Từ {{name}}",
+    "givenByApi": "Từ API cục bộ",
+    "fromAccount": "Từ tài khoản của bạn"
+  },
+  "cloudProfiles": {
+    "title_one": "Đồng bộ {{count}} hồ sơ lên đám mây",
+    "title_other": "Đồng bộ {{count}} hồ sơ lên đám mây",
+    "once_one": "Một lần cho mỗi hồ sơ. Bạn có {{left}} tín dụng.",
+    "once_other": "Một lần cho mỗi hồ sơ. Bạn có {{left}} tín dụng.",
+    "freeOnes_one": "{{count}} hồ sơ đã từng ở trên đám mây và không tốn gì",
+    "freeOnes_other": "{{count}} hồ sơ đã từng ở trên đám mây và không tốn gì",
+    "storage_one": "Lưu trữ: {{n}} tín dụng mỗi tháng cho mỗi GB",
+    "storage_other": "Lưu trữ: {{n}} tín dụng mỗi tháng cho mỗi GB",
+    "start_one": "Đồng bộ, {{n}} tín dụng",
+    "start_other": "Đồng bộ, {{n}} tín dụng",
+    "blocked": {
+      "plan": "Hồ sơ đám mây thuộc gói Solo, Pro và Team.",
+      "role": "Vai trò của bạn trong nhóm không thể bắt đầu hồ sơ trên đám mây.",
+      "storage_one": "Còn {{n}} tín dụng lưu trữ chưa thanh toán. Hồ sơ mới có thể bắt đầu sau khi thanh toán. Các hồ sơ trên đám mây vẫn được đồng bộ.",
+      "storage_other": "Còn {{n}} tín dụng lưu trữ chưa thanh toán. Hồ sơ mới có thể bắt đầu sau khi thanh toán. Các hồ sơ trên đám mây vẫn được đồng bộ.",
+      "credits_one": "Việc này tốn {{n}} tín dụng, còn bạn có {{left}}.",
+      "credits_other": "Việc này tốn {{n}} tín dụng, còn bạn có {{left}}.",
+      "other": "Hiện không thể bắt đầu hồ sơ mới trên đám mây."
+    },
+    "name": "Hồ sơ đám mây",
+    "count_one": "{{count}} hồ sơ",
+    "count_other": "{{count}} hồ sơ",
+    "perMonth_one": "Khoảng {{n}} tín dụng mỗi tháng cho lưu trữ",
+    "perMonth_other": "Khoảng {{n}} tín dụng mỗi tháng cho lưu trữ",
+    "openNote_one": "Còn {{n}} tín dụng lưu trữ chưa thanh toán. Tín dụng tháng tới của bạn sẽ trả.",
+    "openNote_other": "Còn {{n}} tín dụng lưu trữ chưa thanh toán. Tín dụng tháng tới của bạn sẽ trả.",
+    "size": "{{size}} trên đám mây"
+  },
+  "profileGrid": {
+    "view": {
+      "label": "Kiểu xem hồ sơ",
+      "grid": "Lưới",
+      "table": "Bảng"
+    },
+    "size": "Cỡ ô",
+    "count_one": "{{count}} hồ sơ",
+    "count_other": "{{count}} hồ sơ",
+    "countOf_one": "{{shown}} trên {{count}} hồ sơ",
+    "countOf_other": "{{shown}} trên {{count}} hồ sơ",
+    "open_one": "{{count}} đang mở",
+    "open_other": "{{count}} đang mở",
+    "cloud": "Đang chạy trên đám mây",
+    "elsewhere": "Trên thiết bị khác",
+    "foreign": "Tạo trên {{os}}",
+    "window": "Trang của {{name}}",
+    "offer": {
+      "title": "Kiểu xem mới cho hồ sơ của bạn",
+      "body": "Lưới hoặc bảng: hãy chọn một kiểu. Bạn có thể đổi bất cứ lúc nào.",
+      "grid": "Mỗi hồ sơ là một ô. Ô có thể hiện trang web khi hồ sơ đang chạy.",
+      "table": "Mỗi hồ sơ một dòng, với các cột bạn chọn.",
+      "use": "Dùng kiểu xem này"
+    },
+    "holder": {
+      "asked": "Đã hỏi {{name}}.",
+      "waiting": "Đang chờ.",
+      "agreed": "{{name}} đồng ý.",
+      "saving": "Đang lưu."
+    }
+  },
+  "groupSuggestions": {
+    "line_one": "{{count}} hồ sơ hợp với một nhóm. Sắp xếp nhé?",
+    "line_other": "{{count}} hồ sơ hợp với các nhóm. Sắp xếp nhé?",
+    "title_one": "Sắp xếp {{count}} hồ sơ",
+    "title_other": "Sắp xếp {{count}} hồ sơ",
+    "move_one": "Chuyển {{count}} hồ sơ",
+    "move_other": "Chuyển {{count}} hồ sơ",
+    "moved_one": "Đã chuyển {{count}} hồ sơ",
+    "moved_other": "Đã chuyển {{count}} hồ sơ",
+    "action": "Sắp xếp vào nhóm",
+    "review": "Xem",
+    "dismiss": "Ẩn dòng này",
+    "notNow": "Để sau",
+    "never": "Không bao giờ",
+    "hint": "Nhấp vào một hồ sơ để bỏ ra. Kéo để đưa vào nhóm khác.",
+    "new": "Mới",
+    "nameOfNew": "Tên nhóm mới",
+    "working": "Đang xem các hồ sơ của bạn. Mọi thứ ở lại trên máy này.",
+    "nothing": "Không có hồ sơ chưa có nhóm nào rõ ràng thuộc về một nhóm.",
+    "reasons": {
+      "namesStart": "Tên bắt đầu bằng “{{text}}”",
+      "namesContain": "Tên có “{{text}}”",
+      "tagged": "Tất cả có thẻ “{{text}}”",
+      "signedIn": "Tất cả đã đăng nhập {{text}}",
+      "startPage": "Tất cả mở {{text}} khi khởi động",
+      "uses": "Tất cả dùng {{text}}",
+      "notesMention": "Ghi chú nhắc đến {{text}}",
+      "country": "Proxy: {{text}}",
+      "extensions": "Cùng tiện ích mở rộng",
+      "sites": "Trang web: {{text}}",
+      "nameOrSite": "“{{text}}” trong tên hoặc trang web",
+      "namesCountry": "Tên ghi quốc gia: {{text}}",
+      "namesTopic": {
+        "social": "Tên về mạng xã hội",
+        "shops": "Tên về cửa hàng",
+        "ads": "Tên về quảng cáo",
+        "crypto": "Tên về tiền mã hóa",
+        "private": "Tên về đời sống cá nhân",
+        "testing": "Tên về kiểm thử",
+        "games": "Tên về trò chơi",
+        "research": "Tên về nghiên cứu",
+        "betting": "Tên về cá cược",
+        "jobs": "Tên về tuyển dụng",
+        "dating": "Tên về hẹn hò",
+        "mail": "Tên về thư điện tử"
+      },
+      "mailAddresses": "Tên là địa chỉ email"
+    },
+    "topics": {
+      "social": "Mạng xã hội",
+      "shops": "Cửa hàng",
+      "ads": "Quảng cáo",
+      "crypto": "Tiền mã hóa",
+      "private": "Cá nhân",
+      "testing": "Kiểm thử",
+      "games": "Trò chơi",
+      "research": "Nghiên cứu",
+      "betting": "Cá cược",
+      "jobs": "Tuyển dụng",
+      "dating": "Hẹn hò",
+      "mail": "Thư điện tử"
+    },
+    "more_one": "và {{count}} hồ sơ nữa",
+    "more_other": "và {{count}} hồ sơ nữa"
   }
 }

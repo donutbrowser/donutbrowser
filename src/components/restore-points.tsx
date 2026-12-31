@@ -12,6 +12,8 @@ interface RestorePoint {
   kind: "auto" | "manual";
   files: number;
   bytes: number;
+  /** It is not encrypted, although the profile is. */
+  open?: boolean;
 }
 
 function formatBytes(bytes: number, language: string): string {
@@ -126,6 +128,15 @@ export function RestorePoints({
                   {t(`restorePoints.kind.${point.kind}`)} ·{" "}
                   {formatBytes(point.bytes, i18n.language)}
                 </span>
+                {point.open && (
+                  <span
+                    className="text-xs text-warning-text"
+                    data-slot="restore-point-open"
+                  >
+                    {" · "}
+                    {t("restorePoints.open")}
+                  </span>
+                )}
               </span>
               <span className="flex shrink-0 gap-1">
                 <Button

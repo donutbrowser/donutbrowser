@@ -57,10 +57,8 @@ function SpeakerGlyph({ on }: { on: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg transition-colors duration-200",
-        on
-          ? "bg-primary/12 text-primary-text"
-          : "bg-foreground/8 text-muted-foreground",
+        "mt-0.5 shrink-0 transition-colors duration-200",
+        on ? "text-foreground" : "text-muted-foreground",
       )}
     >
       <svg
@@ -164,10 +162,7 @@ export function SoundSettings({
           onCheckedChange={(v) => onChange({ ui_sounds: v === true })}
         />
       </SettingRow>
-      <AnimatedDisclosureContent
-        open={draft.ui_sounds}
-        className="divide-y divide-foreground/8"
-      >
+      <AnimatedDisclosureContent open={draft.ui_sounds}>
         <SettingRow label={t("settings.sounds.volume")}>
           <SettingSlider
             slot="settings-sound-volume"
@@ -199,7 +194,7 @@ export function SoundSettings({
                   key={id}
                   value={id}
                   slot="settings-sound-pack-option"
-                  className="flex items-start gap-3 px-3 py-2.5 hover:bg-foreground/5"
+                  className="flex items-start gap-3 py-2.5 pr-9 pl-3 hover:bg-foreground/5"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-sm font-medium">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LiveFrame, LiveLine } from "@/components/agent-chat/live-view";
 import { StateDot, statusLabelKey } from "@/components/agent-tasks/parts";
+import { FreeCreditsTerms } from "@/components/credits/free-credits";
 import { clipAspect, RestingClip } from "@/components/feature-clip";
 import type { AgentActivityStore } from "@/components/profile-table/agent-activity";
 import {
@@ -24,9 +25,11 @@ import {
   isTaskMoving,
   routineFromTurn,
 } from "@/lib/agent-tasks";
+import { loadTemplateLibrary } from "@/lib/agent-template-texts";
 import { translateBackendError } from "@/lib/backend-errors";
 import { COACH_MARK_EXIT_MS, type CoachAnchorId } from "@/lib/coach-mark";
-import { showErrorToast } from "@/lib/toast-utils";
+import { showSpendError } from "@/lib/credit-errors";
+import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 
 /** Remembered on this device once the first task is run or skipped. */
@@ -71,14 +74,13 @@ type Phase =
   | { kind: "off" }
   | { kind: "offer" }
   | { kind: "starting" }
-  | { kind: "working"; chatId: string }
-  | { kind: "saved"; routineId: string };
+  | { kind: "working"; chatId: string };
 
 /**
  * The agent's first task, for an account with the agent that has not used
  * it on this device: one coach mark on a profile's Agent cell offers a real
  * task in that profile (the "Proxy and fingerprint match" template), shows
- * the live window while it works, then the answer and an offer to keep it as
+ * the live window while it worksa
  * a routine. Every step can be skipped; it never takes the focus.
  */
 export function AgentFirstTask({
@@ -86,6 +88,7 @@ export function AgentFirstTask({
   visible,
   profileId,
   store,
+  free = false,
   onActiveChange,
   onOpenChat,
   onOpenRoutine,
@@ -97,12 +100,14 @@ export function AgentFirstTask({
   /** The profile it works in. */
   profileId: string | null;
   store: AgentActivityStore;
+  /** The first use starts the week of the free credits, so their terms show. */
+  free?: boolean;
   /** Open, so the day's tip waits. */
   onActiveChange: (active: boolean) => void;
   onOpenChat: (chatId: string) => void;
   onOpenRoutine: (routineId: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [phase, setPhase] = useState<Phase>({ kind: "off" });
   const [leaving, setLeaving] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -167,15 +172,15 @@ export function AgentFirstTask({
   const start = () => {
     rememberDone();
     setPhase({ kind: "starting" });
-    createAgentChat(
-      introProfile,
-      t(`agent.templates.items.${FIRST_TEMPLATE}.prompt`),
-    )
+    loadTemplateLibrary(i18n.language)
+      .then(({ texts }) =>
+        createAgentChat(introProfile, texts[FIRST_TEMPLATE].prompt),
+      )
       .then((created) => {
         setPhase({ kind: "working", chatId: created.id });
       })
       .catch((error: unknown) => {
-        showErrorToast(translateBackendError(t, error));
+        showSpendError(t, error);
         setLeaving(true);
       });
   };
@@ -183,12 +188,23 @@ export function AgentFirstTask({
   const save = () => {
     if (!chat || chat.turns.length === 0) return;
     setSaving(true);
-    createAgentRoutine({
-      ...routineFromTurn(chat, chat.turns.length - 1),
-      name: t(`agent.templates.items.${FIRST_TEMPLATE}.title`),
-    })
+    loadTemplateLibrary(i18n.language)
+      .then(({ texts }) =>
+        createAgentRoutine({
+          ...routineFromTurn(chat, chat.turns.length - 1),
+          name: texts[FIRST_TEMPLATE].title,
+        }),
+      )
       .then((routine) => {
-        setPhase({ kind: "saved", routineId: routine.id });
+        showSuccessToast(t("agentIntro.saved.title"), {
+          action: {
+            label: t("agentIntro.saved.open"),
+            onClick: () => {
+              onOpenRoutine(routine.id);
+            },
+          },
+        });
+        setLeaving(true);
       })
       .catch((error: unknown) => {
         showErrorToast(translateBackendError(t, error));
@@ -205,7 +221,6 @@ export function AgentFirstTask({
 
   const step = (() => {
     if (phase.kind === "offer") return "offer";
-    if (phase.kind === "saved") return "saved";
     if (!turn || isTurnActive(turn)) return "working";
     return turn.status === "done" ? "result" : "ended";
   })();
@@ -228,14 +243,17 @@ export function AgentFirstTask({
       case "offer":
         return (
           <>
-            <CoachMarkClip aspect={clipAspect("agent-table")}>
+            <CoachMarkClip aspect={clipAspect("agent-run")}>
               <RestingClip
-                id="agent-table"
+                id="agent-run"
                 className="absolute inset-0 rounded-[inherit]"
               />
             </CoachMarkClip>
             <CoachMarkHeader title={t("agentIntro.offer.title")} />
-            <CoachMarkBody>{t("agentIntro.offer.body")}</CoachMarkBody>
+            <CoachMarkBody>
+              {t("agent.work.suggestions.match.title")}
+            </CoachMarkBody>
+            {free && <FreeCreditsTerms className="px-4 pt-2" />}
             <CoachMarkFooter>
               <Button
                 type="button"
@@ -244,7 +262,7 @@ export function AgentFirstTask({
                 data-slot="agent-intro-skip"
                 onClick={close}
               >
-                {t("agentIntro.notNow")}
+                {t("agentIntro.skip")}
               </Button>
               <Button
                 type="button"
@@ -285,7 +303,6 @@ export function AgentFirstTask({
             <div className="px-4 pt-1.5">
               <LiveLine text={line} className="text-xs text-muted-foreground" />
             </div>
-            <CoachMarkBody>{t("agentIntro.working.body")}</CoachMarkBody>
             <CoachMarkFooter>
               <Button
                 type="button"
@@ -316,7 +333,6 @@ export function AgentFirstTask({
             <div className="px-4 pt-2" data-slot="agent-intro-result">
               {turn?.result && <ResultBody text={turn.result} />}
             </div>
-            <CoachMarkBody>{t("agentIntro.result.body")}</CoachMarkBody>
             <CoachMarkFooter>
               <Button
                 type="button"
@@ -361,35 +377,6 @@ export function AgentFirstTask({
                 onClick={openChat}
               >
                 {t("profileTable.agent.openChat")}
-              </Button>
-            </CoachMarkFooter>
-          </>
-        );
-      default:
-        return (
-          <>
-            <CoachMarkHeader title={t("agentIntro.saved.title")} />
-            <CoachMarkBody>{t("agentIntro.saved.body")}</CoachMarkBody>
-            <CoachMarkFooter>
-              <Button
-                type="button"
-                variant="subtle"
-                size="sm"
-                data-slot="agent-intro-skip"
-                onClick={close}
-              >
-                {t("agentIntro.done")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                data-slot="agent-intro-routine"
-                onClick={() => {
-                  if (phase.kind === "saved") onOpenRoutine(phase.routineId);
-                  setLeaving(true);
-                }}
-              >
-                {t("agentIntro.saved.open")}
               </Button>
             </CoachMarkFooter>
           </>

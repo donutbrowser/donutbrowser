@@ -67,6 +67,7 @@ impl XrayWorkerConfig {
       username: Some(self.username.clone()),
       password: Some(self.password.clone()),
       vless_uri: None,
+      via: None,
     }
   }
 }

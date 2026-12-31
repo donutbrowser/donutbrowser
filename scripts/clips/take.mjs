@@ -205,6 +205,16 @@ export class Take {
     await this.page.mouse.up();
   }
 
+  /** Holds the button down where the cursor is. `release` ends it. */
+  async hold(ms) {
+    await this.page.mouse.down();
+    await this.wait(ms);
+  }
+
+  async release() {
+    await this.page.mouse.up();
+  }
+
   async type(text, { cps = 16 } = {}) {
     for (const char of text) {
       await this.page.keyboard.type(char);

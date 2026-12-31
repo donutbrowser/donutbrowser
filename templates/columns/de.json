@@ -1,0 +1,4279 @@
+{
+ "Account": {
+  "label": "Konto",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "Signed in": {
+  "label": "Angemeldet",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Warning": {
+  "label": "Warnung",
+  "samples": [
+   "Keine",
+   "Telefonnummer bestätigen"
+  ]
+ },
+ "Unread": {
+  "label": "Ungelesen",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "Needs a reply": {
+  "label": "Braucht Antwort",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Most urgent": {
+  "label": "Am dringendsten",
+  "samples": [
+   "Erstattung, heute fällig",
+   "Vertrag unterschreiben"
+  ]
+ },
+ "Date": {
+  "label": "Datum",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Subject": {
+  "label": "Betreff",
+  "samples": [
+   "Neue Anmeldung",
+   "Neue Richtlinie"
+  ]
+ },
+ "Action needed": {
+  "label": "Nötige Aktion",
+  "samples": [
+   "Karte ersetzen",
+   "Keine"
+  ]
+ },
+ "Deadline": {
+  "label": "Frist",
+  "samples": [
+   "2027-01-04",
+   "2027-01-09"
+  ]
+ },
+ "Site": {
+  "label": "Website",
+  "samples": [
+   "Instagram",
+   "Amazon"
+  ]
+ },
+ "Page": {
+  "label": "Seite",
+  "samples": [
+   "/pricing",
+   "/contact"
+  ]
+ },
+ "Problem": {
+  "label": "Problem",
+  "samples": [
+   "Keins",
+   "Link öffnet nicht"
+  ]
+ },
+ "Device": {
+  "label": "Gerät",
+  "samples": [
+   "Chrome, Windows",
+   "Safari, iPhone"
+  ]
+ },
+ "Place": {
+  "label": "Ort",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Last active": {
+  "label": "Zuletzt aktiv",
+  "samples": [
+   "2026-12-28",
+   "2026-11-02"
+  ]
+ },
+ "Known": {
+  "label": "Bekannt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Last changed": {
+  "label": "Zuletzt geändert",
+  "samples": [
+   "2026-08-14",
+   "2026-12-01"
+  ]
+ },
+ "Days": {
+  "label": "Tage",
+  "samples": [
+   "138",
+   "28"
+  ]
+ },
+ "Recovery email set": {
+  "label": "Wiederherstellungs-E-Mail gesetzt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Recovery phone set": {
+  "label": "Wiederherstellungsnummer gesetzt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Two-step sign-in": {
+  "label": "Zwei-Schritt-Anmeldung",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Card ending": {
+  "label": "Kartenendung",
+  "samples": [
+   "4242",
+   "1881"
+  ]
+ },
+ "Expires": {
+  "label": "Läuft ab",
+  "samples": [
+   "2027-01-31",
+   "2028-06-30"
+  ]
+ },
+ "Next charge": {
+  "label": "Nächste Abbuchung",
+  "samples": [
+   "2027-01-05",
+   "2027-01-12"
+  ]
+ },
+ "App": {
+  "label": "App",
+  "samples": [
+   "Zapier",
+   "Canva"
+  ]
+ },
+ "Access": {
+  "label": "Zugriff",
+  "samples": [
+   "Dateien lesen",
+   "Für Sie posten"
+  ]
+ },
+ "Last used": {
+  "label": "Zuletzt benutzt",
+  "samples": [
+   "2026-12-20",
+   "2026-07-03"
+  ]
+ },
+ "Still needed": {
+  "label": "Noch nötig",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Member": {
+  "label": "Mitglied",
+  "samples": [
+   "Alex",
+   "Sam"
+  ]
+ },
+ "Role": {
+  "label": "Rolle",
+  "samples": [
+   "Admin",
+   "Redakteur"
+  ]
+ },
+ "Name": {
+  "label": "Name",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Description": {
+  "label": "Beschreibung",
+  "samples": [
+   "Räder für die Stadt",
+   "Räder und Reparatur"
+  ]
+ },
+ "Link": {
+  "label": "Link",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "Matches": {
+  "label": "Stimmt überein",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Plan": {
+  "label": "Tarif",
+  "samples": [
+   "Pro",
+   "Team"
+  ]
+ },
+ "Price": {
+  "label": "Preis",
+  "samples": [
+   "24.90",
+   "31.50"
+  ]
+ },
+ "Currency": {
+  "label": "Währung",
+  "samples": [
+   "EUR",
+   "USD"
+  ]
+ },
+ "Renews on": {
+  "label": "Verlängert sich am",
+  "samples": [
+   "2027-01-15",
+   "2027-03-01"
+  ]
+ },
+ "Used": {
+  "label": "Belegt",
+  "samples": [
+   "9.1",
+   "410"
+  ]
+ },
+ "Limit": {
+  "label": "Limit",
+  "samples": [
+   "15",
+   "500"
+  ]
+ },
+ "Percent used": {
+  "label": "Prozent belegt",
+  "samples": [
+   "61",
+   "82"
+  ]
+ },
+ "Post": {
+  "label": "Beitrag",
+  "samples": [
+   "Der Schlussverkauf startet Freitag",
+   "Neue Farben sind da"
+  ]
+ },
+ "Posted": {
+  "label": "Gepostet",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Comment": {
+  "label": "Kommentar",
+  "samples": [
+   "Passt es auf 28 Zoll?",
+   "Meins kam kaputt an"
+  ]
+ },
+ "Draft reply": {
+  "label": "Antwortentwurf",
+  "samples": [
+   "Ja, es passt.",
+   "Das tut uns leid. Wir ersetzen es."
+  ]
+ },
+ "Sender": {
+  "label": "Absender",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Urgency": {
+  "label": "Dringlichkeit",
+  "samples": [
+   "Heute",
+   "Später"
+  ]
+ },
+ "Followers": {
+  "label": "Follower",
+  "samples": [
+   "12840",
+   "3910"
+  ]
+ },
+ "Following": {
+  "label": "Gefolgt",
+  "samples": [
+   "310",
+   "122"
+  ]
+ },
+ "Posts": {
+  "label": "Beiträge",
+  "samples": [
+   "482",
+   "96"
+  ]
+ },
+ "Change in 7 days": {
+  "label": "Änderung in 7 Tagen",
+  "samples": [
+   "+120",
+   "-8"
+  ]
+ },
+ "Average likes": {
+  "label": "Durchschnittliche Likes",
+  "samples": [
+   "214",
+   "57"
+  ]
+ },
+ "Country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "Language": {
+  "label": "Sprache",
+  "samples": [
+   "Deutsch",
+   "Portugiesisch"
+  ]
+ },
+ "Channel": {
+  "label": "Kanal",
+  "samples": [
+   "@nordbikes",
+   "@citycycling"
+  ]
+ },
+ "Subscribers": {
+  "label": "Abonnenten",
+  "samples": [
+   "48200",
+   "9100"
+  ]
+ },
+ "Videos": {
+  "label": "Videos",
+  "samples": [
+   "312",
+   "87"
+  ]
+ },
+ "Latest video": {
+  "label": "Neuestes Video",
+  "samples": [
+   "Reifen wechseln",
+   "Stadtfahrt im Regen"
+  ]
+ },
+ "Views": {
+  "label": "Aufrufe",
+  "samples": [
+   "18400",
+   "2950"
+  ]
+ },
+ "Average views": {
+  "label": "Durchschnittliche Aufrufe",
+  "samples": [
+   "9600",
+   "1800"
+  ]
+ },
+ "Likes": {
+  "label": "Likes",
+  "samples": [
+   "640",
+   "88"
+  ]
+ },
+ "Comments": {
+  "label": "Kommentare",
+  "samples": [
+   "41",
+   "6"
+  ]
+ },
+ "Final address": {
+  "label": "Zieladresse",
+  "samples": [
+   "https://shop.example/de",
+   "https://shop.example/en"
+  ]
+ },
+ "Works": {
+  "label": "Funktioniert",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Tone": {
+  "label": "Ton",
+  "samples": [
+   "Gut",
+   "Schlecht"
+  ]
+ },
+ "Hashtag": {
+  "label": "Hashtag",
+  "samples": [
+   "#ebike",
+   "#citybike"
+  ]
+ },
+ "Latest post": {
+  "label": "Neuester Beitrag",
+  "samples": [
+   "2026-12-28",
+   "2026-12-24"
+  ]
+ },
+ "Good match": {
+  "label": "Passt gut",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Brand": {
+  "label": "Marke",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Posts this week": {
+  "label": "Beiträge diese Woche",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "Top post": {
+  "label": "Bester Beitrag",
+  "samples": [
+   "Hinter den Kulissen",
+   "Reifentest"
+  ]
+ },
+ "Position": {
+  "label": "Position",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Topic": {
+  "label": "Thema",
+  "samples": [
+   "Winterreifen",
+   "Nachtzüge"
+  ]
+ },
+ "Reason": {
+  "label": "Grund",
+  "samples": [
+   "Angebot abgelaufen",
+   "Falsche Größe"
+  ]
+ },
+ "Deleted": {
+  "label": "Gelöscht",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Order number": {
+  "label": "Bestellnummer",
+  "samples": [
+   "302-4471",
+   "302-4468"
+  ]
+ },
+ "Item": {
+  "label": "Artikel",
+  "samples": [
+   "Fahrradlampe",
+   "Regenhülle"
+  ]
+ },
+ "Total": {
+  "label": "Summe",
+  "samples": [
+   "64.90",
+   "119.00"
+  ]
+ },
+ "Status": {
+  "label": "Status",
+  "samples": [
+   "Versendet",
+   "Offen"
+  ]
+ },
+ "Shop": {
+  "label": "Shop",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Sales": {
+  "label": "Umsatz",
+  "samples": [
+   "1840.50",
+   "620.00"
+  ]
+ },
+ "Orders": {
+  "label": "Bestellungen",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Visitors": {
+  "label": "Besucher",
+  "samples": [
+   "940",
+   "310"
+  ]
+ },
+ "Returns": {
+  "label": "Retouren",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Shipping": {
+  "label": "Versand",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "Stock": {
+  "label": "Bestand",
+  "samples": [
+   "18",
+   "4"
+  ]
+ },
+ "Question": {
+  "label": "Frage",
+  "samples": [
+   "Ist der Akku dabei?",
+   "Kann ich es zurückgeben?"
+  ]
+ },
+ "Sent": {
+  "label": "Gesendet",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Rating": {
+  "label": "Bewertung",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "Product": {
+  "label": "Produkt",
+  "samples": [
+   "Canon EOS R50",
+   "Nord City 3"
+  ]
+ },
+ "Review": {
+  "label": "Rezension",
+  "samples": [
+   "Gutes Licht, leicht montiert.",
+   "Der Riemen ist gerissen."
+  ]
+ },
+ "Suggestion": {
+  "label": "Vorschlag",
+  "samples": [
+   "Annehmen",
+   "Fotos anfordern"
+  ]
+ },
+ "Listing": {
+  "label": "Angebot",
+  "samples": [
+   "Nord City 3",
+   "Volta Trail 5"
+  ]
+ },
+ "SKU": {
+  "label": "SKU",
+  "samples": [
+   "NB-0312",
+   "VT-0508"
+  ]
+ },
+ "Fix": {
+  "label": "Lösung",
+  "samples": [
+   "Marke ergänzen",
+   "Foto ersetzen"
+  ]
+ },
+ "Title problem": {
+  "label": "Problem im Titel",
+  "samples": [
+   "Marke fehlt",
+   "Zu lang"
+  ]
+ },
+ "Photos": {
+  "label": "Fotos",
+  "samples": [
+   "7",
+   "2"
+  ]
+ },
+ "Missing details": {
+  "label": "Fehlende Angaben",
+  "samples": [
+   "Gewicht, Material",
+   "Keine"
+  ]
+ },
+ "Sold in 30 days": {
+  "label": "Verkauft in 30 Tagen",
+  "samples": [
+   "96",
+   "21"
+  ]
+ },
+ "Days left": {
+  "label": "Tage übrig",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "Ship by": {
+  "label": "Versand bis",
+  "samples": [
+   "2026-12-29",
+   "2026-12-30"
+  ]
+ },
+ "Days late": {
+  "label": "Tage zu spät",
+  "samples": [
+   "2",
+   "1"
+  ]
+ },
+ "Amount": {
+  "label": "Betrag",
+  "samples": [
+   "412.30",
+   "89.90"
+  ]
+ },
+ "Fee": {
+  "label": "Gebühr",
+  "samples": [
+   "12%",
+   "0.30"
+  ]
+ },
+ "Share of sales": {
+  "label": "Anteil am Umsatz",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "Seller": {
+  "label": "Verkäufer",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Same photo": {
+  "label": "Gleiches Foto",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Same text": {
+  "label": "Gleicher Text",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Case number": {
+  "label": "Fallnummer",
+  "samples": [
+   "C-1048",
+   "C-1052"
+  ]
+ },
+ "Next step": {
+  "label": "Nächster Schritt",
+  "samples": [
+   "Rechnung senden",
+   "Auf Käufer warten"
+  ]
+ },
+ "Detail": {
+  "label": "Detail",
+  "samples": [
+   "Preis",
+   "Bestand"
+  ]
+ },
+ "Old value": {
+  "label": "Alter Wert",
+  "samples": [
+   "24.90",
+   "12"
+  ]
+ },
+ "New value": {
+  "label": "Neuer Wert",
+  "samples": [
+   "22.90",
+   "30"
+  ]
+ },
+ "Saved": {
+  "label": "Gespeichert",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Saved as draft": {
+  "label": "Als Entwurf gespeichert",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Units sold": {
+  "label": "Verkaufte Stück",
+  "samples": [
+   "96",
+   "41"
+  ]
+ },
+ "Reviews": {
+  "label": "Rezensionen",
+  "samples": [
+   "1284",
+   "312"
+  ]
+ },
+ "Listed": {
+  "label": "Gelistet",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Advertiser": {
+  "label": "Werbetreibender",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Headline": {
+  "label": "Überschrift",
+  "samples": [
+   "20 % auf Cityräder",
+   "Heute Probe fahren"
+  ]
+ },
+ "Website": {
+  "label": "Website",
+  "samples": [
+   "nordbikes.example",
+   "volta.example"
+  ]
+ },
+ "Campaign": {
+  "label": "Kampagne",
+  "samples": [
+   "Search 01",
+   "Shopping 02"
+  ]
+ },
+ "Spend": {
+  "label": "Ausgaben",
+  "samples": [
+   "84.20",
+   "31.75"
+  ]
+ },
+ "Clicks": {
+  "label": "Klicks",
+  "samples": [
+   "412",
+   "96"
+  ]
+ },
+ "Results": {
+  "label": "Ergebnisse",
+  "samples": [
+   "18",
+   "3"
+  ]
+ },
+ "Cost per result": {
+  "label": "Kosten pro Ergebnis",
+  "samples": [
+   "4.68",
+   "10.58"
+  ]
+ },
+ "Text": {
+  "label": "Text",
+  "samples": [
+   "Mehr fahren, weniger warten.",
+   "Diese Woche Versand gratis."
+  ]
+ },
+ "Load time": {
+  "label": "Ladezeit",
+  "samples": [
+   "1.4",
+   "3.2"
+  ]
+ },
+ "Ad": {
+  "label": "Anzeige",
+  "samples": [
+   "A-14",
+   "A-22"
+  ]
+ },
+ "Loads": {
+  "label": "Lädt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Budget": {
+  "label": "Budget",
+  "samples": [
+   "1,500",
+   "400"
+  ]
+ },
+ "Balance": {
+  "label": "Guthaben",
+  "samples": [
+   "128.40",
+   "0"
+  ]
+ },
+ "Search term": {
+  "label": "Suchbegriff",
+  "samples": [
+   "Cityrad",
+   "Fahrrad mit Korb"
+  ]
+ },
+ "Cost": {
+  "label": "Kosten",
+  "samples": [
+   "212.80",
+   "64.10"
+  ]
+ },
+ "Program": {
+  "label": "Programm",
+  "samples": [
+   "Nord Partner",
+   "Volta Affiliates"
+  ]
+ },
+ "Commission": {
+  "label": "Provision",
+  "samples": [
+   "5%",
+   "8%"
+  ]
+ },
+ "Cookie days": {
+  "label": "Cookie-Tage",
+  "samples": [
+   "30",
+   "90"
+  ]
+ },
+ "Minimum payout": {
+  "label": "Mindestauszahlung",
+  "samples": [
+   "50 EUR",
+   "25 USD"
+  ]
+ },
+ "Rules": {
+  "label": "Regeln",
+  "samples": [
+   "Keine Anzeigen auf den Markennamen",
+   "Keine Gutscheinseiten"
+  ]
+ },
+ "Conversion": {
+  "label": "Conversion",
+  "samples": [
+   "Kauf",
+   "Registrierung"
+  ]
+ },
+ "Last recorded": {
+  "label": "Zuletzt erfasst",
+  "samples": [
+   "2026-12-28",
+   "2026-12-19"
+  ]
+ },
+ "Discount": {
+  "label": "Rabatt",
+  "samples": [
+   "-10%",
+   "-20%"
+  ]
+ },
+ "Billing period": {
+  "label": "Abrechnungszeitraum",
+  "samples": [
+   "Monatlich",
+   "Jährlich"
+  ]
+ },
+ "Tax included": {
+  "label": "Inklusive Steuer",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Delivery time": {
+  "label": "Lieferzeit",
+  "samples": [
+   "2 Tage",
+   "5 Tage"
+  ]
+ },
+ "Duties": {
+  "label": "Zoll",
+  "samples": [
+   "0",
+   "12%"
+  ]
+ },
+ "Free shipping from": {
+  "label": "Versandkostenfrei ab",
+  "samples": [
+   "49 EUR",
+   "60 USD"
+  ]
+ },
+ "In stock": {
+  "label": "Auf Lager",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Old price": {
+  "label": "Alter Preis",
+  "samples": [
+   "27.90",
+   "64.00"
+  ]
+ },
+ "Minimum price": {
+  "label": "Mindestpreis",
+  "samples": [
+   "250",
+   "250"
+  ]
+ },
+ "Below minimum": {
+  "label": "Unter dem Mindestpreis",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Code": {
+  "label": "Code",
+  "samples": [
+   "WELCOME10",
+   "SUMMER"
+  ]
+ },
+ "Rule": {
+  "label": "Regel",
+  "samples": [
+   "Nur Neukunden",
+   "Ab 50 EUR"
+  ]
+ },
+ "Posted on": {
+  "label": "Veröffentlicht am",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Main difference": {
+  "label": "Wichtigster Unterschied",
+  "samples": [
+   "Leichter",
+   "Längere Akkulaufzeit"
+  ]
+ },
+ "Best for": {
+  "label": "Am besten für",
+  "samples": [
+   "Tägliche Wege",
+   "Lange Touren"
+  ]
+ },
+ "Provider": {
+  "label": "Anbieter",
+  "samples": [
+   "Provider A",
+   "Provider B"
+  ]
+ },
+ "Contract length": {
+  "label": "Vertragslaufzeit",
+  "samples": [
+   "12 Monate",
+   "24 Monate"
+  ]
+ },
+ "Extra costs": {
+  "label": "Zusatzkosten",
+  "samples": [
+   "49 EUR",
+   "0"
+  ]
+ },
+ "Change": {
+  "label": "Änderung",
+  "samples": [
+   "-3",
+   "+12"
+  ]
+ },
+ "Added on": {
+  "label": "Hinzugefügt am",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "Airline": {
+  "label": "Fluggesellschaft",
+  "samples": [
+   "Lufthansa",
+   "TAP"
+  ]
+ },
+ "Stops": {
+  "label": "Stopps",
+  "samples": [
+   "0",
+   "1"
+  ]
+ },
+ "Departure": {
+  "label": "Abfahrt",
+  "samples": [
+   "08:15",
+   "11:40"
+  ]
+ },
+ "Difference": {
+  "label": "Unterschied",
+  "samples": [
+   "-8.00",
+   "0"
+  ]
+ },
+ "Hotel": {
+  "label": "Hotel",
+  "samples": [
+   "Hotel Central",
+   "Park Hotel"
+  ]
+ },
+ "Distance": {
+  "label": "Entfernung",
+  "samples": [
+   "0.8 km",
+   "1.4 km"
+  ]
+ },
+ "Breakfast": {
+  "label": "Frühstück",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cancellation": {
+  "label": "Stornierung",
+  "samples": [
+   "Kostenlos bis 10. Mai",
+   "Nicht möglich"
+  ]
+ },
+ "Car": {
+  "label": "Auto",
+  "samples": [
+   "VW Golf",
+   "Fiat 500"
+  ]
+ },
+ "Insurance": {
+  "label": "Versicherung",
+  "samples": [
+   "Voll, ohne Selbstbeteiligung",
+   "Basis, 900 EUR Selbstbeteiligung"
+  ]
+ },
+ "Deposit": {
+  "label": "Kaution",
+  "samples": [
+   "500",
+   "0"
+  ]
+ },
+ "Arrival": {
+  "label": "Ankunft",
+  "samples": [
+   "11:20",
+   "15:05"
+  ]
+ },
+ "Changes": {
+  "label": "Umstiege",
+  "samples": [
+   "1",
+   "0"
+  ]
+ },
+ "Visa needed": {
+  "label": "Visum nötig",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Length of stay": {
+  "label": "Aufenthaltsdauer",
+  "samples": [
+   "90 Tage",
+   "30 Tage"
+  ]
+ },
+ "Processing time": {
+  "label": "Bearbeitungszeit",
+  "samples": [
+   "3 Tage",
+   "15 Tage"
+  ]
+ },
+ "Documents": {
+  "label": "Unterlagen",
+  "samples": [
+   "Pass, Foto",
+   "Pass, Kontoauszug"
+  ]
+ },
+ "Source": {
+  "label": "Quelle",
+  "samples": [
+   "example.com",
+   "example.org"
+  ]
+ },
+ "Time": {
+  "label": "Uhrzeit",
+  "samples": [
+   "09:30",
+   "14:00"
+  ]
+ },
+ "Booking": {
+  "label": "Buchung",
+  "samples": [
+   "Flug",
+   "Hotel"
+  ]
+ },
+ "Booking number": {
+  "label": "Buchungsnummer",
+  "samples": [
+   "X7K2PQ",
+   "88410257"
+  ]
+ },
+ "Seats": {
+  "label": "Plätze",
+  "samples": [
+   "2",
+   "4"
+  ]
+ },
+ "Event": {
+  "label": "Veranstaltung",
+  "samples": [
+   "Jazzfestival",
+   "Reparaturkurs"
+  ]
+ },
+ "Available": {
+  "label": "Verfügbar",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cabin bag": {
+  "label": "Handgepäck",
+  "samples": [
+   "40 x 30 x 20 cm",
+   "55 x 40 x 23 cm"
+  ]
+ },
+ "Checked bag": {
+  "label": "Aufgabegepäck",
+  "samples": [
+   "35 EUR",
+   "40 EUR"
+  ]
+ },
+ "Seat choice": {
+  "label": "Sitzplatzwahl",
+  "samples": [
+   "8 EUR",
+   "12 EUR"
+  ]
+ },
+ "Change fee": {
+  "label": "Umbuchungsgebühr",
+  "samples": [
+   "45 EUR",
+   "0"
+  ]
+ },
+ "Title": {
+  "label": "Titel",
+  "samples": [
+   "Cityräder für jeden Tag",
+   "Kontakt"
+  ]
+ },
+ "First result": {
+  "label": "Erstes Ergebnis",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "Video": {
+  "label": "Video",
+  "samples": [
+   "Stadtfahrt im Regen",
+   "Reifen wechseln"
+  ]
+ },
+ "Page number": {
+  "label": "Seitenzahl",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "Sponsored": {
+  "label": "Gesponsert",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Searches": {
+  "label": "Suchanfragen",
+  "samples": [
+   "5400",
+   "880"
+  ]
+ },
+ "Competition": {
+  "label": "Wettbewerb",
+  "samples": [
+   "Hoch",
+   "Niedrig"
+  ]
+ },
+ "Brand named": {
+  "label": "Marke genannt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Other brands": {
+  "label": "Andere Marken",
+  "samples": [
+   "Volta, Urbano",
+   "Volta"
+  ]
+ },
+ "Sources": {
+  "label": "Quellen",
+  "samples": [
+   "example.com, example.org",
+   "example.org"
+  ]
+ },
+ "Answer shown": {
+  "label": "Antwort sichtbar",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "My site shown": {
+  "label": "Meine Website sichtbar",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Average position": {
+  "label": "Durchschnittliche Position",
+  "samples": [
+   "8.4",
+   "21.7"
+  ]
+ },
+ "Indexed": {
+  "label": "Indexiert",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Title length": {
+  "label": "Titellänge",
+  "samples": [
+   "58",
+   "74"
+  ]
+ },
+ "Company": {
+  "label": "Unternehmen",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Category": {
+  "label": "Kategorie",
+  "samples": [
+   "Fahrradladen",
+   "Café"
+  ]
+ },
+ "Address": {
+  "label": "Adresse",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "Phone": {
+  "label": "Telefon",
+  "samples": [
+   "+49 30 5550142",
+   "+351 21 555 0199"
+  ]
+ },
+ "City": {
+  "label": "Stadt",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Minimum order": {
+  "label": "Mindestbestellmenge",
+  "samples": [
+   "50",
+   "100"
+  ]
+ },
+ "Pack size": {
+  "label": "Packungsgröße",
+  "samples": [
+   "6",
+   "12"
+  ]
+ },
+ "File": {
+  "label": "Datei",
+  "samples": [
+   "catalog-2026.pdf",
+   "price-list.pdf"
+  ]
+ },
+ "Downloaded": {
+  "label": "Heruntergeladen",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Share": {
+  "label": "Anteil",
+  "samples": [
+   "34%",
+   "18%"
+  ]
+ },
+ "Quote": {
+  "label": "Zitat",
+  "samples": [
+   "„Hält die ganze Woche.“",
+   "„Kam zwei Wochen zu spät.“"
+  ]
+ },
+ "Main praise": {
+  "label": "Größtes Lob",
+  "samples": [
+   "Leicht zu bedienen",
+   "Fairer Preis"
+  ]
+ },
+ "Main complaint": {
+  "label": "Häufigste Beschwerde",
+  "samples": [
+   "Langsamer Support",
+   "Werbung"
+  ]
+ },
+ "Limits": {
+  "label": "Limits",
+  "samples": [
+   "5 Nutzer",
+   "Kein Limit"
+  ]
+ },
+ "Claim": {
+  "label": "Behauptung",
+  "samples": [
+   "Der Umsatz stieg um 10 %",
+   "Das erste Modell ist von 1998"
+  ]
+ },
+ "Result": {
+  "label": "Ergebnis",
+  "samples": [
+   "Wahr",
+   "Teilweise wahr"
+  ]
+ },
+ "Finding": {
+  "label": "Erkenntnis",
+  "samples": [
+   "Leistung bleibt gleich",
+   "Weniger Krankheitstage"
+  ]
+ },
+ "Confidence": {
+  "label": "Sicherheit",
+  "samples": [
+   "Hoch",
+   "Niedrig"
+  ]
+ },
+ "Opinion": {
+  "label": "Meinung",
+  "samples": [
+   "Den Preis wert",
+   "Zu schwer"
+  ]
+ },
+ "Media": {
+  "label": "Medium",
+  "samples": [
+   "Daily News",
+   "City Post"
+  ]
+ },
+ "Who can apply": {
+  "label": "Wer sich bewerben kann",
+  "samples": [
+   "Kleine Firmen",
+   "Studierende"
+  ]
+ },
+ "Owner": {
+  "label": "Inhaber",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Class": {
+  "label": "Klasse",
+  "samples": [
+   "12",
+   "35"
+  ]
+ },
+ "Registration number": {
+  "label": "Registernummer",
+  "samples": [
+   "HRB 104412",
+   "HRB 98301"
+  ]
+ },
+ "Founded": {
+  "label": "Gegründet",
+  "samples": [
+   "1998",
+   "2015"
+  ]
+ },
+ "Return period": {
+  "label": "Rückgabefrist",
+  "samples": [
+   "30 Tage",
+   "14 Tage"
+  ]
+ },
+ "Return cost": {
+  "label": "Rückgabekosten",
+  "samples": [
+   "Kostenlos",
+   "Zahlt der Kunde"
+  ]
+ },
+ "Exceptions": {
+  "label": "Ausnahmen",
+  "samples": [
+   "Reduzierte Ware",
+   "Geöffnete Ware"
+  ]
+ },
+ "What changed": {
+  "label": "Was sich geändert hat",
+  "samples": [
+   "Neuer Preis für Pro",
+   "Neue Seite über Reparaturen"
+  ]
+ },
+ "Found": {
+  "label": "Gefunden",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Updated on": {
+  "label": "Aktualisiert am",
+  "samples": [
+   "2026-12-20",
+   "2025-03-11"
+  ]
+ },
+ "Job": {
+  "label": "Stelle",
+  "samples": [
+   "Datenanalyst",
+   "Mechaniker"
+  ]
+ },
+ "Service": {
+  "label": "Dienst",
+  "samples": [
+   "Cloudflare",
+   "Stripe"
+  ]
+ },
+ "Since": {
+  "label": "Seit",
+  "samples": [
+   "08:20",
+   "10:05"
+  ]
+ },
+ "Affected": {
+  "label": "Betroffen",
+  "samples": [
+   "Zahlungen",
+   "Nichts"
+  ]
+ },
+ "Registrar": {
+  "label": "Registrar",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "Online": {
+  "label": "Online",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Looks like mine": {
+  "label": "Sieht aus wie meine",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Applies from": {
+  "label": "Gilt ab",
+  "samples": [
+   "2027-02-01",
+   "2027-06-30"
+  ]
+ },
+ "Who it affects": {
+  "label": "Wen es betrifft",
+  "samples": [
+   "Onlineshops",
+   "Arbeitgeber"
+  ]
+ },
+ "Office": {
+  "label": "Amt",
+  "samples": [
+   "Bürgeramt",
+   "Konsulat"
+  ]
+ },
+ "Parcel": {
+  "label": "Sendung",
+  "samples": [
+   "0034...4000",
+   "1Z99...0217"
+  ]
+ },
+ "Carrier": {
+  "label": "Zusteller",
+  "samples": [
+   "DHL",
+   "UPS"
+  ]
+ },
+ "Expected on": {
+  "label": "Erwartet am",
+  "samples": [
+   "2026-12-30",
+   "2027-01-02"
+  ]
+ },
+ "Length": {
+  "label": "Länge",
+  "samples": [
+   "12:40",
+   "08:05"
+  ]
+ },
+ "Untranslated text": {
+  "label": "Nicht übersetzter Text",
+  "samples": [
+   "Add to cart",
+   "Forgot your password?"
+  ]
+ },
+ "Arrived": {
+  "label": "Angekommen",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Folder": {
+  "label": "Ordner",
+  "samples": [
+   "Posteingang",
+   "Spam"
+  ]
+ },
+ "Field": {
+  "label": "Feld",
+  "samples": [
+   "E-Mail",
+   "Telefon"
+  ]
+ },
+ "Entered": {
+  "label": "Eingegeben",
+  "samples": [
+   "test@",
+   "+49 abc"
+  ]
+ },
+ "Where": {
+  "label": "Wo",
+  "samples": [
+   "Fußzeile",
+   "Hauptmenü"
+  ]
+ },
+ "Image shown": {
+  "label": "Bild sichtbar",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Supplier": {
+  "label": "Lieferant",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "Invoice number": {
+  "label": "Rechnungsnummer",
+  "samples": [
+   "INV-2041",
+   "INV-2038"
+  ]
+ },
+ "Due on": {
+  "label": "Fällig am",
+  "samples": [
+   "2027-01-05",
+   "2026-12-20"
+  ]
+ },
+ "Period": {
+  "label": "Zeitraum",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "Row": {
+  "label": "Zeile",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Record": {
+  "label": "Datensatz",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Overlap": {
+  "label": "Überschneidung",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Emails": {
+  "label": "E-Mails",
+  "samples": [
+   "26",
+   "9"
+  ]
+ },
+ "Last opened": {
+  "label": "Zuletzt geöffnet",
+  "samples": [
+   "2026-11-30",
+   "2026-06-12"
+  ]
+ },
+ "Unsubscribed": {
+  "label": "Abbestellt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "VAT number": {
+  "label": "USt-IdNr.",
+  "samples": [
+   "DE123456789",
+   "FR12345678901"
+  ]
+ },
+ "Valid": {
+  "label": "Gültig",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Registered name": {
+  "label": "Eingetragener Name",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Ticket": {
+  "label": "Ticket",
+  "samples": [
+   "T-3307",
+   "T-3310"
+  ]
+ },
+ "Days waiting": {
+  "label": "Wartetage",
+  "samples": [
+   "5",
+   "8"
+  ]
+ },
+ "In the help center": {
+  "label": "Im Hilfebereich",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Article": {
+  "label": "Hilfeartikel",
+  "samples": [
+   "Bestellung verfolgen",
+   "Produkt zurückgeben"
+  ]
+ },
+ "Salary": {
+  "label": "Gehalt",
+  "samples": [
+   "55,000 EUR",
+   "62,000 EUR"
+  ]
+ },
+ "Sent on": {
+  "label": "Gesendet am",
+  "samples": [
+   "2026-12-12",
+   "2026-12-18"
+  ]
+ },
+ "Missing": {
+  "label": "Fehlt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Low": {
+  "label": "Niedrig",
+  "samples": [
+   "48000",
+   "52000"
+  ]
+ },
+ "Average": {
+  "label": "Durchschnitt",
+  "samples": [
+   "56000",
+   "61000"
+  ]
+ },
+ "High": {
+  "label": "Hoch",
+  "samples": [
+   "68000",
+   "74000"
+  ]
+ },
+ "Shown": {
+  "label": "Sichtbar",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Project": {
+  "label": "Projekt",
+  "samples": [
+   "Neuer Onlineshop",
+   "Logo für ein Café"
+  ]
+ },
+ "Skills": {
+  "label": "Kenntnisse",
+  "samples": [
+   "Shopify, CSS",
+   "Illustrator"
+  ]
+ },
+ "Area": {
+  "label": "Fläche",
+  "samples": [
+   "62",
+   "85"
+  ]
+ },
+ "Rooms": {
+  "label": "Räume",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Available from": {
+  "label": "Frei ab",
+  "samples": [
+   "2027-02-01",
+   "2027-03-15"
+  ]
+ },
+ "New price": {
+  "label": "Neuer Preis",
+  "samples": [
+   "249000",
+   "315000"
+  ]
+ },
+ "District": {
+  "label": "Stadtteil",
+  "samples": [
+   "Mitte",
+   "Altona"
+  ]
+ },
+ "Average rent": {
+  "label": "Durchschnittsmiete",
+  "samples": [
+   "980",
+   "1240"
+  ]
+ },
+ "Listings": {
+  "label": "Inserate",
+  "samples": [
+   "15",
+   "12"
+  ]
+ },
+ "Enquiries": {
+  "label": "Anfragen",
+  "samples": [
+   "4",
+   "0"
+  ]
+ },
+ "Ends on": {
+  "label": "Endet am",
+  "samples": [
+   "2027-01-06",
+   "2027-01-20"
+  ]
+ },
+ "Next arrival": {
+  "label": "Nächste Anreise",
+  "samples": [
+   "2026-12-30",
+   "2027-01-03"
+  ]
+ },
+ "Free nights": {
+  "label": "Freie Nächte",
+  "samples": [
+   "9",
+   "14"
+  ]
+ },
+ "Name matches": {
+  "label": "Name stimmt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Address matches": {
+  "label": "Adresse stimmt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Phone matches": {
+  "label": "Telefon stimmt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Opening hours": {
+  "label": "Öffnungszeiten",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Weekdays": {
+  "label": "Werktags",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Saturday": {
+  "label": "Samstag",
+  "samples": [
+   "10:00-16:00",
+   "10:00-18:00"
+  ]
+ },
+ "Sunday": {
+  "label": "Sonntag",
+  "samples": [
+   "-",
+   "12:00-17:00"
+  ]
+ },
+ "Course": {
+  "label": "Kurs",
+  "samples": [
+   "Statistik",
+   "Biologie"
+  ]
+ },
+ "Task": {
+  "label": "Aufgabe",
+  "samples": [
+   "Aufsatz",
+   "Test"
+  ]
+ },
+ "Grade": {
+  "label": "Note",
+  "samples": [
+   "85%",
+   "92%"
+  ]
+ },
+ "Weight": {
+  "label": "Gewichtung",
+  "samples": [
+   "30%",
+   "20%"
+  ]
+ },
+ "Level": {
+  "label": "Niveau",
+  "samples": [
+   "B1",
+   "B2"
+  ]
+ },
+ "Year": {
+  "label": "Jahr",
+  "samples": [
+   "2024",
+   "2021"
+  ]
+ },
+ "Journal": {
+  "label": "Zeitschrift",
+  "samples": [
+   "Nature",
+   "The Lancet"
+  ]
+ },
+ "Week": {
+  "label": "Woche",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Type": {
+  "label": "Art",
+  "samples": [
+   "Pflicht",
+   "Freiwillig"
+  ]
+ },
+ "Pages": {
+  "label": "Seiten",
+  "samples": [
+   "24",
+   "12"
+  ]
+ },
+ "Exam": {
+  "label": "Prüfung",
+  "samples": [
+   "IELTS Academic",
+   "IELTS General"
+  ]
+ },
+ "Register by": {
+  "label": "Anmelden bis",
+  "samples": [
+   "2027-01-20",
+   "2027-02-10"
+  ]
+ },
+ "Can be renewed": {
+  "label": "Verlängerbar",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "IP address": {
+  "label": "IP-Adresse",
+  "samples": [
+   "203.0.113.24",
+   "198.51.100.7"
+  ]
+ },
+ "IP time zone": {
+  "label": "Zeitzone der IP",
+  "samples": [
+   "Europe/Berlin",
+   "America/Sao_Paulo"
+  ]
+ },
+ "Browser time zone": {
+  "label": "Zeitzone des Browsers",
+  "samples": [
+   "Europe/Berlin",
+   "Europe/Berlin"
+  ]
+ },
+ "Browser language": {
+  "label": "Sprache des Browsers",
+  "samples": [
+   "de-DE",
+   "pt-BR"
+  ]
+ },
+ "Note": {
+  "label": "Hinweis",
+  "samples": [
+   "Keiner",
+   "Verlangt einen Code"
+  ]
+ },
+ "Asks for": {
+  "label": "Verlangt",
+  "samples": [
+   "Nichts",
+   "Ein Captcha"
+  ]
+ },
+ "DNS countries": {
+  "label": "DNS-Länder",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "WebRTC addresses": {
+  "label": "WebRTC-Adressen",
+  "samples": [
+   "203.0.113.24",
+   "-"
+  ]
+ },
+ "Leak": {
+  "label": "Leck",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Blocklists": {
+  "label": "Sperrlisten",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "Connection type": {
+  "label": "Verbindungstyp",
+  "samples": [
+   "Privatanschluss",
+   "Rechenzentrum"
+  ]
+ },
+ "Database": {
+  "label": "Datenbank",
+  "samples": [
+   "MaxMind",
+   "IP2Location"
+  ]
+ },
+ "Download": {
+  "label": "Download",
+  "samples": [
+   "86",
+   "42"
+  ]
+ },
+ "Upload": {
+  "label": "Upload",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Delay": {
+  "label": "Verzögerung",
+  "samples": [
+   "48",
+   "132"
+  ]
+ },
+ "Used for": {
+  "label": "Benutzt für",
+  "samples": [
+   "Arbeitsmail",
+   "Shop"
+  ]
+ },
+ "accountStatus.account": {
+  "label": "Konto",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountStatus.state": {
+  "label": "Status",
+  "samples": [
+   "Gut",
+   "Warnung"
+  ]
+ },
+ "accountStatus.says": {
+  "label": "Was da steht",
+  "samples": [
+   "-",
+   "Einige Funktionen sind eingeschränkt"
+  ]
+ },
+ "accountStatus.until": {
+  "label": "Bis",
+  "samples": [
+   "-",
+   "2027-01-08"
+  ]
+ },
+ "postAcross.account": {
+  "label": "Konto",
+  "samples": [
+   "@nordbikes.fr",
+   "@nordbikes.de"
+  ]
+ },
+ "postAcross.first_line": {
+  "label": "Erste Zeile",
+  "samples": [
+   "Nouveaux sacs d'automne",
+   "Die Herbsttaschen sind da"
+  ]
+ },
+ "postAcross.state": {
+  "label": "Status",
+  "samples": [
+   "Gepostet",
+   "Wartet auf Ihr Ja"
+  ]
+ },
+ "replyComments.comment": {
+  "label": "Kommentar",
+  "samples": [
+   "Versendet ihr nach Spanien?",
+   "Meine Bestellung kam nie an."
+  ]
+ },
+ "replyComments.kind": {
+  "label": "Art",
+  "samples": [
+   "Frage",
+   "Beschwerde"
+  ]
+ },
+ "replyComments.needs_you": {
+  "label": "Braucht Sie",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyComments.draft": {
+  "label": "Entwurf",
+  "samples": [
+   "Ja, in 3 bis 5 Tagen.",
+   "-"
+  ]
+ },
+ "inboxDigest.account": {
+  "label": "Konto",
+  "samples": [
+   "Instagram, Shop",
+   "Facebook, Shop"
+  ]
+ },
+ "inboxDigest.wants": {
+  "label": "Was sie wollen",
+  "samples": [
+   "Fragt nach einer späten Bestellung",
+   "Möchte zusammenarbeiten"
+  ]
+ },
+ "inboxDigest.waits": {
+  "label": "Wartet auf Sie",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "inboxDigest.next_step": {
+  "label": "Nächster Schritt",
+  "samples": [
+   "Bestellung nachsehen",
+   "Angebot lesen"
+  ]
+ },
+ "inboxDigest.hours": {
+  "label": "Stunden",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "instagramCommentsToExcel.number": {
+  "label": "Nr.",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "instagramCommentsToExcel.comment": {
+  "label": "Kommentar",
+  "samples": [
+   "Gibt es den blauen wieder?",
+   "Wie schön!"
+  ]
+ },
+ "instagramCommentsToExcel.kind": {
+  "label": "Art",
+  "samples": [
+   "Frage",
+   "Lob"
+  ]
+ },
+ "instagramCommentsToExcel.needs_answer": {
+  "label": "Braucht Antwort",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "instagramCommentsToExcel.likes": {
+  "label": "Likes",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "instagramCommentsToExcel.date": {
+  "label": "Datum",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "newOrders.shop": {
+  "label": "Shop",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "newOrders.open": {
+  "label": "Offene Bestellungen",
+  "samples": [
+   "12",
+   "4"
+  ]
+ },
+ "newOrders.send_today": {
+  "label": "Heute versenden",
+  "samples": [
+   "5",
+   "0"
+  ]
+ },
+ "newOrders.value": {
+  "label": "Wert",
+  "samples": [
+   "640 EUR",
+   "118 EUR"
+  ]
+ },
+ "newOrders.problems": {
+  "label": "Probleme",
+  "samples": [
+   "Adresse fehlt",
+   "-"
+  ]
+ },
+ "sellerAccountHealth.account": {
+  "label": "Konto",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "sellerAccountHealth.rating": {
+  "label": "Bewertung",
+  "samples": [
+   "248",
+   "196"
+  ]
+ },
+ "sellerAccountHealth.state": {
+  "label": "Status",
+  "samples": [
+   "In Ordnung",
+   "Gefährdet"
+  ]
+ },
+ "sellerAccountHealth.closest": {
+  "label": "Dem Limit am nächsten",
+  "samples": [
+   "Späte Lieferungen 3,1 % von 4 %",
+   "Bestellmängel 0,9 % von 1 %"
+  ]
+ },
+ "sellerAccountHealth.issues": {
+  "label": "Offene Probleme",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "listingPrice.time": {
+  "label": "Uhrzeit",
+  "samples": [
+   "09:00",
+   "13:00"
+  ]
+ },
+ "listingPrice.seller": {
+  "label": "Empfohlener Verkäufer",
+  "samples": [
+   "Northlight Goods",
+   "Shop B"
+  ]
+ },
+ "listingPrice.price": {
+  "label": "Preis",
+  "samples": [
+   "24.90",
+   "23.80"
+  ]
+ },
+ "listingPrice.ships_from": {
+  "label": "Versand durch",
+  "samples": [
+   "Amazon",
+   "Shop B"
+  ]
+ },
+ "listingPrice.note": {
+  "label": "Notiz",
+  "samples": [
+   "6",
+   "7"
+  ]
+ },
+ "buyerMessages.topic": {
+  "label": "Thema",
+  "samples": [
+   "Wo ist es?",
+   "Erstattung"
+  ]
+ },
+ "buyerMessages.message": {
+  "label": "Nachricht",
+  "samples": [
+   "Bestellung vom 12. Dezember",
+   "Lampe kam kaputt an"
+  ]
+ },
+ "buyerMessages.needs_you": {
+  "label": "Braucht Sie",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "buyerMessages.answer": {
+  "label": "Antwort",
+  "samples": [
+   "Sie kommt am Dienstag.",
+   "-"
+  ]
+ },
+ "buyerMessages.hours_left": {
+  "label": "Stunden übrig",
+  "samples": [
+   "9",
+   "4"
+  ]
+ },
+ "returnRequests.reason": {
+  "label": "Grund",
+  "samples": [
+   "Zu klein",
+   "Beschädigt"
+  ]
+ },
+ "returnRequests.returns": {
+  "label": "Retouren",
+  "samples": [
+   "14",
+   "6"
+  ]
+ },
+ "returnRequests.sellable": {
+  "label": "Wieder verkaufbar",
+  "samples": [
+   "12",
+   "0"
+  ]
+ },
+ "returnRequests.comment": {
+  "label": "Was Käufer schreiben",
+  "samples": [
+   "Eine Größe kleiner als angegeben.",
+   "Der Karton war offen."
+  ]
+ },
+ "etsyCompetitorAnalysis.shop": {
+  "label": "Shop",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "etsyCompetitorAnalysis.sales_month": {
+  "label": "Verkäufe im Monat",
+  "samples": [
+   "140",
+   "62"
+  ]
+ },
+ "etsyCompetitorAnalysis.middle_price": {
+  "label": "Mittlerer Preis",
+  "samples": [
+   "28 EUR",
+   "34 EUR"
+  ]
+ },
+ "etsyCompetitorAnalysis.items": {
+  "label": "Artikel",
+  "samples": [
+   "86",
+   "41"
+  ]
+ },
+ "etsyCompetitorAnalysis.rating": {
+  "label": "Bewertung",
+  "samples": [
+   "4.9",
+   "4.7"
+  ]
+ },
+ "etsyCompetitorAnalysis.best_item": {
+  "label": "Bester Artikel",
+  "samples": [
+   "Eichenlampe",
+   "Tonvase"
+  ]
+ },
+ "competitorAds.advertiser": {
+  "label": "Werbetreibender",
+  "samples": [
+   "Folda",
+   "Nettle"
+  ]
+ },
+ "competitorAds.promise": {
+  "label": "Versprechen",
+  "samples": [
+   "Faltet sich in zehn Sekunden",
+   "Diese Woche 20 % günstiger"
+  ]
+ },
+ "competitorAds.days_live": {
+  "label": "Tage aktiv",
+  "samples": [
+   "64",
+   "5"
+  ]
+ },
+ "competitorAds.format": {
+  "label": "Format",
+  "samples": [
+   "Video",
+   "Bild"
+  ]
+ },
+ "competitorAds.button": {
+  "label": "Schaltfläche",
+  "samples": [
+   "Jetzt kaufen",
+   "Mehr erfahren"
+  ]
+ },
+ "offerLinks.link": {
+  "label": "Link",
+  "samples": [
+   "vpn-us",
+   "loan-de"
+  ]
+ },
+ "offerLinks.final_page": {
+  "label": "Zielseite",
+  "samples": [
+   "vpn.example/offer",
+   "loan.example"
+  ]
+ },
+ "offerLinks.state": {
+  "label": "Status",
+  "samples": [
+   "Aktiv",
+   "Startseite"
+  ]
+ },
+ "offerLinks.why": {
+  "label": "Warum",
+  "samples": [
+   "Preis und Schaltfläche sichtbar",
+   "Angebotsseite ist weg"
+  ]
+ },
+ "disapprovedAdsCheck.account": {
+  "label": "Konto",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "disapprovedAdsCheck.policy": {
+  "label": "Richtlinie",
+  "samples": [
+   "Ziel funktioniert nicht",
+   "Irreführende Behauptungen"
+  ]
+ },
+ "disapprovedAdsCheck.days_stopped": {
+  "label": "Tage gestoppt",
+  "samples": [
+   "2",
+   "6"
+  ]
+ },
+ "disapprovedAdsCheck.kind": {
+  "label": "Art",
+  "samples": [
+   "Suche",
+   "Video"
+  ]
+ },
+ "disapprovedAdsCheck.change": {
+  "label": "Vorgeschlagene Änderung",
+  "samples": [
+   "Zieladresse reparieren",
+   "Quelle für die Behauptung ergänzen"
+  ]
+ },
+ "landingPageCheck.check": {
+  "label": "Prüfung",
+  "samples": [
+   "Preis ist sichtbar",
+   "Schaltfläche geht"
+  ]
+ },
+ "landingPageCheck.result": {
+  "label": "Ergebnis",
+  "samples": [
+   "Bestanden",
+   "Durchgefallen"
+  ]
+ },
+ "landingPageCheck.saw": {
+  "label": "Was zu sehen war",
+  "samples": [
+   "Ab 9 im Monat",
+   "Führt zu einer Fehlerseite"
+  ]
+ },
+ "adBudgetPacing.account": {
+  "label": "Konto",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "adBudgetPacing.spent": {
+  "label": "Ausgegeben",
+  "samples": [
+   "4120",
+   "2980"
+  ]
+ },
+ "adBudgetPacing.budget": {
+  "label": "Budget",
+  "samples": [
+   "6000",
+   "3000"
+  ]
+ },
+ "adBudgetPacing.expected": {
+  "label": "Erwartet",
+  "samples": [
+   "5880",
+   "4250"
+  ]
+ },
+ "adBudgetPacing.problem": {
+  "label": "Problem",
+  "samples": [
+   "-",
+   "Über dem Budget"
+  ]
+ },
+ "pricesByCountry.country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "pricesByCountry.price": {
+  "label": "Angezeigter Preis",
+  "samples": [
+   "89.00 €",
+   "R$ 549,00"
+  ]
+ },
+ "pricesByCountry.currency": {
+  "label": "Währung",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "pricesByCountry.shipping": {
+  "label": "Versand",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "pricesByCountry.total_usd": {
+  "label": "Summe in USD",
+  "samples": [
+   "103.20",
+   "98.40"
+  ]
+ },
+ "subscriptionPriceByCountry.country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "subscriptionPriceByCountry.price": {
+  "label": "Preis pro Monat",
+  "samples": [
+   "12.99 €",
+   "R$ 23,90"
+  ]
+ },
+ "subscriptionPriceByCountry.price_usd": {
+  "label": "In USD",
+  "samples": [
+   "14.30",
+   "4.25"
+  ]
+ },
+ "subscriptionPriceByCountry.tax_included": {
+  "label": "Inklusive Steuer",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "subscriptionPriceByCountry.sign_up": {
+  "label": "Für die Anmeldung nötig",
+  "samples": [
+   "-",
+   "CPF"
+  ]
+ },
+ "appPriceByCountry.purchase": {
+  "label": "Kauf",
+  "samples": [
+   "Pro, 1 Monat",
+   "Pro, 1 Jahr"
+  ]
+ },
+ "appPriceByCountry.us": {
+  "label": "USA",
+  "samples": [
+   "9.99",
+   "59.99"
+  ]
+ },
+ "appPriceByCountry.de": {
+  "label": "Deutschland",
+  "samples": [
+   "11.40",
+   "68.20"
+  ]
+ },
+ "appPriceByCountry.tr": {
+  "label": "Türkei",
+  "samples": [
+   "4.10",
+   "24.60"
+  ]
+ },
+ "appPriceByCountry.in": {
+  "label": "Indien",
+  "samples": [
+   "4.75",
+   "28.40"
+  ]
+ },
+ "appPriceByCountry.jp": {
+  "label": "Japan",
+  "samples": [
+   "10.20",
+   "61.10"
+  ]
+ },
+ "competitorPriceTracker.shop": {
+  "label": "Shop",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "competitorPriceTracker.ours": {
+  "label": "Unserer",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.price": {
+  "label": "Preis",
+  "samples": [
+   "89.00",
+   "84.50"
+  ]
+ },
+ "competitorPriceTracker.shipping": {
+  "label": "Versand",
+  "samples": [
+   "0",
+   "4.90"
+  ]
+ },
+ "competitorPriceTracker.total": {
+  "label": "Summe",
+  "samples": [
+   "89.00",
+   "89.40"
+  ]
+ },
+ "competitorPriceTracker.in_stock": {
+  "label": "Auf Lager",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.condition": {
+  "label": "Bedingung",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.day": {
+  "label": "Tag",
+  "samples": [
+   "2026-12-27",
+   "2026-12-28"
+  ]
+ },
+ "amazonPriceTracker.to_pay": {
+  "label": "Zu zahlen",
+  "samples": [
+   "219.00",
+   "206.10"
+  ]
+ },
+ "amazonPriceTracker.seller": {
+  "label": "Verkäufer",
+  "samples": [
+   "Amazon",
+   "Amazon"
+  ]
+ },
+ "amazonPriceTracker.coupon": {
+  "label": "Gutschein",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.delivery": {
+  "label": "Lieferung",
+  "samples": [
+   "2026-12-30",
+   "2026-12-30"
+  ]
+ },
+ "backInStock.variant": {
+  "label": "Ausführung",
+  "samples": [
+   "42",
+   "43"
+  ]
+ },
+ "backInStock.shop": {
+  "label": "Shop",
+  "samples": [
+   "Shop A",
+   "Shop A"
+  ]
+ },
+ "backInStock.state": {
+  "label": "Status",
+  "samples": [
+   "Auf Lager",
+   "Ausverkauft"
+  ]
+ },
+ "backInStock.note": {
+  "label": "Notiz",
+  "samples": [
+   "Noch 2",
+   "Im Januar erwartet"
+  ]
+ },
+ "groceryBasketCompare.item": {
+  "label": "Artikel",
+  "samples": [
+   "Milch 2 l",
+   "Nudeln 1 kg"
+  ]
+ },
+ "groceryBasketCompare.shop_1": {
+  "label": "Fresh Corner",
+  "samples": [
+   "2.18",
+   "1.79"
+  ]
+ },
+ "groceryBasketCompare.shop_2": {
+  "label": "Marketo",
+  "samples": [
+   "2.30",
+   "1.58"
+  ]
+ },
+ "groceryBasketCompare.shop_3": {
+  "label": "Daily",
+  "samples": [
+   "1.98",
+   "1.89"
+  ]
+ },
+ "groceryBasketCompare.shop_4": {
+  "label": "Bigbasket",
+  "samples": [
+   "2.10",
+   "1.69"
+  ]
+ },
+ "groceryBasketCompare.note": {
+  "label": "Notiz",
+  "samples": [
+   "-",
+   "-10%"
+  ]
+ },
+ "usedItemWatch.offer": {
+  "label": "Angebot",
+  "samples": [
+   "Rennrad, Rahmen 54",
+   "Nur ein Rahmen"
+  ]
+ },
+ "usedItemWatch.price_place": {
+  "label": "Preis und Ort",
+  "samples": [
+   "480, Leipzig",
+   "90, Halle"
+  ]
+ },
+ "usedItemWatch.fits": {
+  "label": "Passt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "usedItemWatch.why": {
+  "label": "Warum",
+  "samples": [
+   "Größe und Preis stimmen",
+   "Kein ganzes Rad"
+  ]
+ },
+ "usedCarPriceTracker.offer": {
+  "label": "Angebot",
+  "samples": [
+   "VW Golf 1.5",
+   "Fiat 500"
+  ]
+ },
+ "usedCarPriceTracker.year": {
+  "label": "Baujahr",
+  "samples": [
+   "2021",
+   "2022"
+  ]
+ },
+ "usedCarPriceTracker.mileage": {
+  "label": "Kilometerstand",
+  "samples": [
+   "48200",
+   "21900"
+  ]
+ },
+ "usedCarPriceTracker.price": {
+  "label": "Preis",
+  "samples": [
+   "16900",
+   "12400"
+  ]
+ },
+ "usedCarPriceTracker.days_online": {
+  "label": "Tage online",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "usedCarPriceTracker.seller": {
+  "label": "Verkäufer",
+  "samples": [
+   "Händler",
+   "Privat"
+  ]
+ },
+ "usedCarPriceTracker.remark": {
+  "label": "Bemerkung",
+  "samples": [
+   "2 Vorbesitzer",
+   "Neue Reifen"
+  ]
+ },
+ "domainPriceComparison.registrar": {
+  "label": "Registrar",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "domainPriceComparison.first_year": {
+  "label": "Erstes Jahr",
+  "samples": [
+   "6.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.renewal": {
+  "label": "Verlängerung",
+  "samples": [
+   "17.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.transfer": {
+  "label": "Umzug",
+  "samples": [
+   "11.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.privacy": {
+  "label": "WHOIS-Schutz",
+  "samples": [
+   "✓",
+   "✓"
+  ]
+ },
+ "domainPriceComparison.condition": {
+  "label": "Bedingung",
+  "samples": [
+   "3 Jahre Laufzeit",
+   "-"
+  ]
+ },
+ "hotelPriceByCountry.country": {
+  "label": "Gesehen aus",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "hotelPriceByCountry.room_usd": {
+  "label": "Zimmer",
+  "samples": [
+   "312",
+   "298"
+  ]
+ },
+ "hotelPriceByCountry.taxes_usd": {
+  "label": "Steuern und Gebühren",
+  "samples": [
+   "41",
+   "52"
+  ]
+ },
+ "hotelPriceByCountry.total_usd": {
+  "label": "Summe",
+  "samples": [
+   "353",
+   "350"
+  ]
+ },
+ "hotelPriceByCountry.offer": {
+  "label": "Angebot",
+  "samples": [
+   "-",
+   "-8%"
+  ]
+ },
+ "flightPriceByCountry.country": {
+  "label": "Verkaufsland",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "flightPriceByCountry.first_usd": {
+  "label": "Erster Preis",
+  "samples": [
+   "412",
+   "398"
+  ]
+ },
+ "flightPriceByCountry.final_usd": {
+  "label": "Endpreis",
+  "samples": [
+   "486",
+   "505"
+  ]
+ },
+ "flightPriceByCountry.added": {
+  "label": "Was dazukam",
+  "samples": [
+   "Koffer 20 kg, Sitzplatz",
+   "Koffer 20 kg, Sitzplatz, Kartengebühr"
+  ]
+ },
+ "rankByCountry.country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "rankByCountry.position": {
+  "label": "Position",
+  "samples": [
+   "4",
+   "11"
+  ]
+ },
+ "rankByCountry.our_page": {
+  "label": "Unsere Seite",
+  "samples": [
+   "/standing-desk",
+   "/"
+  ]
+ },
+ "rankByCountry.above": {
+  "label": "Über uns",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "competitorContentGap.check": {
+  "label": "Prüfung",
+  "samples": [
+   "Suchanfrage im Titel",
+   "Fakten mit Quelle"
+  ]
+ },
+ "competitorContentGap.result": {
+  "label": "Ergebnis",
+  "samples": [
+   "Bestanden",
+   "Durchgefallen"
+  ]
+ },
+ "competitorContentGap.evidence": {
+  "label": "Beleg",
+  "samples": [
+   "Stehschreibtisch Höhe: ein Ratgeber",
+   "Keine Quelle auf der Seite"
+  ]
+ },
+ "pageToTable.name": {
+  "label": "Name",
+  "samples": [
+   "Tischlampe Nord",
+   "Tischlampe Oslo"
+  ]
+ },
+ "pageToTable.price": {
+  "label": "Preis",
+  "samples": [
+   "39.00 €",
+   "54.90 €"
+  ]
+ },
+ "pageToTable.rating": {
+  "label": "Bewertung",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "pageToTable.link": {
+  "label": "Link",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "enrichList.company": {
+  "label": "Unternehmen",
+  "samples": [
+   "Brightmetal",
+   "Orla Foods"
+  ]
+ },
+ "enrichList.sells": {
+  "label": "Was es verkauft",
+  "samples": [
+   "Metallteile",
+   "Bio-Snacks"
+  ]
+ },
+ "enrichList.people": {
+  "label": "Mitarbeiter",
+  "samples": [
+   "51-200",
+   "11-50"
+  ]
+ },
+ "enrichList.country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "enrichList.public_prices": {
+  "label": "Öffentliche Preise",
+  "samples": [
+   "✓",
+   "-"
+  ]
+ },
+ "googleMapsToExcel.name": {
+  "label": "Name",
+  "samples": [
+   "Café Central",
+   "Garden Café"
+  ]
+ },
+ "googleMapsToExcel.rating": {
+  "label": "Bewertung",
+  "samples": [
+   "4.6",
+   "4.3"
+  ]
+ },
+ "googleMapsToExcel.reviews": {
+  "label": "Rezensionen",
+  "samples": [
+   "812",
+   "140"
+  ]
+ },
+ "googleMapsToExcel.address": {
+  "label": "Adresse",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "googleMapsToExcel.open_today": {
+  "label": "Heute geöffnet",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "googleMapsToExcel.website": {
+  "label": "Website",
+  "samples": [
+   "https://cafe.example",
+   "https://garden.example"
+  ]
+ },
+ "exhibitorListToTable.company": {
+  "label": "Unternehmen",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "exhibitorListToTable.booth": {
+  "label": "Stand",
+  "samples": [
+   "A12",
+   "B04"
+  ]
+ },
+ "exhibitorListToTable.country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "exhibitorListToTable.does": {
+  "label": "Was es macht",
+  "samples": [
+   "Verpackungsmaschinen",
+   "Batterien"
+  ]
+ },
+ "exhibitorListToTable.fits": {
+  "label": "Passt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "downloadAllPdfs.date": {
+  "label": "Datum",
+  "samples": [
+   "2026-11-02",
+   "2025-06-14"
+  ]
+ },
+ "downloadAllPdfs.title": {
+  "label": "Titel",
+  "samples": [
+   "Serviceanleitung P40",
+   "Datenblatt P20"
+  ]
+ },
+ "downloadAllPdfs.size": {
+  "label": "Größe",
+  "samples": [
+   "2.4 MB",
+   "310 KB"
+  ]
+ },
+ "downloadAllPdfs.found_on": {
+  "label": "Gefunden auf",
+  "samples": [
+   "/service",
+   "/pumps/p20"
+  ]
+ },
+ "reviewSummary.sentence": {
+  "label": "Satz",
+  "samples": [
+   "Hält die ganze Woche.",
+   "Kam zwei Wochen zu spät."
+  ]
+ },
+ "reviewSummary.theme": {
+  "label": "Thema",
+  "samples": [
+   "Akku",
+   "Lieferung"
+  ]
+ },
+ "reviewSummary.tone": {
+  "label": "Ton",
+  "samples": [
+   "Gut",
+   "Schlecht"
+  ]
+ },
+ "reviewSummary.stars": {
+  "label": "Sterne",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "reviewSummary.month": {
+  "label": "Monat",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "youtubeCommentsToTable.comment": {
+  "label": "Kommentar",
+  "samples": [
+   "Welche Lampe ist das?",
+   "Der Ton ist zu leise."
+  ]
+ },
+ "youtubeCommentsToTable.theme": {
+  "label": "Thema",
+  "samples": [
+   "Ausrüstung",
+   "Ton"
+  ]
+ },
+ "youtubeCommentsToTable.tone": {
+  "label": "Stimmung",
+  "samples": [
+   "Anders",
+   "Schlecht"
+  ]
+ },
+ "youtubeCommentsToTable.likes": {
+  "label": "Likes",
+  "samples": [
+   "41",
+   "12"
+  ]
+ },
+ "youtubeCommentsToTable.answered": {
+  "label": "Beantwortet",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorFeatureTable.point": {
+  "label": "Punkt",
+  "samples": [
+   "Gratistarif",
+   "Export"
+  ]
+ },
+ "competitorFeatureTable.product_1": {
+  "label": "Ledgerly",
+  "samples": [
+   "Ja",
+   "CSV"
+  ]
+ },
+ "competitorFeatureTable.product_2": {
+  "label": "Billo",
+  "samples": [
+   "Nein",
+   "PDF"
+  ]
+ },
+ "competitorFeatureTable.product_3": {
+  "label": "Invoicer",
+  "samples": [
+   "Ja",
+   "CSV, PDF"
+  ]
+ },
+ "googleReviewsToExcel.review": {
+  "label": "Rezension",
+  "samples": [
+   "Schnell und freundlich.",
+   "Zwei Stunden gewartet."
+  ]
+ },
+ "googleReviewsToExcel.theme": {
+  "label": "Thema",
+  "samples": [
+   "Service",
+   "Wartezeit"
+  ]
+ },
+ "googleReviewsToExcel.tone": {
+  "label": "Ton",
+  "samples": [
+   "Gut",
+   "Schlecht"
+  ]
+ },
+ "googleReviewsToExcel.stars": {
+  "label": "Sterne",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "googleReviewsToExcel.month": {
+  "label": "Monat",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "googleReviewsToExcel.answered": {
+  "label": "Beantwortet",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "websiteChangeMonitor.where": {
+  "label": "Wo",
+  "samples": [
+   "Preistabelle",
+   "Text darüber"
+  ]
+ },
+ "websiteChangeMonitor.before": {
+  "label": "Vorher",
+  "samples": [
+   "19,90",
+   "Lieferung in 3 Tagen"
+  ]
+ },
+ "websiteChangeMonitor.after": {
+  "label": "Jetzt",
+  "samples": [
+   "17,90",
+   "Lieferung in 2 Tagen"
+  ]
+ },
+ "websiteChangeMonitor.matters": {
+  "label": "Wichtig",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "termsChangeMonitor.clause": {
+  "label": "Klausel",
+  "samples": [
+   "8.2",
+   "14"
+  ]
+ },
+ "termsChangeMonitor.before": {
+  "label": "Vorher",
+  "samples": [
+   "30 Tage",
+   "14 Tage"
+  ]
+ },
+ "termsChangeMonitor.after": {
+  "label": "Jetzt",
+  "samples": [
+   "14 Tage",
+   "14 Tage"
+  ]
+ },
+ "termsChangeMonitor.matters": {
+  "label": "Wichtig",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "jobPostingMonitor.job": {
+  "label": "Stelle",
+  "samples": [
+   "Firma Eins, Produktdesigner",
+   "Firma Zwei, UX-Texter"
+  ]
+ },
+ "jobPostingMonitor.first_seen": {
+  "label": "Gefunden vor Tagen",
+  "samples": [
+   "2",
+   "31"
+  ]
+ },
+ "jobPostingMonitor.gone": {
+  "label": "Weg seit Tagen",
+  "samples": [
+   "0",
+   "4"
+  ]
+ },
+ "jobPostingMonitor.state": {
+  "label": "Status",
+  "samples": [
+   "Neu",
+   "Weg"
+  ]
+ },
+ "jobPostingMonitor.place": {
+  "label": "Ort",
+  "samples": [
+   "Berlin",
+   "EU"
+  ]
+ },
+ "redditKeywordMonitor.post": {
+  "label": "Beitrag",
+  "samples": [
+   "r/freelance, Rechnungs-App?",
+   "r/smallbusiness, Steuertool"
+  ]
+ },
+ "redditKeywordMonitor.asks": {
+  "label": "Was gefragt wird",
+  "samples": [
+   "Welche App für zehn Rechnungen im Monat",
+   "Wie man Steuern einreicht"
+  ]
+ },
+ "redditKeywordMonitor.fits": {
+  "label": "Passt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "redditKeywordMonitor.why": {
+  "label": "Warum",
+  "samples": [
+   "Fragt nach einem Tool",
+   "Anderes Thema"
+  ]
+ },
+ "brandMentionMonitor.says": {
+  "label": "Was da steht",
+  "samples": [
+   "\"Tidewell hat mir eine Stunde gespart.\"",
+   "\"Der Support von Tidewell antwortet nicht.\""
+  ]
+ },
+ "brandMentionMonitor.kind": {
+  "label": "Art",
+  "samples": [
+   "Lob",
+   "Beschwerde"
+  ]
+ },
+ "brandMentionMonitor.tone": {
+  "label": "Ton",
+  "samples": [
+   "Gut",
+   "Schlecht"
+  ]
+ },
+ "brandMentionMonitor.place": {
+  "label": "Ort",
+  "samples": [
+   "Reddit",
+   "Trustpilot"
+  ]
+ },
+ "brandMentionMonitor.date": {
+  "label": "Datum",
+  "samples": [
+   "2026-12-28",
+   "2026-12-26"
+  ]
+ },
+ "tenderMonitor.tender": {
+  "label": "Ausschreibung",
+  "samples": [
+   "Büroreinigung, 3 Standorte",
+   "Schulreinigung"
+  ]
+ },
+ "tenderMonitor.buyer": {
+  "label": "Auftraggeber",
+  "samples": [
+   "Stadt Leipzig",
+   "Landkreis"
+  ]
+ },
+ "tenderMonitor.deadline": {
+  "label": "Frist",
+  "samples": [
+   "2027-01-18",
+   "2027-01-22"
+  ]
+ },
+ "tenderMonitor.value": {
+  "label": "Wert",
+  "samples": [
+   "180000",
+   "640000"
+  ]
+ },
+ "tenderMonitor.fits": {
+  "label": "Passt",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "tenderMonitor.why": {
+  "label": "Warum",
+  "samples": [
+   "Region und Größe passen",
+   "Zu groß"
+  ]
+ },
+ "accountLimits.account": {
+  "label": "Konto",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountLimits.state": {
+  "label": "Status",
+  "samples": [
+   "Gut",
+   "Nicht empfohlen"
+  ]
+ },
+ "accountLimits.non_followers": {
+  "label": "Nicht-Follower, %",
+  "samples": [
+   "46",
+   "12"
+  ]
+ },
+ "accountLimits.last_month": {
+  "label": "Vormonat, %",
+  "samples": [
+   "44",
+   "39"
+  ]
+ },
+ "accountLimits.says": {
+  "label": "Was Instagram sagt",
+  "samples": [
+   "-",
+   "Ein Beitrag verstößt gegen die Regeln"
+  ]
+ },
+ "releaseNotesWatch.date": {
+  "label": "Datum",
+  "samples": [
+   "2026-12-18",
+   "2026-12-12"
+  ]
+ },
+ "releaseNotesWatch.release": {
+  "label": "Version",
+  "samples": [
+   "Payments API v4",
+   "Mailer 2.8"
+  ]
+ },
+ "releaseNotesWatch.needs_work": {
+  "label": "Arbeit nötig",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "releaseNotesWatch.change": {
+  "label": "Was sich ändert",
+  "samples": [
+   "Altes Webhook-Format endet",
+   "Neues Dashboard"
+  ]
+ },
+ "releaseNotesWatch.until": {
+  "label": "Bis",
+  "samples": [
+   "2027-06-30",
+   "-"
+  ]
+ },
+ "checkoutTestByCountry.country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "checkoutTestByCountry.stopped_at": {
+  "label": "Endete bei",
+  "samples": [
+   "-",
+   "Versand"
+  ]
+ },
+ "checkoutTestByCountry.result": {
+  "label": "Ergebnis",
+  "samples": [
+   "Alle Schritte gehen",
+   "Kein Versand in dieses Land"
+  ]
+ },
+ "checkoutTestByCountry.currency": {
+  "label": "Währung",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "checkoutTestByCountry.payment": {
+  "label": "Zahlungsarten",
+  "samples": [
+   "Visa, PayPal, Klarna",
+   "Visa, Pix"
+  ]
+ },
+ "cookieBannerCheckByCountry.country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "cookieBannerCheckByCountry.banner": {
+  "label": "Banner",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "cookieBannerCheckByCountry.refuse_clicks": {
+  "label": "Klicks zum Ablehnen",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_before": {
+  "label": "Tracker vorher",
+  "samples": [
+   "0",
+   "6"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_after": {
+  "label": "Tracker nach dem Nein",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "isMySiteBlocked.country": {
+  "label": "Land",
+  "samples": [
+   "Deutschland",
+   "Brasilien"
+  ]
+ },
+ "isMySiteBlocked.stage": {
+  "label": "Endete bei",
+  "samples": [
+   "page",
+   "network"
+  ]
+ },
+ "isMySiteBlocked.result": {
+  "label": "Ergebnis",
+  "samples": [
+   "Öffnet",
+   "Gesperrt"
+  ]
+ },
+ "isMySiteBlocked.evidence": {
+  "label": "Beleg",
+  "samples": [
+   "200 OK",
+   "ERR_CONNECTION_RESET"
+  ]
+ },
+ "clickTestWebApp.check": {
+  "label": "Prüfung",
+  "samples": [
+   "Suche ohne Treffer",
+   "Zurück aus dem Warenkorb"
+  ]
+ },
+ "clickTestWebApp.result": {
+  "label": "Ergebnis",
+  "samples": [
+   "Bestanden",
+   "Durchgefallen"
+  ]
+ },
+ "clickTestWebApp.happened": {
+  "label": "Was passiert ist",
+  "samples": [
+   "Zeigt einen Hinweis",
+   "Warenkorb ist leer"
+  ]
+ },
+ "signupFlowTest.case": {
+  "label": "Fall",
+  "samples": [
+   "O'Brien",
+   "Passwort mit 64 Zeichen"
+  ]
+ },
+ "signupFlowTest.stopped_at": {
+  "label": "Endete bei",
+  "samples": [
+   "-",
+   "Formular"
+  ]
+ },
+ "signupFlowTest.result": {
+  "label": "Ergebnis",
+  "samples": [
+   "Geht",
+   "Passwort ist zu lang"
+  ]
+ },
+ "brokenLinkCheck.on_page": {
+  "label": "Auf Seite",
+  "samples": [
+   "/guide",
+   "/links"
+  ]
+ },
+ "brokenLinkCheck.link": {
+  "label": "Link",
+  "samples": [
+   "Größentabelle",
+   "Reparaturvideo"
+  ]
+ },
+ "brokenLinkCheck.wrong": {
+  "label": "Was falsch ist",
+  "samples": [
+   "Fehlerseite",
+   "Video entfernt"
+  ]
+ },
+ "brokenLinkCheck.better": {
+  "label": "Bessere Adresse",
+  "samples": [
+   "/size-chart",
+   "-"
+  ]
+ },
+ "formValidationTest.form": {
+  "label": "Formular",
+  "samples": [
+   "/contact",
+   "/quote"
+  ]
+ },
+ "formValidationTest.stations": {
+  "label": "Geschaffte Stationen",
+  "samples": [
+   "3",
+   "2"
+  ]
+ },
+ "formValidationTest.where": {
+  "label": "Wo die Mail ist",
+  "samples": [
+   "Posteingang",
+   "Spam"
+  ]
+ },
+ "formValidationTest.state": {
+  "label": "Status",
+  "samples": [
+   "OK",
+   "Spam"
+  ]
+ },
+ "downloadInvoices.supplier": {
+  "label": "Lieferant",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "downloadInvoices.date": {
+  "label": "Datum",
+  "samples": [
+   "2026-12-03",
+   "-"
+  ]
+ },
+ "downloadInvoices.number": {
+  "label": "Nummer",
+  "samples": [
+   "INV-2041",
+   "-"
+  ]
+ },
+ "downloadInvoices.total": {
+  "label": "Summe",
+  "samples": [
+   "84.00 EUR",
+   "-"
+  ]
+ },
+ "downloadInvoices.status": {
+  "label": "Status",
+  "samples": [
+   "Gespeichert",
+   "Noch nicht da"
+  ]
+ },
+ "downloadAmazonInvoices.date": {
+  "label": "Datum",
+  "samples": [
+   "2026-12-04",
+   "2026-12-11"
+  ]
+ },
+ "downloadAmazonInvoices.seller": {
+  "label": "Verkäufer",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "downloadAmazonInvoices.total": {
+  "label": "Summe",
+  "samples": [
+   "48.90 EUR",
+   "12.40 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.tax": {
+  "label": "Steuer",
+  "samples": [
+   "7.81 EUR",
+   "1.98 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.note": {
+  "label": "Notiz",
+  "samples": [
+   "-",
+   "Nur Übersicht"
+  ]
+ },
+ "spreadsheetToWebForm.name": {
+  "label": "Name",
+  "samples": [
+   "Hill Bakery",
+   "Café Central"
+  ]
+ },
+ "spreadsheetToWebForm.street": {
+  "label": "Straße",
+  "samples": [
+   "12 Mill Lane",
+   "4 Station Road"
+  ]
+ },
+ "spreadsheetToWebForm.postcode": {
+  "label": "Postleitzahl",
+  "samples": [
+   "LS1 4AP",
+   "LS2 7QA"
+  ]
+ },
+ "spreadsheetToWebForm.city": {
+  "label": "Stadt",
+  "samples": [
+   "Leeds",
+   "Leeds"
+  ]
+ },
+ "spreadsheetToWebForm.state": {
+  "label": "Status",
+  "samples": [
+   "Gesendet",
+   "Abgelehnt"
+  ]
+ },
+ "amazonOrderHistoryToExcel.month": {
+  "label": "Monat",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "amazonOrderHistoryToExcel.spent": {
+  "label": "Ausgegeben",
+  "samples": [
+   "184.20 EUR",
+   "96.75 EUR"
+  ]
+ },
+ "amazonOrderHistoryToExcel.orders": {
+  "label": "Bestellungen",
+  "samples": [
+   "6",
+   "3"
+  ]
+ },
+ "amazonOrderHistoryToExcel.largest": {
+  "label": "Größter Artikel",
+  "samples": [
+   "Bürostuhl",
+   "Bücher"
+  ]
+ },
+ "replyToGoogleReviews.stars": {
+  "label": "Sterne",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "replyToGoogleReviews.review": {
+  "label": "Rezension",
+  "samples": [
+   "Bester Kuchen der Stadt.",
+   "40 Minuten gewartet."
+  ]
+ },
+ "replyToGoogleReviews.needs_you": {
+  "label": "Braucht Sie",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyToGoogleReviews.draft": {
+  "label": "Entwurf",
+  "samples": [
+   "Danke, der Pflaumenkuchen ist am Freitag wieder da.",
+   "Das Warten tut uns leid."
+  ]
+ },
+ "companyCheckBeforeInterview.topic": {
+  "label": "Thema",
+  "samples": [
+   "Größe",
+   "Dieses Jahr"
+  ]
+ },
+ "companyCheckBeforeInterview.fact": {
+  "label": "Fakt",
+  "samples": [
+   "Etwa 80 Mitarbeiter",
+   "Neues Büro in Lissabon"
+  ]
+ },
+ "companyCheckBeforeInterview.source": {
+  "label": "Quelle",
+  "samples": [
+   "kestrel.example/about",
+   "kestrel.example/blog"
+  ]
+ }
+}

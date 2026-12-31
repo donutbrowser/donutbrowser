@@ -216,7 +216,7 @@ export function DnsBlocklistDialog({
             {statuses.map((status) => (
               <div
                 key={status.level}
-                className="flex items-center justify-between rounded-md border border-border p-3"
+                className="flex items-center justify-between rounded-lg bg-foreground/5 p-3"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -277,7 +277,7 @@ export function DnsBlocklistDialog({
               {t("dnsBlocklist.custom.description")}
             </p>
 
-            <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-foreground/5 p-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">
                   {t("dnsBlocklist.custom.allowlistModeLabel")}

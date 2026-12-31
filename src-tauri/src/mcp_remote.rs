@@ -18,7 +18,7 @@
 //!
 //! ```jsonc
 //! {"t":"hello","protocol":"donut-mcp-bridge/1","instanceId":"…"}
-//! {"t":"rpc","cid":"…","sessionId":"…|null","payload":{ /* JSON-RPC */ }}
+//! {"t":"rpc","cid":"…","sessionId":"…|null","caller":{"kind":"credential","id":"…"},"payload":{ /* JSON-RPC */ }}
 //! {"t":"endSession","sessionId":"…"}
 //! ```
 //!
@@ -57,6 +57,7 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::handshake::client::Request as WsRequest;
 use tokio_tungstenite::tungstenite::Message;
 
+use crate::access::Caller;
 use crate::cloud_auth::{CLOUD_API_URL, CLOUD_AUTH};
 use crate::mcp_server::{McpOutcome, McpServer};
 
@@ -124,6 +125,38 @@ static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
 /// The open socket's writer, for frames this app starts: transfer offers.
 static WRITER: Mutex<Option<mpsc::Sender<Message>>> = Mutex::new(None);
 
+/// Holds `WRITER` while a socket is open. Stopping the bridge drops the pump in
+/// the middle of a read, so the goodbye is said on drop: else the writer keeps
+/// the socket, and the other side believes this app is there until it times out.
+struct OpenSocket(mpsc::Sender<Message>);
+
+impl OpenSocket {
+  fn new(writer: &mpsc::Sender<Message>) -> Self {
+    *WRITER
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(writer.clone());
+    Self(writer.clone())
+  }
+}
+
+impl Drop for OpenSocket {
+  fn drop(&mut self) {
+    let mut open = WRITER
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // A bridge started again may have opened the next socket already.
+    if open
+      .as_ref()
+      .is_some_and(|writer| writer.same_channel(&self.0))
+    {
+      *open = None;
+      drop(open);
+      crate::mcp_transfer::bridge_closed();
+    }
+    let _ = self.0.try_send(Message::Close(None));
+  }
+}
+
 /// Sends `frame` up the open socket. False when no socket is open.
 #[cfg_attr(test, allow(dead_code))]
 pub(crate) async fn send_json(frame: &serde_json::Value) -> bool {
@@ -135,6 +168,16 @@ pub(crate) async fn send_json(frame: &serde_json::Value) -> bool {
     Some(writer) => writer.send(encode(frame)).await.is_ok(),
     None => false,
   }
+}
+
+/// The same for a frame that is worth nothing later. False when no socket is
+/// open, or when it does not keep up.
+pub(crate) fn offer_json(frame: &serde_json::Value) -> bool {
+  let writer = WRITER
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .clone();
+  writer.is_some_and(|writer| writer.try_send(encode(frame)).is_ok())
 }
 
 /// What the Integrations page shows about remote control.
@@ -587,10 +630,7 @@ type BridgeStream =
   tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
 fn bridge_url() -> String {
-  format!(
-    "{}{BRIDGE_PATH}",
-    CLOUD_API_URL.replacen("https://", "wss://", 1)
-  )
+  format!("{}{BRIDGE_PATH}", CLOUD_API_URL.replacen("http", "ws", 1))
 }
 
 /// Build the upgrade request.
@@ -619,6 +659,8 @@ fn bridge_request(bearer: &str) -> Result<WsRequest, BridgeError> {
   headers.insert("x-donut-protocol", header(BRIDGE_PROTOCOL)?);
   headers.insert("x-donut-client-version", header(env!("CARGO_PKG_VERSION"))?);
   headers.insert("x-donut-platform", header(std::env::consts::OS)?);
+  // From its first moment on, this app wants to know who calls and what runs.
+  headers.insert("x-donut-access", header("1")?);
   Ok(request)
 }
 
@@ -725,13 +767,12 @@ async fn pump(stream: BridgeStream, greeted: Arc<AtomicBool>) -> Result<(), Brid
   let (mut sink, mut source) = stream.split();
   let (tx, mut rx) = mpsc::channel::<Message>(MAX_IN_FLIGHT * 2 + 8);
   let permits = Arc::clone(&BRIDGE_PERMITS);
-  *WRITER
-    .lock()
-    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(tx.clone());
+  let open = OpenSocket::new(&tx);
 
   let writer = tokio::spawn(async move {
     while let Some(message) = rx.recv().await {
-      if sink.send(message).await.is_err() {
+      let last = matches!(message, Message::Close(_));
+      if sink.send(message).await.is_err() || last {
         break;
       }
     }
@@ -784,9 +825,9 @@ async fn pump(stream: BridgeStream, greeted: Arc<AtomicBool>) -> Result<(), Brid
     }
   };
 
-  // Dropping this sender does NOT close the channel: `dispatch` clones it into
-  // every spawned tool call, and the writer only stops when the LAST sender is
-  // gone. So the join below is bounded and then abandoned.
+  // Dropping these senders does NOT close the channel: `dispatch` clones one into
+  // every spawned tool call, and a writer stuck on a full channel sees no goodbye.
+  // So the join below is bounded and then abandoned.
   //
   // Without the bound, a single stuck tool call outlives the socket and pins
   // this function forever: the idle timeout fires, `result` is already decided,
@@ -799,10 +840,7 @@ async fn pump(stream: BridgeStream, greeted: Arc<AtomicBool>) -> Result<(), Brid
   // aborted. Their answers have nowhere to go, but half of them are launching
   // browsers, and cancelling one mid-launch leaves a profile in a worse state
   // than letting it finish into a closed channel.
-  *WRITER
-    .lock()
-    .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
-  crate::mcp_transfer::bridge_closed();
+  drop(open);
   drop(tx);
   drain_writer(writer, WRITER_DRAIN_TIMEOUT).await;
   result
@@ -836,6 +874,8 @@ enum BridgeFrame {
     /// The toolsets the agent connected with (`?toolsets=` on the cloud
     /// endpoint), as the relay received them.
     toolsets: Option<String>,
+    /// Who calls. None from a cloud that does not say.
+    caller: Option<Caller>,
     payload: Vec<u8>,
   },
   EndSession {
@@ -843,6 +883,8 @@ enum BridgeFrame {
   },
   /// An answer to a transfer offer, or the agent fetching one.
   Transfer(serde_json::Value),
+  /// Sealed words of the person's account page, or news of their chats.
+  WebPage(serde_json::Value),
   /// The cloud fired a scheduled agent routine. Answered only when `cid` is set.
   RunRoutine {
     cid: Option<String>,
@@ -879,6 +921,7 @@ fn parse_frame(text: &str) -> Option<BridgeFrame> {
       greeting: value.clone(),
     }),
     "transferOpened" | "transferStart" => Some(BridgeFrame::Transfer(value)),
+    "order" | "live" | "chats" => Some(BridgeFrame::WebPage(value)),
     "rpc" => {
       // Non-empty, not merely present. A relayed call is correlated ONLY by
       // `cid`, so an empty one is as unanswerable as a missing one: the reply
@@ -906,6 +949,7 @@ fn parse_frame(text: &str) -> Option<BridgeFrame> {
           ),
           _ => None,
         },
+        caller: Caller::of(&value),
         payload: serde_json::to_vec(payload).ok()?,
       })
     }
@@ -947,6 +991,8 @@ fn dispatch(
         log::info!("Remote control bridge connected instance={}", instance_id());
       }
       publish_state(true, None);
+      crate::agent_tasks::web::bridge_opened();
+      crate::access::greeted();
       if protocol != BRIDGE_PROTOCOL {
         log::warn!(
           "Remote control bridge protocol mismatch relay={protocol} build={BRIDGE_PROTOCOL}"
@@ -954,6 +1000,7 @@ fn dispatch(
       }
     }
     BridgeFrame::Transfer(frame) => crate::mcp_transfer::on_frame(frame),
+    BridgeFrame::WebPage(frame) => crate::agent_tasks::web::on_frame(&frame),
     BridgeFrame::EndSession { session_id } => {
       tokio::spawn(async move {
         McpServer::instance().end_session(&session_id).await;
@@ -978,14 +1025,23 @@ fn dispatch(
       cid,
       session_id,
       toolsets,
+      caller,
       payload,
     } => {
-      if let Some(request) = serde_json::from_slice::<serde_json::Value>(&payload)
-        .ok()
-        .filter(|request| {
-          request.get("method").and_then(serde_json::Value::as_str) == Some(RUN_ROUTINE)
-        })
-      {
+      let request = match serde_json::from_slice::<serde_json::Value>(&payload) {
+        Ok(request) if request.is_object() => request,
+        // A list with the fields in their order reads as a message further on,
+        // and nothing here could tell what it asks for.
+        _ => {
+          let _ = tx.try_send(encode(&result_frame(&cid, McpOutcome::BadRequest)));
+          return;
+        }
+      };
+      let method = request.get("method").and_then(serde_json::Value::as_str);
+      let from_cloud = caller
+        .as_ref()
+        .is_none_or(|caller| *caller == Caller::Cloud);
+      if method == Some(RUN_ROUTINE) && from_cloud {
         let tx = tx.clone();
         tokio::spawn(async move {
           let params = request
@@ -1003,26 +1059,59 @@ fn dispatch(
         });
         return;
       }
-      let Ok(permit) = Arc::clone(permits).try_acquire_owned() else {
-        log::warn!("Remote control relayed call refused: busy in_flight={MAX_IN_FLIGHT}");
-        let _ = tx.try_send(encode(&serde_json::json!({
-          "t": "result",
-          "cid": cid,
-          "status": "busy",
-        })));
-        return;
+      let call = Relayed {
+        cid,
+        session_id,
+        toolsets,
+        payload,
       };
-
-      let tx = tx.clone();
+      // A call that waits for the person takes no place of those that work.
+      let (tx, permits) = (tx.clone(), Arc::clone(permits));
       tokio::spawn(async move {
-        let outcome = McpServer::instance()
-          .handle_message_with(session_id.as_deref(), &payload, toolsets.as_deref())
-          .await;
-        drop(permit);
-        let _ = tx.send(encode(&result_frame(&cid, outcome))).await;
+        if let Some(body) = crate::access::hold(caller, &request).await {
+          let answer = McpOutcome::Body {
+            body,
+            new_session_id: None,
+          };
+          let _ = tx.send(encode(&result_frame(&call.cid, answer))).await;
+          return;
+        }
+        work(call, &tx, &permits);
       });
     }
   }
+}
+
+/// A call of somebody that this computer knows.
+struct Relayed {
+  cid: String,
+  session_id: Option<String>,
+  toolsets: Option<String>,
+  payload: Vec<u8>,
+}
+
+fn work(call: Relayed, tx: &mpsc::Sender<Message>, permits: &Arc<Semaphore>) {
+  let Ok(permit) = Arc::clone(permits).try_acquire_owned() else {
+    log::warn!("Remote control relayed call refused: busy in_flight={MAX_IN_FLIGHT}");
+    let _ = tx.try_send(encode(&serde_json::json!({
+      "t": "result",
+      "cid": call.cid,
+      "status": "busy",
+    })));
+    return;
+  };
+  let tx = tx.clone();
+  tokio::spawn(async move {
+    let outcome = McpServer::instance()
+      .handle_message_with(
+        call.session_id.as_deref(),
+        &call.payload,
+        call.toolsets.as_deref(),
+      )
+      .await;
+    drop(permit);
+    let _ = tx.send(encode(&result_frame(&call.cid, outcome))).await;
+  });
 }
 
 /// The answer to a fired routine, as a JSON-RPC body in a result frame. A
@@ -1838,10 +1927,15 @@ mod tests {
         cid,
         session_id,
         toolsets,
+        caller,
         payload,
       } => {
         assert_eq!(cid, "c1");
         assert_eq!(toolsets, None);
+        assert!(
+          caller.is_none(),
+          "an older server says nothing of who calls"
+        );
         assert_eq!(session_id.as_deref(), Some("s1"));
         let parsed: serde_json::Value = serde_json::from_slice(&payload).expect("payload");
         assert_eq!(parsed["method"], "ping");
@@ -1890,6 +1984,33 @@ mod tests {
   }
 
   #[tokio::test]
+  async fn a_list_in_place_of_a_message_is_refused() {
+    // It would read as a call further on, past the question who sends it.
+    let list = br#"["2.0",1,"tools/call",{"name":"list_profiles"}]"#.to_vec();
+    assert!(serde_json::from_slice::<crate::mcp_server::McpRequest>(&list).is_ok());
+    let (tx, mut rx) = mpsc::channel::<Message>(4);
+    dispatch(
+      BridgeFrame::Rpc {
+        cid: "c1".to_string(),
+        session_id: None,
+        toolsets: None,
+        caller: Some(Caller::Account {
+          browser_id: None,
+          proof: None,
+        }),
+        payload: list,
+      },
+      &tx,
+      &Arc::new(Semaphore::new(1)),
+      &AtomicBool::new(true),
+    );
+    let Message::Text(text) = rx.try_recv().expect("an answer") else {
+      panic!("expected a text frame");
+    };
+    assert!(text.contains("badRequest"));
+  }
+
+  #[tokio::test]
   async fn a_relay_that_outruns_the_in_flight_cap_is_told_to_retry() {
     // The cap is what stops a bug on either side spawning unbounded work inside
     // a customer's app. Past it the desktop must ANSWER `busy`, a caller that
@@ -1910,6 +2031,7 @@ mod tests {
         cid: "cid-over-cap".to_string(),
         session_id: None,
         toolsets: None,
+        caller: None,
         payload: br#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#.to_vec(),
       },
       &tx,
@@ -1917,7 +2039,8 @@ mod tests {
       &AtomicBool::new(false),
     );
 
-    let Message::Text(text) = rx.try_recv().expect("a refusal, not silence") else {
+    let answer = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
+    let Message::Text(text) = answer.unwrap().expect("a refusal, not silence") else {
       panic!("expected a text frame");
     };
     let frame: serde_json::Value = serde_json::from_str(&text).expect("json");
@@ -2120,8 +2243,10 @@ mod tests {
     let tools = payload["result"]["tools"]
       .as_array()
       .expect("tools/list must return an array");
-    assert_eq!(tools.len(), McpServer::instance().get_tools().len());
-    assert!(tools.iter().any(|tool| tool["name"] == "navigate"));
+    // Nobody is signed in here, so the browser tools are left out.
+    assert!(tools.len() < McpServer::instance().get_tools().len());
+    assert!(tools.iter().any(|tool| tool["name"] == "give_task"));
+    assert!(!tools.iter().any(|tool| tool["name"] == "navigate"));
     assert!(tools
       .iter()
       .all(|tool| tool["inputSchema"].is_object() && tool["name"].is_string()));
@@ -2224,6 +2349,7 @@ mod tests {
           "t": "rpc",
           "cid": "cid-bad",
           "sessionId": serde_json::Value::Null,
+          "caller": { "kind": "cloud" },
           "payload": { "not": "json-rpc" },
         }),
         // Sent after the bad one: the socket has to survive it, or one
@@ -2232,6 +2358,7 @@ mod tests {
           "t": "rpc",
           "cid": "cid-good",
           "sessionId": serde_json::Value::Null,
+          "caller": { "kind": "cloud" },
           "payload": { "jsonrpc": "2.0", "id": 9, "method": "ping" },
         }),
       ],

@@ -344,7 +344,7 @@ export function ProxyDistributionDialog({
 
           <label
             htmlFor={`${rowId}-allow-sharing`}
-            className="flex cursor-pointer items-start justify-between gap-4 rounded-md border border-border p-3"
+            className="flex cursor-pointer items-start justify-between gap-4 rounded-lg bg-foreground/5 p-3"
           >
             <span className="space-y-1">
               <span className="block text-sm font-medium">

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { AgentChat } from "@/lib/agent-chat";
+import type { CreditBalance } from "@/lib/credits";
 
 /**
  * Agent tasks and routines that the agent runs. Donut is the interface: this
@@ -46,8 +47,11 @@ export interface AgentRunOptions {
   caps: AgentCaps | null;
 }
 
+/** The effort when nobody chose one, the same as in `options.rs`. */
+export const DEFAULT_EFFORT: AgentEffort = "fast";
+
 export const DEFAULT_RUN_OPTIONS: AgentRunOptions = {
-  effort: "standard",
+  effort: DEFAULT_EFFORT,
   pace: "human",
   caps: null,
 };
@@ -64,6 +68,8 @@ export const MAX_COLUMNS = 20;
 export interface AgentColumn {
   name: string;
   type: AgentColumnType;
+  /** The sum over all rows means something. The sentence adds it up. */
+  count?: boolean;
 }
 
 export interface AgentOutput {
@@ -80,12 +86,38 @@ export interface AgentStep {
   text: string;
   url?: string;
   tool?: string;
+  /** Where the pointer ended, from an engine that says so. */
+  point?: AgentPoint;
   at: number;
+}
+
+/** A point of the page and the size of the view it is in, in CSS pixels. */
+export interface AgentPoint {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Why an answer is not complete; an older engine names no reason. */
+export interface AgentPartial {
+  /** `steps`, `credits_set`, `no_credits` or `actions`. */
+  reason?: string;
+  steps?: number;
 }
 
 export interface AgentApproval {
   approvalId: string;
   question: string;
+  /** Leave to act, or an answer in words; absent from an older engine. */
+  kind?: "approval" | "question";
+  /** What the action does outside the browser; this and the rest may be absent. */
+  effect?: string;
+  /** The whole text that goes out. */
+  content?: string;
+  /** The name of the button, and the site. */
+  control?: string;
+  host?: string;
 }
 
 export interface AgentTask {
@@ -94,12 +126,18 @@ export interface AgentTask {
   runId: string | null;
   status: AgentTaskStatus;
   lastStep: AgentStep | null;
+  /** The last point a step named. */
+  pointer?: AgentPoint | null;
   stepCount: number;
   approval: AgentApproval | null;
   result: string | null;
+  /** Set when the result is what the agent had as a limit stopped it. */
+  partial?: AgentPartial;
   error: string | null;
   /** What the answer found, by the routine's columns. */
-  data: AgentData | null;
+  data: AgentFound | null;
+  /** The list had more rows than Donut keeps. */
+  dataMore?: boolean;
   creditsUsed: number;
   startedAt: number | null;
   finishedAt: number | null;
@@ -132,6 +170,16 @@ export interface AgentBatch {
   /** What a webhook or an event sent with the routine's fire. */
   input: string | null;
   columns: AgentColumn[];
+  /** The agent outside the app that gave the run. */
+  givenBy: { name: string | null; via: "mcp" | "api" } | null;
+  /** The most credits for all profiles together. */
+  budget: number | null;
+  /** Written on the account page, not at this window. */
+  fromAccount?: boolean;
+  /** Another computer of the person runs it, so nothing can be done here. */
+  elsewhere?: boolean;
+  /** The names of profiles that this computer may not have. */
+  names?: Record<string, string>;
 }
 
 export interface AgentCredits {
@@ -158,10 +206,12 @@ export interface AgentRoutineDraft {
   maxCreditsPerRun: number | null;
   concurrency: number | null;
   enabled: boolean;
-  /** Null is the default: standard effort, a human's pace, no caps. */
+  /** Null is the default: `DEFAULT_EFFORT`, a human's pace, no caps. */
   effort: AgentEffort | null;
   pace: AgentPace | null;
   caps: AgentCaps | null;
+  /** Null when nobody chose yet: the routine is older than the choice. */
+  autonomy: AgentAutonomy | null;
   output: AgentOutput | null;
   playbookIds: string[];
 }
@@ -190,7 +240,7 @@ export interface AgentRoutineRun {
   error: string | null;
   createdAt: string | null;
   finishedAt: string | null;
-  data?: AgentData | null;
+  data?: AgentFound | null;
 }
 
 export interface AgentTaskRequest {
@@ -203,6 +253,8 @@ export interface AgentTaskRequest {
   effort: AgentEffort;
   pace: AgentPace;
   caps: AgentCaps | null;
+  /** The columns each profile's answer ends with. */
+  columns: AgentColumn[];
 }
 
 /** A batch's rows, by the routine's columns. */
@@ -211,7 +263,8 @@ export interface AgentTableRow {
   profileId: string | null;
   status: string;
   finishedAt: string | null;
-  data: AgentData;
+  data: AgentFound;
+  dataMore?: boolean;
 }
 
 export interface AgentTable {
@@ -259,6 +312,8 @@ export const answerAgentApproval = (
   });
 export const stopAgentBatch = (batchId: string) =>
   invoke<void>("stop_agent_batch", { batchId });
+export const exportAgentBatch = (batchId: string, path: string) =>
+  invoke<number>("export_agent_batch", { batchId, path });
 export const retryAgentBatch = (batchId: string) =>
   invoke<number>("retry_agent_batch", { batchId });
 export const dismissAgentBatch = (batchId: string) =>
@@ -286,6 +341,24 @@ export const exportAgentRoutineTable = (
   path: string,
 ) => invoke<number>("export_agent_routine_table", { id, batchId, path });
 
+/** What an answer found: one object, or the rows of a list. */
+export type AgentFound = AgentData | AgentData[];
+
+/** Rows of a list that Donut keeps for each profile. */
+export const MAX_LIST_ROWS = 500;
+
+/** The rows, whether the answer was one object or a list. */
+export function rowsOf(found: AgentFound | null | undefined): AgentData[] {
+  if (!found) return [];
+  return Array.isArray(found) ? found : [found];
+}
+
+/** The lines of a run: one for each row, and one for a run that found none. */
+export function linesOf(found: AgentFound | null | undefined): AgentData[] {
+  const rows = rowsOf(found);
+  return rows.length > 0 ? rows : [{}];
+}
+
 /** One cell as text, for the table and a copy. */
 export function cellText(value: AgentData[string] | undefined): string {
   if (value === null || value === undefined) return "";
@@ -299,17 +372,19 @@ export function tableTsv(
 ): string {
   const clean = (text: string) => text.replace(/[\t\r\n]+/g, " ");
   const head = ["", ...table.columns.map((column) => clean(column.name))];
-  const rows = table.rows.map((row) => [
-    clean(profileName(row.profileId)),
-    ...table.columns.map((column) => clean(cellText(row.data[column.name]))),
-  ]);
+  const rows = table.rows.flatMap((row) =>
+    linesOf(row.data).map((data) => [
+      clean(profileName(row.profileId)),
+      ...table.columns.map((column) => clean(cellText(data[column.name]))),
+    ]),
+  );
   return [head, ...rows].map((cells) => cells.join("\t")).join("\n");
 }
 
 /** Whether the options differ from the defaults, for a quiet hint. */
 export function optionsTuned(options: AgentRunOptions): boolean {
   return (
-    options.effort !== "standard" ||
+    options.effort !== DEFAULT_EFFORT ||
     options.pace !== "human" ||
     Boolean(options.caps?.actionsPerDay) ||
     Boolean(options.caps?.actionsPerSitePerDay)
@@ -332,9 +407,8 @@ export function isTaskFinal(status: AgentTaskStatus): boolean {
 }
 
 /**
- * What a status means to the person, one color each: working is primary,
- * needs you is warning, done is success, failed is destructive, and waiting
- * or stopped is a quiet foreground tint.
+ * What a status means to the person. The accent is for what moves or needs
+ * them, done and waiting are quiet tints, and only a failure has its own hue.
  */
 export const TASK_STATES = ["working", "needs_you", "done", "failed"] as const;
 export type TaskState = (typeof TASK_STATES)[number] | "idle";
@@ -361,8 +435,8 @@ export function taskState(status: AgentTaskStatus | string): TaskState {
 /** The fill of a state's dot or segment. */
 export const STATE_FILL: Record<TaskState, string> = {
   working: "bg-primary",
-  needs_you: "bg-warning",
-  done: "bg-success",
+  needs_you: "bg-primary",
+  done: "bg-foreground/45",
   failed: "bg-destructive",
   idle: "bg-foreground/12",
 };
@@ -370,7 +444,7 @@ export const STATE_FILL: Record<TaskState, string> = {
 /** The text color of a line that reports a state. */
 export const STATE_TEXT: Record<TaskState, string> = {
   working: "text-muted-foreground",
-  needs_you: "text-warning-text",
+  needs_you: "font-medium text-foreground",
   done: "text-muted-foreground",
   failed: "text-destructive-text",
   idle: "text-muted-foreground",
@@ -439,6 +513,21 @@ export function upsertBatch(
   return copy;
 }
 
+/**
+ * A list of runs that was read while runs changed. `heard` holds what the
+ * events brought since the read began: that is as new as the list, or newer.
+ */
+export function withHeard(
+  list: readonly AgentBatch[],
+  heard: ReadonlyMap<string, AgentBatch>,
+): AgentBatch[] {
+  const known = new Set(list.map((batch) => batch.id));
+  return [
+    ...[...heard.values()].filter((batch) => !known.has(batch.id)).reverse(),
+    ...list.map((batch) => heard.get(batch.id) ?? batch),
+  ];
+}
+
 /** Add a streamed step to a list, once, in order. */
 export function appendStep(
   steps: readonly AgentStep[],
@@ -473,20 +562,26 @@ export function isWebUrl(url: string): boolean {
   }
 }
 
-/** Agent credits come with a paid plan; a free plan has only what it bought. */
-export function needsPaidPlan(credits: AgentCredits): boolean {
-  return !credits.unlimited && credits.plan === "free" && credits.extra <= 0;
-}
-
-/** Credits left for the period, and the share used, or null when unlimited. */
-export function creditsLeft(
-  credits: AgentCredits,
-): { left: number; percentUsed: number } | null {
-  if (credits.unlimited) return null;
-  const total = credits.allowance + credits.extra;
-  const percentUsed =
-    total <= 0 ? 100 : Math.min(100, Math.round((credits.used / total) * 100));
-  return { left: Math.max(0, credits.balance), percentUsed };
+/**
+ * The balance as the agent's own route tells it, for a cloud without the
+ * credit routes.
+ */
+export function agentBalance(credits: AgentCredits): CreditBalance {
+  const extra = Math.max(0, credits.extra);
+  return {
+    plan: credits.plan ?? "",
+    unlimited: credits.unlimited,
+    monthly: {
+      granted: credits.allowance,
+      used: credits.used,
+      left: Math.max(0, credits.balance - extra),
+      resetsAt: credits.periodEnd,
+    },
+    extra,
+    left: Math.max(0, credits.balance),
+    rates: null,
+    canBuy: true,
+  };
 }
 
 /** Five fields: minute, hour, day, month, weekday. The cloud takes no other. */
@@ -692,6 +787,7 @@ const DEFAULT_ROUTINE_EXTRAS = {
   effort: null,
   pace: null,
   caps: null,
+  autonomy: "ask",
   output: null,
   playbookIds: [],
 } satisfies Partial<AgentRoutineDraft>;
@@ -709,10 +805,17 @@ export function routineDraft(routine: AgentRoutine): AgentRoutineDraft {
   return draft;
 }
 
+/** Whether a routine asks first. One without a choice does. */
+export function routineAutonomy(
+  routine: Pick<AgentRoutineDraft, "autonomy">,
+): AgentAutonomy {
+  return routine.autonomy ?? "ask";
+}
+
 /** A routine's options, its nulls read as the defaults. */
 export function routineOptions(routine: AgentRoutineDraft): AgentRunOptions {
   return {
-    effort: routine.effort ?? "standard",
+    effort: routine.effort ?? DEFAULT_EFFORT,
     pace: routine.pace ?? "human",
     caps: routine.caps ?? null,
   };
@@ -761,6 +864,8 @@ export function routineFromBatch(batch: AgentBatch): AgentRoutineDraft {
     enabled: true,
     ...DEFAULT_ROUTINE_EXTRAS,
     ...batch.options,
+    // Another agent's task never makes a routine that acts on its own.
+    autonomy: batch.givenBy ? "ask" : batch.autonomy,
   };
 }
 

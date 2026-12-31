@@ -403,6 +403,9 @@ fn refuse_in_use(
   id: &str,
   users: &[crate::profile::BrowserProfile],
 ) -> Result<(), String> {
+  if kind == EntityKind::Proxy {
+    PROXY_MANAGER.refuse_first_hop(id)?;
+  }
   let count = users
     .iter()
     .filter(|p| match kind {
@@ -896,6 +899,12 @@ fn trash_each(
   users: &[crate::profile::BrowserProfile],
 ) -> Vec<(String, Result<TrashEntry, String>)> {
   let _guard = lock(&MUTATION);
+  let mut ids = ids;
+  if kind == EntityKind::Proxy {
+    // A proxy goes before the one it connects through, so a whole chain can go
+    // in one batch.
+    ids.sort_by_key(|id| std::cmp::Reverse(PROXY_MANAGER.proxies_before(id).len()));
+  }
   ids
     .into_iter()
     .map(|id| {
@@ -1161,6 +1170,7 @@ mod tests {
         username: Some("user".to_string()),
         password: Some("pass".to_string()),
         vless_uri: None,
+        via: None,
       },
     );
     let file = PROXY_MANAGER.get_proxy_file_path(&proxy.id);

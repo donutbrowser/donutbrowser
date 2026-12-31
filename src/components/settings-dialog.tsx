@@ -35,9 +35,11 @@ import {
   LuWrench,
   LuX,
 } from "react-icons/lu";
+import { BittenDonut } from "@/components/bitten-donut";
 import { DnsBlocklistDialog } from "@/components/dns-blocklist-dialog";
 import { LoadingButton } from "@/components/loading-button";
 import { LogViewer } from "@/components/log-viewer";
+import { ViewChoice } from "@/components/profile-view/view-choice";
 import { EncryptionSettings } from "@/components/settings/encryption-settings";
 import {
   ChoiceCard,
@@ -78,12 +80,18 @@ import { ScrollStrip } from "@/components/ui/scroll-strip";
 import { StatusLight } from "@/components/ui/settings-panel";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { useCommercialTrial } from "@/hooks/use-commercial-trial";
+import { useDonutCloud } from "@/hooks/use-donut-cloud";
 import { useInterfaceZoom } from "@/hooks/use-interface-zoom";
 import { useLanguage } from "@/hooks/use-language";
+import {
+  setLivePicturesShown,
+  useLivePicturesShown,
+} from "@/hooks/use-live-pictures";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { useNotificationPermission } from "@/hooks/use-notification-permission";
 import type { PermissionType } from "@/hooks/use-permissions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { setProfilesView, useProfilesView } from "@/hooks/use-profiles-view";
 import type { SupportedLanguage } from "@/i18n";
 import { translateBackendError } from "@/lib/backend-errors";
 import { effectivePlanOf } from "@/lib/entitlements";
@@ -272,6 +280,9 @@ export function SettingsDialog({
 
   const { t, i18n } = useTranslation();
   const interfaceZoom = useInterfaceZoom();
+  const profilesView = useProfilesView("view");
+  const donutCloud = useDonutCloud(isOpen);
+  const livePictures = useLivePicturesShown();
   const { setTheme } = useTheme();
   const {
     requestPermission,
@@ -734,10 +745,7 @@ export function SettingsDialog({
                       customColors={customColors}
                     />
                   </SettingBlock>
-                  <AnimatedDisclosureContent
-                    open={settings.theme === "custom"}
-                    className="divide-y divide-foreground/8"
-                  >
+                  <AnimatedDisclosureContent open={settings.theme === "custom"}>
                     <SettingBlock label={t("settings.appearance.themePreset")}>
                       <ThemePresetGallery
                         selectedId={selectedPresetId}
@@ -757,6 +765,39 @@ export function SettingsDialog({
                       />
                     </SettingBlock>
                   </AnimatedDisclosureContent>
+                  <SettingBlock
+                    target="profilesView"
+                    label={t("settings.appearance.profilesView")}
+                  >
+                    <div className="max-w-md">
+                      <ViewChoice
+                        value={profilesView}
+                        describe={false}
+                        onChange={(view) => {
+                          setProfilesView(view).catch((error: unknown) => {
+                            showErrorToast(translateBackendError(t, error));
+                          });
+                        }}
+                      />
+                    </div>
+                  </SettingBlock>
+                  <SettingRow
+                    label={t("settings.appearance.livePictures")}
+                    description={t(
+                      "settings.appearance.livePicturesDescription",
+                    )}
+                    htmlFor="live-pictures"
+                  >
+                    <AnimatedSwitch
+                      id="live-pictures"
+                      checked={livePictures}
+                      onCheckedChange={(shown) => {
+                        setLivePicturesShown(shown).catch((error: unknown) => {
+                          showErrorToast(translateBackendError(t, error));
+                        });
+                      }}
+                    />
+                  </SettingRow>
                   <SettingBlock label={t("settings.appearance.interfaceSize")}>
                     <ChoiceGroup
                       value={String(interfaceZoom.zoom)}
@@ -776,7 +817,7 @@ export function SettingsDialog({
                           key={step}
                           value={String(step)}
                           slot="settings-interface-size-option"
-                          className="px-3 py-1.5 text-sm font-medium tabular-nums hover:bg-foreground/5"
+                          className="py-1.5 pr-8 pl-3 text-sm font-medium tabular-nums hover:bg-foreground/5"
                         >
                           {new Intl.NumberFormat(i18n.language, {
                             style: "percent",
@@ -800,7 +841,7 @@ export function SettingsDialog({
                       <ChoiceCard
                         value="system"
                         slot="settings-language-option"
-                        className="flex items-center gap-2 px-3 py-2 hover:bg-foreground/5"
+                        className="flex items-center gap-2 py-2 pr-8 pl-3 hover:bg-foreground/5"
                       >
                         <LuMonitor className="size-3.5 shrink-0 text-muted-foreground" />
                         <span className="text-sm leading-tight font-medium">
@@ -812,7 +853,7 @@ export function SettingsDialog({
                           key={lang.code}
                           value={lang.code}
                           slot="settings-language-option"
-                          className="flex flex-col px-3 py-2 hover:bg-foreground/5"
+                          className="flex flex-col py-2 pr-8 pl-3 hover:bg-foreground/5"
                         >
                           <span
                             lang={lang.code}
@@ -1181,7 +1222,11 @@ export function SettingsDialog({
                   <SettingRow
                     htmlFor="trash-retention"
                     label={t("settings.trashRetention")}
-                    description={t("settings.trashRetentionDescription")}
+                    description={
+                      donutCloud.profiles
+                        ? `${t("settings.trashRetentionDescription")} ${t("sync.lastCopies")}`
+                        : t("settings.trashRetentionDescription")
+                    }
                   >
                     <SegmentedControl
                       id="trash-retention"
@@ -1324,6 +1369,7 @@ export function SettingsDialog({
                 >
                   <LuSearch className="size-5" />
                   {t("common.noResults")}
+                  <BittenDonut className="mt-4" />
                 </div>
               )}
               {systemInfo && !needle && (

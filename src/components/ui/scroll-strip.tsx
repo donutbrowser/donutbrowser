@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 
 /** How far a pressed pointer travels before a press becomes a drag. */
 const DRAG_THRESHOLD_PX = 4;
+/** What a chevron covers at an edge that has more. */
+const CHEVRON_PX = 28;
 /** Room kept between the active item and a faded edge. */
 const EDGE_ROOM_PX = 48;
 
@@ -33,6 +35,11 @@ interface ScrollStripProps
   scrollRightLabel: string;
   /** Classes for the scrolling row itself; `className` styles the frame. */
   stripClassName?: string;
+  /**
+   * An item (`data-strip-item`) that an edge would cut does not show until
+   * all of it has room, in place of the fade.
+   */
+  wholeItems?: boolean;
   /** Scroll without animation, e.g. while something is dragged over it. */
   instant?: boolean;
 }
@@ -51,6 +58,7 @@ export function ScrollStrip({
   className,
   stripClassName,
   instant = false,
+  wholeItems = false,
   onPointerDown,
   onClickCapture,
   ...rest
@@ -74,8 +82,36 @@ export function ScrollStrip({
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      setFadeLeft(el.scrollLeft > 1);
-      setFadeRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+      const left = el.scrollLeft > 1;
+      const right = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
+      if (!wholeItems) {
+        setFadeLeft(left);
+        setFadeRight(right);
+        return;
+      }
+      const from = left ? CHEVRON_PX : 0;
+      const to = el.clientWidth - (right ? CHEVRON_PX : 0);
+      const items = [
+        ...el.querySelectorAll<HTMLElement>("[data-strip-item]"),
+      ].map((item) => {
+        const start = item.offsetLeft - el.scrollLeft;
+        const end = start + item.offsetWidth;
+        const seen = Math.min(end, to) - Math.max(start, from);
+        return { item, seen, whole: seen >= item.offsetWidth - 1 };
+      });
+      // Too narrow for one item and the chevrons: one item, and no chevron.
+      const narrow = !items.some(({ whole }) => whole);
+      const only = narrow
+        ? items.reduce<(typeof items)[number] | null>(
+            (best, next) => (best && best.seen >= next.seen ? best : next),
+            null,
+          )
+        : null;
+      setFadeLeft(left && !narrow);
+      setFadeRight(right && !narrow);
+      for (const entry of items) {
+        entry.item.toggleAttribute("data-cut", !entry.whole && entry !== only);
+      }
     };
     update();
     el.addEventListener("scroll", update, { passive: true });
@@ -109,7 +145,7 @@ export function ScrollStrip({
       resize.disconnect();
       mutations.disconnect();
     };
-  }, []);
+  }, [wholeItems]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: activeKey is the trigger; the active badge is read from the DOM
   useEffect(() => {
@@ -240,7 +276,8 @@ export function ScrollStrip({
           // p-1 clears a focus ring (2px, 2px away): a row that scrolls
           // sideways also clips vertically, so a ring would be cut at every
           // edge. -m-0.5 keeps the row where p-0.5 used to put it.
-          "scroll-fade-x relative -m-0.5 flex scrollbar-none items-center overflow-x-auto p-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+          !wholeItems && "scroll-fade-x",
+          "relative -m-0.5 flex scrollbar-none items-center overflow-x-auto p-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
           overflowing && "cursor-grab",
           dragging && "cursor-grabbing select-none",
           stripClassName,

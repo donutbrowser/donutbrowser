@@ -1095,7 +1095,7 @@ export function CoachMarkHeader({
         )}
         <h2
           id={titleId}
-          className="text-sm leading-snug font-semibold text-balance"
+          className="text-sm leading-snug font-medium text-balance"
         >
           {title}
         </h2>

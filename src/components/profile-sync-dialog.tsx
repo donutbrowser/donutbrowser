@@ -15,6 +15,8 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
+import { translateBackendError } from "@/lib/backend-errors";
+import { setProfileSync } from "@/lib/cloud-profiles";
 import { effectivePlanOf, getEntitlements } from "@/lib/entitlements";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import type { BrowserProfile, SyncMode, SyncSettings } from "@/types";
@@ -109,11 +111,15 @@ export function ProfileSyncDialog({
 
       setIsSaving(true);
       try {
-        await invoke("set_profile_sync_mode", {
-          profileId: profile.id,
-          syncMode: newMode,
-        });
-        setSyncMode(newMode as SyncMode);
+        const mode = newMode as SyncMode;
+        if (
+          !(await setProfileSync(
+            { id: profile.id, name: profile.name, sync_mode: syncMode },
+            mode,
+          ))
+        )
+          return;
+        setSyncMode(mode);
         setUserChangedMode(true);
         showSuccessToast(
           newMode !== "Disabled"
@@ -122,7 +128,7 @@ export function ProfileSyncDialog({
         );
       } catch (error) {
         console.error("Failed to set sync mode:", error);
-        showErrorToast(String(error));
+        showErrorToast(translateBackendError(t, error));
       } finally {
         setIsSaving(false);
       }
@@ -132,6 +138,7 @@ export function ProfileSyncDialog({
       hasConfig,
       hasE2ePassword,
       canUseEncryption,
+      syncMode,
       onSyncConfigOpen,
       onClose,
       t,

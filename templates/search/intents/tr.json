@@ -1,0 +1,932 @@
+{
+ "account-status-checker": [
+  "hesabım askıya alındı",
+  "tüm hesaplarda uyarı var mı"
+ ],
+ "check-multiple-gmail-accounts": [
+  "tüm posta kutularını oku",
+  "okunmamış e-postalar"
+ ],
+ "platform-notices": [
+  "platform uyarıları",
+  "kural ihlali",
+  "resmi bildirim"
+ ],
+ "warm-up-profile": [
+  "hesap ısıtma",
+  "yeni hesabı hazırla",
+  "çerez biriktir"
+ ],
+ "signed-in-devices-check": [
+  "yabancı cihaz",
+  "hesabıma kim girdi",
+  "hacklendim"
+ ],
+ "password-age-check": [
+  "eski şifreler",
+  "parola değiştir"
+ ],
+ "account-recovery-check": [
+  "hesabıma giremiyorum",
+  "iki adımlı doğrulama"
+ ],
+ "payment-method-expiry": [
+  "kredi kartı süresi doluyor",
+  "ödeme yöntemini güncelle"
+ ],
+ "connected-apps-review": [
+  "uygulama erişimini kaldır",
+  "bağlı servisler"
+ ],
+ "team-access-review": [
+  "eski çalışan hâlâ erişebiliyor",
+  "kullanıcı yetkileri"
+ ],
+ "account-profile-consistency": [
+  "her yerde aynı biyografi",
+  "yanlış açıklama"
+ ],
+ "subscription-renewals": [
+  "abonelik iptali",
+  "her ay ne ödüyorum",
+  "sonraki ödeme"
+ ],
+ "storage-quota-check": [
+  "yer kalmadı",
+  "posta kutusu dolu",
+  "bulut dolu"
+ ],
+ "login-alerts-review": [
+  "şüpheli giriş",
+  "güvenlik uyarısı"
+ ],
+ "post-to-multiple-accounts": [
+  "her yerde yayınla",
+  "fotoğrafı bütün hesaplara yükle",
+  "aynı gönderi birçok ağda"
+ ],
+ "content-calendar-posting": [
+  "içerik takvimi",
+  "planlı gönderiyi paylaş"
+ ],
+ "auto-reply-comments": [
+  "yorumlara cevap ver",
+  "takipçilere yanıt"
+ ],
+ "social-media-inbox": [
+  "özel mesajlar",
+  "tüm DM'ler tek yerde"
+ ],
+ "social-stats-table": [
+  "kaç takipçim var",
+  "erişim",
+  "sosyal medya raporu"
+ ],
+ "post-in-local-language": [
+  "gönderimi çevir",
+  "başka dillerde paylaş"
+ ],
+ "youtube-channel-stats": [
+  "kanalın abone sayısı",
+  "kanalları karşılaştır"
+ ],
+ "best-posts-report": [
+  "en başarılı gönderiler",
+  "ne tuttu"
+ ],
+ "scheduled-posts-check": [
+  "planlı gönderilerde hata"
+ ],
+ "bio-link-check": [
+  "profildeki link çalışmıyor"
+ ],
+ "mentions-and-tags": [
+  "beni kim etiketledi",
+  "bahsetmeler"
+ ],
+ "hashtag-research": [
+  "en iyi hashtagler",
+  "popüler etiketler"
+ ],
+ "competitor-social-tracker": [
+  "rakipler ne paylaşıyor"
+ ],
+ "trending-topics-by-country": [
+  "şu an ne trend",
+  "viral konular"
+ ],
+ "old-posts-cleanup": [
+  "eski gönderileri sil",
+  "süresi geçmiş kampanyalar"
+ ],
+ "instagram-comments-to-excel": [
+  "Instagram yorumlarını indir",
+  "çekiliş kazananı seç"
+ ],
+ "marketplace-orders": [
+  "yeni siparişler",
+  "bugün ne kargolanacak",
+  "tüm mağazaların satışı"
+ ],
+ "shop-daily-report": [
+  "dün ne kadar sattım",
+  "günlük ciro"
+ ],
+ "amazon-account-health": [
+  "Amazon hesabımı kapatır mı",
+  "satıcı performansı"
+ ],
+ "amazon-buy-box-tracker": [
+  "buy box kimde",
+  "ürünümde başka satıcı"
+ ],
+ "amazon-buyer-messages": [
+  "alıcılara cevap ver",
+  "Amazon müşteri hizmeti"
+ ],
+ "product-review-replies": [
+  "kötü ürün yorumuna cevap",
+  "tek yıldız"
+ ],
+ "amazon-returns-report": [
+  "müşteriler neden iade ediyor",
+  "iade oranı"
+ ],
+ "listing-problems": [
+  "ilan gizlendi",
+  "ürün görünmüyor"
+ ],
+ "listing-quality-check": [
+  "ürün başlıklarını iyileştir",
+  "daha iyi fotoğraf"
+ ],
+ "low-stock-alert": [
+  "stok azaldı",
+  "ürün tükeniyor",
+  "depo boşalıyor"
+ ],
+ "late-shipments": [
+  "gönderilmemiş siparişler",
+  "geciken kargo"
+ ],
+ "payout-check": [
+  "param ne zaman yatar",
+  "ödeme bekletiliyor"
+ ],
+ "marketplace-fees-report": [
+  "pazaryeri komisyonu",
+  "satış ücretleri"
+ ],
+ "marketplace-copycat-monitor": [
+  "fotoğraflarımı çalmışlar",
+  "sahte ürün",
+  "kopya ilan"
+ ],
+ "open-cases-and-claims": [
+  "alıcı itiraz açtı",
+  "ters ibraz",
+  "süreli şikâyet"
+ ],
+ "listing-update-from-sheet": [
+  "fiyatları toplu değiştir",
+  "stoğu Excel'den güncelle"
+ ],
+ "new-listing-from-sheet": [
+  "çok ürün yükle",
+  "ürün içe aktar"
+ ],
+ "listing-translation-check": [
+  "ürünlerimin kötü çevirisi"
+ ],
+ "product-questions": [
+  "alıcı soruları cevapsız"
+ ],
+ "best-sellers-list": [
+  "mağazamda en çok ne satıyor"
+ ],
+ "category-bestseller-research": [
+  "Amazon'da ne satılır",
+  "ürün fikri",
+  "niş"
+ ],
+ "missing-listings-check": [
+  "mağazada eksik ürünler"
+ ],
+ "etsy-competitor-analysis": [
+  "Etsy mağazalarını incele",
+  "başka mağaza ne kadar satıyor"
+ ],
+ "search-ads-by-country": [
+  "anahtar kelimemde kim reklam veriyor"
+ ],
+ "ad-spend-report": [
+  "dünkü reklam harcaması",
+  "tıklama maliyeti"
+ ],
+ "competitor-ads": [
+  "rakip reklamlarını gör",
+  "reklam kütüphanesi"
+ ],
+ "affiliate-link-checker": [
+  "ortaklık linklerim çalışıyor mu",
+  "teklif bitmiş"
+ ],
+ "redirect-check-by-country": [
+  "bu link nereye gidiyor",
+  "ülkeye göre yönlendirme"
+ ],
+ "disapproved-ads-checker": [
+  "reklam onaylanmadı",
+  "reklam reddi"
+ ],
+ "landing-page-checker": [
+  "açılış sayfasını test et",
+  "reklamın arkasındaki sayfa"
+ ],
+ "ad-spend-tracker": [
+  "bütçe aşıldı",
+  "reklam bütçesinden ne kaldı"
+ ],
+ "ad-account-billing": [
+  "reklam ödemesi başarısız",
+  "reklam hesabı bakiyesi"
+ ],
+ "search-term-review": [
+  "boşa giden tıklamalar",
+  "negatif kelimeler"
+ ],
+ "affiliate-commission-report": [
+  "ortaklıktan ne kazandım"
+ ],
+ "affiliate-program-comparison": [
+  "hangi ortaklık programı daha çok öder"
+ ],
+ "brand-bidding-check": [
+  "rakip marka adımla reklam veriyor"
+ ],
+ "ad-comments-check": [
+  "reklam altındaki kötü yorumlar"
+ ],
+ "marketplace-sponsored-results": [
+  "rakiplerin sponsorlu ürünleri"
+ ],
+ "conversion-tracking-check": [
+  "piksel saymıyor",
+  "dönüşümler eksik"
+ ],
+ "price-by-country": [
+  "en ucuz nerede",
+  "dünyada fiyatlar",
+  "yurt dışından al"
+ ],
+ "subscription-price-by-country": [
+  "abonelik başka ülkede ucuz",
+  "Netflix fiyatı"
+ ],
+ "app-store-price-by-country": [
+  "uygulama başka ülkede ucuz"
+ ],
+ "shipping-cost-by-country": [
+  "yurt dışı kargo ücreti",
+  "gümrük"
+ ],
+ "stock-by-country": [
+  "hangi ülkede var"
+ ],
+ "competitor-price-tracker": [
+  "rakip fiyat düşürdü",
+  "çok mu pahalıyım",
+  "fiyat takibi"
+ ],
+ "amazon-price-tracker": [
+  "Amazon fiyat geçmişi",
+  "indirim bekle"
+ ],
+ "price-drop-alert": [
+  "ucuzlayınca haber ver",
+  "indirim"
+ ],
+ "back-in-stock-alert": [
+  "tekrar stokta",
+  "tükendi",
+  "bedenim geldi mi"
+ ],
+ "map-price-monitor": [
+  "tavsiye edilen fiyatın altında satanlar"
+ ],
+ "cheapest-shop-finder": [
+  "en uygun nereden alınır",
+  "mağazaları karşılaştır"
+ ],
+ "grocery-price-comparison": [
+  "en ucuz market",
+  "alışveriş listesi",
+  "gıda fiyatları"
+ ],
+ "coupon-code-check": [
+  "çalışan indirim kodu",
+  "kupon"
+ ],
+ "marketplace-listing-alerts": [
+  "ikinci el eşya",
+  "yakınımda ilanlar",
+  "kullanılmış mobilya"
+ ],
+ "product-comparison-table": [
+  "hangisini almalıyım",
+  "iki modeli karşılaştır"
+ ],
+ "tariff-comparison": [
+  "elektrik tarifesi",
+  "telefon hattı değiştir",
+  "araba sigortası"
+ ],
+ "wishlist-price-check": [
+  "istek listesinde indirim"
+ ],
+ "new-product-watch": [
+  "mağazadaki yenilikler",
+  "yeni koleksiyon"
+ ],
+ "used-car-price-tracker": [
+  "ikinci el araç",
+  "araba fiyatı uygun mu"
+ ],
+ "domain-price-comparison": [
+  "ucuz alan adı"
+ ],
+ "hotel-price-by-country": [
+  "otel başka ülkeden daha ucuz"
+ ],
+ "flight-price-by-country": [
+  "başka ülkeden uçak bileti al"
+ ],
+ "flight-price-alert": [
+  "uygun uçuş",
+  "bilet ucuzlayınca"
+ ],
+ "hotel-rate-parity": [
+  "otelim Booking'de daha ucuz"
+ ],
+ "hotel-shortlist": [
+  "nerede kalınır",
+  "iyi otel",
+  "konaklama"
+ ],
+ "holiday-rental-search": [
+  "yazlık",
+  "havuzlu villa",
+  "tatil evi"
+ ],
+ "car-rental-compare": [
+  "araç kirala"
+ ],
+ "train-ticket-compare": [
+  "tren bileti",
+  "trenle git"
+ ],
+ "visa-requirements": [
+  "vize gerekiyor mu",
+  "giriş şartları"
+ ],
+ "trip-itinerary-from-mail": [
+  "gezi planı",
+  "rezervasyonlarım"
+ ],
+ "restaurant-table-watch": [
+  "masa ayırt",
+  "dolu restoran",
+  "akşam yemeği"
+ ],
+ "event-ticket-watch": [
+  "konser bileti",
+  "ön satış",
+  "maç bileti"
+ ],
+ "baggage-fee-comparison": [
+  "el bagajı",
+  "bavul ücreti"
+ ],
+ "google-rank-by-country": [
+  "sitem kaçıncı sırada",
+  "Google sıralaması",
+  "ilk sayfa"
+ ],
+ "google-results-by-country": [
+  "Google başka ülkede ne gösteriyor"
+ ],
+ "local-rank-check": [
+  "haritada bulunmak",
+  "yerel SEO",
+  "yakınımdaki"
+ ],
+ "youtube-rank-by-country": [
+  "videom YouTube aramasında"
+ ],
+ "app-store-rank-by-country": [
+  "uygulamamın mağazadaki sırası"
+ ],
+ "marketplace-search-rank": [
+  "ürünümün Amazon aramasındaki yeri"
+ ],
+ "search-suggestions-by-country": [
+  "insanlar ne arıyor",
+  "otomatik tamamlama"
+ ],
+ "keyword-ideas-by-country": [
+  "anahtar kelime bul",
+  "arama hacmi"
+ ],
+ "ai-answer-mentions": [
+  "ChatGPT bizi öneriyor mu",
+  "yapay zekâda görünürlük"
+ ],
+ "featured-snippet-check": [
+  "sıfırıncı sıra",
+  "öne çıkan snippet"
+ ],
+ "search-console-report": [
+  "Google tıklamaları",
+  "trafik düştü"
+ ],
+ "indexed-pages-check": [
+  "sayfam Google'da çıkmıyor",
+  "dizine eklenmemiş"
+ ],
+ "meta-tags-check": [
+  "başlık çok uzun",
+  "açıklama eksik"
+ ],
+ "seo-audit-prompt": [
+  "sayfam neden sıralanmıyor",
+  "yazıyı iyileştir"
+ ],
+ "web-page-to-table": [
+  "siteden veri topla",
+  "listeyi Excel'e aktar",
+  "kazıma"
+ ],
+ "company-list-enrichment": [
+  "şirket bilgilerini tamamla",
+  "çalışan sayısı"
+ ],
+ "google-maps-to-excel": [
+  "çevredeki işletmeler",
+  "telefon ve adres",
+  "müşteri bul"
+ ],
+ "directory-to-sheet": [
+  "firma rehberi",
+  "altın sayfalar"
+ ],
+ "supplier-catalog-to-table": [
+  "toptan fiyat",
+  "üretici bul"
+ ],
+ "exhibitor-list-to-excel": [
+  "fuar katılımcıları",
+  "fuar kişileri"
+ ],
+ "download-all-pdfs-from-website": [
+  "bütün belgeleri indir",
+  "kılavuzlar"
+ ],
+ "product-review-analysis": [
+  "müşteriler neyi beğenmiyor",
+  "yorumları özetle"
+ ],
+ "youtube-comments-to-excel": [
+  "YouTube yorumlarını indir",
+  "izleyiciler ne soruyor"
+ ],
+ "app-reviews-by-country": [
+  "kullanıcılar uygulama için ne diyor"
+ ],
+ "news-by-country": [
+  "yabancı basın",
+  "manşetler",
+  "haberler"
+ ],
+ "competitor-analysis-prompt": [
+  "rakiplerle kıyasla",
+  "pazar analizi"
+ ],
+ "pricing-page-table": [
+  "rakipler ne kadar alıyor",
+  "fiyat listesi"
+ ],
+ "fact-check-list": [
+  "bu doğru mu",
+  "iddiayı kontrol et",
+  "yalan haber"
+ ],
+ "research-brief": [
+  "bir konuyu araştır",
+  "kaynaklı özet"
+ ],
+ "forum-thread-summary": [
+  "uzun konuyu özetle",
+  "forum görüşleri"
+ ],
+ "press-coverage-list": [
+  "hakkımızda kim yazdı",
+  "basın özeti"
+ ],
+ "event-list": [
+  "konferanslar",
+  "hafta sonu ne var",
+  "fuarlar"
+ ],
+ "funding-search": [
+  "hibe",
+  "devlet desteği",
+  "girişim için para"
+ ],
+ "trademark-check": [
+  "isim boşta mı",
+  "marka tescili"
+ ],
+ "company-register-lookup": [
+  "bu şirket gerçek mi",
+  "ticaret sicili",
+  "yetkili"
+ ],
+ "return-policy-comparison": [
+  "kaç günde iade",
+  "para iadesi koşulları"
+ ],
+ "menu-price-comparison": [
+  "pizza başka yerde kaça",
+  "restoran fiyatları"
+ ],
+ "google-reviews-to-excel": [
+  "Google yorumlarını indir"
+ ],
+ "website-change-monitor": [
+  "sayfa değişince haber ver",
+  "siteyi izle"
+ ],
+ "page-word-alert": [
+  "kelime çıkınca uyar"
+ ],
+ "competitor-website-monitor": [
+  "rakipte ne yeni"
+ ],
+ "terms-of-service-tracker": [
+  "sözleşme değişti",
+  "gizlilik politikası",
+  "küçük yazılar"
+ ],
+ "job-posting-tracker": [
+  "kimler işe alıyor",
+  "yeni pozisyonlar"
+ ],
+ "reddit-keyword-monitor": [
+  "Reddit'te bizim gibi araç arayan var"
+ ],
+ "brand-mention-monitoring": [
+  "hakkımızda ne diyorlar",
+  "internette itibar"
+ ],
+ "review-score-monitor": [
+  "puanımız düştü",
+  "Trustpilot yıldızı",
+  "şikâyetvar"
+ ],
+ "tender-alerts": [
+  "ihaleler",
+  "kamu alımları",
+  "teklif çağrısı"
+ ],
+ "instagram-shadowban-check": [
+  "gönderilerimi kimse görmüyor",
+  "erişim düştü",
+  "gizli yasak"
+ ],
+ "status-page-check": [
+  "servis çöktü",
+  "kesinti"
+ ],
+ "domain-expiry-check": [
+  "alan adım bitiyor",
+  "alan adı yenile"
+ ],
+ "similar-domain-watch": [
+  "adımızla sahte site",
+  "oltalama"
+ ],
+ "changelog-tracker": [
+  "yeni sürüm",
+  "yazılım güncellemesi"
+ ],
+ "regulation-watch": [
+  "yeni yasa",
+  "mevzuat değişikliği"
+ ],
+ "appointment-slot-watch": [
+  "daha erken randevu",
+  "doktor randevusu",
+  "pasaport"
+ ],
+ "parcel-tracking": [
+  "paketim nerede",
+  "kargo takibi",
+  "teslimat"
+ ],
+ "new-video-alert": [
+  "kanalda yeni video"
+ ],
+ "checkout-by-country": [
+  "yurt dışındaki müşteri ödeyebiliyor mu",
+  "sepeti test et"
+ ],
+ "cookie-banner-checker": [
+  "çerez uyarısı yasal mı",
+  "KVKK",
+  "onay"
+ ],
+ "website-block-check": [
+  "site başka ülkede açılmıyor",
+  "engelli"
+ ],
+ "page-speed-by-country": [
+  "site yavaş",
+  "açılma süresi"
+ ],
+ "language-version-check": [
+  "sitede çeviri eksik",
+  "diller karışık"
+ ],
+ "email-delivery-check": [
+  "e-postalarım spam'e düşüyor",
+  "bülten ulaşmıyor"
+ ],
+ "website-qa-checklist": [
+  "yayından önce siteyi test et",
+  "hata bul"
+ ],
+ "sign-up-form-test": [
+  "kullanıcılar kayıt olamıyor"
+ ],
+ "release-smoke-test": [
+  "güncellemeden sonra ne bozuldu"
+ ],
+ "broken-link-checker": [
+  "ölü linkler",
+  "404 hatası",
+  "bozuk bağlantı"
+ ],
+ "contact-form-test": [
+  "mesajlar gelmiyor",
+  "form göndermiyor"
+ ],
+ "accessibility-check": [
+  "görme engelliler için site"
+ ],
+ "website-proofreading": [
+  "yazım yanlışı",
+  "imla",
+  "metni düzelt"
+ ],
+ "link-preview-check": [
+  "paylaşınca yanlış resim",
+  "WhatsApp önizleme"
+ ],
+ "legal-pages-check": [
+  "gizlilik politikası yok"
+ ],
+ "download-invoices-from-portals": [
+  "bütün faturaları topla",
+  "muhasebeci için fişler",
+  "eksik fatura"
+ ],
+ "amazon-invoices-download": [
+  "vergi için Amazon faturası"
+ ],
+ "expense-table": [
+  "neye harcadım",
+  "seyahat gideri"
+ ],
+ "unpaid-invoice-check": [
+  "kim ödemedi",
+  "açık alacak",
+  "ödeme hatırlat"
+ ],
+ "bank-statement-download": [
+  "banka ekstresi"
+ ],
+ "cloud-cost-report": [
+  "AWS faturası neden yüksek",
+  "sunucu maliyeti"
+ ],
+ "fill-web-form-from-excel": [
+  "forma otomatik veri gir"
+ ],
+ "crm-update-from-sheet": [
+  "kişileri CRM'e aktar",
+  "müşteri güncelle"
+ ],
+ "sheet-cleanup": [
+  "tekrarları sil",
+  "Excel'i düzenle"
+ ],
+ "calendar-week-overview": [
+  "bu hafta neyim var",
+  "toplantılar"
+ ],
+ "unsubscribe-newsletters": [
+  "reklam maillerini durdur",
+  "abonelikten çık"
+ ],
+ "email-attachments-download": [
+  "ekleri kaydet"
+ ],
+ "supplier-order-status": [
+  "tedarikçi siparişi nerede"
+ ],
+ "vat-number-check": [
+  "vergi numarası geçerli mi",
+  "KDV"
+ ],
+ "amazon-order-history-to-excel": [
+  "Amazon'da ne kadar harcadım",
+  "alışverişlerim"
+ ],
+ "support-ticket-triage": [
+  "hangi müşteri acil",
+  "talepleri sırala"
+ ],
+ "google-review-reply": [
+  "Google yorumuna cevap",
+  "mutsuz müşteri",
+  "kötü yorum"
+ ],
+ "order-status-replies": [
+  "müşteri kargosunu soruyor"
+ ],
+ "refund-request-list": [
+  "müşteriler parasını istiyor",
+  "para iadesi"
+ ],
+ "translated-support-replies": [
+  "müşteri başka dilde yazıyor"
+ ],
+ "follow-up-reminders": [
+  "kimse cevap vermedi",
+  "hatırlat",
+  "takip et"
+ ],
+ "faq-from-tickets": [
+  "sık sorulan sorular",
+  "SSS yaz"
+ ],
+ "customer-feedback-table": [
+  "müşteriler ne istiyor",
+  "geri bildirimleri incele"
+ ],
+ "help-center-check": [
+  "eski yardım yazıları"
+ ],
+ "job-search-table": [
+  "iş bul",
+  "iş ilanı",
+  "açık pozisyon"
+ ],
+ "remote-jobs-by-country": [
+  "evden çalışma",
+  "uzaktan iş"
+ ],
+ "job-application-status": [
+  "şirket cevap verdi mi",
+  "mülakat"
+ ],
+ "job-application-form": [
+  "otomatik başvur",
+  "özgeçmiş gönder"
+ ],
+ "salary-research": [
+  "ne kadar kazanılır",
+  "maaş",
+  "ücret"
+ ],
+ "company-research-prompt": [
+  "mülakata hazırlan",
+  "şirket hakkında bilgi"
+ ],
+ "job-ad-visibility": [
+  "ilanımıza kimse başvurmuyor"
+ ],
+ "freelance-project-search": [
+  "serbest çalışana iş",
+  "ek iş"
+ ],
+ "property-listings-to-table": [
+  "satılık evler",
+  "emlak listesi"
+ ],
+ "rental-listing-alert": [
+  "kiralık daire",
+  "oda",
+  "ev arıyorum"
+ ],
+ "property-price-reductions": [
+  "ev ucuzladı"
+ ],
+ "rent-price-by-area": [
+  "kira ne kadar",
+  "ucuz semt"
+ ],
+ "property-ad-check": [
+  "emlak ilanıma bakan var mı"
+ ],
+ "host-calendar-check": [
+  "boş geceler",
+  "çift rezervasyon",
+  "misafir"
+ ],
+ "business-listing-check": [
+  "internette yanlış saatler",
+  "işletme kaydı"
+ ],
+ "opening-hours-table": [
+  "kaçta kapanıyor",
+  "pazar açık mı"
+ ],
+ "local-service-comparison": [
+  "tesisatçı bul",
+  "usta",
+  "iyi diş hekimi"
+ ],
+ "course-deadlines": [
+  "ödevler",
+  "bu hafta teslim"
+ ],
+ "grades-overview": [
+  "notlarım",
+  "ortalama"
+ ],
+ "course-comparison": [
+  "yeni başlayanlara online kurs",
+  "öğren"
+ ],
+ "paper-search": [
+  "bilimsel makale",
+  "kaynakça",
+  "araştırma"
+ ],
+ "scholarship-search": [
+  "okumak için para",
+  "burs"
+ ],
+ "reading-list-from-course": [
+  "ders kitapları",
+  "ne okumalıyım"
+ ],
+ "exam-dates-check": [
+  "sınav ne zaman",
+  "sınav kaydı"
+ ],
+ "library-loan-check": [
+  "kitapları geri ver",
+  "kütüphane"
+ ],
+ "citation-check": [
+  "kaynakçayı kontrol et",
+  "uydurma kaynak"
+ ],
+ "proxy-fingerprint-match": [
+  "profilim gerçek görünüyor mu",
+  "saat dilimi IP'ye uymuyor"
+ ],
+ "still-signed-in": [
+  "oturum kapandı mı",
+  "hangi hesaplar giriş istiyor"
+ ],
+ "block-and-captcha-check": [
+  "site beni engelliyor",
+  "erişim reddedildi"
+ ],
+ "dns-webrtc-leak-check": [
+  "gerçek IP'm görünüyor mu",
+  "IP sızıntısı",
+  "VPN testi"
+ ],
+ "ip-reputation-check": [
+  "IP kara listede",
+  "kötü proxy"
+ ],
+ "ip-location-comparison": [
+  "site başka şehir gösteriyor"
+ ],
+ "connection-speed-check": [
+  "proxy yavaş",
+  "internet hızı"
+ ],
+ "site-language-check": [
+  "site yanlış dilde",
+  "yanlış para birimi"
+ ],
+ "profile-inventory": [
+  "bu profilde hangi hesaplar var"
+ ]
+}

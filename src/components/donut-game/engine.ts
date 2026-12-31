@@ -612,7 +612,7 @@ export class GameEngine {
           stepGame(state, this.target(), dt * 0.5);
           this.followPlayer(state, now);
         }
-        pose.glitch = Math.random() < 0.025 ? 0.7 : 0;
+        pose.glitch = 0;
         veil = 0.8 * easeOut(Math.min(1, elapsed / 600));
         if (this.confettiAt > 0 && now >= this.confettiAt) {
           this.confettiAt = 0;

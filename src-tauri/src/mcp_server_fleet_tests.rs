@@ -148,7 +148,7 @@ impl Fleet {
       )
       .await;
     eprintln!(
-      "fleet: session {session_id} stopped: {status} billed_seconds={}",
+      "fleet: session stopped: {status} billed_seconds={}",
       stopped["billed_seconds"]
     );
   }

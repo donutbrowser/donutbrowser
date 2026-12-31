@@ -168,6 +168,55 @@ export function useProxyCountries(
   }, [proxies, seen]);
 }
 
+/** The city and address of a proxy's exit, from its last good check. */
+export interface ProxyPlace {
+  city: string | null;
+  ip: string;
+}
+
+function exitPlaces(
+  proxies: readonly StoredProxy[],
+  _version: number,
+): ReadonlyMap<string, ProxyPlace> {
+  const places = new Map<string, ProxyPlace>();
+  for (const proxy of proxies) {
+    const entry = entries.get(proxy.id);
+    if (entry?.routeKey !== proxyRouteKey(proxy) || !entry.result?.is_valid)
+      continue;
+    places.set(proxy.id, {
+      city: entry.result.city ?? null,
+      ip: entry.result.ip,
+    });
+  }
+  return places;
+}
+
+/** Where each proxy goes out. `useProxyCountries` reads the receipts. */
+export function useProxyPlaces(
+  proxies: readonly StoredProxy[],
+): ReadonlyMap<string, ProxyPlace> {
+  const seen = useSyncExternalStore(
+    subscribeCountries,
+    readVersion,
+    readVersion,
+  );
+  return useMemo(() => exitPlaces(proxies, seen), [proxies, seen]);
+}
+
+/** The last known exit address of one proxy. */
+export function useProxyExitIp(proxyId: string | null): string | null {
+  return useSyncExternalStore(
+    subscribeAny,
+    () => exitIpOf(proxyId),
+    () => null,
+  );
+}
+
+function exitIpOf(proxyId: string | null): string | null {
+  const result = proxyId ? entries.get(proxyId)?.result : null;
+  return result?.is_valid ? result.ip : null;
+}
+
 function proxyFacts(
   proxies: readonly StoredProxy[],
   _version: number,

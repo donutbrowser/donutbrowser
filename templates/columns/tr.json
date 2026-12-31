@@ -1,0 +1,4279 @@
+{
+ "Account": {
+  "label": "Hesap",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "Signed in": {
+  "label": "Oturum açık",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Warning": {
+  "label": "Uyarı",
+  "samples": [
+   "Yok",
+   "Telefonu doğrulayın"
+  ]
+ },
+ "Unread": {
+  "label": "Okunmamış",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "Needs a reply": {
+  "label": "Yanıt gerekiyor",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Most urgent": {
+  "label": "En acil",
+  "samples": [
+   "Para iadesi, son gün bugün",
+   "İmza bekleyen sözleşme"
+  ]
+ },
+ "Date": {
+  "label": "Tarih",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Subject": {
+  "label": "Konu başlığı",
+  "samples": [
+   "Yeni oturum",
+   "Politika güncellemesi"
+  ]
+ },
+ "Action needed": {
+  "label": "Yapılması gereken",
+  "samples": [
+   "Kartı yenile",
+   "Yok"
+  ]
+ },
+ "Deadline": {
+  "label": "Son tarih",
+  "samples": [
+   "2027-01-04",
+   "2027-01-09"
+  ]
+ },
+ "Site": {
+  "label": "Site",
+  "samples": [
+   "Instagram",
+   "Amazon"
+  ]
+ },
+ "Page": {
+  "label": "Sayfa",
+  "samples": [
+   "/pricing",
+   "/contact"
+  ]
+ },
+ "Problem": {
+  "label": "Sorun",
+  "samples": [
+   "Yok",
+   "Bağlantı açılmıyor"
+  ]
+ },
+ "Device": {
+  "label": "Cihaz",
+  "samples": [
+   "Chrome, Windows",
+   "Safari, iPhone"
+  ]
+ },
+ "Place": {
+  "label": "Yer",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Last active": {
+  "label": "Son etkinlik",
+  "samples": [
+   "2026-12-28",
+   "2026-11-02"
+  ]
+ },
+ "Known": {
+  "label": "Tanıdık",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Last changed": {
+  "label": "Son değişiklik",
+  "samples": [
+   "2026-08-14",
+   "2026-12-01"
+  ]
+ },
+ "Days": {
+  "label": "Gün",
+  "samples": [
+   "138",
+   "28"
+  ]
+ },
+ "Recovery email set": {
+  "label": "Kurtarma e-postası var",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Recovery phone set": {
+  "label": "Kurtarma telefonu var",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Two-step sign-in": {
+  "label": "İki adımlı giriş",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Card ending": {
+  "label": "Kartın son haneleri",
+  "samples": [
+   "4242",
+   "1881"
+  ]
+ },
+ "Expires": {
+  "label": "Bitiş tarihi",
+  "samples": [
+   "2027-01-31",
+   "2028-06-30"
+  ]
+ },
+ "Next charge": {
+  "label": "Sonraki tahsilat",
+  "samples": [
+   "2027-01-05",
+   "2027-01-12"
+  ]
+ },
+ "App": {
+  "label": "Uygulama",
+  "samples": [
+   "Zapier",
+   "Canva"
+  ]
+ },
+ "Access": {
+  "label": "Erişim",
+  "samples": [
+   "Dosyaları okuma",
+   "Sizin adınıza paylaşma"
+  ]
+ },
+ "Last used": {
+  "label": "Son kullanım",
+  "samples": [
+   "2026-12-20",
+   "2026-07-03"
+  ]
+ },
+ "Still needed": {
+  "label": "Hâlâ gerekli",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Member": {
+  "label": "Üye",
+  "samples": [
+   "Alex",
+   "Sam"
+  ]
+ },
+ "Role": {
+  "label": "Rol",
+  "samples": [
+   "Yönetici",
+   "Editör"
+  ]
+ },
+ "Name": {
+  "label": "Ad",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Description": {
+  "label": "Açıklama",
+  "samples": [
+   "Şehir için bisikletler",
+   "Bisiklet ve tamir"
+  ]
+ },
+ "Link": {
+  "label": "Bağlantı",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "Matches": {
+  "label": "Eşleşiyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Plan": {
+  "label": "Plan",
+  "samples": [
+   "Pro",
+   "Team"
+  ]
+ },
+ "Price": {
+  "label": "Fiyat",
+  "samples": [
+   "24.90",
+   "31.50"
+  ]
+ },
+ "Currency": {
+  "label": "Para birimi",
+  "samples": [
+   "EUR",
+   "USD"
+  ]
+ },
+ "Renews on": {
+  "label": "Yenilenme tarihi",
+  "samples": [
+   "2027-01-15",
+   "2027-03-01"
+  ]
+ },
+ "Used": {
+  "label": "Kullanılan",
+  "samples": [
+   "9.1",
+   "410"
+  ]
+ },
+ "Limit": {
+  "label": "Limit",
+  "samples": [
+   "15",
+   "500"
+  ]
+ },
+ "Percent used": {
+  "label": "Kullanım yüzdesi",
+  "samples": [
+   "61",
+   "82"
+  ]
+ },
+ "Post": {
+  "label": "Gönderi",
+  "samples": [
+   "İndirim cuma başlıyor",
+   "Yeni renkler geldi"
+  ]
+ },
+ "Posted": {
+  "label": "Paylaşıldı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Comment": {
+  "label": "Yorum",
+  "samples": [
+   "28 inç tekerleğe uyar mı?",
+   "Benimki kırık geldi"
+  ]
+ },
+ "Draft reply": {
+  "label": "Yanıt taslağı",
+  "samples": [
+   "Evet, uyar.",
+   "Üzgünüz. Yenisini gönderiyoruz."
+  ]
+ },
+ "Sender": {
+  "label": "Gönderen",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Urgency": {
+  "label": "Aciliyet",
+  "samples": [
+   "Bugün",
+   "Sonra"
+  ]
+ },
+ "Followers": {
+  "label": "Takipçi",
+  "samples": [
+   "12840",
+   "3910"
+  ]
+ },
+ "Following": {
+  "label": "Takip edilen",
+  "samples": [
+   "310",
+   "122"
+  ]
+ },
+ "Posts": {
+  "label": "Gönderi sayısı",
+  "samples": [
+   "482",
+   "96"
+  ]
+ },
+ "Change in 7 days": {
+  "label": "7 günlük değişim",
+  "samples": [
+   "+120",
+   "-8"
+  ]
+ },
+ "Average likes": {
+  "label": "Ortalama beğeni",
+  "samples": [
+   "214",
+   "57"
+  ]
+ },
+ "Country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "Language": {
+  "label": "Dil",
+  "samples": [
+   "Almanca",
+   "Portekizce"
+  ]
+ },
+ "Channel": {
+  "label": "Kanal",
+  "samples": [
+   "@nordbikes",
+   "@citycycling"
+  ]
+ },
+ "Subscribers": {
+  "label": "Abone",
+  "samples": [
+   "48200",
+   "9100"
+  ]
+ },
+ "Videos": {
+  "label": "Video sayısı",
+  "samples": [
+   "312",
+   "87"
+  ]
+ },
+ "Latest video": {
+  "label": "Son video",
+  "samples": [
+   "Lastik nasıl değişir",
+   "Yağmurda şehir turu"
+  ]
+ },
+ "Views": {
+  "label": "Görüntülenme",
+  "samples": [
+   "18400",
+   "2950"
+  ]
+ },
+ "Average views": {
+  "label": "Ortalama görüntülenme",
+  "samples": [
+   "9600",
+   "1800"
+  ]
+ },
+ "Likes": {
+  "label": "Beğeni",
+  "samples": [
+   "640",
+   "88"
+  ]
+ },
+ "Comments": {
+  "label": "Yorum sayısı",
+  "samples": [
+   "41",
+   "6"
+  ]
+ },
+ "Final address": {
+  "label": "Son adres",
+  "samples": [
+   "https://shop.example/de",
+   "https://shop.example/en"
+  ]
+ },
+ "Works": {
+  "label": "Çalışıyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Tone": {
+  "label": "Ton",
+  "samples": [
+   "İyi",
+   "Kötü"
+  ]
+ },
+ "Hashtag": {
+  "label": "Etiket",
+  "samples": [
+   "#ebike",
+   "#citybike"
+  ]
+ },
+ "Latest post": {
+  "label": "Son gönderi",
+  "samples": [
+   "2026-12-28",
+   "2026-12-24"
+  ]
+ },
+ "Good match": {
+  "label": "Uygun",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Brand": {
+  "label": "Marka",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Posts this week": {
+  "label": "Bu haftaki gönderiler",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "Top post": {
+  "label": "En iyi gönderi",
+  "samples": [
+   "Kamera arkası",
+   "Lastik testi"
+  ]
+ },
+ "Position": {
+  "label": "Sıra",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Topic": {
+  "label": "Konu",
+  "samples": [
+   "Kış lastikleri",
+   "Gece trenleri"
+  ]
+ },
+ "Reason": {
+  "label": "Neden",
+  "samples": [
+   "Kampanya bitti",
+   "Yanlış beden"
+  ]
+ },
+ "Deleted": {
+  "label": "Silindi",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Order number": {
+  "label": "Sipariş numarası",
+  "samples": [
+   "302-4471",
+   "302-4468"
+  ]
+ },
+ "Item": {
+  "label": "Ürün adı",
+  "samples": [
+   "Bisiklet lambası",
+   "Yağmurluk"
+  ]
+ },
+ "Total": {
+  "label": "Toplam",
+  "samples": [
+   "64.90",
+   "119.00"
+  ]
+ },
+ "Status": {
+  "label": "Durum",
+  "samples": [
+   "Kargolandı",
+   "Açık"
+  ]
+ },
+ "Shop": {
+  "label": "Mağaza",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Sales": {
+  "label": "Satış",
+  "samples": [
+   "1840.50",
+   "620.00"
+  ]
+ },
+ "Orders": {
+  "label": "Sipariş sayısı",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Visitors": {
+  "label": "Ziyaretçi",
+  "samples": [
+   "940",
+   "310"
+  ]
+ },
+ "Returns": {
+  "label": "İadeler",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Shipping": {
+  "label": "Kargo",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "Stock": {
+  "label": "Stok",
+  "samples": [
+   "18",
+   "4"
+  ]
+ },
+ "Question": {
+  "label": "Soru",
+  "samples": [
+   "Batarya dahil mi?",
+   "İade edebilir miyim?"
+  ]
+ },
+ "Sent": {
+  "label": "Gönderildi",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Rating": {
+  "label": "Puan",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "Product": {
+  "label": "Ürün",
+  "samples": [
+   "Canon EOS R50",
+   "Nord City 3"
+  ]
+ },
+ "Review": {
+  "label": "Değerlendirme",
+  "samples": [
+   "Işığı iyi, takması kolay.",
+   "Kayışı koptu."
+  ]
+ },
+ "Suggestion": {
+  "label": "Öneri",
+  "samples": [
+   "Kabul et",
+   "Fotoğraf iste"
+  ]
+ },
+ "Listing": {
+  "label": "İlan",
+  "samples": [
+   "Nord City 3",
+   "Volta Trail 5"
+  ]
+ },
+ "SKU": {
+  "label": "SKU",
+  "samples": [
+   "NB-0312",
+   "VT-0508"
+  ]
+ },
+ "Fix": {
+  "label": "Çözüm",
+  "samples": [
+   "Markayı ekle",
+   "Fotoğrafı değiştir"
+  ]
+ },
+ "Title problem": {
+  "label": "Başlık sorunu",
+  "samples": [
+   "Marka eksik",
+   "Çok uzun"
+  ]
+ },
+ "Photos": {
+  "label": "Fotoğraf",
+  "samples": [
+   "7",
+   "2"
+  ]
+ },
+ "Missing details": {
+  "label": "Eksik bilgiler",
+  "samples": [
+   "Ağırlık, malzeme",
+   "Yok"
+  ]
+ },
+ "Sold in 30 days": {
+  "label": "30 günde satılan",
+  "samples": [
+   "96",
+   "21"
+  ]
+ },
+ "Days left": {
+  "label": "Kalan gün",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "Ship by": {
+  "label": "Son kargo tarihi",
+  "samples": [
+   "2026-12-29",
+   "2026-12-30"
+  ]
+ },
+ "Days late": {
+  "label": "Gecikme günü",
+  "samples": [
+   "2",
+   "1"
+  ]
+ },
+ "Amount": {
+  "label": "Tutar",
+  "samples": [
+   "412.30",
+   "89.90"
+  ]
+ },
+ "Fee": {
+  "label": "Ücret",
+  "samples": [
+   "12%",
+   "0.30"
+  ]
+ },
+ "Share of sales": {
+  "label": "Satıştaki payı",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "Seller": {
+  "label": "Satıcı",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Same photo": {
+  "label": "Aynı fotoğraf",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Same text": {
+  "label": "Aynı metin",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Case number": {
+  "label": "Dosya numarası",
+  "samples": [
+   "C-1048",
+   "C-1052"
+  ]
+ },
+ "Next step": {
+  "label": "Sonraki adım",
+  "samples": [
+   "Faturayı gönder",
+   "Alıcıyı bekle"
+  ]
+ },
+ "Detail": {
+  "label": "Ayrıntı",
+  "samples": [
+   "Fiyat",
+   "Stok"
+  ]
+ },
+ "Old value": {
+  "label": "Eski değer",
+  "samples": [
+   "24.90",
+   "12"
+  ]
+ },
+ "New value": {
+  "label": "Yeni değer",
+  "samples": [
+   "22.90",
+   "30"
+  ]
+ },
+ "Saved": {
+  "label": "Kaydedildi",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Saved as draft": {
+  "label": "Taslak olarak kaydedildi",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Units sold": {
+  "label": "Satılan adet",
+  "samples": [
+   "96",
+   "41"
+  ]
+ },
+ "Reviews": {
+  "label": "Değerlendirme sayısı",
+  "samples": [
+   "1284",
+   "312"
+  ]
+ },
+ "Listed": {
+  "label": "Listelenmiş",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Advertiser": {
+  "label": "Reklamveren",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Headline": {
+  "label": "Başlık metni",
+  "samples": [
+   "Şehir bisikletlerinde %20",
+   "Bugün deneyin"
+  ]
+ },
+ "Website": {
+  "label": "Web sitesi",
+  "samples": [
+   "nordbikes.example",
+   "volta.example"
+  ]
+ },
+ "Campaign": {
+  "label": "Kampanya",
+  "samples": [
+   "Search 01",
+   "Shopping 02"
+  ]
+ },
+ "Spend": {
+  "label": "Harcama",
+  "samples": [
+   "84.20",
+   "31.75"
+  ]
+ },
+ "Clicks": {
+  "label": "Tıklama",
+  "samples": [
+   "412",
+   "96"
+  ]
+ },
+ "Results": {
+  "label": "Sonuç sayısı",
+  "samples": [
+   "18",
+   "3"
+  ]
+ },
+ "Cost per result": {
+  "label": "Sonuç başına maliyet",
+  "samples": [
+   "4.68",
+   "10.58"
+  ]
+ },
+ "Text": {
+  "label": "Metin",
+  "samples": [
+   "Daha çok sür, daha az bekle.",
+   "Bu hafta kargo ücretsiz."
+  ]
+ },
+ "Load time": {
+  "label": "Yüklenme süresi",
+  "samples": [
+   "1.4",
+   "3.2"
+  ]
+ },
+ "Ad": {
+  "label": "Reklam",
+  "samples": [
+   "A-14",
+   "A-22"
+  ]
+ },
+ "Loads": {
+  "label": "Yükleniyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Budget": {
+  "label": "Bütçe",
+  "samples": [
+   "1,500",
+   "400"
+  ]
+ },
+ "Balance": {
+  "label": "Bakiye",
+  "samples": [
+   "128.40",
+   "0"
+  ]
+ },
+ "Search term": {
+  "label": "Arama terimi",
+  "samples": [
+   "şehir bisikleti",
+   "sepetli bisiklet"
+  ]
+ },
+ "Cost": {
+  "label": "Maliyet",
+  "samples": [
+   "212.80",
+   "64.10"
+  ]
+ },
+ "Program": {
+  "label": "Program",
+  "samples": [
+   "Nord Partner",
+   "Volta Affiliates"
+  ]
+ },
+ "Commission": {
+  "label": "Komisyon",
+  "samples": [
+   "5%",
+   "8%"
+  ]
+ },
+ "Cookie days": {
+  "label": "Çerez süresi (gün)",
+  "samples": [
+   "30",
+   "90"
+  ]
+ },
+ "Minimum payout": {
+  "label": "En düşük ödeme",
+  "samples": [
+   "50 EUR",
+   "25 USD"
+  ]
+ },
+ "Rules": {
+  "label": "Kurallar",
+  "samples": [
+   "Marka adına reklam yok",
+   "Kupon siteleri yok"
+  ]
+ },
+ "Conversion": {
+  "label": "Dönüşüm",
+  "samples": [
+   "Satın alma",
+   "Kayıt"
+  ]
+ },
+ "Last recorded": {
+  "label": "Son kayıt",
+  "samples": [
+   "2026-12-28",
+   "2026-12-19"
+  ]
+ },
+ "Discount": {
+  "label": "İndirim",
+  "samples": [
+   "-10%",
+   "-20%"
+  ]
+ },
+ "Billing period": {
+  "label": "Faturalama dönemi",
+  "samples": [
+   "Aylık",
+   "Yıllık"
+  ]
+ },
+ "Tax included": {
+  "label": "Vergi dahil",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Delivery time": {
+  "label": "Teslimat süresi",
+  "samples": [
+   "2 gün",
+   "5 gün"
+  ]
+ },
+ "Duties": {
+  "label": "Gümrük",
+  "samples": [
+   "0",
+   "12%"
+  ]
+ },
+ "Free shipping from": {
+  "label": "Ücretsiz kargo alt sınırı",
+  "samples": [
+   "49 EUR",
+   "60 USD"
+  ]
+ },
+ "In stock": {
+  "label": "Stokta",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Old price": {
+  "label": "Eski fiyat",
+  "samples": [
+   "27.90",
+   "64.00"
+  ]
+ },
+ "Minimum price": {
+  "label": "En düşük izinli fiyat",
+  "samples": [
+   "250",
+   "250"
+  ]
+ },
+ "Below minimum": {
+  "label": "İzinli fiyatın altında",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Code": {
+  "label": "Kod",
+  "samples": [
+   "WELCOME10",
+   "SUMMER"
+  ]
+ },
+ "Rule": {
+  "label": "Kural",
+  "samples": [
+   "Yalnızca yeni müşteriler",
+   "50 EUR ve üzeri"
+  ]
+ },
+ "Posted on": {
+  "label": "Yayın tarihi",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Main difference": {
+  "label": "Temel fark",
+  "samples": [
+   "Daha hafif",
+   "Bataryası daha uzun"
+  ]
+ },
+ "Best for": {
+  "label": "Kime uygun",
+  "samples": [
+   "Günlük yollar",
+   "Uzun turlar"
+  ]
+ },
+ "Provider": {
+  "label": "Sağlayıcı",
+  "samples": [
+   "Provider A",
+   "Provider B"
+  ]
+ },
+ "Contract length": {
+  "label": "Sözleşme süresi",
+  "samples": [
+   "12 ay",
+   "24 ay"
+  ]
+ },
+ "Extra costs": {
+  "label": "Ek ücretler",
+  "samples": [
+   "49 EUR",
+   "0"
+  ]
+ },
+ "Change": {
+  "label": "Değişim",
+  "samples": [
+   "-3",
+   "+12"
+  ]
+ },
+ "Added on": {
+  "label": "Eklenme tarihi",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "Airline": {
+  "label": "Hava yolu",
+  "samples": [
+   "Lufthansa",
+   "TAP"
+  ]
+ },
+ "Stops": {
+  "label": "Aktarma sayısı",
+  "samples": [
+   "0",
+   "1"
+  ]
+ },
+ "Departure": {
+  "label": "Kalkış",
+  "samples": [
+   "08:15",
+   "11:40"
+  ]
+ },
+ "Difference": {
+  "label": "Fark",
+  "samples": [
+   "-8.00",
+   "0"
+  ]
+ },
+ "Hotel": {
+  "label": "Otel",
+  "samples": [
+   "Hotel Central",
+   "Park Hotel"
+  ]
+ },
+ "Distance": {
+  "label": "Uzaklık",
+  "samples": [
+   "0.8 km",
+   "1.4 km"
+  ]
+ },
+ "Breakfast": {
+  "label": "Kahvaltı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cancellation": {
+  "label": "İptal koşulu",
+  "samples": [
+   "10 Mayıs'a kadar ücretsiz",
+   "Mümkün değil"
+  ]
+ },
+ "Car": {
+  "label": "Araç",
+  "samples": [
+   "VW Golf",
+   "Fiat 500"
+  ]
+ },
+ "Insurance": {
+  "label": "Sigorta",
+  "samples": [
+   "Tam, muafiyetsiz",
+   "Temel, 900 EUR muafiyet"
+  ]
+ },
+ "Deposit": {
+  "label": "Depozito",
+  "samples": [
+   "500",
+   "0"
+  ]
+ },
+ "Arrival": {
+  "label": "Varış",
+  "samples": [
+   "11:20",
+   "15:05"
+  ]
+ },
+ "Changes": {
+  "label": "Aktarmalar",
+  "samples": [
+   "1",
+   "0"
+  ]
+ },
+ "Visa needed": {
+  "label": "Vize gerekli",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Length of stay": {
+  "label": "Kalış süresi",
+  "samples": [
+   "90 gün",
+   "30 gün"
+  ]
+ },
+ "Processing time": {
+  "label": "İşlem süresi",
+  "samples": [
+   "3 gün",
+   "15 gün"
+  ]
+ },
+ "Documents": {
+  "label": "Belgeler",
+  "samples": [
+   "Pasaport, fotoğraf",
+   "Pasaport, banka dökümü"
+  ]
+ },
+ "Source": {
+  "label": "Kaynak",
+  "samples": [
+   "example.com",
+   "example.org"
+  ]
+ },
+ "Time": {
+  "label": "Saat",
+  "samples": [
+   "09:30",
+   "14:00"
+  ]
+ },
+ "Booking": {
+  "label": "Rezervasyon",
+  "samples": [
+   "Uçuş",
+   "Otel"
+  ]
+ },
+ "Booking number": {
+  "label": "Rezervasyon numarası",
+  "samples": [
+   "X7K2PQ",
+   "88410257"
+  ]
+ },
+ "Seats": {
+  "label": "Koltuk",
+  "samples": [
+   "2",
+   "4"
+  ]
+ },
+ "Event": {
+  "label": "Etkinlik",
+  "samples": [
+   "Caz festivali",
+   "Tamir atölyesi"
+  ]
+ },
+ "Available": {
+  "label": "Müsait",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cabin bag": {
+  "label": "Kabin bagajı",
+  "samples": [
+   "40 x 30 x 20 cm",
+   "55 x 40 x 23 cm"
+  ]
+ },
+ "Checked bag": {
+  "label": "Kayıtlı bagaj",
+  "samples": [
+   "35 EUR",
+   "40 EUR"
+  ]
+ },
+ "Seat choice": {
+  "label": "Koltuk seçimi",
+  "samples": [
+   "8 EUR",
+   "12 EUR"
+  ]
+ },
+ "Change fee": {
+  "label": "Değişiklik ücreti",
+  "samples": [
+   "45 EUR",
+   "0"
+  ]
+ },
+ "Title": {
+  "label": "Başlık",
+  "samples": [
+   "Her gün için şehir bisikletleri",
+   "İletişim"
+  ]
+ },
+ "First result": {
+  "label": "İlk sonuç",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "Video": {
+  "label": "Video",
+  "samples": [
+   "Yağmurda şehir turu",
+   "Lastik nasıl değişir"
+  ]
+ },
+ "Page number": {
+  "label": "Sayfa numarası",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "Sponsored": {
+  "label": "Sponsorlu",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Searches": {
+  "label": "Arama sayısı",
+  "samples": [
+   "5400",
+   "880"
+  ]
+ },
+ "Competition": {
+  "label": "Rekabet",
+  "samples": [
+   "Yüksek",
+   "Düşük"
+  ]
+ },
+ "Brand named": {
+  "label": "Marka geçiyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Other brands": {
+  "label": "Diğer markalar",
+  "samples": [
+   "Volta, Urbano",
+   "Volta"
+  ]
+ },
+ "Sources": {
+  "label": "Kaynaklar",
+  "samples": [
+   "example.com, example.org",
+   "example.org"
+  ]
+ },
+ "Answer shown": {
+  "label": "Yanıt gösteriliyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "My site shown": {
+  "label": "Sitem gösteriliyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Average position": {
+  "label": "Ortalama sıra",
+  "samples": [
+   "8.4",
+   "21.7"
+  ]
+ },
+ "Indexed": {
+  "label": "Dizinde",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Title length": {
+  "label": "Başlık uzunluğu",
+  "samples": [
+   "58",
+   "74"
+  ]
+ },
+ "Company": {
+  "label": "Şirket",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Category": {
+  "label": "Kategori",
+  "samples": [
+   "Bisikletçi",
+   "Kafe"
+  ]
+ },
+ "Address": {
+  "label": "Adres",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "Phone": {
+  "label": "Telefon",
+  "samples": [
+   "+49 30 5550142",
+   "+351 21 555 0199"
+  ]
+ },
+ "City": {
+  "label": "Şehir",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Minimum order": {
+  "label": "En az sipariş",
+  "samples": [
+   "50",
+   "100"
+  ]
+ },
+ "Pack size": {
+  "label": "Paket boyutu",
+  "samples": [
+   "6",
+   "12"
+  ]
+ },
+ "File": {
+  "label": "Dosya",
+  "samples": [
+   "catalog-2026.pdf",
+   "price-list.pdf"
+  ]
+ },
+ "Downloaded": {
+  "label": "İndirildi",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Share": {
+  "label": "Oran",
+  "samples": [
+   "34%",
+   "18%"
+  ]
+ },
+ "Quote": {
+  "label": "Alıntı",
+  "samples": [
+   "\"Bütün hafta yetiyor.\"",
+   "\"İki hafta geç geldi.\""
+  ]
+ },
+ "Main praise": {
+  "label": "En çok övülen",
+  "samples": [
+   "Kullanımı kolay",
+   "Fiyatı uygun"
+  ]
+ },
+ "Main complaint": {
+  "label": "En sık şikâyet",
+  "samples": [
+   "Yavaş destek",
+   "Reklamlar"
+  ]
+ },
+ "Limits": {
+  "label": "Sınırlar",
+  "samples": [
+   "5 kullanıcı",
+   "Sınırsız"
+  ]
+ },
+ "Claim": {
+  "label": "İddia",
+  "samples": [
+   "Satışlar %10 arttı",
+   "İlk model 1998'de çıktı"
+  ]
+ },
+ "Result": {
+  "label": "Sonuç",
+  "samples": [
+   "Doğru",
+   "Kısmen doğru"
+  ]
+ },
+ "Finding": {
+  "label": "Bulgu",
+  "samples": [
+   "Verim değişmiyor",
+   "Daha az hastalık izni"
+  ]
+ },
+ "Confidence": {
+  "label": "Güven düzeyi",
+  "samples": [
+   "Yüksek",
+   "Düşük"
+  ]
+ },
+ "Opinion": {
+  "label": "Görüş",
+  "samples": [
+   "Parasına değer",
+   "Fazla ağır"
+  ]
+ },
+ "Media": {
+  "label": "Yayın organı",
+  "samples": [
+   "Daily News",
+   "City Post"
+  ]
+ },
+ "Who can apply": {
+  "label": "Kimler başvurabilir",
+  "samples": [
+   "Küçük şirketler",
+   "Öğrenciler"
+  ]
+ },
+ "Owner": {
+  "label": "Sahibi",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Class": {
+  "label": "Sınıf",
+  "samples": [
+   "12",
+   "35"
+  ]
+ },
+ "Registration number": {
+  "label": "Sicil numarası",
+  "samples": [
+   "HRB 104412",
+   "HRB 98301"
+  ]
+ },
+ "Founded": {
+  "label": "Kuruluş",
+  "samples": [
+   "1998",
+   "2015"
+  ]
+ },
+ "Return period": {
+  "label": "İade süresi",
+  "samples": [
+   "30 gün",
+   "14 gün"
+  ]
+ },
+ "Return cost": {
+  "label": "İade ücreti",
+  "samples": [
+   "Ücretsiz",
+   "Müşteri öder"
+  ]
+ },
+ "Exceptions": {
+  "label": "İstisnalar",
+  "samples": [
+   "İndirimli ürünler",
+   "Açılmış ürünler"
+  ]
+ },
+ "What changed": {
+  "label": "Ne değişti",
+  "samples": [
+   "Pro için yeni fiyat",
+   "Tamir hakkında yeni sayfa"
+  ]
+ },
+ "Found": {
+  "label": "Bulundu",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Updated on": {
+  "label": "Güncelleme tarihi",
+  "samples": [
+   "2026-12-20",
+   "2025-03-11"
+  ]
+ },
+ "Job": {
+  "label": "İş",
+  "samples": [
+   "Veri analisti",
+   "Tamirci"
+  ]
+ },
+ "Service": {
+  "label": "Hizmet",
+  "samples": [
+   "Cloudflare",
+   "Stripe"
+  ]
+ },
+ "Since": {
+  "label": "Başlangıç zamanı",
+  "samples": [
+   "08:20",
+   "10:05"
+  ]
+ },
+ "Affected": {
+  "label": "Etkilenen",
+  "samples": [
+   "Ödemeler",
+   "Yok"
+  ]
+ },
+ "Registrar": {
+  "label": "Kayıt kuruluşu",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "Online": {
+  "label": "Yayında",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Looks like mine": {
+  "label": "Benimkine benziyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Applies from": {
+  "label": "Yürürlük tarihi",
+  "samples": [
+   "2027-02-01",
+   "2027-06-30"
+  ]
+ },
+ "Who it affects": {
+  "label": "Kimi etkiler",
+  "samples": [
+   "İnternet mağazaları",
+   "İşverenler"
+  ]
+ },
+ "Office": {
+  "label": "Kurum",
+  "samples": [
+   "Nüfus müdürlüğü",
+   "Konsolosluk"
+  ]
+ },
+ "Parcel": {
+  "label": "Gönderi paketi",
+  "samples": [
+   "0034...4000",
+   "1Z99...0217"
+  ]
+ },
+ "Carrier": {
+  "label": "Kargo şirketi",
+  "samples": [
+   "DHL",
+   "UPS"
+  ]
+ },
+ "Expected on": {
+  "label": "Beklenen tarih",
+  "samples": [
+   "2026-12-30",
+   "2027-01-02"
+  ]
+ },
+ "Length": {
+  "label": "Süre",
+  "samples": [
+   "12:40",
+   "08:05"
+  ]
+ },
+ "Untranslated text": {
+  "label": "Çevrilmemiş metin",
+  "samples": [
+   "Add to cart",
+   "Forgot your password?"
+  ]
+ },
+ "Arrived": {
+  "label": "Ulaştı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Folder": {
+  "label": "Klasör",
+  "samples": [
+   "Gelen kutusu",
+   "Spam"
+  ]
+ },
+ "Field": {
+  "label": "Alan",
+  "samples": [
+   "E-posta",
+   "Telefon"
+  ]
+ },
+ "Entered": {
+  "label": "Girilen",
+  "samples": [
+   "test@",
+   "+49 abc"
+  ]
+ },
+ "Where": {
+  "label": "Nerede",
+  "samples": [
+   "Alt bilgi",
+   "Ana menü"
+  ]
+ },
+ "Image shown": {
+  "label": "Görsel görünüyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Supplier": {
+  "label": "Tedarikçi",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "Invoice number": {
+  "label": "Fatura numarası",
+  "samples": [
+   "INV-2041",
+   "INV-2038"
+  ]
+ },
+ "Due on": {
+  "label": "Son ödeme tarihi",
+  "samples": [
+   "2027-01-05",
+   "2026-12-20"
+  ]
+ },
+ "Period": {
+  "label": "Dönem",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "Row": {
+  "label": "Satır",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Record": {
+  "label": "Kayıt",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Overlap": {
+  "label": "Çakışma",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Emails": {
+  "label": "E-posta sayısı",
+  "samples": [
+   "26",
+   "9"
+  ]
+ },
+ "Last opened": {
+  "label": "Son açılma",
+  "samples": [
+   "2026-11-30",
+   "2026-06-12"
+  ]
+ },
+ "Unsubscribed": {
+  "label": "Abonelikten çıkıldı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "VAT number": {
+  "label": "KDV numarası",
+  "samples": [
+   "DE123456789",
+   "FR12345678901"
+  ]
+ },
+ "Valid": {
+  "label": "Geçerli",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Registered name": {
+  "label": "Kayıtlı ad",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Ticket": {
+  "label": "Destek talebi",
+  "samples": [
+   "T-3307",
+   "T-3310"
+  ]
+ },
+ "Days waiting": {
+  "label": "Bekleme günü",
+  "samples": [
+   "5",
+   "8"
+  ]
+ },
+ "In the help center": {
+  "label": "Yardım merkezinde var",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Article": {
+  "label": "Makale",
+  "samples": [
+   "Sipariş takibi",
+   "Ürün iadesi"
+  ]
+ },
+ "Salary": {
+  "label": "Maaş",
+  "samples": [
+   "55,000 EUR",
+   "62,000 EUR"
+  ]
+ },
+ "Sent on": {
+  "label": "Gönderim tarihi",
+  "samples": [
+   "2026-12-12",
+   "2026-12-18"
+  ]
+ },
+ "Missing": {
+  "label": "Eksik",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Low": {
+  "label": "Düşük",
+  "samples": [
+   "48000",
+   "52000"
+  ]
+ },
+ "Average": {
+  "label": "Ortalama",
+  "samples": [
+   "56000",
+   "61000"
+  ]
+ },
+ "High": {
+  "label": "Yüksek",
+  "samples": [
+   "68000",
+   "74000"
+  ]
+ },
+ "Shown": {
+  "label": "Görünüyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Project": {
+  "label": "Proje",
+  "samples": [
+   "Yeni internet mağazası",
+   "Kafe için logo"
+  ]
+ },
+ "Skills": {
+  "label": "Beceriler",
+  "samples": [
+   "Shopify, CSS",
+   "Illustrator"
+  ]
+ },
+ "Area": {
+  "label": "Alan (m²)",
+  "samples": [
+   "62",
+   "85"
+  ]
+ },
+ "Rooms": {
+  "label": "Oda sayısı",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Available from": {
+  "label": "Müsaitlik tarihi",
+  "samples": [
+   "2027-02-01",
+   "2027-03-15"
+  ]
+ },
+ "New price": {
+  "label": "Yeni fiyat",
+  "samples": [
+   "249000",
+   "315000"
+  ]
+ },
+ "District": {
+  "label": "Semt",
+  "samples": [
+   "Mitte",
+   "Altona"
+  ]
+ },
+ "Average rent": {
+  "label": "Ortalama kira",
+  "samples": [
+   "980",
+   "1240"
+  ]
+ },
+ "Listings": {
+  "label": "İlan sayısı",
+  "samples": [
+   "15",
+   "12"
+  ]
+ },
+ "Enquiries": {
+  "label": "Sorgular",
+  "samples": [
+   "4",
+   "0"
+  ]
+ },
+ "Ends on": {
+  "label": "Bitiş",
+  "samples": [
+   "2027-01-06",
+   "2027-01-20"
+  ]
+ },
+ "Next arrival": {
+  "label": "Sonraki giriş",
+  "samples": [
+   "2026-12-30",
+   "2027-01-03"
+  ]
+ },
+ "Free nights": {
+  "label": "Boş geceler",
+  "samples": [
+   "9",
+   "14"
+  ]
+ },
+ "Name matches": {
+  "label": "Ad doğru",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Address matches": {
+  "label": "Adres doğru",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Phone matches": {
+  "label": "Telefon doğru",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Opening hours": {
+  "label": "Çalışma saatleri",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Weekdays": {
+  "label": "Hafta içi",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Saturday": {
+  "label": "Cumartesi",
+  "samples": [
+   "10:00-16:00",
+   "10:00-18:00"
+  ]
+ },
+ "Sunday": {
+  "label": "Pazar",
+  "samples": [
+   "-",
+   "12:00-17:00"
+  ]
+ },
+ "Course": {
+  "label": "Ders",
+  "samples": [
+   "İstatistik",
+   "Biyoloji"
+  ]
+ },
+ "Task": {
+  "label": "Ödev",
+  "samples": [
+   "Deneme yazısı",
+   "Test"
+  ]
+ },
+ "Grade": {
+  "label": "Not",
+  "samples": [
+   "85%",
+   "92%"
+  ]
+ },
+ "Weight": {
+  "label": "Ağırlık",
+  "samples": [
+   "30%",
+   "20%"
+  ]
+ },
+ "Level": {
+  "label": "Seviye",
+  "samples": [
+   "B1",
+   "B2"
+  ]
+ },
+ "Year": {
+  "label": "Yıl",
+  "samples": [
+   "2024",
+   "2021"
+  ]
+ },
+ "Journal": {
+  "label": "Dergi",
+  "samples": [
+   "Nature",
+   "The Lancet"
+  ]
+ },
+ "Week": {
+  "label": "Hafta",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Type": {
+  "label": "Tür",
+  "samples": [
+   "Zorunlu",
+   "İsteğe bağlı"
+  ]
+ },
+ "Pages": {
+  "label": "Sayfa sayısı",
+  "samples": [
+   "24",
+   "12"
+  ]
+ },
+ "Exam": {
+  "label": "Sınav",
+  "samples": [
+   "IELTS Academic",
+   "IELTS General"
+  ]
+ },
+ "Register by": {
+  "label": "Son kayıt tarihi",
+  "samples": [
+   "2027-01-20",
+   "2027-02-10"
+  ]
+ },
+ "Can be renewed": {
+  "label": "Uzatılabilir",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "IP address": {
+  "label": "IP adresi",
+  "samples": [
+   "203.0.113.24",
+   "198.51.100.7"
+  ]
+ },
+ "IP time zone": {
+  "label": "IP saat dilimi",
+  "samples": [
+   "Europe/Berlin",
+   "America/Sao_Paulo"
+  ]
+ },
+ "Browser time zone": {
+  "label": "Tarayıcı saat dilimi",
+  "samples": [
+   "Europe/Berlin",
+   "Europe/Berlin"
+  ]
+ },
+ "Browser language": {
+  "label": "Tarayıcı dili",
+  "samples": [
+   "de-DE",
+   "pt-BR"
+  ]
+ },
+ "Note": {
+  "label": "Not metni",
+  "samples": [
+   "Yok",
+   "Kod istiyor"
+  ]
+ },
+ "Asks for": {
+  "label": "İstediği",
+  "samples": [
+   "Hiçbir şey",
+   "Captcha"
+  ]
+ },
+ "DNS countries": {
+  "label": "DNS ülkeleri",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "WebRTC addresses": {
+  "label": "WebRTC adresleri",
+  "samples": [
+   "203.0.113.24",
+   "-"
+  ]
+ },
+ "Leak": {
+  "label": "Sızıntı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Blocklists": {
+  "label": "Kara listeler",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "Connection type": {
+  "label": "Bağlantı türü",
+  "samples": [
+   "Ev",
+   "Veri merkezi"
+  ]
+ },
+ "Database": {
+  "label": "Veritabanı",
+  "samples": [
+   "MaxMind",
+   "IP2Location"
+  ]
+ },
+ "Download": {
+  "label": "İndirme",
+  "samples": [
+   "86",
+   "42"
+  ]
+ },
+ "Upload": {
+  "label": "Yükleme",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Delay": {
+  "label": "Gecikme",
+  "samples": [
+   "48",
+   "132"
+  ]
+ },
+ "Used for": {
+  "label": "Kullanım amacı",
+  "samples": [
+   "İş e-postası",
+   "Alışveriş"
+  ]
+ },
+ "accountStatus.account": {
+  "label": "Hesap",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountStatus.state": {
+  "label": "Durum",
+  "samples": [
+   "İyi",
+   "Uyarı"
+  ]
+ },
+ "accountStatus.says": {
+  "label": "Ne yazıyor",
+  "samples": [
+   "-",
+   "Bazı özellikler sınırlı"
+  ]
+ },
+ "accountStatus.until": {
+  "label": "Son tarih",
+  "samples": [
+   "-",
+   "2027-01-08"
+  ]
+ },
+ "postAcross.account": {
+  "label": "Hesap",
+  "samples": [
+   "@nordbikes.fr",
+   "@nordbikes.de"
+  ]
+ },
+ "postAcross.first_line": {
+  "label": "İlk satır",
+  "samples": [
+   "Nouveaux sacs d'automne",
+   "Die Herbsttaschen sind da"
+  ]
+ },
+ "postAcross.state": {
+  "label": "Durum",
+  "samples": [
+   "Yayımlandı",
+   "Evet demenizi bekliyor"
+  ]
+ },
+ "replyComments.comment": {
+  "label": "Yorum",
+  "samples": [
+   "Belçika'ya gönderiyor musunuz?",
+   "Siparişim hiç gelmedi."
+  ]
+ },
+ "replyComments.kind": {
+  "label": "Tür",
+  "samples": [
+   "Soru",
+   "Şikâyet"
+  ]
+ },
+ "replyComments.needs_you": {
+  "label": "Size bağlı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyComments.draft": {
+  "label": "Taslak",
+  "samples": [
+   "Evet, 3-5 günde.",
+   "-"
+  ]
+ },
+ "inboxDigest.account": {
+  "label": "Hesap",
+  "samples": [
+   "Instagram, mağaza",
+   "Facebook, mağaza"
+  ]
+ },
+ "inboxDigest.wants": {
+  "label": "Ne istiyor",
+  "samples": [
+   "Geciken siparişi soruyor",
+   "İş birliği istiyor"
+  ]
+ },
+ "inboxDigest.waits": {
+  "label": "Sizi bekliyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "inboxDigest.next_step": {
+  "label": "Sıradaki adım",
+  "samples": [
+   "Siparişe bak",
+   "Teklifi oku"
+  ]
+ },
+ "inboxDigest.hours": {
+  "label": "Saat",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "instagramCommentsToExcel.number": {
+  "label": "No",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "instagramCommentsToExcel.comment": {
+  "label": "Yorum",
+  "samples": [
+   "Mavisi geri geldi mi?",
+   "Bayıldım!"
+  ]
+ },
+ "instagramCommentsToExcel.kind": {
+  "label": "Tür",
+  "samples": [
+   "Soru",
+   "Övgü"
+  ]
+ },
+ "instagramCommentsToExcel.needs_answer": {
+  "label": "Yanıt bekliyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "instagramCommentsToExcel.likes": {
+  "label": "Beğeni",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "instagramCommentsToExcel.date": {
+  "label": "Tarih",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "newOrders.shop": {
+  "label": "Mağaza",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "newOrders.open": {
+  "label": "Açık sipariş",
+  "samples": [
+   "12",
+   "4"
+  ]
+ },
+ "newOrders.send_today": {
+  "label": "Bugün gönderilecek",
+  "samples": [
+   "5",
+   "0"
+  ]
+ },
+ "newOrders.value": {
+  "label": "Tutar",
+  "samples": [
+   "640 EUR",
+   "118 EUR"
+  ]
+ },
+ "newOrders.problems": {
+  "label": "Sorunlar",
+  "samples": [
+   "Adres eksik",
+   "-"
+  ]
+ },
+ "sellerAccountHealth.account": {
+  "label": "Hesap",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "sellerAccountHealth.rating": {
+  "label": "Puan",
+  "samples": [
+   "248",
+   "196"
+  ]
+ },
+ "sellerAccountHealth.state": {
+  "label": "Durum",
+  "samples": [
+   "Sağlıklı",
+   "Riskli"
+  ]
+ },
+ "sellerAccountHealth.closest": {
+  "label": "Sınıra en yakın",
+  "samples": [
+   "Geç gönderim %3,1 / %4",
+   "Kusurlu sipariş %0,9 / %1"
+  ]
+ },
+ "sellerAccountHealth.issues": {
+  "label": "Açık sorunlar",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "listingPrice.time": {
+  "label": "Saat",
+  "samples": [
+   "09:00",
+   "13:00"
+  ]
+ },
+ "listingPrice.seller": {
+  "label": "Öne çıkan satıcı",
+  "samples": [
+   "Northlight Goods",
+   "Shop B"
+  ]
+ },
+ "listingPrice.price": {
+  "label": "Fiyat",
+  "samples": [
+   "24.90",
+   "23.80"
+  ]
+ },
+ "listingPrice.ships_from": {
+  "label": "Gönderen",
+  "samples": [
+   "Amazon",
+   "Shop B"
+  ]
+ },
+ "listingPrice.note": {
+  "label": "Not",
+  "samples": [
+   "6",
+   "7"
+  ]
+ },
+ "buyerMessages.topic": {
+  "label": "Konu",
+  "samples": [
+   "Nerede?",
+   "Para iadesi"
+  ]
+ },
+ "buyerMessages.message": {
+  "label": "Mesaj",
+  "samples": [
+   "12 Aralık siparişi",
+   "Lamba kırık geldi"
+  ]
+ },
+ "buyerMessages.needs_you": {
+  "label": "Size bağlı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "buyerMessages.answer": {
+  "label": "Yanıt",
+  "samples": [
+   "Salı günü gelecek.",
+   "-"
+  ]
+ },
+ "buyerMessages.hours_left": {
+  "label": "Kalan saat",
+  "samples": [
+   "9",
+   "4"
+  ]
+ },
+ "returnRequests.reason": {
+  "label": "Neden",
+  "samples": [
+   "Çok küçük",
+   "Hasarlı"
+  ]
+ },
+ "returnRequests.returns": {
+  "label": "İade",
+  "samples": [
+   "14",
+   "6"
+  ]
+ },
+ "returnRequests.sellable": {
+  "label": "Yeniden satılabilir",
+  "samples": [
+   "12",
+   "0"
+  ]
+ },
+ "returnRequests.comment": {
+  "label": "Alıcılar ne yazıyor",
+  "samples": [
+   "Belirtilenden bir beden küçük.",
+   "Kutu açılmıştı."
+  ]
+ },
+ "etsyCompetitorAnalysis.shop": {
+  "label": "Mağaza",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "etsyCompetitorAnalysis.sales_month": {
+  "label": "Aylık satış",
+  "samples": [
+   "140",
+   "62"
+  ]
+ },
+ "etsyCompetitorAnalysis.middle_price": {
+  "label": "Ortanca fiyat",
+  "samples": [
+   "28 EUR",
+   "34 EUR"
+  ]
+ },
+ "etsyCompetitorAnalysis.items": {
+  "label": "Ürün",
+  "samples": [
+   "86",
+   "41"
+  ]
+ },
+ "etsyCompetitorAnalysis.rating": {
+  "label": "Puan",
+  "samples": [
+   "4.9",
+   "4.7"
+  ]
+ },
+ "etsyCompetitorAnalysis.best_item": {
+  "label": "En iyi ürün",
+  "samples": [
+   "Meşe lamba",
+   "Kil vazo"
+  ]
+ },
+ "competitorAds.advertiser": {
+  "label": "Reklamveren",
+  "samples": [
+   "Folda",
+   "Nettle"
+  ]
+ },
+ "competitorAds.promise": {
+  "label": "Vaat",
+  "samples": [
+   "On saniyede katlanır",
+   "Bu hafta %20 indirim"
+  ]
+ },
+ "competitorAds.days_live": {
+  "label": "Yayında (gün)",
+  "samples": [
+   "64",
+   "5"
+  ]
+ },
+ "competitorAds.format": {
+  "label": "Biçim",
+  "samples": [
+   "Video",
+   "Görsel"
+  ]
+ },
+ "competitorAds.button": {
+  "label": "Düğme",
+  "samples": [
+   "Satın al",
+   "Daha fazla bilgi"
+  ]
+ },
+ "offerLinks.link": {
+  "label": "Bağlantı",
+  "samples": [
+   "vpn-us",
+   "loan-de"
+  ]
+ },
+ "offerLinks.final_page": {
+  "label": "Son sayfa",
+  "samples": [
+   "vpn.example/offer",
+   "loan.example"
+  ]
+ },
+ "offerLinks.state": {
+  "label": "Durum",
+  "samples": [
+   "Etkin",
+   "Ana sayfa"
+  ]
+ },
+ "offerLinks.why": {
+  "label": "Neden",
+  "samples": [
+   "Fiyat ve düğme var",
+   "Teklif sayfası kalkmış"
+  ]
+ },
+ "disapprovedAdsCheck.account": {
+  "label": "Hesap",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "disapprovedAdsCheck.policy": {
+  "label": "Politika",
+  "samples": [
+   "Hedef sayfa çalışmıyor",
+   "Yanıltıcı iddialar"
+  ]
+ },
+ "disapprovedAdsCheck.days_stopped": {
+  "label": "Durduğu gün",
+  "samples": [
+   "2",
+   "6"
+  ]
+ },
+ "disapprovedAdsCheck.kind": {
+  "label": "Tür",
+  "samples": [
+   "Arama",
+   "Video"
+  ]
+ },
+ "disapprovedAdsCheck.change": {
+  "label": "Önerilen değişiklik",
+  "samples": [
+   "Son URL'yi düzelt",
+   "İddiaya kaynak ekle"
+  ]
+ },
+ "landingPageCheck.check": {
+  "label": "Denetim",
+  "samples": [
+   "Fiyat görünüyor",
+   "Düğme çalışıyor"
+  ]
+ },
+ "landingPageCheck.result": {
+  "label": "Sonuç",
+  "samples": [
+   "Geçti",
+   "Kaldı"
+  ]
+ },
+ "landingPageCheck.saw": {
+  "label": "Görülen",
+  "samples": [
+   "Ayda 9'dan başlıyor",
+   "Hata sayfasına gidiyor"
+  ]
+ },
+ "adBudgetPacing.account": {
+  "label": "Hesap",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "adBudgetPacing.spent": {
+  "label": "Harcanan",
+  "samples": [
+   "4120",
+   "2980"
+  ]
+ },
+ "adBudgetPacing.budget": {
+  "label": "Bütçe",
+  "samples": [
+   "6000",
+   "3000"
+  ]
+ },
+ "adBudgetPacing.expected": {
+  "label": "Beklenen",
+  "samples": [
+   "5880",
+   "4250"
+  ]
+ },
+ "adBudgetPacing.problem": {
+  "label": "Sorun",
+  "samples": [
+   "-",
+   "Bütçenin üstünde"
+  ]
+ },
+ "pricesByCountry.country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "pricesByCountry.price": {
+  "label": "Gösterilen fiyat",
+  "samples": [
+   "89.00 €",
+   "R$ 549,00"
+  ]
+ },
+ "pricesByCountry.currency": {
+  "label": "Para birimi",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "pricesByCountry.shipping": {
+  "label": "Kargo",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "pricesByCountry.total_usd": {
+  "label": "Toplam, USD",
+  "samples": [
+   "103.20",
+   "98.40"
+  ]
+ },
+ "subscriptionPriceByCountry.country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "subscriptionPriceByCountry.price": {
+  "label": "Aylık fiyat",
+  "samples": [
+   "12.99 €",
+   "R$ 23,90"
+  ]
+ },
+ "subscriptionPriceByCountry.price_usd": {
+  "label": "USD olarak",
+  "samples": [
+   "14.30",
+   "4.25"
+  ]
+ },
+ "subscriptionPriceByCountry.tax_included": {
+  "label": "Vergi dahil",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "subscriptionPriceByCountry.sign_up": {
+  "label": "Kayıt için gereken",
+  "samples": [
+   "-",
+   "CPF"
+  ]
+ },
+ "appPriceByCountry.purchase": {
+  "label": "Satın alım",
+  "samples": [
+   "Pro, 1 ay",
+   "Pro, 1 yıl"
+  ]
+ },
+ "appPriceByCountry.us": {
+  "label": "ABD",
+  "samples": [
+   "9.99",
+   "59.99"
+  ]
+ },
+ "appPriceByCountry.de": {
+  "label": "Almanya",
+  "samples": [
+   "11.40",
+   "68.20"
+  ]
+ },
+ "appPriceByCountry.tr": {
+  "label": "Türkiye",
+  "samples": [
+   "4.10",
+   "24.60"
+  ]
+ },
+ "appPriceByCountry.in": {
+  "label": "Hindistan",
+  "samples": [
+   "4.75",
+   "28.40"
+  ]
+ },
+ "appPriceByCountry.jp": {
+  "label": "Japonya",
+  "samples": [
+   "10.20",
+   "61.10"
+  ]
+ },
+ "competitorPriceTracker.shop": {
+  "label": "Mağaza",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "competitorPriceTracker.ours": {
+  "label": "Bizim",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.price": {
+  "label": "Fiyat",
+  "samples": [
+   "89.00",
+   "84.50"
+  ]
+ },
+ "competitorPriceTracker.shipping": {
+  "label": "Kargo",
+  "samples": [
+   "0",
+   "4.90"
+  ]
+ },
+ "competitorPriceTracker.total": {
+  "label": "Toplam",
+  "samples": [
+   "89.00",
+   "89.40"
+  ]
+ },
+ "competitorPriceTracker.in_stock": {
+  "label": "Stokta",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.condition": {
+  "label": "Koşul",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.day": {
+  "label": "Gün",
+  "samples": [
+   "2026-12-27",
+   "2026-12-28"
+  ]
+ },
+ "amazonPriceTracker.to_pay": {
+  "label": "Ödenecek",
+  "samples": [
+   "219.00",
+   "206.10"
+  ]
+ },
+ "amazonPriceTracker.seller": {
+  "label": "Satıcı",
+  "samples": [
+   "Amazon",
+   "Amazon"
+  ]
+ },
+ "amazonPriceTracker.coupon": {
+  "label": "Kupon",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.delivery": {
+  "label": "Teslimat",
+  "samples": [
+   "2026-12-30",
+   "2026-12-30"
+  ]
+ },
+ "backInStock.variant": {
+  "label": "Seçenek",
+  "samples": [
+   "42",
+   "43"
+  ]
+ },
+ "backInStock.shop": {
+  "label": "Mağaza",
+  "samples": [
+   "Shop A",
+   "Shop A"
+  ]
+ },
+ "backInStock.state": {
+  "label": "Durum",
+  "samples": [
+   "Stokta",
+   "Tükendi"
+  ]
+ },
+ "backInStock.note": {
+  "label": "Not",
+  "samples": [
+   "2 adet kaldı",
+   "Ocakta bekleniyor"
+  ]
+ },
+ "groceryBasketCompare.item": {
+  "label": "Madde",
+  "samples": [
+   "Süt 2 l",
+   "Makarna 1 kg"
+  ]
+ },
+ "groceryBasketCompare.shop_1": {
+  "label": "Fresh Corner",
+  "samples": [
+   "2.18",
+   "1.79"
+  ]
+ },
+ "groceryBasketCompare.shop_2": {
+  "label": "Marketo",
+  "samples": [
+   "2.30",
+   "1.58"
+  ]
+ },
+ "groceryBasketCompare.shop_3": {
+  "label": "Daily",
+  "samples": [
+   "1.98",
+   "1.89"
+  ]
+ },
+ "groceryBasketCompare.shop_4": {
+  "label": "Bigbasket",
+  "samples": [
+   "2.10",
+   "1.69"
+  ]
+ },
+ "groceryBasketCompare.note": {
+  "label": "Not",
+  "samples": [
+   "-",
+   "-10%"
+  ]
+ },
+ "usedItemWatch.offer": {
+  "label": "İlan",
+  "samples": [
+   "Yol bisikleti, kadro 54",
+   "Yalnızca kadro"
+  ]
+ },
+ "usedItemWatch.price_place": {
+  "label": "Fiyat ve yer",
+  "samples": [
+   "480, Leipzig",
+   "90, Halle"
+  ]
+ },
+ "usedItemWatch.fits": {
+  "label": "Uyuyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "usedItemWatch.why": {
+  "label": "Neden",
+  "samples": [
+   "Boyu ve fiyatı uygun",
+   "Tam bisiklet değil"
+  ]
+ },
+ "usedCarPriceTracker.offer": {
+  "label": "İlan",
+  "samples": [
+   "VW Golf 1.5",
+   "Fiat 500"
+  ]
+ },
+ "usedCarPriceTracker.year": {
+  "label": "Yıl",
+  "samples": [
+   "2021",
+   "2022"
+  ]
+ },
+ "usedCarPriceTracker.mileage": {
+  "label": "Kilometre",
+  "samples": [
+   "48200",
+   "21900"
+  ]
+ },
+ "usedCarPriceTracker.price": {
+  "label": "Fiyat",
+  "samples": [
+   "16900",
+   "12400"
+  ]
+ },
+ "usedCarPriceTracker.days_online": {
+  "label": "Yayında (gün)",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "usedCarPriceTracker.seller": {
+  "label": "Satıcı",
+  "samples": [
+   "Galeri",
+   "Bireysel"
+  ]
+ },
+ "usedCarPriceTracker.remark": {
+  "label": "Not",
+  "samples": [
+   "2 sahipli",
+   "Yeni lastikler"
+  ]
+ },
+ "domainPriceComparison.registrar": {
+  "label": "Kayıt firması",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "domainPriceComparison.first_year": {
+  "label": "İlk yıl",
+  "samples": [
+   "6.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.renewal": {
+  "label": "Yenileme",
+  "samples": [
+   "17.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.transfer": {
+  "label": "Transfer",
+  "samples": [
+   "11.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.privacy": {
+  "label": "Gizlilik",
+  "samples": [
+   "✓",
+   "✓"
+  ]
+ },
+ "domainPriceComparison.condition": {
+  "label": "Koşul",
+  "samples": [
+   "3 yıllık süre",
+   "-"
+  ]
+ },
+ "hotelPriceByCountry.country": {
+  "label": "Görüldüğü ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "hotelPriceByCountry.room_usd": {
+  "label": "Oda",
+  "samples": [
+   "312",
+   "298"
+  ]
+ },
+ "hotelPriceByCountry.taxes_usd": {
+  "label": "Vergi ve ücretler",
+  "samples": [
+   "41",
+   "52"
+  ]
+ },
+ "hotelPriceByCountry.total_usd": {
+  "label": "Toplam",
+  "samples": [
+   "353",
+   "350"
+  ]
+ },
+ "hotelPriceByCountry.offer": {
+  "label": "Teklif",
+  "samples": [
+   "-",
+   "-8%"
+  ]
+ },
+ "flightPriceByCountry.country": {
+  "label": "Satış ülkesi",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "flightPriceByCountry.first_usd": {
+  "label": "İlk fiyat",
+  "samples": [
+   "412",
+   "398"
+  ]
+ },
+ "flightPriceByCountry.final_usd": {
+  "label": "Son fiyat",
+  "samples": [
+   "486",
+   "505"
+  ]
+ },
+ "flightPriceByCountry.added": {
+  "label": "Eklenenler",
+  "samples": [
+   "20 kg bavul, koltuk",
+   "20 kg bavul, koltuk, kart ücreti"
+  ]
+ },
+ "rankByCountry.country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "rankByCountry.position": {
+  "label": "Sıra",
+  "samples": [
+   "4",
+   "11"
+  ]
+ },
+ "rankByCountry.our_page": {
+  "label": "Sayfamız",
+  "samples": [
+   "/standing-desk",
+   "/"
+  ]
+ },
+ "rankByCountry.above": {
+  "label": "Üstümüzde",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "competitorContentGap.check": {
+  "label": "Denetim",
+  "samples": [
+   "Sorgu başlıkta",
+   "Kaynaklı bilgiler"
+  ]
+ },
+ "competitorContentGap.result": {
+  "label": "Sonuç",
+  "samples": [
+   "Geçti",
+   "Kaldı"
+  ]
+ },
+ "competitorContentGap.evidence": {
+  "label": "Kanıt",
+  "samples": [
+   "Masa yüksekliği: rehber",
+   "Sayfada kaynak yok"
+  ]
+ },
+ "pageToTable.name": {
+  "label": "Ad",
+  "samples": [
+   "Nord lamba",
+   "Oslo lamba"
+  ]
+ },
+ "pageToTable.price": {
+  "label": "Fiyat",
+  "samples": [
+   "39.00 €",
+   "54.90 €"
+  ]
+ },
+ "pageToTable.rating": {
+  "label": "Puan",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "pageToTable.link": {
+  "label": "Bağlantı",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "enrichList.company": {
+  "label": "Şirket",
+  "samples": [
+   "Brightmetal",
+   "Orla Foods"
+  ]
+ },
+ "enrichList.sells": {
+  "label": "Ne satıyor",
+  "samples": [
+   "Metal parçalar",
+   "Organik atıştırmalık"
+  ]
+ },
+ "enrichList.people": {
+  "label": "Çalışan",
+  "samples": [
+   "51-200",
+   "11-50"
+  ]
+ },
+ "enrichList.country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "enrichList.public_prices": {
+  "label": "Açık fiyat",
+  "samples": [
+   "✓",
+   "-"
+  ]
+ },
+ "googleMapsToExcel.name": {
+  "label": "Ad",
+  "samples": [
+   "Café Central",
+   "Garden Café"
+  ]
+ },
+ "googleMapsToExcel.rating": {
+  "label": "Puan",
+  "samples": [
+   "4.6",
+   "4.3"
+  ]
+ },
+ "googleMapsToExcel.reviews": {
+  "label": "Yorum",
+  "samples": [
+   "812",
+   "140"
+  ]
+ },
+ "googleMapsToExcel.address": {
+  "label": "Adres",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "googleMapsToExcel.open_today": {
+  "label": "Bugün açık",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "googleMapsToExcel.website": {
+  "label": "Web sitesi",
+  "samples": [
+   "https://cafe.example",
+   "https://garden.example"
+  ]
+ },
+ "exhibitorListToTable.company": {
+  "label": "Şirket",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "exhibitorListToTable.booth": {
+  "label": "Stant",
+  "samples": [
+   "A12",
+   "B04"
+  ]
+ },
+ "exhibitorListToTable.country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "exhibitorListToTable.does": {
+  "label": "Ne yapıyor",
+  "samples": [
+   "Paketleme makineleri",
+   "Bataryalar"
+  ]
+ },
+ "exhibitorListToTable.fits": {
+  "label": "Uyuyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "downloadAllPdfs.date": {
+  "label": "Tarih",
+  "samples": [
+   "2026-11-02",
+   "2025-06-14"
+  ]
+ },
+ "downloadAllPdfs.title": {
+  "label": "Başlık",
+  "samples": [
+   "Servis kılavuzu P40",
+   "Veri sayfası P20"
+  ]
+ },
+ "downloadAllPdfs.size": {
+  "label": "Boyut",
+  "samples": [
+   "2.4 MB",
+   "310 KB"
+  ]
+ },
+ "downloadAllPdfs.found_on": {
+  "label": "Bulunduğu yer",
+  "samples": [
+   "/service",
+   "/pumps/p20"
+  ]
+ },
+ "reviewSummary.sentence": {
+  "label": "Cümle",
+  "samples": [
+   "Bütün hafta dayanıyor.",
+   "İki hafta geç geldi."
+  ]
+ },
+ "reviewSummary.theme": {
+  "label": "Konu",
+  "samples": [
+   "Pil",
+   "Teslimat"
+  ]
+ },
+ "reviewSummary.tone": {
+  "label": "Ton",
+  "samples": [
+   "İyi",
+   "Kötü"
+  ]
+ },
+ "reviewSummary.stars": {
+  "label": "Yıldız",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "reviewSummary.month": {
+  "label": "Ay",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "youtubeCommentsToTable.comment": {
+  "label": "Yorum",
+  "samples": [
+   "Bu hangi lamba?",
+   "Ses çok kısık."
+  ]
+ },
+ "youtubeCommentsToTable.theme": {
+  "label": "Konu",
+  "samples": [
+   "Ekipman",
+   "Ses"
+  ]
+ },
+ "youtubeCommentsToTable.tone": {
+  "label": "Ton",
+  "samples": [
+   "Diğer",
+   "Kötü"
+  ]
+ },
+ "youtubeCommentsToTable.likes": {
+  "label": "Beğeni",
+  "samples": [
+   "41",
+   "12"
+  ]
+ },
+ "youtubeCommentsToTable.answered": {
+  "label": "Yanıtlandı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorFeatureTable.point": {
+  "label": "Nokta",
+  "samples": [
+   "Ücretsiz plan",
+   "Dışa aktarma"
+  ]
+ },
+ "competitorFeatureTable.product_1": {
+  "label": "Ledgerly",
+  "samples": [
+   "Evet",
+   "CSV"
+  ]
+ },
+ "competitorFeatureTable.product_2": {
+  "label": "Billo",
+  "samples": [
+   "Hayır",
+   "PDF"
+  ]
+ },
+ "competitorFeatureTable.product_3": {
+  "label": "Invoicer",
+  "samples": [
+   "Evet",
+   "CSV, PDF"
+  ]
+ },
+ "googleReviewsToExcel.review": {
+  "label": "Yorum",
+  "samples": [
+   "Hızlı ve güler yüzlü.",
+   "İki saat bekledim."
+  ]
+ },
+ "googleReviewsToExcel.theme": {
+  "label": "Konu",
+  "samples": [
+   "Hizmet",
+   "Bekleme"
+  ]
+ },
+ "googleReviewsToExcel.tone": {
+  "label": "Ton",
+  "samples": [
+   "İyi",
+   "Kötü"
+  ]
+ },
+ "googleReviewsToExcel.stars": {
+  "label": "Yıldız",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "googleReviewsToExcel.month": {
+  "label": "Ay",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "googleReviewsToExcel.answered": {
+  "label": "Yanıtlandı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "websiteChangeMonitor.where": {
+  "label": "Nerede",
+  "samples": [
+   "Fiyat tablosu",
+   "Üstteki metin"
+  ]
+ },
+ "websiteChangeMonitor.before": {
+  "label": "Önce",
+  "samples": [
+   "19,90",
+   "3 günde teslimat"
+  ]
+ },
+ "websiteChangeMonitor.after": {
+  "label": "Şimdi",
+  "samples": [
+   "17,90",
+   "2 günde teslimat"
+  ]
+ },
+ "websiteChangeMonitor.matters": {
+  "label": "Önemli",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "termsChangeMonitor.clause": {
+  "label": "Madde",
+  "samples": [
+   "8.2",
+   "14"
+  ]
+ },
+ "termsChangeMonitor.before": {
+  "label": "Önce",
+  "samples": [
+   "30 gün",
+   "14 gün"
+  ]
+ },
+ "termsChangeMonitor.after": {
+  "label": "Şimdi",
+  "samples": [
+   "14 gün",
+   "14 gün"
+  ]
+ },
+ "termsChangeMonitor.matters": {
+  "label": "Önemli",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "jobPostingMonitor.job": {
+  "label": "İlan",
+  "samples": [
+   "Birinci Firma, ürün tasarımcısı",
+   "İkinci Firma, UX yazarı"
+  ]
+ },
+ "jobPostingMonitor.first_seen": {
+  "label": "İlk görülme (gün önce)",
+  "samples": [
+   "2",
+   "31"
+  ]
+ },
+ "jobPostingMonitor.gone": {
+  "label": "Kalkma (gün önce)",
+  "samples": [
+   "0",
+   "4"
+  ]
+ },
+ "jobPostingMonitor.state": {
+  "label": "Durum",
+  "samples": [
+   "Yeni",
+   "Kalktı"
+  ]
+ },
+ "jobPostingMonitor.place": {
+  "label": "Yer",
+  "samples": [
+   "Berlin",
+   "EU"
+  ]
+ },
+ "redditKeywordMonitor.post": {
+  "label": "Gönderi",
+  "samples": [
+   "r/freelance, fatura uygulaması?",
+   "r/smallbusiness, vergiler"
+  ]
+ },
+ "redditKeywordMonitor.asks": {
+  "label": "Ne soruyor",
+  "samples": [
+   "Ayda on fatura için hangi uygulama",
+   "Vergi beyanı nasıl verilir"
+  ]
+ },
+ "redditKeywordMonitor.fits": {
+  "label": "Uyuyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "redditKeywordMonitor.why": {
+  "label": "Neden",
+  "samples": [
+   "Araç arıyor",
+   "Başka konu"
+  ]
+ },
+ "brandMentionMonitor.says": {
+  "label": "Ne diyor",
+  "samples": [
+   "\"Tidewell bana bir saat kazandırdı.\"",
+   "\"Tidewell desteği yanıt vermedi.\""
+  ]
+ },
+ "brandMentionMonitor.kind": {
+  "label": "Tür",
+  "samples": [
+   "Övgü",
+   "Şikâyet"
+  ]
+ },
+ "brandMentionMonitor.tone": {
+  "label": "Ton",
+  "samples": [
+   "İyi",
+   "Kötü"
+  ]
+ },
+ "brandMentionMonitor.place": {
+  "label": "Yer",
+  "samples": [
+   "Reddit",
+   "Trustpilot"
+  ]
+ },
+ "brandMentionMonitor.date": {
+  "label": "Tarih",
+  "samples": [
+   "2026-12-28",
+   "2026-12-26"
+  ]
+ },
+ "tenderMonitor.tender": {
+  "label": "İhale",
+  "samples": [
+   "Ofis temizliği, 3 bina",
+   "Okul temizliği"
+  ]
+ },
+ "tenderMonitor.buyer": {
+  "label": "İdare",
+  "samples": [
+   "Belediye",
+   "İl müdürlüğü"
+  ]
+ },
+ "tenderMonitor.deadline": {
+  "label": "Son tarih",
+  "samples": [
+   "2027-01-18",
+   "2027-01-22"
+  ]
+ },
+ "tenderMonitor.value": {
+  "label": "Bedel",
+  "samples": [
+   "180000",
+   "640000"
+  ]
+ },
+ "tenderMonitor.fits": {
+  "label": "Uyuyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "tenderMonitor.why": {
+  "label": "Neden",
+  "samples": [
+   "Bölge ve büyüklük uygun",
+   "Çok büyük"
+  ]
+ },
+ "accountLimits.account": {
+  "label": "Hesap",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountLimits.state": {
+  "label": "Durum",
+  "samples": [
+   "İyi",
+   "Önerilmiyor"
+  ]
+ },
+ "accountLimits.non_followers": {
+  "label": "Takip etmeyenler, %",
+  "samples": [
+   "46",
+   "12"
+  ]
+ },
+ "accountLimits.last_month": {
+  "label": "Geçen ay, %",
+  "samples": [
+   "44",
+   "39"
+  ]
+ },
+ "accountLimits.says": {
+  "label": "Instagram ne diyor",
+  "samples": [
+   "-",
+   "Bir gönderi kurallara aykırı"
+  ]
+ },
+ "releaseNotesWatch.date": {
+  "label": "Tarih",
+  "samples": [
+   "2026-12-18",
+   "2026-12-12"
+  ]
+ },
+ "releaseNotesWatch.release": {
+  "label": "Sürüm",
+  "samples": [
+   "Payments API v4",
+   "Mailer 2.8"
+  ]
+ },
+ "releaseNotesWatch.needs_work": {
+  "label": "İş gerekiyor",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "releaseNotesWatch.change": {
+  "label": "Ne değişiyor",
+  "samples": [
+   "Eski webhook biçimi kalkıyor",
+   "Yeni panel"
+  ]
+ },
+ "releaseNotesWatch.until": {
+  "label": "Son gün",
+  "samples": [
+   "2027-06-30",
+   "-"
+  ]
+ },
+ "checkoutTestByCountry.country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "checkoutTestByCountry.stopped_at": {
+  "label": "Durduğu adım",
+  "samples": [
+   "-",
+   "Kargo"
+  ]
+ },
+ "checkoutTestByCountry.result": {
+  "label": "Sonuç",
+  "samples": [
+   "Tüm adımlar çalışıyor",
+   "Bu ülkeye kargo yok"
+  ]
+ },
+ "checkoutTestByCountry.currency": {
+  "label": "Para birimi",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "checkoutTestByCountry.payment": {
+  "label": "Ödeme yöntemleri",
+  "samples": [
+   "Visa, PayPal, Klarna",
+   "Visa, Pix"
+  ]
+ },
+ "cookieBannerCheckByCountry.country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "cookieBannerCheckByCountry.banner": {
+  "label": "Bildirim",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "cookieBannerCheckByCountry.refuse_clicks": {
+  "label": "Reddetme tıkları",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_before": {
+  "label": "Önceki izleyiciler",
+  "samples": [
+   "0",
+   "6"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_after": {
+  "label": "Redden sonraki izleyiciler",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "isMySiteBlocked.country": {
+  "label": "Ülke",
+  "samples": [
+   "Almanya",
+   "Brezilya"
+  ]
+ },
+ "isMySiteBlocked.stage": {
+  "label": "Durduğu yer",
+  "samples": [
+   "page",
+   "network"
+  ]
+ },
+ "isMySiteBlocked.result": {
+  "label": "Sonuç",
+  "samples": [
+   "Açılıyor",
+   "Engelli"
+  ]
+ },
+ "isMySiteBlocked.evidence": {
+  "label": "Kanıt",
+  "samples": [
+   "200 OK",
+   "ERR_CONNECTION_RESET"
+  ]
+ },
+ "clickTestWebApp.check": {
+  "label": "Denetim",
+  "samples": [
+   "Sonuçsuz arama",
+   "Sepetten geri dönüş"
+  ]
+ },
+ "clickTestWebApp.result": {
+  "label": "Sonuç",
+  "samples": [
+   "Geçti",
+   "Kaldı"
+  ]
+ },
+ "clickTestWebApp.happened": {
+  "label": "Ne oldu",
+  "samples": [
+   "İpucu gösteriyor",
+   "Sepet boş"
+  ]
+ },
+ "signupFlowTest.case": {
+  "label": "Durum",
+  "samples": [
+   "O'Brien",
+   "64 karakterlik parola"
+  ]
+ },
+ "signupFlowTest.stopped_at": {
+  "label": "Durduğu adım",
+  "samples": [
+   "-",
+   "Form"
+  ]
+ },
+ "signupFlowTest.result": {
+  "label": "Sonuç",
+  "samples": [
+   "Çalışıyor",
+   "Parola çok uzun"
+  ]
+ },
+ "brokenLinkCheck.on_page": {
+  "label": "Bulunduğu sayfa",
+  "samples": [
+   "/guide",
+   "/links"
+  ]
+ },
+ "brokenLinkCheck.link": {
+  "label": "Bağlantı",
+  "samples": [
+   "Beden tablosu",
+   "Onarım videosu"
+  ]
+ },
+ "brokenLinkCheck.wrong": {
+  "label": "Sorun",
+  "samples": [
+   "Hata sayfası",
+   "Video kaldırılmış"
+  ]
+ },
+ "brokenLinkCheck.better": {
+  "label": "Daha iyi adres",
+  "samples": [
+   "/size-chart",
+   "-"
+  ]
+ },
+ "formValidationTest.form": {
+  "label": "Form",
+  "samples": [
+   "/contact",
+   "/quote"
+  ]
+ },
+ "formValidationTest.stations": {
+  "label": "Geçilen aşama",
+  "samples": [
+   "3",
+   "2"
+  ]
+ },
+ "formValidationTest.where": {
+  "label": "E-posta nerede",
+  "samples": [
+   "Gelen kutusu",
+   "Spam"
+  ]
+ },
+ "formValidationTest.state": {
+  "label": "Durum",
+  "samples": [
+   "OK",
+   "Spam"
+  ]
+ },
+ "downloadInvoices.supplier": {
+  "label": "Tedarikçi",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "downloadInvoices.date": {
+  "label": "Tarih",
+  "samples": [
+   "2026-12-03",
+   "-"
+  ]
+ },
+ "downloadInvoices.number": {
+  "label": "Numara",
+  "samples": [
+   "INV-2041",
+   "-"
+  ]
+ },
+ "downloadInvoices.total": {
+  "label": "Toplam",
+  "samples": [
+   "84.00 EUR",
+   "-"
+  ]
+ },
+ "downloadInvoices.status": {
+  "label": "Durum",
+  "samples": [
+   "Kaydedildi",
+   "Henüz yok"
+  ]
+ },
+ "downloadAmazonInvoices.date": {
+  "label": "Tarih",
+  "samples": [
+   "2026-12-04",
+   "2026-12-11"
+  ]
+ },
+ "downloadAmazonInvoices.seller": {
+  "label": "Satıcı",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "downloadAmazonInvoices.total": {
+  "label": "Toplam",
+  "samples": [
+   "48.90 EUR",
+   "12.40 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.tax": {
+  "label": "Vergi",
+  "samples": [
+   "7.81 EUR",
+   "1.98 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.note": {
+  "label": "Not",
+  "samples": [
+   "-",
+   "Yalnızca özet"
+  ]
+ },
+ "spreadsheetToWebForm.name": {
+  "label": "Ad",
+  "samples": [
+   "Hill Bakery",
+   "Café Central"
+  ]
+ },
+ "spreadsheetToWebForm.street": {
+  "label": "Sokak",
+  "samples": [
+   "12 Mill Lane",
+   "4 Station Road"
+  ]
+ },
+ "spreadsheetToWebForm.postcode": {
+  "label": "Posta kodu",
+  "samples": [
+   "LS1 4AP",
+   "LS2 7QA"
+  ]
+ },
+ "spreadsheetToWebForm.city": {
+  "label": "Şehir",
+  "samples": [
+   "Leeds",
+   "Leeds"
+  ]
+ },
+ "spreadsheetToWebForm.state": {
+  "label": "Durum",
+  "samples": [
+   "Gönderildi",
+   "Reddedildi"
+  ]
+ },
+ "amazonOrderHistoryToExcel.month": {
+  "label": "Ay",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "amazonOrderHistoryToExcel.spent": {
+  "label": "Harcama",
+  "samples": [
+   "184.20 EUR",
+   "96.75 EUR"
+  ]
+ },
+ "amazonOrderHistoryToExcel.orders": {
+  "label": "Sipariş",
+  "samples": [
+   "6",
+   "3"
+  ]
+ },
+ "amazonOrderHistoryToExcel.largest": {
+  "label": "En pahalı ürün",
+  "samples": [
+   "Ofis koltuğu",
+   "Kitaplar"
+  ]
+ },
+ "replyToGoogleReviews.stars": {
+  "label": "Yıldız",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "replyToGoogleReviews.review": {
+  "label": "Yorum",
+  "samples": [
+   "Şehrin en iyi pastası.",
+   "40 dakika bekledik."
+  ]
+ },
+ "replyToGoogleReviews.needs_you": {
+  "label": "Size bağlı",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyToGoogleReviews.draft": {
+  "label": "Taslak",
+  "samples": [
+   "Teşekkürler, erikli pasta cuma günü dönüyor.",
+   "Beklettiğimiz için özür dileriz."
+  ]
+ },
+ "companyCheckBeforeInterview.topic": {
+  "label": "Konu",
+  "samples": [
+   "Büyüklük",
+   "Bu yıl"
+  ]
+ },
+ "companyCheckBeforeInterview.fact": {
+  "label": "Bilgi",
+  "samples": [
+   "Yaklaşık 80 kişi",
+   "Lizbon'da yeni ofis"
+  ]
+ },
+ "companyCheckBeforeInterview.source": {
+  "label": "Kaynak",
+  "samples": [
+   "kestrel.example/about",
+   "kestrel.example/blog"
+  ]
+ }
+}

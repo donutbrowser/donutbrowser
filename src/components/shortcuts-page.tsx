@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BittenDonut } from "@/components/bitten-donut";
 import { Input } from "@/components/ui/input";
 import { KbdGroup } from "@/components/ui/kbd";
 import { MatchText } from "@/components/ui/match-text";
@@ -322,9 +323,12 @@ export function ShortcutsPage({
         </div>
 
         {sections.length === 0 && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("common.noResults")}
-          </p>
+          <div className="flex flex-col items-start gap-6">
+            <p role="status" className="text-sm text-muted-foreground">
+              {t("common.noResults")}
+            </p>
+            <BittenDonut />
+          </div>
         )}
         {sections.map((section, index) => (
           <motion.section
@@ -340,10 +344,10 @@ export function ShortcutsPage({
               ease: MOTION_EASE_OUT,
             }}
           >
-            <h2 className="text-[11px] tracking-wide text-muted-foreground uppercase">
+            <h2 className="text-xs font-medium text-muted-foreground">
               {section.title}
             </h2>
-            <div className="divide-y divide-border overflow-hidden rounded-md border bg-card">
+            <div className="overflow-hidden rounded-xl bg-foreground/5 py-1">
               {section.rows.map((row) => {
                 const dimmed = chording && !acceptsHeld(row, held);
                 return (

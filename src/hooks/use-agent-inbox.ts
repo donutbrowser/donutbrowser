@@ -88,8 +88,10 @@ export function useAgentInbox({
     const soon = () => {
       if (timer === null) timer = window.setTimeout(read, SETTLE_MS);
     };
-    read();
     const unlisten = INBOX_EVENTS.map((name) => listen(name, soon));
+    void Promise.allSettled(unlisten).then(() => {
+      if (!disposed) read();
+    });
     return () => {
       disposed = true;
       if (timer !== null) window.clearTimeout(timer);

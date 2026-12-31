@@ -1,0 +1,68 @@
+// Closed until the end: written before the new model, opened once.
+%login = hvb3390 l.moreau carbide77 tess.nolan qw3rtz mikael.b jo_anna4 sable.finch grx1182 odessa.v paulk1979 rhett.c zoeymm12 bjorn.a dax_77 imogen.w t.vasquez5 cedric.ol fable90 nils.h klara_s9 umberto.g vix3n hal.jordan2 ingeborg.r solene.m perryw66 arlo.d ximo.v88 brynn.k toivo.l f3nwick gideon.st maelle.r0 kowalski.j wes.t0n ravi.n21 siobhan.e lars_82 deja.p
+%name = Agnes Boris Camille Dorian Esther Fabio Gerda Hamza Ingrid Jasper Katja Leon Mirela Nikos Orla Pascal Regina Stefan Tamara Ulrich Valerie Wilma Xavier Yvonne Zoltan
+%word = anchor basil canyon delta fjord granite hazel indigo jasmine kettle lagoon marble nectar onyx prairie
+## en agency, half sorted | ACME, Borealis, Internal
+ACME< x12 | ACME_{word}_US | facebook.com*?70 US @{day5}
+Borealis< x9 | BOR_{word}_UK | instagram.com*?70 GB @{day5}
+Internal< x5 | int-{name} | slack.com*?80 US @1
+ACME x18 | ACME_{word}_UK | facebook.com*?70 GB @20
+Borealis x14 | BOR_{word}_US | instagram.com*?70 US @21
+Calico x26 | CAL_{word}_US | tiktok.com*?70 US @25
+Calico x8 | CAL_{word}_UK | tiktok.com*?70 GB @25
+Internal | int-{name} | slack.com* US @30
+- | {name}'s machine | US @3
+- | recovery | US @4
+- | {word} | US @5
+- | {name} | US @6
+- | zoom room | zoom.us US @7
+:: Calico = cal, calico
+## zh 店群 导入 | 老店
+抖店 x60 | 抖店-{n3}-{login} | douyin.com*?85 CN @4
+拼多多 x45 | 拼多多_{d5} | pinduoduo.com*?85 CN @6
+老店< x5 | 老店{n} | CN @1
+- | 财务 | CN @2
+- | 小李 | CN @3
+- | 备用机 | CN @8
+- | {word} | US @9
+- | 看一下 | CN @10
+:: 抖店 = 抖店, 抖音
+:: 拼多多 = 拼多多
+## fr des profils sans nom | Divers
+- x180 | Profil {n} | google.fr?50 FR @{day9}
+- x25 | Profil {n} (copie) | FR @{day9}
+Divers< x3 | {word} | FR @1
+Vinted x24 | {hex8} | vinted.fr*?100 FR @40
+- x12 | {hex8} | FR @41
+- | {name} | FR @2
+- | impots | impots.gouv.fr FR @3
+:: Vinted = vinted
+## ru крипта пачками | Биржи
+lz x100 | lz_{n3} | layerzero.network?70 @4
+скролл x50 | scroll-{n3} | scroll.io?70 @6
+Биржи< x4 | {name} биржа | bybit.com*?60 binance.com*?60 RU @1
+кошельки x30 | 0x{hex8} | metamask.io?80 @9
+- | почта основная | RU mail.ru* @2
+- | {name} | RU @3
+- | {word} | RU @5
+- | ща разберусь | RU @7
+:: lz = lz, layerzero
+:: скролл = scroll, скролл
+:: кошельки = metamask, 0x, wallet, кошелек, crypto
+## de Logins ohne Hinweis |
+- x400 | {login}{d2} | google.com?50 amazon.de?20 DE @{day9}
+Kleinanzeigen x60 | {login}{d3} | #kleinanzeigen DE @33
+- x6 | {name} | DE @{day9}
+- | Steuer | elster.de DE @2
+- | Oma | DE @3
+:: Kleinanzeigen = kleinanzeigen
+## en numbers with sites, and mail | Mail
+Etsy x44 | {d5} | etsy.com*?100 google.com?40 US @{day9}
+eBay x38 | {d5} | ebay.com?100 google.com?40 US @{day9}
+- x30 | {d5} | google.com?40 US @{day9}
+Mail< x20 | {login}@gmail.com | google.com*?90 US @1
+Mail x70 | {login}{d2}@gmail.com | google.com*?90 US @44
+- | {name} iPad | US @2
+- | {word} {d2} | US @3
+:: Etsy = etsy
+:: eBay = ebay

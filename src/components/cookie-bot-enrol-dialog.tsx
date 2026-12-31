@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  LuCheck,
   LuChevronRight,
   LuDices,
   LuInfo,
@@ -31,13 +32,14 @@ import {
   preflightFixLabel,
   preflightReason,
   profileTimezone,
-  RemoteHoursMeter,
   resolvedOs,
   scheduleSlots,
   templateErrorMessage,
   weekdayNames,
   weeklyRuns,
 } from "@/components/cookie-bot-shared";
+import { useCreditFormat } from "@/components/credits/credit-format";
+import { SegmentedControl } from "@/components/settings/settings-primitives";
 import {
   AnimatedDisclosureChevron,
   AnimatedDisclosureContent,
@@ -69,10 +71,12 @@ import {
 } from "@/components/ui/tooltip";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { cookieBotScopeFor, useCookieBot } from "@/hooks/use-cookie-bot";
+import { useCredits } from "@/hooks/use-credits";
 import { useSyncPasswordSet } from "@/hooks/use-sync-password";
 import { parseBackendError, translateBackendError } from "@/lib/backend-errors";
 import {
   type CookieBotConflict,
+  type CookieBotLength,
   type CookieBotPreset,
   type CookieBotPresetList,
   type CookieBotSchedule,
@@ -83,6 +87,7 @@ import {
   checkCookieBotConflicts,
   createCookieBotUserTemplate,
   deleteCookieBotUserTemplate,
+  estimateCookieBot,
   getCookieBotPresets,
   getCookieBotUserTemplates,
   isCookieBotPlatform,
@@ -91,6 +96,7 @@ import {
   updateCookieBotUserTemplate,
 } from "@/lib/cookie-bot";
 import { SCHEDULE_BOUNDS } from "@/lib/cookie-bot-limits";
+import { hoursToCredits } from "@/lib/credits";
 import { canUseCookieBot } from "@/lib/entitlements";
 import { MOTION_SPRING_POSITION } from "@/lib/motion";
 import {
@@ -110,15 +116,19 @@ import type { BrowserProfile } from "@/types";
 const FALLBACK_MAX_MINUTES = 40;
 
 /**
- * The server's schedule bounds. Mirrored, never re-declared: see
+ * The bounds of a server that does not publish its own: see
  * `src/lib/cookie-bot-limits.ts` and the test that pins them.
  */
-const {
-  minMaxMinutes: MIN_MAX_MINUTES,
-  maxMaxMinutes: MAX_MAX_MINUTES,
-  minSites: MIN_SITES,
-  maxSites: MAX_SITES,
-} = SCHEDULE_BOUNDS;
+const { minMaxMinutes: MIN_MAX_MINUTES, minSites: MIN_SITES } = SCHEDULE_BOUNDS;
+
+/** The length a new schedule starts with, by the server's name for it. */
+const DEFAULT_LENGTH = "standard";
+/** Typing in the form settles before the price is asked again. */
+const ESTIMATE_DELAY_MS = 250;
+/** Profiles whose own plan is priced; the others cost their average. */
+const MAX_ASKED = 20;
+/** Drawn times of one profile stay apart by a visit, up to this. */
+const LONGEST_GAP_MINUTES = 120;
 
 /**
  * The two bounds the server publishes in `presets().limits` and nothing else
@@ -257,7 +267,7 @@ export function CookieBotEnrolDialog({
   onOpenProfileSync,
   onAssignProxy,
 }: CookieBotEnrolDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useCloudAuth();
   // The same entitlement answer every other consumer of the shared store
   // passes; see the note in cookie-bot-page.tsx.
@@ -266,6 +276,8 @@ export function CookieBotEnrolDialog({
     schedules: enrolledSchedules,
     refresh: refreshCookieBot,
   } = useCookieBot(canUseCookieBot(user), cookieBotScopeFor(user));
+  const { balance } = useCredits(canUseCookieBot(user));
+  const creditFormat = useCreditFormat();
   const canReplaceOthers =
     !user?.teamId || user.teamRole === "owner" || user.teamRole === "admin";
 
@@ -274,6 +286,13 @@ export function CookieBotEnrolDialog({
   const presetList = useMemo(() => presets?.presets ?? [], [presets]);
   const templateList = useMemo(() => presets?.templates ?? [], [presets]);
   const defaultPreset = useMemo(() => pickDefaultPreset(presets), [presets]);
+  const lengths = useMemo(() => presets?.lengths ?? [], [presets]);
+  const warmups = presets?.warmups ?? [];
+  // A server with lengths needs no preset: the length says it all.
+  const byLength = lengths.length > 0;
+  const maxMinutesLimit =
+    presets?.limits?.max_minutes ?? SCHEDULE_BOUNDS.maxMaxMinutes;
+  const maxSites = presets?.limits?.max_sites ?? SCHEDULE_BOUNDS.maxSites;
   const maxSlots = presets?.limits?.max_slots ?? FALLBACK_MAX_SLOTS;
   const maxNameLength =
     presets?.limits?.max_template_name_length ?? FALLBACK_MAX_TEMPLATE_NAME;
@@ -341,6 +360,12 @@ export function CookieBotEnrolDialog({
   const [templateId, setTemplateId] = useState("");
   const [sitesText, setSitesText] = useState("");
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [timesOpen, setTimesOpen] = useState(false);
+  const [sitesOpen, setSitesOpen] = useState(false);
+  /** The days of a warm-up plan; null goes on until somebody stops it. */
+  const [warmupDays, setWarmupDays] = useState<number | null>(null);
+  /** Credits for one profile, on average. */
+  const [estimate, setEstimate] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [fixingId, setFixingId] = useState<string | null>(null);
   const [conflict, setConflict] = useState<ConflictNotice | null>(null);
@@ -363,7 +388,7 @@ export function CookieBotEnrolDialog({
   const slotGap = Math.max(
     MIN_SLOT_GAP_MINUTES,
     Number.isFinite(maxMinutes)
-      ? Math.min(Math.round(maxMinutes), MAX_MAX_MINUTES)
+      ? Math.min(Math.round(maxMinutes), LONGEST_GAP_MINUTES)
       : 0,
   );
 
@@ -392,13 +417,22 @@ export function CookieBotEnrolDialog({
   useEffect(() => {
     if (!isOpen) return;
     setPreset(existing?.preset ?? defaultPreset?.id ?? "");
+    const usual =
+      lengths.find((length) => length.id === DEFAULT_LENGTH) ?? lengths[0];
     setMaxMinutes(
       existing?.max_minutes ??
+        usual?.minutes ??
         defaultPreset?.typical_minutes ??
         FALLBACK_MAX_MINUTES,
     );
+    setWarmupDays(
+      existing?.warmup?.state === "active" ? existing.warmup.days : null,
+    );
+    setEstimate(null);
     setMaxMinutesTouched(Boolean(existing));
-    const storedTemplate = existing?.template_id ?? "";
+    // A new schedule has sites from the start: a list that Donut keeps.
+    const storedTemplate =
+      existing?.template_id ?? (existing ? "" : (templateList[0]?.id ?? ""));
     setTemplateId(storedTemplate);
     setSource(
       storedTemplate
@@ -409,17 +443,19 @@ export function CookieBotEnrolDialog({
     );
     setSitesText((existing?.sites ?? []).join("\n"));
     setAdjustOpen(false);
+    setTimesOpen(false);
+    setSitesOpen(!storedTemplate && !existing);
     setConflict(null);
     setConflictAcknowledged(false);
     setIsSaving(false);
-  }, [isOpen, existing, defaultPreset]);
+  }, [isOpen, existing, defaultPreset, lengths, templateList]);
 
   // Switching depth moves the cap with it, until the operator sets their own.
   useEffect(() => {
-    if (maxMinutesTouched) return;
+    if (maxMinutesTouched || byLength) return;
     const chosen = presetList.find((p) => p.id === preset);
     if (chosen?.typical_minutes) setMaxMinutes(chosen.typical_minutes);
-  }, [preset, presetList, maxMinutesTouched]);
+  }, [preset, presetList, maxMinutesTouched, byLength]);
 
   const syncPasswordSet = useSyncPasswordSet();
   const targets: EnrolTarget[] = useMemo(
@@ -538,7 +574,7 @@ export function CookieBotEnrolDialog({
     userTemplates !== null &&
     chosenSaved === null;
 
-  const sitesTooMany = !usingTemplate && sites.length > MAX_SITES;
+  const sitesTooMany = !usingTemplate && sites.length > maxSites;
   // v1 browses the user's declared sites and nothing else, so an empty list is
   // not a schedule the server can accept — it 400s with COOKIE_BOT_SITE_LIMIT
   // and, before this, `canSubmit` did not ask. The three-click happy path
@@ -551,7 +587,7 @@ export function CookieBotEnrolDialog({
   const maxMinutesValid =
     Number.isFinite(maxMinutes) &&
     maxMinutes >= MIN_MAX_MINUTES &&
-    maxMinutes <= MAX_MAX_MINUTES;
+    maxMinutes <= maxMinutesLimit;
   const presetsUnavailable = presets === null;
 
   // A week's machine time from the operator's own numbers, summed across every
@@ -563,12 +599,34 @@ export function CookieBotEnrolDialog({
     : weeklyRuns(wireSlots);
   const weeklyHours = (runsPerWeek * maxMinutes) / 60;
   const remainingHours = quota?.remaining_hours ?? null;
+  const weeklyCredits = hoursToCredits(weeklyHours, balance);
   const overBudget =
-    remainingHours !== null && weeklyHours > remainingHours && !isEdit;
+    !isEdit &&
+    (balance
+      ? !balance.unlimited && weeklyCredits > balance.left
+      : remainingHours !== null && weeklyHours > remainingHours);
+  const weekEstimate = () => {
+    if (balance) {
+      const n = creditFormat.amount(weeklyCredits);
+      const left = creditFormat.credits(balance.left);
+      if (balance.unlimited) return t("credits.botWeek", n);
+      return overBudget
+        ? t("credits.botWeekOver", { ...n, left })
+        : t("credits.botWeekOf", { ...n, left });
+    }
+    const hours = formatHours(weeklyHours);
+    if (remainingHours === null)
+      return t("cookieBot.hours.estimateOnly", { hours });
+    const remaining = formatHours(remainingHours);
+    return overBudget
+      ? t("cookieBot.hours.estimateOverBudget", { hours, remaining })
+      : t("cookieBot.hours.estimate", { hours, remaining });
+  };
 
+  const canWarmUp = warmups.length > 0;
   const canSubmit =
     eligible.length > 0 &&
-    preset.length > 0 &&
+    (byLength || preset.length > 0) &&
     slotCount > 0 &&
     !slotsIncomplete &&
     !hasDuplicateSlot &&
@@ -626,7 +684,8 @@ export function CookieBotEnrolDialog({
         days_mask: calendar[0].days_mask,
         slots: calendar,
         timezone: profileTimezone(profile),
-        preset,
+        ...(byLength ? {} : { preset }),
+        ...(canWarmUp ? { warmup_days: warmupDays } : {}),
         // A template stands IN FOR the site list. The server refuses a body
         // carrying both, so the unused half is sent empty rather than stale.
         template_id: usingTemplate ? templateId : undefined,
@@ -639,12 +698,69 @@ export function CookieBotEnrolDialog({
       useOwnTimes,
       ownCalendar,
       preset,
+      byLength,
+      canWarmUp,
+      warmupDays,
       maxMinutes,
       sites,
       usingTemplate,
       templateId,
     ],
   );
+
+  // Profiles with the same days and length cost the same. A warm-up plan is
+  // different for each, so more of them are asked.
+  const asked = eligible.slice(0, warmupDays === null ? 1 : MAX_ASKED);
+  const question =
+    isOpen && byLength && !sitesTooFew && !sitesTooMany
+      ? JSON.stringify(
+          asked.flatMap(({ profile }) => {
+            const schedule = buildInput(profile);
+            return schedule ? [{ profileId: profile.id, schedule }] : [];
+          }),
+        )
+      : "[]";
+  useEffect(() => {
+    const list = JSON.parse(question) as {
+      profileId: string;
+      schedule: CookieBotScheduleInput;
+    }[];
+    if (list.length === 0) return;
+    let live = true;
+    const timer = window.setTimeout(() => {
+      Promise.all(
+        list.map(async ({ profileId, schedule }) => {
+          const price = await estimateCookieBot(profileId, schedule);
+          return (
+            (schedule.warmup_days
+              ? price?.warmup_credits
+              : price?.credits_per_month) ?? null
+          );
+        }),
+      ).then(
+        (prices) => {
+          if (!live) return;
+          const known = prices.filter((price) => price !== null);
+          setEstimate(
+            known.length === list.length
+              ? known.reduce((sum, price) => sum + price, 0) / known.length
+              : null,
+          );
+        },
+        () => {
+          if (live) setEstimate(null);
+        },
+      );
+    }, ESTIMATE_DELAY_MS);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [question]);
+  const cost = estimate === null ? null : estimate * eligible.length;
+  const tooDear = balance
+    ? !balance.unlimited && cost !== null && cost > balance.left
+    : false;
 
   const submit = useCallback(
     async (acknowledge: boolean, only?: string[]) => {
@@ -744,7 +860,7 @@ export function CookieBotEnrolDialog({
       if (check.fix !== "sync") return;
       setFixingId(profile.id);
       try {
-        await enableProfileSync(profile.id);
+        await enableProfileSync(profile);
       } catch (error) {
         showErrorToast(
           parseBackendError(error)
@@ -763,23 +879,27 @@ export function CookieBotEnrolDialog({
   const title = isEdit
     ? t("cookieBot.enrol.editTitle")
     : single
-      ? t("cookieBot.enrol.titleOne", { name: single.name })
-      : t("cookieBot.enrol.titleCount", { count: profiles.length });
+      ? t("cookieBot.plan.titleOne", { name: single.name })
+      : t("cookieBot.plan.titleCount", { count: profiles.length });
 
-  // One complete sentence per cadence rather than a label spliced into a
-  // fragment: "Runs Nightly at 02:00" only reads correctly in English, and a
-  // translator needs the whole clause to reorder. A calendar with more than one
-  // start time has no single hour to name, so it gets its own sentence instead
-  // of the first slot's time standing in for all of them.
   const oneSlot = !useOwnTimes && wireSlots.length === 1;
   const cadenceId = oneSlot ? cadenceForMask(wireSlots[0].days_mask) : null;
-  const summaryKey = useOwnTimes
-    ? "cookieBot.enrol.summaryOwnTimes"
-    : !oneSlot
-      ? "cookieBot.enrol.summarySlots"
-      : cadenceId
-        ? `cookieBot.enrol.summary${cadenceId[0].toUpperCase()}${cadenceId.slice(1)}`
-        : "cookieBot.enrol.summaryCustom";
+  const cadenceLabel = cadenceId
+    ? t(
+        `cookieBot.enrol.cadence${cadenceId[0].toUpperCase()}${cadenceId.slice(1)}`,
+      )
+    : t("cookieBot.enrol.cadenceCustom", {
+        count: oneSlot ? nightsPerWeek(wireSlots[0].days_mask) : 0,
+      });
+  const chosenList = templateList.find((item) => item.id === templateId);
+  const siteLine =
+    source === "template" && chosenList
+      ? listName(t, chosenList)
+      : source === "saved" && chosenSaved
+        ? chosenSaved.name
+        : source === "own" && sites.length > 0
+          ? t("cookieBot.enrol.listSites", { count: sites.length })
+          : t("cookieBot.plan.pickSites");
 
   return (
     <Dialog
@@ -791,55 +911,12 @@ export function CookieBotEnrolDialog({
       <DialogContent className="flex max-h-[80vh] max-w-lg flex-col">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             {t("cookieBot.enrol.description")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-          {/* The whole default, said once, as one sentence. One key, not five
-              fragments: a translator has to be free to reorder it. */}
-          <p
-            data-slot="cookie-bot-enrol-summary"
-            className="text-sm tabular-nums text-foreground"
-          >
-            {t(summaryKey, {
-              count: oneSlot
-                ? nightsPerWeek(wireSlots[0].days_mask)
-                : runsPerWeek,
-              time: minutesToClock(firstMinute),
-              minutes: Math.round(maxMinutes),
-            })}
-          </p>
-
-          <div className="flex flex-col gap-1">
-            <p
-              className={cn(
-                "text-xs tabular-nums",
-                overBudget ? "text-warning-text" : "text-muted-foreground",
-              )}
-            >
-              {remainingHours === null
-                ? t("cookieBot.hours.estimateOnly", {
-                    hours: formatHours(weeklyHours),
-                  })
-                : overBudget
-                  ? t("cookieBot.hours.estimateOverBudget", {
-                      hours: formatHours(weeklyHours),
-                      remaining: formatHours(remainingHours),
-                    })
-                  : t("cookieBot.hours.estimate", {
-                      hours: formatHours(weeklyHours),
-                      remaining: formatHours(remainingHours),
-                    })}
-            </p>
-            <RemoteHoursMeter
-              quota={quota}
-              isLoading={false}
-              variant="inline"
-            />
-          </div>
-
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
           {blocked.length > 0 && (
             <div className="flex flex-col gap-2 rounded-xl bg-warning/10 p-3">
               <p className="text-xs font-medium text-warning-text">
@@ -887,7 +964,67 @@ export function CookieBotEnrolDialog({
             </div>
           )}
 
-          <Field label={t("cookieBot.enrol.calendarLabel")}>
+          {canWarmUp && (
+            <Field label={t("cookieBot.plan.label")}>
+              <SegmentedControl
+                slot="cookie-bot-plan"
+                label={t("cookieBot.plan.label")}
+                value={warmupDays ?? 0}
+                onValueChange={(days) => {
+                  setWarmupDays(days || null);
+                }}
+                options={[
+                  { value: 0, label: t("cookieBot.plan.keep") },
+                  ...warmups.map((days) => ({
+                    value: days,
+                    label: t("cookieBot.plan.days", { count: days }),
+                  })),
+                ]}
+              />
+              <p className="text-xs text-muted-foreground">
+                {warmupDays === null
+                  ? t("cookieBot.plan.keepHint")
+                  : t("cookieBot.plan.warmupHint", { count: warmupDays })}
+              </p>
+            </Field>
+          )}
+
+          {byLength && (
+            <Field label={t("cookieBot.plan.length")}>
+              <SegmentedControl
+                slot="cookie-bot-length"
+                label={t("cookieBot.plan.length")}
+                value={maxMinutes}
+                onValueChange={(minutes) => {
+                  setMaxMinutesTouched(true);
+                  setMaxMinutes(minutes);
+                }}
+                options={lengthChoices(lengths, maxMinutes).map((minutes) => ({
+                  value: minutes,
+                  label: lengthLabel(minutes, i18n.language),
+                }))}
+              />
+            </Field>
+          )}
+
+          <Setting
+            slot="cookie-bot-times-setting"
+            label={t("cookieBot.enrol.calendarLabel")}
+            value={
+              <span
+                data-slot="cookie-bot-enrol-summary"
+                className="tabular-nums"
+              >
+                {useOwnTimes
+                  ? t("cookieBot.plan.ownTimes")
+                  : oneSlot
+                    ? `${cadenceLabel}, ${minutesToClock(firstMinute)}`
+                    : t("cookieBot.plan.timesAWeek", { count: runsPerWeek })}
+              </span>
+            }
+            open={timesOpen || slotsIncomplete || hasDuplicateSlot}
+            onOpen={setTimesOpen}
+          >
             {bulk && (
               <label
                 htmlFor={ownTimesId}
@@ -967,13 +1104,15 @@ export function CookieBotEnrolDialog({
                 {t("cookieBot.enrol.timeHint")}
               </p>
             </div>
-          </Field>
+          </Setting>
 
-          {/* Sites is not an adjustment: v1 browses one declared list and
-              nothing else, so it is the one input without which there is no
-              run. It sat inside the collapsed "Adjust schedule" disclosure,
-              which made the default path a form the server always refused. */}
-          <Field label={t("cookieBot.enrol.sitesLabel")}>
+          <Setting
+            slot="cookie-bot-sites-setting"
+            label={t("cookieBot.enrol.sitesLabel")}
+            value={siteLine}
+            open={sitesOpen}
+            onOpen={setSitesOpen}
+          >
             <AnimatedTabs
               value={source}
               onValueChange={(value) => {
@@ -1022,6 +1161,7 @@ export function CookieBotEnrolDialog({
                     sites={sites}
                     tooMany={sitesTooMany}
                     tooFew={sitesTooFew}
+                    maxSites={maxSites}
                     maxNameLength={maxNameLength}
                     onSaved={(created) => {
                       setUserTemplates((current) => [
@@ -1058,69 +1198,71 @@ export function CookieBotEnrolDialog({
                 )}
               </div>
             </AutoHeight>
-          </Field>
+          </Setting>
 
-          <div className="rounded-xl bg-foreground/5">
-            <button
-              type="button"
-              onClick={() => {
-                setAdjustOpen((open) => !open);
-              }}
-              aria-expanded={adjustOpen}
-              className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-foreground transition-colors duration-100 hover:bg-foreground/5"
-            >
-              <AnimatedDisclosureChevron open={adjustOpen}>
-                <LuChevronRight className="size-3.5" />
-              </AnimatedDisclosureChevron>
-              {t("cookieBot.enrol.adjust")}
-            </button>
-
-            <AutoHeight deps={[adjustOpen, presetList.length]}>
-              <AnimatedDisclosureContent
-                open={adjustOpen}
-                className="flex flex-col gap-3 border-t border-foreground/8 px-3 py-3"
+          {!byLength && (
+            <div className="rounded-xl bg-foreground/5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAdjustOpen((open) => !open);
+                }}
+                aria-expanded={adjustOpen}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-foreground transition-colors duration-100 hover:bg-foreground/5"
               >
-                <Field label={t("cookieBot.enrol.maxMinutesLabel")}>
-                  <Input
-                    type="number"
-                    min={MIN_MAX_MINUTES}
-                    max={MAX_MAX_MINUTES}
-                    value={String(maxMinutes)}
-                    onChange={(event) => {
-                      setMaxMinutesTouched(true);
-                      setMaxMinutes(Number(event.target.value));
-                    }}
-                    variant="soft"
-                    className="h-8 w-24 tabular-nums"
-                  />
-                </Field>
+                <AnimatedDisclosureChevron open={adjustOpen}>
+                  <LuChevronRight className="size-3.5" />
+                </AnimatedDisclosureChevron>
+                {t("cookieBot.enrol.adjust")}
+              </button>
 
-                {presetList.length > 0 && (
-                  <Field label={t("cookieBot.enrol.intensityLabel")}>
-                    <AnimatedTabs
-                      value={preset}
-                      onValueChange={(value) => {
-                        setPreset(value);
-                        setMaxMinutesTouched(false);
+              <AutoHeight deps={[adjustOpen, presetList.length]}>
+                <AnimatedDisclosureContent
+                  open={adjustOpen}
+                  className="flex flex-col gap-3 border-t border-foreground/8 px-3 py-3"
+                >
+                  <Field label={t("cookieBot.enrol.maxMinutesLabel")}>
+                    <Input
+                      type="number"
+                      min={MIN_MAX_MINUTES}
+                      max={maxMinutesLimit}
+                      value={String(maxMinutes)}
+                      onChange={(event) => {
+                        setMaxMinutesTouched(true);
+                        setMaxMinutes(Number(event.target.value));
                       }}
-                    >
-                      <AnimatedTabsList>
-                        {presetList.map((item) => (
-                          <AnimatedTabsTrigger
-                            key={item.id}
-                            value={item.id}
-                            className="h-7 px-2.5 text-xs"
-                          >
-                            {presetLabel(t, item)}
-                          </AnimatedTabsTrigger>
-                        ))}
-                      </AnimatedTabsList>
-                    </AnimatedTabs>
+                      variant="soft"
+                      className="h-8 w-24 tabular-nums"
+                    />
                   </Field>
-                )}
-              </AnimatedDisclosureContent>
-            </AutoHeight>
-          </div>
+
+                  {presetList.length > 0 && (
+                    <Field label={t("cookieBot.enrol.intensityLabel")}>
+                      <AnimatedTabs
+                        value={preset}
+                        onValueChange={(value) => {
+                          setPreset(value);
+                          setMaxMinutesTouched(false);
+                        }}
+                      >
+                        <AnimatedTabsList>
+                          {presetList.map((item) => (
+                            <AnimatedTabsTrigger
+                              key={item.id}
+                              value={item.id}
+                              className="h-7 px-2.5 text-xs"
+                            >
+                              {presetLabel(t, item)}
+                            </AnimatedTabsTrigger>
+                          ))}
+                        </AnimatedTabsList>
+                      </AnimatedTabs>
+                    </Field>
+                  )}
+                </AnimatedDisclosureContent>
+              </AutoHeight>
+            </div>
+          )}
 
           {presetsUnavailable && (
             <div className="flex items-center gap-2">
@@ -1216,8 +1358,48 @@ export function CookieBotEnrolDialog({
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <Button variant="outline" size="sm" onClick={onClose}>
+            <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-3 pt-1">
+              <div
+                data-slot="cookie-bot-price"
+                className="mr-auto flex min-w-0 flex-col gap-0.5"
+              >
+                {cost !== null ? (
+                  <>
+                    <span className="text-lg leading-tight font-medium tabular-nums">
+                      {t(
+                        warmupDays === null
+                          ? "cookieBot.plan.perMonth"
+                          : "cookieBot.plan.perPlan",
+                        creditFormat.amount(cost),
+                      )}
+                    </span>
+                    {balance && !balance.unlimited && (
+                      <span
+                        className={cn(
+                          "text-xs tabular-nums",
+                          tooDear
+                            ? "text-warning-text"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {t("credits.left", creditFormat.amount(balance.left))}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span
+                    className={cn(
+                      "text-xs tabular-nums",
+                      overBudget
+                        ? "text-warning-text"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {weekEstimate()}
+                  </span>
+                )}
+              </div>
+              <Button variant="ghost" size="sm" onClick={onClose}>
                 {t("common.buttons.cancel")}
               </Button>
               <RippleButton
@@ -1239,7 +1421,7 @@ export function CookieBotEnrolDialog({
                   duplicateSlot: hasDuplicateSlot,
                   overSlotCap: slotCount > maxSlots,
                   maxSlots,
-                  needsPreset: preset.length === 0,
+                  needsPreset: !byLength && preset.length === 0,
                 })}
               </RippleButton>
             </div>
@@ -1247,6 +1429,77 @@ export function CookieBotEnrolDialog({
         </StepTransition>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The lengths on offer, and the one a stored schedule has beside them. */
+function lengthChoices(lengths: CookieBotLength[], current: number): number[] {
+  const minutes = new Set(lengths.map((length) => length.minutes));
+  if (Number.isFinite(current)) minutes.add(current);
+  return [...minutes].sort((a, b) => a - b);
+}
+
+/** "20 min", or "3 hr" when it is whole hours. */
+function lengthLabel(minutes: number, language: string): string {
+  const hours = minutes >= 60 && minutes % 60 === 0;
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: hours ? "hour" : "minute",
+    unitDisplay: "short",
+  }).format(hours ? minutes / 60 : minutes);
+}
+
+function listName(
+  t: ReturnType<typeof useTranslation>["t"],
+  template: CookieBotTemplate,
+): string {
+  const keys = TEMPLATE_LABEL_KEYS[template.id];
+  return keys ? t(keys.name) : (template.name ?? template.id);
+}
+
+/** One line that says what is set, and opens to change it. */
+function Setting({
+  slot,
+  label,
+  value,
+  open,
+  onOpen,
+  children,
+}: {
+  slot: string;
+  label: string;
+  value: ReactNode;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div data-slot={slot} className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          onOpen(!open);
+        }}
+        className="-mx-2 flex h-9 cursor-pointer items-center gap-3 rounded-lg px-2 text-left text-sm hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span className="w-28 shrink-0 text-xs font-medium text-muted-foreground">
+          {label}
+        </span>
+        <span className="min-w-0 flex-1 truncate">{value}</span>
+        <AnimatedDisclosureChevron open={open}>
+          <LuChevronRight className="size-3.5 text-muted-foreground" />
+        </AnimatedDisclosureChevron>
+      </button>
+      <AutoHeight deps={[open]}>
+        <AnimatedDisclosureContent
+          open={open}
+          className="flex flex-col gap-1.5 pt-2"
+        >
+          {children}
+        </AnimatedDisclosureContent>
+      </AutoHeight>
+    </div>
   );
 }
 
@@ -1437,6 +1690,7 @@ function OwnSitesPanel({
   sites,
   tooMany,
   tooFew,
+  maxSites,
   maxNameLength,
   onSaved,
 }: {
@@ -1445,6 +1699,7 @@ function OwnSitesPanel({
   sites: string[];
   tooMany: boolean;
   tooFew: boolean;
+  maxSites: number;
   maxNameLength: number;
   onSaved: (created: CookieBotUserTemplate) => void;
 }) {
@@ -1487,7 +1742,7 @@ function OwnSitesPanel({
         )}
       >
         {tooMany
-          ? t("cookieBot.enrol.sitesTooMany", { max: MAX_SITES })
+          ? t("cookieBot.enrol.sitesTooMany", { max: maxSites })
           : tooFew
             ? t("cookieBot.enrol.sitesRequired")
             : t("cookieBot.enrol.sitesHint", { count: sites.length })}
@@ -1592,16 +1847,19 @@ function CuratedPanel({
               onSelect(template.id);
             }}
             className={cn(
-              "flex w-full cursor-pointer flex-col gap-0.5 rounded-md border px-3 py-2 text-left transition-colors duration-100",
+              "flex w-full cursor-pointer flex-col gap-0.5 rounded-lg px-3 py-2 text-left transition-colors duration-100",
               selected
-                ? "border-primary/50 bg-primary/8"
-                : "border-border hover:bg-foreground/5",
+                ? "row-chosen row-text"
+                : "bg-foreground/5 hover:bg-foreground/8",
             )}
           >
             <span className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
-                {keys ? t(keys.name) : (template.name ?? template.id)}
+                {listName(t, template)}
               </span>
+              {selected && (
+                <LuCheck aria-hidden="true" className="size-3.5 shrink-0" />
+              )}
               <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                 {t("cookieBot.enrol.listSites", {
                   count: template.site_count,
@@ -1790,8 +2048,8 @@ function SavedPanel({
           <div
             key={template.id}
             className={cn(
-              "flex items-center gap-1 rounded-md border pl-3 pr-1 transition-colors duration-100",
-              selected ? "border-primary/50 bg-primary/8" : "border-border",
+              "flex items-center gap-1 rounded-lg pl-3 pr-1 transition-colors duration-100",
+              selected ? "row-chosen row-text" : "bg-foreground/5",
             )}
           >
             <button
@@ -1805,6 +2063,9 @@ function SavedPanel({
               <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
                 {template.name}
               </span>
+              {selected && (
+                <LuCheck aria-hidden="true" className="size-3.5 shrink-0" />
+              )}
               <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                 {t("cookieBot.enrol.listSites", {
                   count: template.sites.length,
@@ -1944,7 +2205,7 @@ function confirmLabel(
       total: state.total,
     });
   }
-  return t("cookieBot.enrol.confirm");
+  return t("cookieBot.plan.start");
 }
 
 function presetLabel(

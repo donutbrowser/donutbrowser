@@ -17,6 +17,9 @@ export const COACH_ANCHORS = [
   "profile-search",
   "new-profile",
   "group-strip",
+  "profile-view",
+  "tile",
+  "tile-size",
   "column-state",
   "column-proxy",
   "column-ext",
@@ -26,6 +29,8 @@ export const COACH_ANCHORS = [
   "row-dns",
   "row-inspect",
   "row-launch",
+  "row-proxy",
+  "row-status",
 ] as const;
 
 export type CoachAnchorId = (typeof COACH_ANCHORS)[number];

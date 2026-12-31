@@ -1,7 +1,9 @@
 [package]
 name = "donutbrowser"
 version = "0.38.0"
-description = "The Most Private Anti-Detect Browser"
+description = "The most private anti-detect browser"
+homepage = "https://donutbrowser.com"
+repository = "https://github.com/donutbrowser/donutbrowser"
 authors = ["zhom@github"]
 edition = "2021"
 default-run = "donutbrowser"
@@ -86,12 +88,16 @@ msi-extract = "0"
 
 uuid = { version = "1.30", features = ["v4", "serde"] }
 url = "2.5"
+# Names of profiles are compared without accents (src/group_suggestions). `url`
+# brings it already.
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 blake3 = "1"
 globset = "0.4"
 mime_guess = "2"
 urlencoding = "2.1"
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
+cron = "0.17"
 axum = { version = "0.8.9", features = ["ws"] }
 tower-http = { version = "0.7", features = ["cors"] }
 rand = "0.10.5"
@@ -104,6 +110,10 @@ cbc = "0.2"
 ring = "0.17"
 subtle = "2"
 sha2 = "0.11"
+# The group of CPace (`access::cpace`). `boringtun` brings the same version.
+curve25519-dalek = "4.1"
+# Digits and keys of a pairing leave the memory when they are done.
+zeroize = { version = "1", features = ["serde"] }
 # From 1.25 the `aead-cipher` feature builds the aws-lc crypto backend, next to
 # the `ring` that boringtun brings. On Windows it needs `prebuilt-nasm`, below.
 shadowsocks = { version = "1.25", default-features = false, features = ["aead-cipher"] }
@@ -141,6 +151,10 @@ smoltcp = { version = "0.14", default-features = false, features = ["std", "medi
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 dirs = "7"
 sys-locale = "0.3"
+# The device's time zone, for a schedule approved away from the window.
+iana-time-zone = "0.1"
+# The pairing link as a QR code. No dependencies.
+qrcodegen = "1.8"
 jsonc-parser = { version = "0.35", features = ["cst", "serde_json"] }
 toml_edit = "0.25"
 rusty-leveldb = "4.0.2"
@@ -160,6 +174,8 @@ nix = { version = "0.32", features = ["signal", "process"] }
 # `links = "gtk-3"`, and Cargo refuses two crates with the same `links` value,
 # so this moves together with Tauri and the E2E driver tauri-wd.
 gtk = "0.19"
+# Which browser windows the person can see (src/live_view/sight.rs).
+x11rb = { version = "0.13", default-features = false }
 # Reading the source browser's "<Brand> Safe Storage" secret during profile
 # import, so its cookies and passwords can be re-encrypted for Wayfern.
 secret-service = { version = "6", default-features = false, features = ["rt-tokio", "crypto-rust"] }
@@ -203,6 +219,8 @@ windows = { version = "0.101", features = [
   # installed WinFsp DLL by full path.
   "Win32_Security_Authorization",
   "Win32_System_LibraryLoader",
+  # Which browser windows the person can see (src/live_view/sight.rs).
+  "Win32_Graphics_Dwm",
 ] }
 # aws-lc (through shadowsocks) assembles its Windows code with NASM. The objects
 # AWS ships in the crate spare every build machine that tool.

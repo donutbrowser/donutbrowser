@@ -6,26 +6,37 @@
 // moves during a take: a pan changes every pixel of every frame, which an
 // animated WebP pays for in full.
 
+// The browser takes this one from the system, not from the page.
+const SELECT_ALL = process.platform === "darwin" ? "Meta+a" : "Control+a";
+
 const SMALL = { width: 680, height: 420 };
 // The agent's pages fill a wide window. In a narrow one the page beside the
 // sidebar is about 560 px, so the frame shows it larger than life.
 const AGENT_PAGE = { width: 840, height: 520 };
+// A task at work needs its windows side by side: the page beside the sidebar
+// is as wide as the frame, and not one pixel wider.
+const AGENT_WORK = { width: 1086, height: 560 };
 
-const row = (page, name) => page.locator("tbody tr", { hasText: name }).first();
-const nameCell = (page, name) =>
-  row(page, name).getByText(name, { exact: true });
+const tile = (page, name) =>
+  page.locator("[data-slot=profile-tile]", {
+    has: page.locator("[data-slot=tile-name]").getByText(name, { exact: true }),
+  });
+const picture = (page, name) =>
+  tile(page, name).locator("[data-slot=tile-picture]");
 const launchButton = (page, name) =>
-  row(page, name).locator("[data-launch-control]");
+  tile(page, name).locator("[data-slot=tile-launch]");
 const popover = (page) =>
   page.locator("[data-radix-popper-content-wrapper]").last();
 const dialog = (page) => page.locator("[role=dialog]").last();
 
+/** A line of a management table. */
+const row = (page, name) => page.locator("tbody tr", { hasText: name }).first();
 const checkPill = (page, name) =>
   row(page, name).locator("[data-slot=check-pill]");
 
 /** Opens a section of a profile's info page, scrolled to one of its parts. */
 async function openProfileSection(page, name, section, part) {
-  await row(page, name).locator("[data-tip-anchor=row-inspect]").click();
+  await tile(page, name).locator("[data-slot=tile-name]").click();
   await page
     .locator(`[data-slot=profile-info-section][data-section=${section}]`)
     .click();
@@ -44,42 +55,6 @@ async function openProfileSection(page, name, section, part) {
 const clearSwitch = (page) =>
   page.getByRole("switch", { name: "Clear data on close" });
 
-/** The cell of a profile row under a column header. */
-async function cell(page, name, header) {
-  const index = await page
-    .locator("thead th")
-    .evaluateAll(
-      (headers, text) =>
-        headers.findIndex((header) => header.textContent.trim() === text),
-      header,
-    );
-  if (index < 0) throw new Error(`No column ${header}`);
-  return row(page, name).locator("td").nth(index);
-}
-
-/** Table columns to show; the rest are hidden so the clip stays readable. */
-function columns(shown, { sortByName = false } = {}) {
-  return {
-    density: "compact",
-    sorting: sortByName ? [{ id: "name", desc: false }] : [],
-    visibility: Object.fromEntries(
-      [
-        "launched",
-        "profileId",
-        "state",
-        "tags",
-        "note",
-        "proxy",
-        "ext",
-        "dns",
-        "bot",
-        "agent",
-        "sync",
-      ].map((id) => [id, shown.includes(id)]),
-    ),
-  };
-}
-
 /** Opens something at full speed, measures it, and closes it again. */
 async function measure(page, open, target, close = "Escape") {
   await open();
@@ -88,6 +63,9 @@ async function measure(page, open, target, close = "Escape") {
   if (close) {
     await page.keyboard.press(close);
     await page.waitForTimeout(600);
+    // The control has the focus back, and would show it.
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.waitForTimeout(200);
   }
   return box;
 }
@@ -132,46 +110,40 @@ function union(...boxes) {
 }
 
 /**
- * A profile cell's menu: the cursor opens it and picks an option, then
- * rests where it began. The frame holds the row above the cell and the
- * whole menu, measured before the take.
+ * A fact of a profile's tile: the cursor opens its menu and picks an option,
+ * then rests where it began. The frame holds the tile and the whole menu,
+ * measured before the take.
  */
-function pickInCell({
+function pickInTile({
   profile,
-  header,
+  fact,
   option,
-  above,
   search,
   viewport = { width: 720, height: 560 },
 }) {
+  const control = (page) =>
+    tile(page, profile).locator(`[data-slot=tile-${fact}]`);
   return {
     viewport,
     async setup(take) {
       const { page } = take;
-      const target = await cell(page, profile, header);
       const menu = await measure(
         page,
         async () => {
-          await target.click();
+          await control(page).click();
           await page.getByRole("option", { name: option }).waitFor();
         },
         () => popover(page),
       );
-      const box = await target.boundingBox();
-      take.state.rest = { x: box.x + box.width * 0.7, y: box.y - 36 };
-      await take.camera(
-        union(await nameCell(page, above).boundingBox(), menu, box),
-        { dur: 0, pad: 14 },
-      );
+      const box = await tile(page, profile).boundingBox();
+      take.state.rest = { x: box.x + box.width * 0.7, y: box.y + 40 };
+      await take.camera(union(menu, box), { dur: 0, pad: 14 });
       await take.place(take.state.rest);
     },
     async run(take) {
       const { page } = take;
       await take.wait(500);
-      await take.click(await cell(page, profile, header), {
-        dur: 650,
-        at: [0.35, 0.5],
-      });
+      await take.click(control(page), { dur: 650 });
       await take.wait(700);
       if (search) {
         await take.type(search, { cps: 9 });
@@ -216,7 +188,6 @@ export const CLIPS = {
     length: 5400,
     poster: 0.45,
     viewport: SMALL,
-    demo: { tablePrefs: columns(["state", "tags"]) },
     async setup(take) {
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       take.hideCursor({ dur: 0 });
@@ -237,7 +208,6 @@ export const CLIPS = {
     fade: 250,
     poster: 0.6,
     viewport: SMALL,
-    demo: { tablePrefs: columns(["proxy"]) },
     async setup(take) {
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       take.state.rest = { x: 420, y: 200 };
@@ -254,7 +224,7 @@ export const CLIPS = {
       await take.type("proxy:none", { cps: 11 });
       await take.wait(1600);
       await take.press("Escape", { after: 300 });
-      await take.keys("Meta+a", [], { show: 0, after: 40 });
+      await take.keys(SELECT_ALL, [], { show: 0, after: 40 });
       await take.press("Backspace", { after: 60 });
       await take.press("Escape", { after: 60 });
       await page.evaluate(() => document.activeElement?.blur());
@@ -265,7 +235,6 @@ export const CLIPS = {
     length: 4200,
     poster: 0.5,
     viewport: SMALL,
-    demo: { tablePrefs: columns(["state", "tags"]) },
     async setup(take) {
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       take.hideCursor({ dur: 0 });
@@ -281,7 +250,6 @@ export const CLIPS = {
     length: 4200,
     poster: 0.3,
     viewport: SMALL,
-    demo: { tablePrefs: columns(["state", "tags"]) },
     async setup(take) {
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       take.hideCursor({ dur: 0 });
@@ -297,25 +265,185 @@ export const CLIPS = {
       await take.keys("Meta+1", ["⌘", "1"]);
     },
   },
+  livePictures: {
+    length: 6400,
+    fade: 400,
+    fps: 12,
+    // Tiles that move and pages change most of the frame.
+    webp: ["-lossy", "-q", "82", "-m", "6"],
+    poster: 0.25,
+    viewport: { width: 760, height: 460 },
+    demo: {
+      running: [1, 2, 3, 5],
+      quiet: true,
+      tileSize: 200,
+      pages: ["home", "orders", "order"],
+    },
+    async setup(take) {
+      const { page } = take;
+      await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
+      const p = await take.point(picture(page, "Shop · US"));
+      take.state.rest = { x: p.x + 60, y: p.y + 120 };
+      await take.place(take.state.rest);
+    },
+    async run(take) {
+      const { page } = take;
+      const turn = () => page.evaluate(() => window.__clipTurnPages());
+      await take.wait(700);
+      await turn();
+      await take.wait(900);
+      await take.click(picture(page, "Shop · US"), {
+        dur: 650,
+        at: [0.4, 0.5],
+      });
+      await take.wait(700);
+      await turn();
+      await take.wait(1100);
+      await take.click(page.locator("[data-slot=live-window-back]"), {
+        dur: 600,
+      });
+      await turn();
+      await take.move(take.state.rest, { dur: 700, hover: false });
+    },
+  },
+  longPress: {
+    length: 5000,
+    fade: 400,
+    poster: 0.6,
+    fps: 16,
+    // The bar of the selection lies at the bottom.
+    viewport: { width: 680, height: 340 },
+    async setup(take) {
+      const { page } = take;
+      await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
+      const p = await take.point(picture(page, "Shop · US"));
+      take.state.rest = { x: p.x + 40, y: p.y + 120 };
+      await take.place(take.state.rest);
+    },
+    async run(take) {
+      const { page } = take;
+      const at = [0.5, 0.35];
+      await take.wait(300);
+      await take.move(picture(page, "Shop · US"), { dur: 600, at });
+      await take.hold(620);
+      await take.move(picture(page, "Shop · UK"), { dur: 450, at });
+      await take.move(picture(page, "Ads 01"), { dur: 400, at });
+      await take.release();
+      await take.wait(1500);
+      await take.press("Escape", { after: 200 });
+      await take.move(take.state.rest, { dur: 600, hover: false });
+    },
+  },
+  tileSize: {
+    length: 5000,
+    fade: 300,
+    fps: 10,
+    // Tiles that move and pages change most of the frame.
+    webp: ["-lossy", "-q", "82", "-m", "6"],
+    poster: 0.5,
+    viewport: { width: 760, height: 460 },
+    demo: { running: [1, 2, 5], quiet: true },
+    async setup(take) {
+      await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
+      const slider = await take.page
+        .locator("input[data-slot=tile-size]")
+        .boundingBox();
+      take.state.slider = slider;
+      take.state.rest = { x: slider.x - 60, y: slider.y + 120 };
+      await take.place(take.state.rest);
+    },
+    async run(take) {
+      const { x, y, width, height } = take.state.slider;
+      // The knob is 12 px wide, so its middle never reaches the ends.
+      const knob = (size) => ({
+        x: x + 6 + ((size - 118) / (300 - 118)) * (width - 12),
+        y: y + height / 2,
+      });
+      await take.wait(300);
+      await take.move(knob(150), { dur: 600 });
+      await take.hold(150);
+      await take.move(knob(290), { dur: 1100 });
+      await take.wait(500);
+      await take.move(knob(118), { dur: 1200 });
+      await take.wait(400);
+      await take.move(knob(150), { dur: 300 });
+      await take.release();
+      await take.move(take.state.rest, { dur: 400, hover: false });
+    },
+  },
+  sortGroups: {
+    length: 6000,
+    fade: 400,
+    fps: 12,
+    // A dialog and new tiles change most of the frame.
+    webp: ["-lossy", "-q", "82", "-m", "6"],
+    poster: 0.5,
+    viewport: { width: 760, height: 380 },
+    demo: {
+      ungrouped: true,
+      suggestions: [
+        {
+          group_id: null,
+          name: { kind: "topic", value: "shops" },
+          reason: { kind: "tagged", value: "store" },
+          of: [1, 2],
+        },
+        {
+          group_id: null,
+          name: { kind: "topic", value: "ads" },
+          reason: { kind: "names_start", value: "Ads" },
+          of: [3, 4],
+        },
+        {
+          group_id: null,
+          name: { kind: "topic", value: "social" },
+          reason: { kind: "names_topic", value: "social" },
+          of: [5, 6, 7],
+        },
+      ],
+    },
+    async setup(take) {
+      const { page } = take;
+      await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
+      const review = page
+        .locator("[data-slot=group-suggestions][data-open=true]")
+        .getByRole("button", { name: "Review" });
+      await review.waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(500);
+      const p = await take.point(review);
+      take.state.rest = { x: p.x - 90, y: p.y + 150 };
+      await take.place(take.state.rest);
+    },
+    async run(take) {
+      const { page } = take;
+      await take.wait(500);
+      await take.click(
+        page
+          .locator("[data-slot=group-suggestions]")
+          .getByRole("button", { name: "Review" }),
+        { dur: 650 },
+      );
+      await take.wait(1500);
+      await take.click(dialog(page).getByRole("button", { name: /^Move/ }), {
+        dur: 700,
+      });
+      await take.wait(1800);
+      await take.move(take.state.rest, { dur: 600, hover: false });
+    },
+  },
   statuses: {
     length: 4700,
     fade: 450,
     poster: 0.6,
-    demo: { tablePrefs: columns(["state", "tags"]) },
-    ...pickInCell({
-      profile: "Ads 02",
-      header: "Status",
-      option: /Active/,
-      above: "Ads 01",
-    }),
+    ...pickInTile({ profile: "Ads 02", fact: "status", option: /Active/ }),
   },
   templates: {
     length: 6000,
     fade: 250,
-    fps: 15,
+    fps: 10,
     poster: 0.85,
     viewport: SMALL,
-    demo: { tablePrefs: columns(["state", "tags"], { sortByName: true }) },
+    demo: { tablePrefs: { sorting: [{ id: "name", desc: false }] } },
     async setup(take) {
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       take.hideCursor({ dur: 0 });
@@ -340,7 +468,7 @@ export const CLIPS = {
           dur: 600,
         },
       );
-      await take.keys("Meta+a", [], { show: 0, after: 60 });
+      await take.keys(SELECT_ALL, [], { show: 0, after: 60 });
       await take.type("5", { cps: 8 });
       await take.wait(300);
       await take.click(dialog(page).getByRole("button", { name: /^Create/ }), {
@@ -355,12 +483,11 @@ export const CLIPS = {
     length: 4700,
     fade: 450,
     poster: 0.6,
-    demo: { tablePrefs: columns(["state", "ext"]) },
-    ...pickInCell({
+    demo: { facts: { 4: { extension_group_id: "eg-shops" } } },
+    ...pickInTile({
       profile: "Ads 02",
-      header: "Extensions",
+      fact: "extensions",
       option: "Work kit",
-      above: "Ads 01",
     }),
   },
   importProfiles: {
@@ -441,12 +568,10 @@ export const CLIPS = {
     length: 4700,
     fade: 450,
     poster: 0.6,
-    demo: { tablePrefs: columns(["proxy"]) },
-    ...pickInCell({
+    ...pickInTile({
       profile: "Shop · UK",
-      header: "Proxy / VPN",
+      fact: "proxy",
       option: /Zurich/,
-      above: "Shop · US",
       search: "zur",
       viewport: { width: 680, height: 560 },
     }),
@@ -455,13 +580,8 @@ export const CLIPS = {
     length: 4700,
     fade: 450,
     poster: 0.6,
-    demo: { tablePrefs: columns(["state", "dns"]) },
-    ...pickInCell({
-      profile: "Ads 02",
-      header: "DNS",
-      option: "Pro++",
-      above: "Ads 01",
-    }),
+    demo: { facts: { 4: { dns_blocklist: "light" } } },
+    ...pickInTile({ profile: "Ads 02", fact: "dns", option: "Pro++" }),
   },
   fingerprintGate: {
     length: 7000,
@@ -470,15 +590,15 @@ export const CLIPS = {
     poster: 0.35,
     viewport: { width: 680, height: 600 },
     demo: {
-      tablePrefs: columns(["proxy"]),
-      mismatch: ["Market research"],
+      facts: { 5: { proxy_id: "px-tok" } },
+      mismatch: ["Social · Main"],
     },
     async setup(take) {
       const { page } = take;
       const match = page.getByRole("button", {
         name: "Match and launch",
       });
-      await launchButton(page, "Market research").click();
+      await launchButton(page, "Social · Main").click();
       await match.waitFor();
       await page.waitForTimeout(600);
       const text = await page
@@ -488,23 +608,25 @@ export const CLIPS = {
         await match.boundingBox(),
         await page.getByRole("button", { name: "Launch anyway" }).boundingBox(),
       );
-      await page.getByRole("button", { name: "Cancel" }).click();
+      await dialog(page).getByRole("button", { name: "Cancel" }).click();
       await page.waitForTimeout(800);
       await take.camera(union(text, buttons), { dur: 0, pad: 16 });
-      const p = await take.point(launchButton(page, "Market research"));
+      const p = await take.point(launchButton(page, "Social · Main"));
       take.state.rest = { x: p.x + 150, y: p.y + 40 };
       await take.place(take.state.rest);
     },
     async run(take) {
       const { page } = take;
       await take.wait(400);
-      await take.click(launchButton(page, "Market research"), { dur: 650 });
+      await take.click(launchButton(page, "Social · Main"), { dur: 650 });
       await take.wait(1400);
       await take.click(page.getByRole("button", { name: "Match and launch" }), {
         dur: 700,
       });
-      await take.wait(2600);
+      await take.wait(300);
+      // Off the tile, or its tooltip covers the window that opens.
       await take.move(take.state.rest, { dur: 700, hover: false });
+      await take.wait(2300);
     },
   },
   requireRoute: {
@@ -515,7 +637,6 @@ export const CLIPS = {
     poster: 0.7,
     viewport: { width: 680, height: 340 },
     demo: {
-      tablePrefs: columns(["proxy"]),
       settings: { require_route_for_launch: true },
     },
     async setup(take) {
@@ -542,9 +663,7 @@ export const CLIPS = {
     viewport: SMALL,
     async setup(take) {
       const { page } = take;
-      await row(page, "Ads 02")
-        .locator("[data-tip-anchor=row-inspect]")
-        .click();
+      await tile(page, "Ads 02").locator("[data-slot=tile-name]").click();
       await page.waitForTimeout(800);
       await page.getByText("Security", { exact: true }).first().click();
       await page.waitForTimeout(700);
@@ -582,9 +701,7 @@ export const CLIPS = {
     viewport: SMALL,
     async setup(take) {
       const { page } = take;
-      await row(page, "Ads 02")
-        .locator("[data-tip-anchor=row-inspect]")
-        .click();
+      await tile(page, "Ads 02").locator("[data-slot=tile-name]").click();
       await page.waitForTimeout(900);
       const label = page.getByText("Clear data on close").first();
       await label.evaluate((el) => el.scrollIntoView({ block: "center" }));
@@ -713,6 +830,7 @@ export const CLIPS = {
   },
   defaultBrowser: {
     length: 3800,
+    fps: 16,
     fade: 500,
     poster: 0.75,
     viewport: SMALL,
@@ -783,7 +901,11 @@ export const CLIPS = {
     poster: 0.85,
     viewport: SMALL,
     output: { width: 864, height: 288 },
-    demo: { tablePrefs: columns(["state", "tags"], { sortByName: true }) },
+    demo: {
+      // Small tiles, so that their names are in this low frame.
+      tileSize: 118,
+      tablePrefs: { sorting: [{ id: "name", desc: false }] },
+    },
     async setup(take) {
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
       const p = await take.point(
@@ -810,25 +932,25 @@ export const CLIPS = {
   },
   welcome: {
     length: 5200,
+    fps: 12,
+    // Each window that opens changes a third of the frame.
+    webp: ["-lossy", "-q", "82", "-m", "6"],
     fade: 600,
     poster: 0.8,
     viewport: SMALL,
     output: { width: 864, height: 288 },
-    demo: { tablePrefs: columns(["state", "proxy"]) },
+    demo: { quiet: true },
     async setup(take) {
       const { page } = take;
       await take.camera(
         union(
-          await nameCell(page, "Shop · US").boundingBox(),
-          await launchButton(page, "Shop · US").boundingBox(),
-          await (
-            await cell(page, "Social · Main", "Proxy / VPN")
-          ).boundingBox(),
+          await tile(page, "Shop · US").boundingBox(),
+          await tile(page, "Ads 01").boundingBox(),
         ),
-        { dur: 0, pad: 16 },
+        { dur: 0, pad: 10 },
       );
-      take.state.rest = await take.point(nameCell(page, "Shop · UK"), {
-        at: [1.6, 0.5],
+      take.state.rest = await take.point(tile(page, "Shop · UK"), {
+        at: [0.5, 0.75],
       });
       await take.place(take.state.rest);
     },
@@ -837,9 +959,9 @@ export const CLIPS = {
       await take.wait(300);
       await take.click(launchButton(page, "Shop · US"), { dur: 600 });
       await take.wait(500);
-      await take.click(launchButton(page, "Ads 01"), { dur: 450 });
+      await take.click(launchButton(page, "Shop · UK"), { dur: 450 });
       await take.wait(500);
-      await take.click(launchButton(page, "Social · Main"), { dur: 450 });
+      await take.click(launchButton(page, "Ads 01"), { dur: 450 });
       await take.wait(1300);
       await take.move(take.state.rest, { dur: 700, hover: false });
     },
@@ -898,20 +1020,19 @@ export const CLIPS = {
     poster: 0.3,
     viewport: SMALL,
     demo: {
-      tablePrefs: columns(["state", "tags"]),
       locks: [{ profile: 3, email: "sam@example.com" }],
     },
     async setup(take) {
       const { page } = take;
       await take.camera(topOfWindow(take), { dur: 0, pad: 0 });
-      const p = await take.point(launchButton(page, "Ads 01"));
-      take.state.rest = { x: p.x + 220, y: p.y + 80 };
+      const p = await take.point(picture(page, "Ads 01"));
+      take.state.rest = { x: p.x - 120, y: p.y + 110 };
       await take.place(take.state.rest);
     },
     async run(take) {
       const { page } = take;
       await take.wait(300);
-      await take.move(launchButton(page, "Ads 01"), { dur: 650 });
+      await take.move(picture(page, "Ads 01"), { dur: 650 });
       await take.wait(1500);
       await page.evaluate(() => {
         window.__CLIP_DATA__.locks = [];
@@ -961,9 +1082,9 @@ export const CLIPS = {
     },
   },
   cookieBot: {
-    length: 5600,
+    length: 7200,
     fade: 300,
-    poster: 0.65,
+    poster: 0.7,
     viewport: { width: 900, height: 640 },
     demo: { synced: ["Ads 01", "Shop · UK", "Social · Main"] },
     async setup(take) {
@@ -977,7 +1098,8 @@ export const CLIPS = {
         () => dialog(page),
       );
       await take.camera(
-        { ...box, height: Math.min(box.height, 300) },
+        // The plan is lower than the list before it, on the same center.
+        { ...box, y: box.y + box.height / 2 - 190, height: 380 },
         {
           dur: 0,
           pad: 8,
@@ -1001,13 +1123,16 @@ export const CLIPS = {
         dur: 400,
       });
       await take.wait(200);
-      await take.move(
+      await take.click(
         dialog(page).getByRole("button", { name: /Continue with/ }),
-        {
-          dur: 600,
-        },
+        { dur: 500 },
       );
-      await take.wait(1200);
+      await take.wait(700);
+      await take.click(
+        page.locator('[data-slot="cookie-bot-plan"] [data-value="14"]'),
+        { dur: 600 },
+      );
+      await take.wait(1900);
       take.hideCursor();
       await take.press("Escape", { after: 600 });
     },
@@ -1119,7 +1244,7 @@ export const CLIPS = {
       await alerts.waitFor();
       await page.waitForTimeout(600);
       const box = await alerts.boundingBox();
-      const below = await row(page, "Shop · UK").boundingBox();
+      const below = await tile(page, "Shop · UK").boundingBox();
       await take.camera(union(box, below), { dur: 0, pad: 6 });
       take.state.rest = {
         x: box.x + box.width * 0.35,
@@ -1146,7 +1271,27 @@ export const CLIPS = {
     viewport: { width: 900, height: 560 },
     demo: {
       agentPlan: true,
-      tablePrefs: { ...columns(["agent"]), sizing: { agent: 260 } },
+      table: true,
+      tablePrefs: {
+        density: "compact",
+        sizing: { agent: 260 },
+        // Only the agent's column, so the clip stays readable.
+        visibility: Object.fromEntries(
+          [
+            "launched",
+            "profileId",
+            "state",
+            "tags",
+            "note",
+            "proxy",
+            "ext",
+            "dns",
+            "bot",
+            "system",
+            "sync",
+          ].map((id) => [id, false]),
+        ),
+      },
     },
     async setup(take) {
       const { page } = take;
@@ -1162,7 +1307,9 @@ export const CLIPS = {
       await page.evaluate(() => document.activeElement?.blur());
       await take.camera(
         union(
-          await nameCell(page, "Shop · US").boundingBox(),
+          await row(page, "Shop · US")
+            .getByText("Shop · US", { exact: true })
+            .boundingBox(),
           await page.locator('[data-tip-anchor="column-agent"]').boundingBox(),
           await agentCell("Forum").boundingBox(),
           peek,
@@ -1195,81 +1342,101 @@ export const CLIPS = {
     fps: 14,
     fade: 600,
     poster: 0.5,
-    viewport: AGENT_PAGE,
-    demo: { agentPlan: true },
+    viewport: { ...AGENT_WORK, height: 500 },
+    demo: { agentPlan: true, shops: "watch" },
     async setup(take) {
       const { page } = take;
       await page.keyboard.press("Meta+j");
       await page
         .locator('[data-slot="chat-list-item"][data-chat-id="chat-comments"]')
         .click();
-      await page.locator('[data-slot="agent-live-strip"]').waitFor();
+      await page.locator('[data-slot="agent-window"]').waitFor();
       await page.waitForTimeout(900);
-      await take.camera(await agentPage(take), { dur: 0, pad: 0 });
-      const live = await page
-        .locator('[data-slot="agent-live-strip"]')
-        .boundingBox();
+      const frame = await agentPage(take);
+      await take.camera(frame, { dur: 0, pad: 0 });
+      // The agent has a pointer of its own in the window.
       take.state.rest = {
-        x: live.x + live.width * 0.8,
-        y: live.y + live.height + 150,
+        x: frame.x + frame.width * 0.9,
+        y: frame.y + frame.height * 0.82,
       };
       await take.place(take.state.rest);
     },
     async run(take) {
       const { page } = take;
       await page.evaluate(() =>
-        window.__agentDemo.play({ every: 950, run: false }),
+        window.__agentDemo.play({ every: 1000, run: false, steps: 5 }),
       );
-      await take.wait(2400);
-      await take.move(page.locator('[data-slot="agent-live-strip"]'), {
-        dur: 800,
-        at: [0.12, 0.6],
+      await take.wait(6200);
+    },
+  },
+  "agent-run": {
+    length: 7000,
+    fps: 14,
+    fade: 500,
+    poster: 0.35,
+    viewport: { ...AGENT_WORK, height: 640 },
+    demo: { agentPlan: true, shops: "watch" },
+    async setup(take) {
+      const { page } = take;
+      await page.keyboard.press("Meta+j");
+      await page
+        .locator('[data-slot="agent-run-item"][data-batch-id="run-shops"]')
+        .click();
+      await page.locator('[data-slot="agent-window"]').nth(3).waitFor();
+      await page.waitForTimeout(900);
+      const frame = await agentPage(take);
+      await take.camera(frame, { dur: 0, pad: 0 });
+      take.state.rest = {
+        x: frame.x + frame.width * 0.62,
+        y: frame.y + frame.height * 0.92,
+      };
+      await take.place(take.state.rest);
+    },
+    async run(take) {
+      const { page } = take;
+      await page.evaluate(() =>
+        window.__agentDemo.play({ every: 1000, chat: false, steps: 6 }),
+      );
+      await take.wait(1500);
+      await take.move(page.locator('[data-slot="agent-window"]').nth(1), {
+        dur: 900,
+        at: [0.4, 0.75],
       });
       await take.wait(2600);
       await take.move(take.state.rest, { dur: 700, hover: false });
     },
   },
-  "agent-run": {
+  "agent-list": {
     length: 6400,
-    fps: 18,
+    fps: 14,
     fade: 500,
-    poster: 0.5,
-    viewport: AGENT_PAGE,
-    demo: { agentPlan: true },
+    poster: 0.1,
+    viewport: { ...AGENT_WORK, height: 640 },
+    demo: { agentPlan: true, places: true },
     async setup(take) {
       const { page } = take;
       await page.keyboard.press("Meta+j");
       await page
-        .locator('[data-slot="agent-run-item"][data-batch-id="run-warmup"]')
+        .locator('[data-slot="agent-run-item"][data-batch-id="run-places"]')
         .click();
-      await page.locator('[data-slot="agent-run-pane"]').waitFor();
+      await page.locator('[data-slot="agent-result-row"]').nth(8).waitFor();
       await page.waitForTimeout(900);
-      const frame = await agentPage(
-        take,
-        page
-          .locator('[data-slot="agent-run-pane"]')
-          .getByText(/finished/)
-          .first(),
-        // Below the summary line, so the captions of the tiles fit.
-        28,
-      );
+      const frame = await agentPage(take);
       await take.camera(frame, { dur: 0, pad: 0 });
       take.state.rest = {
-        x: frame.x + frame.width * 0.5,
-        y: frame.y + frame.height * 0.9,
+        x: frame.x + frame.width * 0.7,
+        y: frame.y + frame.height * 0.3,
       };
       await take.place(take.state.rest);
     },
     async run(take) {
       const { page } = take;
-      await page.evaluate(() =>
-        window.__agentDemo.play({ every: 800, chat: false }),
-      );
+      const rating = page.locator('[data-slot="agent-sort"]').nth(3);
+      await take.wait(1200);
+      await take.click(rating, { dur: 700 });
+      await take.wait(500);
+      await take.click(rating, { dur: 200 });
       await take.wait(1800);
-      await take.move(page.locator('[data-slot="agent-batch-tile"]').nth(1), {
-        dur: 800,
-      });
-      await take.wait(2400);
       await take.move(take.state.rest, { dur: 700, hover: false });
     },
   },
@@ -1283,6 +1450,10 @@ export const CLIPS = {
     async setup(take) {
       const { page } = take;
       await page.keyboard.press("Meta+j");
+      await page
+        .locator('[data-slot="agent-list-switch"] [role="radio"]')
+        .nth(1)
+        .click();
       await page
         .locator(
           '[data-slot="agent-routine-item"][data-routine-id="routine-daily"]',
@@ -1322,16 +1493,16 @@ export const CLIPS = {
     },
   },
   "agent-templates": {
-    length: 6000,
-    fps: 18,
+    length: 7000,
+    fps: 12,
     fade: 500,
-    poster: 0.25,
+    poster: 0.95,
     viewport: AGENT_PAGE,
     demo: { agentPlan: true },
     async setup(take) {
       const { page } = take;
       await page.keyboard.press("Meta+j");
-      await page.locator('[data-slot="agent-templates-open"]').click();
+      await page.locator('[data-slot="agent-templates-all"]').click();
       await page.locator('[data-slot="agent-templates"]').waitFor();
       await page.waitForTimeout(900);
       await take.camera(await agentPage(take), { dur: 0, pad: 0 });
@@ -1343,18 +1514,21 @@ export const CLIPS = {
     },
     async run(take) {
       const { page } = take;
-      const category = (name) =>
-        page.locator(
-          `[data-slot="agent-templates-category"][data-category="${name}"]`,
-        );
-      await take.wait(500);
-      await take.click(category("health"), { dur: 700 });
-      await take.wait(1300);
-      await take.click(category("monitoring"), { dur: 500 });
-      await take.wait(1300);
-      await take.click(category("all"), { dur: 600 });
-      await take.wait(500);
-      await take.move(take.state.rest, { dur: 700, hover: false });
+      await take.wait(400);
+      await take.click(page.locator('[data-slot="agent-templates-search"]'), {
+        dur: 600,
+      });
+      await take.type("price tracker", { cps: 12 });
+      await take.wait(600);
+      await take.click(page.locator('[data-slot="agent-template"]').first(), {
+        dur: 600,
+      });
+      const field = page.locator('[data-slot="agent-template-field"]').first();
+      await field.waitFor();
+      await take.wait(400);
+      await take.click(field, { dur: 400 });
+      await take.type("shop.example/m2", { cps: 14 });
+      await take.wait(900);
     },
   },
 };

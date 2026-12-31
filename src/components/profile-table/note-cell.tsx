@@ -31,9 +31,46 @@ import type { BrowserProfile } from "@/types";
 export type NoteOverrides = Record<string, ProfileNoteValue>;
 
 /**
+ * The note of a profile, and its save. A saved note shows at once: it stays an
+ * override until the profile list carries it.
+ */
+export function useNoteSaving(
+  profile: BrowserProfile,
+  noteOverrides: NoteOverrides,
+  setNoteOverrides: React.Dispatch<React.SetStateAction<NoteOverrides>>,
+) {
+  const { t } = useTranslation();
+  const stored = profileNoteValue(profile);
+  const override = noteOverrides[profile.id];
+  const note = override ?? stored;
+
+  React.useEffect(() => {
+    if (override && sameNoteValue(override, stored)) {
+      setNoteOverrides((prev) => {
+        const { [profile.id]: _, ...rest } = prev;
+        return rest;
+      });
+    }
+  }, [override, stored, profile.id, setNoteOverrides]);
+
+  const save = (next: ProfileNoteValue) => {
+    const before = noteOverrides[profile.id];
+    setNoteOverrides((prev) => ({ ...prev, [profile.id]: next }));
+    saveProfileNote(profile.id, next).catch((error: unknown) => {
+      setNoteOverrides((prev) => {
+        const { [profile.id]: _, ...rest } = prev;
+        return before ? { ...rest, [profile.id]: before } : rest;
+      });
+      showErrorToast(translateBackendError(t, error));
+    });
+  };
+
+  return { note, save };
+}
+
+/**
  * The Note column: the icon in its color and the first line, the whole note
- * on hover or focus, and the editor in place on a click. A saved note shows
- * at once; it stays an override until the profile list carries it.
+ * on hover or focus, and the editor in place on a click.
  */
 export const NoteCell = React.memo<{
   profile: BrowserProfile;
@@ -52,32 +89,12 @@ export const NoteCell = React.memo<{
     setNoteOverrides,
   }) => {
     const { t } = useTranslation();
-    const stored = profileNoteValue(profile);
-    const override = noteOverrides[profile.id];
-    const note = override ?? stored;
+    const { note, save } = useNoteSaving(
+      profile,
+      noteOverrides,
+      setNoteOverrides,
+    );
     const open = openNoteEditorFor === profile.id;
-
-    React.useEffect(() => {
-      if (override && sameNoteValue(override, stored)) {
-        setNoteOverrides((prev) => {
-          const { [profile.id]: _, ...rest } = prev;
-          return rest;
-        });
-      }
-    }, [override, stored, profile.id, setNoteOverrides]);
-
-    const save = (next: ProfileNoteValue) => {
-      const before = noteOverrides[profile.id];
-      setNoteOverrides((prev) => ({ ...prev, [profile.id]: next }));
-      saveProfileNote(profile.id, next).catch((error: unknown) => {
-        setNoteOverrides((prev) => {
-          const { [profile.id]: _, ...rest } = prev;
-          return before ? { ...rest, [profile.id]: before } : rest;
-        });
-        showErrorToast(translateBackendError(t, error));
-      });
-    };
-
     const empty = isEmptyNoteValue(note);
     const label = t("profileTable.aria.note", { name: profile.name });
 

@@ -287,6 +287,10 @@ mod tests {
       "kill_profile",
       "navigate",
       "import_profile_cookies",
+      // A task runs profiles, as a launcher may, and changes none.
+      "give_task",
+      "answer_task",
+      "stop_task",
     ] {
       assert!(!TEAM_DATA_TOOLS.contains(&tool), "{tool}");
     }

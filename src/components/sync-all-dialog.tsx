@@ -140,9 +140,7 @@ export function SyncAllDialog({ isOpen, onClose }: SyncAllDialogProps) {
                 key={key}
                 className="flex items-center gap-3 rounded-lg bg-foreground/5 p-3 transition-colors hover:bg-foreground/8"
               >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary-text">
-                  <Icon className="size-4" />
-                </div>
+                <Icon className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1 truncate text-sm font-medium">
                   {label}
                 </div>

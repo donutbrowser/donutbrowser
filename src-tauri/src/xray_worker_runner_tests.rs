@@ -36,7 +36,7 @@ fn readiness_config(port: u16) -> XrayWorkerConfig {
     "vless://unused".to_string(),
     port,
     "local-user".to_string(),
-    "local-password".to_string(),
+    crate::test_secrets::password(),
   );
   let pid = std::process::id();
   config.xray_pid = Some(pid);
@@ -112,7 +112,7 @@ fn browser_identity_is_persisted_on_the_exact_worker() {
     "vless://unused".to_string(),
     1080,
     "local-user".to_string(),
-    "local-password".to_string(),
+    crate::test_secrets::password(),
   );
   save_xray_worker_config(&config).unwrap();
 
@@ -139,7 +139,7 @@ fn reusable_worker_requires_and_persists_the_exact_live_owner() {
     "vless://unused".to_string(),
     1080,
     "local-user".to_string(),
-    "local-password".to_string(),
+    crate::test_secrets::password(),
   );
   config.browser_pid = Some(u32::MAX);
   config.browser_pid_start_time = Some(1);

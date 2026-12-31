@@ -1,0 +1,951 @@
+{
+ "account-status-checker": [
+  "アカウント停止",
+  "制限されていないか",
+  "全アカウントの警告"
+ ],
+ "check-multiple-gmail-accounts": [
+  "全部のメールを一度に確認",
+  "未読メール",
+  "返信が必要なメール"
+ ],
+ "platform-notices": [
+  "運営からの通知",
+  "規約違反の警告"
+ ],
+ "warm-up-profile": [
+  "アカウントを育てる",
+  "新しいアカウントの準備",
+  "Cookieをためる"
+ ],
+ "signed-in-devices-check": [
+  "知らない端末",
+  "誰かがログインした",
+  "乗っ取り"
+ ],
+ "password-age-check": [
+  "古いパスワード",
+  "パスワード変更"
+ ],
+ "account-recovery-check": [
+  "ログインできない",
+  "二段階認証"
+ ],
+ "payment-method-expiry": [
+  "クレジットカードの期限切れ",
+  "支払い方法の更新"
+ ],
+ "connected-apps-review": [
+  "アプリの権限を取り消す",
+  "連携サービス"
+ ],
+ "team-access-review": [
+  "退職者の権限",
+  "ユーザー管理"
+ ],
+ "account-profile-consistency": [
+  "プロフィール文を統一",
+  "会社説明の間違い"
+ ],
+ "subscription-renewals": [
+  "サブスクの解約",
+  "毎月の支払い",
+  "次の請求"
+ ],
+ "storage-quota-check": [
+  "容量不足",
+  "メールボックスがいっぱい",
+  "クラウドの空き"
+ ],
+ "login-alerts-review": [
+  "不審なログイン",
+  "セキュリティ警告"
+ ],
+ "post-to-multiple-accounts": [
+  "全部のアカウントに投稿",
+  "写真をまとめて投稿",
+  "複数のSNSに同じ投稿"
+ ],
+ "content-calendar-posting": [
+  "投稿カレンダー",
+  "予定した投稿を出す"
+ ],
+ "auto-reply-comments": [
+  "コメントに返信",
+  "フォロワーに返事"
+ ],
+ "social-media-inbox": [
+  "DMをまとめて見る",
+  "個別メッセージ"
+ ],
+ "social-stats-table": [
+  "フォロワー数",
+  "リーチ",
+  "SNSレポート"
+ ],
+ "post-in-local-language": [
+  "投稿を翻訳",
+  "外国語で投稿"
+ ],
+ "youtube-channel-stats": [
+  "チャンネル登録者数",
+  "チャンネル比較"
+ ],
+ "best-posts-report": [
+  "人気の投稿",
+  "何が伸びたか"
+ ],
+ "scheduled-posts-check": [
+  "予約投稿のミス"
+ ],
+ "bio-link-check": [
+  "プロフィールのリンクが開かない"
+ ],
+ "mentions-and-tags": [
+  "タグ付けされた",
+  "メンション"
+ ],
+ "hashtag-research": [
+  "おすすめのハッシュタグ",
+  "人気タグ"
+ ],
+ "competitor-social-tracker": [
+  "競合のSNS",
+  "ライバルの投稿"
+ ],
+ "trending-topics-by-country": [
+  "今の流行",
+  "話題",
+  "バズ"
+ ],
+ "old-posts-cleanup": [
+  "古い投稿を削除",
+  "終わったキャンペーン"
+ ],
+ "instagram-comments-to-excel": [
+  "インスタのコメントを書き出す",
+  "プレゼント企画の当選者"
+ ],
+ "marketplace-orders": [
+  "新しい注文",
+  "今日発送するもの",
+  "全店舗の売上"
+ ],
+ "shop-daily-report": [
+  "昨日の売上",
+  "日報"
+ ],
+ "amazon-account-health": [
+  "Amazonのアカウント停止",
+  "出品者の評価指標"
+ ],
+ "amazon-buy-box-tracker": [
+  "カートボックスを取られた",
+  "相乗り出品"
+ ],
+ "amazon-buyer-messages": [
+  "購入者への返信",
+  "Amazonの顧客対応"
+ ],
+ "product-review-replies": [
+  "悪い商品レビューへの返信",
+  "星1つ"
+ ],
+ "amazon-returns-report": [
+  "返品の理由",
+  "返品率"
+ ],
+ "listing-problems": [
+  "出品が停止",
+  "商品が表示されない"
+ ],
+ "listing-quality-check": [
+  "商品タイトルの改善",
+  "商品写真"
+ ],
+ "low-stock-alert": [
+  "品切れ間近",
+  "在庫補充",
+  "在庫切れ"
+ ],
+ "late-shipments": [
+  "未発送の注文",
+  "発送遅れ"
+ ],
+ "payout-check": [
+  "入金はいつ",
+  "売上金の保留"
+ ],
+ "marketplace-fees-report": [
+  "販売手数料",
+  "モールの手数料"
+ ],
+ "marketplace-copycat-monitor": [
+  "商品写真を盗まれた",
+  "偽物",
+  "出品のコピー"
+ ],
+ "open-cases-and-claims": [
+  "購入者とのトラブル",
+  "チャージバック",
+  "期限のある申し立て"
+ ],
+ "listing-update-from-sheet": [
+  "価格を一括変更",
+  "Excelから在庫更新"
+ ],
+ "new-listing-from-sheet": [
+  "商品を一括登録",
+  "商品の取り込み"
+ ],
+ "listing-translation-check": [
+  "商品ページの翻訳がおかしい"
+ ],
+ "product-questions": [
+  "購入前の質問",
+  "未回答の質問"
+ ],
+ "best-sellers-list": [
+  "自分の店の売れ筋"
+ ],
+ "category-bestseller-research": [
+  "売れる商品を探す",
+  "商品リサーチ",
+  "ニッチ"
+ ],
+ "missing-listings-check": [
+  "店に出ていない商品"
+ ],
+ "etsy-competitor-analysis": [
+  "Etsyの他店を調べる",
+  "他店の販売数"
+ ],
+ "search-ads-by-country": [
+  "誰が検索広告を出しているか"
+ ],
+ "ad-spend-report": [
+  "昨日の広告費",
+  "クリック単価"
+ ],
+ "competitor-ads": [
+  "競合の広告を見る",
+  "広告ライブラリ"
+ ],
+ "affiliate-link-checker": [
+  "アフィリエイトリンクの確認",
+  "終了した案件"
+ ],
+ "redirect-check-by-country": [
+  "リンクの飛び先",
+  "国別の転送"
+ ],
+ "disapproved-ads-checker": [
+  "広告の審査落ち",
+  "広告が却下"
+ ],
+ "landing-page-checker": [
+  "ランディングページの確認",
+  "広告の先のページ"
+ ],
+ "ad-spend-tracker": [
+  "予算オーバー",
+  "広告費の残り"
+ ],
+ "ad-account-billing": [
+  "広告の支払い失敗",
+  "広告アカウントの残高"
+ ],
+ "search-term-review": [
+  "無駄なクリック",
+  "除外キーワード"
+ ],
+ "affiliate-commission-report": [
+  "アフィリエイト収入"
+ ],
+ "affiliate-program-comparison": [
+  "報酬の高いアフィリエイト"
+ ],
+ "brand-bidding-check": [
+  "自社名で広告を出されている"
+ ],
+ "ad-comments-check": [
+  "広告への悪いコメント"
+ ],
+ "marketplace-sponsored-results": [
+  "競合のスポンサー商品"
+ ],
+ "conversion-tracking-check": [
+  "ピクセルが反応しない",
+  "コンバージョンが計測されない"
+ ],
+ "price-by-country": [
+  "どの国が一番安い",
+  "海外で買う",
+  "世界の価格"
+ ],
+ "subscription-price-by-country": [
+  "サブスクが安い国",
+  "Netflixの海外料金"
+ ],
+ "app-store-price-by-country": [
+  "アプリが安い国",
+  "課金"
+ ],
+ "shipping-cost-by-country": [
+  "海外送料",
+  "関税"
+ ],
+ "stock-by-country": [
+  "どの国で買えるか"
+ ],
+ "competitor-price-tracker": [
+  "他店が値下げした",
+  "うちは高すぎるか",
+  "価格調査",
+  "ライバル店の値段"
+ ],
+ "amazon-price-tracker": [
+  "Amazonの価格推移",
+  "値下がりを待つ"
+ ],
+ "price-drop-alert": [
+  "安くなったら通知",
+  "値下げ",
+  "セール"
+ ],
+ "back-in-stock-alert": [
+  "在庫が戻った",
+  "売り切れ",
+  "入荷待ち"
+ ],
+ "map-price-monitor": [
+  "希望小売価格より安く売る店",
+  "値崩れ"
+ ],
+ "cheapest-shop-finder": [
+  "最安値の店",
+  "通販の比較"
+ ],
+ "grocery-price-comparison": [
+  "安いスーパー",
+  "食品の値段",
+  "買い物リスト"
+ ],
+ "coupon-code-check": [
+  "使えるクーポン",
+  "割引コード"
+ ],
+ "marketplace-listing-alerts": [
+  "中古品",
+  "近くの出品",
+  "フリマ"
+ ],
+ "product-comparison-table": [
+  "どっちを買うべきか",
+  "二つの機種を比べる"
+ ],
+ "tariff-comparison": [
+  "電気会社の乗り換え",
+  "携帯料金",
+  "自動車保険"
+ ],
+ "wishlist-price-check": [
+  "欲しいものリストの値下げ"
+ ],
+ "new-product-watch": [
+  "新商品",
+  "新作"
+ ],
+ "used-car-price-tracker": [
+  "中古の車",
+  "車の相場"
+ ],
+ "domain-price-comparison": [
+  "ドメインを安く取る"
+ ],
+ "hotel-price-by-country": [
+  "海外から見るとホテルが安い"
+ ],
+ "flight-price-by-country": [
+  "海外発の航空券",
+  "販売国で違う運賃"
+ ],
+ "flight-price-alert": [
+  "格安の飛行機",
+  "航空券が安くなったら"
+ ],
+ "hotel-rate-parity": [
+  "自分の宿がBookingで安く売られている"
+ ],
+ "hotel-shortlist": [
+  "どこに泊まる",
+  "いいホテル",
+  "宿"
+ ],
+ "holiday-rental-search": [
+  "貸別荘",
+  "プール付きの家",
+  "民泊"
+ ],
+ "car-rental-compare": [
+  "レンタカー"
+ ],
+ "train-ticket-compare": [
+  "電車の切符",
+  "列車で行く",
+  "新幹線"
+ ],
+ "visa-requirements": [
+  "ビザは必要か",
+  "入国の条件"
+ ],
+ "trip-itinerary-from-mail": [
+  "旅程",
+  "旅行の予約をまとめる"
+ ],
+ "restaurant-table-watch": [
+  "席の予約",
+  "満席のレストラン",
+  "夕食"
+ ],
+ "event-ticket-watch": [
+  "コンサートのチケット",
+  "先行販売",
+  "試合"
+ ],
+ "baggage-fee-comparison": [
+  "手荷物",
+  "スーツケースの料金"
+ ],
+ "google-rank-by-country": [
+  "自分のサイトは何位か",
+  "Google順位",
+  "1ページ目"
+ ],
+ "google-results-by-country": [
+  "外国のGoogle検索結果"
+ ],
+ "local-rank-check": [
+  "地図で見つけてもらう",
+  "ローカルSEO",
+  "近くの店"
+ ],
+ "youtube-rank-by-country": [
+  "自分の動画のYouTube順位"
+ ],
+ "app-store-rank-by-country": [
+  "アプリのストア内順位"
+ ],
+ "marketplace-search-rank": [
+  "Amazon検索での商品順位"
+ ],
+ "search-suggestions-by-country": [
+  "みんなが入力する言葉",
+  "サジェスト"
+ ],
+ "keyword-ideas-by-country": [
+  "キーワードを探す",
+  "検索ボリューム"
+ ],
+ "ai-answer-mentions": [
+  "ChatGPTに勧められるか",
+  "AIでの見え方"
+ ],
+ "featured-snippet-check": [
+  "強調スニペット",
+  "ゼロ位"
+ ],
+ "search-console-report": [
+  "Googleからのクリック",
+  "アクセス減少"
+ ],
+ "indexed-pages-check": [
+  "ページがGoogleに出ない",
+  "インデックスされない"
+ ],
+ "meta-tags-check": [
+  "タイトルが長すぎる",
+  "説明文がない"
+ ],
+ "seo-audit-prompt": [
+  "なぜ順位が上がらない",
+  "記事の改善"
+ ],
+ "web-page-to-table": [
+  "サイトからデータを取る",
+  "一覧をExcelに",
+  "スクレイピング"
+ ],
+ "company-list-enrichment": [
+  "会社情報を補う",
+  "従業員数"
+ ],
+ "google-maps-to-excel": [
+  "近くの店舗の一覧",
+  "電話番号と住所",
+  "営業リスト"
+ ],
+ "directory-to-sheet": [
+  "企業ディレクトリ",
+  "タウンページ"
+ ],
+ "supplier-catalog-to-table": [
+  "卸値",
+  "メーカーを探す",
+  "最小ロット"
+ ],
+ "exhibitor-list-to-excel": [
+  "展示会の出展者",
+  "見本市"
+ ],
+ "download-all-pdfs-from-website": [
+  "資料を全部ダウンロード",
+  "説明書"
+ ],
+ "product-review-analysis": [
+  "買った人の不満",
+  "レビューの要約"
+ ],
+ "youtube-comments-to-excel": [
+  "YouTubeのコメントを書き出す",
+  "視聴者の質問"
+ ],
+ "app-reviews-by-country": [
+  "アプリの口コミ"
+ ],
+ "news-by-country": [
+  "海外の報道",
+  "見出し",
+  "ニュース"
+ ],
+ "competitor-analysis-prompt": [
+  "競合と比べる",
+  "市場分析",
+  "強みと弱み"
+ ],
+ "pricing-page-table": [
+  "競合の料金",
+  "価格表"
+ ],
+ "fact-check-list": [
+  "本当かどうか",
+  "事実確認",
+  "デマ"
+ ],
+ "research-brief": [
+  "テーマを調べる",
+  "出典付きのまとめ"
+ ],
+ "forum-thread-summary": [
+  "長いスレッドの要約",
+  "掲示板の意見"
+ ],
+ "press-coverage-list": [
+  "うちの記事",
+  "メディア掲載"
+ ],
+ "event-list": [
+  "カンファレンス",
+  "週末のイベント",
+  "勉強会"
+ ],
+ "funding-search": [
+  "補助金",
+  "助成金",
+  "起業資金"
+ ],
+ "trademark-check": [
+  "名前が使えるか",
+  "商標登録"
+ ],
+ "company-register-lookup": [
+  "実在する会社か",
+  "登記",
+  "代表者"
+ ],
+ "return-policy-comparison": [
+  "返品できる期間",
+  "返金の条件"
+ ],
+ "menu-price-comparison": [
+  "他の店のピザの値段",
+  "飲食店の価格"
+ ],
+ "google-reviews-to-excel": [
+  "Googleの口コミを書き出す"
+ ],
+ "website-change-monitor": [
+  "ページが変わったら通知",
+  "サイトの更新"
+ ],
+ "page-word-alert": [
+  "言葉が出たら知らせる"
+ ],
+ "competitor-website-monitor": [
+  "競合サイトの新情報"
+ ],
+ "terms-of-service-tracker": [
+  "規約の変更",
+  "プライバシーポリシー"
+ ],
+ "job-posting-tracker": [
+  "採用している会社",
+  "新しい募集"
+ ],
+ "reddit-keyword-monitor": [
+  "Redditでツールを探す人"
+ ],
+ "brand-mention-monitoring": [
+  "評判",
+  "エゴサーチ",
+  "うちの話題"
+ ],
+ "review-score-monitor": [
+  "評価が下がった",
+  "星の数"
+ ],
+ "tender-alerts": [
+  "入札",
+  "公共調達",
+  "公募"
+ ],
+ "instagram-shadowban-check": [
+  "投稿が見られない",
+  "リーチ激減",
+  "シャドウバン"
+ ],
+ "status-page-check": [
+  "サービス障害",
+  "サーバーが落ちた"
+ ],
+ "domain-expiry-check": [
+  "ドメインの期限",
+  "ドメイン更新"
+ ],
+ "similar-domain-watch": [
+  "自社名の偽サイト",
+  "フィッシング"
+ ],
+ "changelog-tracker": [
+  "新しいバージョン",
+  "ソフトの更新"
+ ],
+ "regulation-watch": [
+  "新しい法律",
+  "規制の変更"
+ ],
+ "appointment-slot-watch": [
+  "早い予約枠",
+  "病院の予約",
+  "パスポート",
+  "キャンセル待ち"
+ ],
+ "parcel-tracking": [
+  "配達状況",
+  "届くのはいつ",
+  "宅配便"
+ ],
+ "new-video-alert": [
+  "チャンネルの新しい動画"
+ ],
+ "checkout-by-country": [
+  "海外の客が支払えるか",
+  "カートのテスト"
+ ],
+ "cookie-banner-checker": [
+  "Cookie表示は合法か",
+  "GDPR",
+  "同意"
+ ],
+ "website-block-check": [
+  "海外から開けない",
+  "アクセス遮断"
+ ],
+ "page-speed-by-country": [
+  "サイトが遅い",
+  "読み込み時間"
+ ],
+ "language-version-check": [
+  "翻訳漏れ",
+  "言語が混ざる"
+ ],
+ "email-delivery-check": [
+  "メールが迷惑メールに入る",
+  "メルマガが届かない"
+ ],
+ "website-qa-checklist": [
+  "公開前のサイト確認",
+  "不具合を探す"
+ ],
+ "sign-up-form-test": [
+  "会員登録できない"
+ ],
+ "release-smoke-test": [
+  "更新後に壊れた所"
+ ],
+ "broken-link-checker": [
+  "開かないリンク",
+  "404エラー"
+ ],
+ "contact-form-test": [
+  "問い合わせが届かない",
+  "フォームが送れない"
+ ],
+ "accessibility-check": [
+  "視覚障害者向け",
+  "読み上げ"
+ ],
+ "website-proofreading": [
+  "文章の校正",
+  "文字の間違い",
+  "文法"
+ ],
+ "link-preview-check": [
+  "共有時の画像が違う",
+  "LINEのプレビュー"
+ ],
+ "legal-pages-check": [
+  "プライバシーポリシーがない",
+  "特商法"
+ ],
+ "download-invoices-from-portals": [
+  "領収書を集める",
+  "経理用の請求書",
+  "足りない請求書"
+ ],
+ "amazon-invoices-download": [
+  "Amazonの領収書",
+  "確定申告"
+ ],
+ "expense-table": [
+  "何に使ったか",
+  "出張費",
+  "経費精算"
+ ],
+ "unpaid-invoice-check": [
+  "未払いの客",
+  "入金待ち",
+  "督促"
+ ],
+ "bank-statement-download": [
+  "銀行の明細"
+ ],
+ "cloud-cost-report": [
+  "AWSの請求が高い",
+  "サーバー費用"
+ ],
+ "fill-web-form-from-excel": [
+  "フォームに自動入力",
+  "データ入力"
+ ],
+ "crm-update-from-sheet": [
+  "連絡先をCRMに入れる",
+  "顧客情報の更新"
+ ],
+ "sheet-cleanup": [
+  "重複を消す",
+  "Excelの整理"
+ ],
+ "calendar-week-overview": [
+  "今週の会議",
+  "スケジュール"
+ ],
+ "unsubscribe-newsletters": [
+  "宣伝メールを止める",
+  "配信停止",
+  "メルマガ解除"
+ ],
+ "email-attachments-download": [
+  "添付ファイルの保存"
+ ],
+ "supplier-order-status": [
+  "仕入れ先の注文はどこ"
+ ],
+ "vat-number-check": [
+  "VAT番号は有効か",
+  "インボイス番号"
+ ],
+ "amazon-order-history-to-excel": [
+  "Amazonでいくら使った",
+  "購入履歴"
+ ],
+ "support-ticket-triage": [
+  "急ぎの客はどれ",
+  "問い合わせの整理"
+ ],
+ "google-review-reply": [
+  "Googleの口コミに返信",
+  "怒った客",
+  "悪い口コミ",
+  "クレーム"
+ ],
+ "order-status-replies": [
+  "客から配送の質問"
+ ],
+ "refund-request-list": [
+  "返金してほしい客"
+ ],
+ "translated-support-replies": [
+  "外国語の問い合わせ"
+ ],
+ "follow-up-reminders": [
+  "返事が来ない",
+  "催促",
+  "リマインド"
+ ],
+ "faq-from-tickets": [
+  "よくある質問",
+  "FAQを書く"
+ ],
+ "customer-feedback-table": [
+  "客の要望",
+  "意見の分析",
+  "アンケート"
+ ],
+ "help-center-check": [
+  "古いヘルプ記事"
+ ],
+ "job-search-table": [
+  "仕事探し",
+  "転職",
+  "募集"
+ ],
+ "remote-jobs-by-country": [
+  "在宅勤務",
+  "リモートワーク"
+ ],
+ "job-application-status": [
+  "会社から返事が来たか",
+  "面接"
+ ],
+ "job-application-form": [
+  "自動で応募",
+  "履歴書を送る"
+ ],
+ "salary-research": [
+  "年収",
+  "給料",
+  "いくら稼げる"
+ ],
+ "company-research-prompt": [
+  "面接の準備",
+  "会社を調べる"
+ ],
+ "job-ad-visibility": [
+  "応募が来ない求人"
+ ],
+ "freelance-project-search": [
+  "フリーランスの案件",
+  "副業"
+ ],
+ "property-listings-to-table": [
+  "売り家",
+  "物件の一覧"
+ ],
+ "rental-listing-alert": [
+  "部屋探し",
+  "賃貸アパート",
+  "引っ越し"
+ ],
+ "property-price-reductions": [
+  "値下がりした家"
+ ],
+ "rent-price-by-area": [
+  "家賃の相場",
+  "安い地域"
+ ],
+ "property-ad-check": [
+  "自分の物件広告は見られているか"
+ ],
+ "host-calendar-check": [
+  "空いている夜",
+  "二重予約",
+  "ゲスト"
+ ],
+ "business-listing-check": [
+  "ネットの営業時間が違う",
+  "店舗情報"
+ ],
+ "opening-hours-table": [
+  "何時に閉まる",
+  "日曜も開いているか"
+ ],
+ "local-service-comparison": [
+  "水道屋を探す",
+  "近くの業者",
+  "いい歯医者"
+ ],
+ "course-deadlines": [
+  "宿題",
+  "今週の提出物",
+  "レポート"
+ ],
+ "grades-overview": [
+  "成績",
+  "平均点"
+ ],
+ "course-comparison": [
+  "初心者のオンライン講座",
+  "勉強"
+ ],
+ "paper-search": [
+  "学術論文",
+  "文献",
+  "研究"
+ ],
+ "scholarship-search": [
+  "学費",
+  "留学の資金"
+ ],
+ "reading-list-from-course": [
+  "授業の本",
+  "読むべきもの"
+ ],
+ "exam-dates-check": [
+  "試験はいつ",
+  "受験の申し込み"
+ ],
+ "library-loan-check": [
+  "本の返却",
+  "図書館"
+ ],
+ "citation-check": [
+  "参考文献の確認",
+  "架空の出典"
+ ],
+ "proxy-fingerprint-match": [
+  "プロファイルは自然に見えるか",
+  "IPと時差が合わない"
+ ],
+ "still-signed-in": [
+  "ログアウトされたか",
+  "再ログインが必要"
+ ],
+ "block-and-captcha-check": [
+  "サイトにブロックされた",
+  "アクセス拒否"
+ ],
+ "dns-webrtc-leak-check": [
+  "本当のIPが見えているか",
+  "IP漏れ",
+  "VPNテスト"
+ ],
+ "ip-reputation-check": [
+  "IPがブラックリスト",
+  "悪いプロキシ"
+ ],
+ "ip-location-comparison": [
+  "違う都市が表示される"
+ ],
+ "connection-speed-check": [
+  "プロキシが遅い",
+  "回線速度"
+ ],
+ "site-language-check": [
+  "違う言語で開く",
+  "通貨が違う"
+ ],
+ "profile-inventory": [
+  "このプロファイルのアカウント一覧"
+ ]
+}

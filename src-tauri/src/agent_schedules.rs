@@ -7,6 +7,7 @@
 //! only passes the requests on and turns failures into codes the app
 //! translates.
 
+use crate::access::plans::{self, Kind, Plan};
 use crate::cloud_errors::{BackendFailure, FailureCodes};
 use serde_json::Value;
 
@@ -139,19 +140,63 @@ pub async fn create_agent_schedule(schedule: Value) -> Result<Value, String> {
     "Schedule created schedule={}",
     created.get("id").and_then(Value::as_str).unwrap_or("?")
   );
+  // The cloud filled in what the app does not send.
+  if let Some(plan) = Plan::schedule(&created) {
+    plans::made_here(plan).await;
+  }
   Ok(created)
+}
+
+/// Whether the person wrote this field with `patch`, or it says nothing after
+/// it: a calendar reads its own fields only, and this desktop is no platform.
+fn is_written(patch: &Value, name: &str) -> bool {
+  const OF_CALENDARS: [&str; 5] = [
+    "daysMask",
+    "runAtMinute",
+    "timezone",
+    "runOnceAt",
+    "intervalMinutes",
+  ];
+  let to_desktop = patch.get("target").and_then(Value::as_str) == Some("desktop");
+  patch.get(name).is_some()
+    || (OF_CALENDARS.contains(&name) && patch.get("cadence").is_some())
+    || (name == "platform" && to_desktop)
+}
+
+/// A schedule as the cloud has it.
+async fn schedule_now(id: &str) -> Option<Plan> {
+  let all = list_agent_schedules().await.ok()?;
+  let jobs = all.get("schedules").unwrap_or(&all).as_array()?;
+  let of_id = |job: &&Value| job.get("id").and_then(Value::as_str) == Some(id);
+  Plan::schedule(jobs.iter().find(of_id)?)
 }
 
 #[tauri::command]
 pub async fn update_agent_schedule(id: String, patch: Value) -> Result<Value, String> {
   let patch = checked_body(patch)?;
-  call(
+  // A switch in a list says nothing about what it switches on.
+  let only_switch = patch
+    .as_object()
+    .is_some_and(|fields| fields.keys().all(|name| name == "enabled"));
+  let before = if only_switch {
+    plans::Before::Unread
+  } else {
+    plans::before(schedule_now(id.trim()).await).await
+  };
+  let saved = call(
     "update",
     reqwest::Method::PATCH,
     url_for(&id, "")?,
-    Some(patch),
+    Some(patch.clone()),
   )
-  .await
+  .await?;
+  let plan = Plan::schedule(&saved);
+  if only_switch {
+    plans::switched_here(plan).await;
+  } else if let Some(plan) = plan {
+    plans::saved_here(plan, before, |name| is_written(&patch, name)).await;
+  }
+  Ok(saved)
 }
 
 #[tauri::command]
@@ -163,13 +208,10 @@ pub async fn delete_agent_schedule(id: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn run_agent_schedule_now(id: String) -> Result<Value, String> {
-  call(
-    "run_now",
-    reqwest::Method::POST,
-    url_for(&id, "/run-now")?,
-    Some(serde_json::json!({})),
-  )
-  .await
+  let url = url_for(&id, "/run-now")?;
+  let seal = plans::sign_start(Kind::Schedule, id.trim(), None).await;
+  let body = Some(serde_json::json!({ "seal": seal }));
+  call("run_now", reqwest::Method::POST, url, body).await
 }
 
 #[tauri::command]
@@ -201,6 +243,22 @@ mod tests {
       .unwrap_err()
       .contains("AGENT_SCHEDULE_NOT_FOUND"));
     assert!(url_for(&"x".repeat(129), "").is_err());
+  }
+
+  #[test]
+  fn a_patch_writes_what_it_names_and_the_calendar_that_it_chooses() {
+    let once = serde_json::json!({
+      "name": "Nightly", "cadence": "once", "runOnceAt": "2027-01-01T00:00:00Z",
+      "target": "desktop",
+    });
+    for name in ["name", "runOnceAt", "daysMask", "platform"] {
+      assert!(is_written(&once, name), "{name}");
+    }
+    let secret = serde_json::json!({ "rotateWebhookSecret": true, "target": "fleet" });
+    for name in ["name", "profileIds", "daysMask", "platform", "allowedHosts"] {
+      assert!(!is_written(&secret, name), "{name}");
+    }
+    assert!(!is_written(&once, "allowedHosts") && !is_written(&once, "budgets"));
   }
 
   #[test]

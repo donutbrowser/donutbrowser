@@ -10,6 +10,7 @@ import {
   LuTriangleAlert,
 } from "react-icons/lu";
 import type { RunFilter } from "@/components/cookie-bot-activity";
+import { CookieBotProgress } from "@/components/cookie-bot-progress";
 import {
   clockInZone,
   describeCadence,
@@ -32,10 +33,11 @@ import {
   sessionDisplayName,
   sessionPhaseLabel,
   sessionTone,
-  TickingNumber,
   useNextDue,
   useNow,
 } from "@/components/cookie-bot-shared";
+import { useCreditFormat } from "@/components/credits/credit-format";
+import { RollingNumber } from "@/components/credits/rolling-number";
 import { DATA_TABLE_CLASSES } from "@/components/table-controls";
 import { FadingScrollArea } from "@/components/ui/fading-scroll-area";
 import { RippleButton } from "@/components/ui/ripple";
@@ -54,11 +56,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { buyCredits } from "@/hooks/use-credits";
 import type {
   CookieBotRun,
   CookieBotSchedule,
   RemoteHoursQuota,
 } from "@/lib/cookie-bot";
+import { type CreditBalance, isOutOfCredits } from "@/lib/credits";
 import { MOTION_EASE_OUT } from "@/lib/motion";
 import type { RemoteSessionState } from "@/lib/remote-sessions";
 import { cn } from "@/lib/utils";
@@ -77,6 +81,8 @@ interface CookieBotOverviewProps {
   runsComplete: boolean;
   live: RemoteSessionState[];
   quota: RemoteHoursQuota | null;
+  /** Counts in place of the hours when the cloud has credits. */
+  balance: CreditBalance | null;
   profiles: BrowserProfile[];
   isLoading: boolean;
   currentUserId: string | null;
@@ -93,6 +99,7 @@ export function CookieBotOverview({
   runsComplete,
   live,
   quota,
+  balance,
   profiles,
   isLoading,
   currentUserId,
@@ -103,18 +110,29 @@ export function CookieBotOverview({
   onJumpToActivity,
 }: CookieBotOverviewProps) {
   const { t } = useTranslation();
+  const creditFormat = useCreditFormat();
   const now = useNow(NOW_TICK_MS);
   const due = useNextDue(schedules, now);
   const profileIndex = useMemo(() => indexProfiles(profiles), [profiles]);
   const recent = useMemo(() => summariseRecent(runs, now), [runs, now]);
-  const exhausted =
-    quota !== null && quota.granted_hours > 0 && quota.remaining_hours <= 0;
-  const resetDate = formatDate(quota?.period_end);
+  const exhausted = balance
+    ? isOutOfCredits(balance)
+    : quota !== null && quota.granted_hours > 0 && quota.remaining_hours <= 0;
+  const resetDate = balance
+    ? creditFormat.reset(balance.monthly.resetsAt)
+    : formatDate(quota?.period_end);
+  const waits = balance
+    ? balance.monthly.granted > 0 && resetDate
+      ? t("credits.botWaitsUntil", { date: resetDate })
+      : t("credits.botWaits")
+    : resetDate
+      ? t("cookieBot.hours.exhaustedOn", { date: resetDate })
+      : t("cookieBot.hours.exhausted");
 
   if (!isLoading && schedules.length === 0) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
-        <span className="grid size-12 place-items-center rounded-2xl bg-foreground/5 text-muted-foreground">
+        <span className="text-muted-foreground">
           <LuCookie className="size-6" />
         </span>
         <div className="flex flex-col gap-1">
@@ -154,19 +172,32 @@ export function CookieBotOverview({
           className="flex shrink-0 items-center gap-2.5 rounded-xl bg-warning/10 px-4 py-2.5 text-xs text-warning-text"
         >
           <LuTriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-          <span>
-            {resetDate
-              ? t("cookieBot.hours.exhaustedOn", { date: resetDate })
-              : t("cookieBot.hours.exhausted")}
-          </span>
+          <span className="min-w-0 flex-1">{waits}</span>
+          {balance?.canBuy && (
+            <RippleButton
+              type="button"
+              size="sm"
+              variant="soft"
+              data-slot="buy-credits"
+              className="h-7 rounded-lg text-xs"
+              onClick={buyCredits}
+            >
+              {t("credits.buy")}
+            </RippleButton>
+          )}
         </div>
       )}
 
-      <MachineTimeChart
-        runs={runs}
-        runsComplete={runsComplete}
-        isLoading={isLoading}
-        now={now}
+      <CookieBotProgress
+        stamp={runs[0]?.id}
+        fallback={
+          <MachineTimeChart
+            runs={runs}
+            runsComplete={runsComplete}
+            isLoading={isLoading}
+            now={now}
+          />
+        }
       />
 
       <FadingScrollArea
@@ -237,7 +268,13 @@ export function CookieBotOverview({
                       schedule={schedule}
                       mine={mine}
                       editable={mine || canEditOthers}
-                      exhausted={exhausted}
+                      exhausted={
+                        exhausted
+                          ? balance
+                            ? t("credits.botPaused")
+                            : t("cookieBot.enrolled.pausedNoHours")
+                          : null
+                      }
                       now={now}
                       onEdit={onEditSchedule}
                       onRemove={onRemoveSchedule}
@@ -291,7 +328,7 @@ function NextRunSection({
       {running ? (
         <>
           <div className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate text-base font-semibold text-foreground">
+            <span className="min-w-0 truncate text-base font-medium text-foreground">
               {sessionDisplayName(live[0], profileIndex, undefined) ??
                 t("cookieBot.live.unnamedSession")}
             </span>
@@ -322,7 +359,7 @@ function NextRunSection({
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="cursor-default text-2xl leading-none font-semibold tabular-nums text-foreground">
+                <span className="cursor-default text-2xl leading-none font-medium tabular-nums text-foreground">
                   {clockInZone(nextAt, next.timezone)}
                 </span>
               </TooltipTrigger>
@@ -427,11 +464,11 @@ function RecentSection({
             }}
             className="flex min-w-0 cursor-pointer flex-col items-start gap-1 rounded-lg px-2 py-1 text-left transition-colors duration-150 hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent"
           >
-            <TickingNumber
+            <RollingNumber
               value={stat.count}
               format={(value) => String(Math.round(value))}
               className={cn(
-                "text-2xl leading-none font-semibold",
+                "text-2xl leading-none font-medium",
                 stat.count === 0 ? "text-muted-foreground" : "text-foreground",
               )}
             />
@@ -784,7 +821,8 @@ function EnrolledRow({
   schedule: CookieBotSchedule;
   mine: boolean;
   editable: boolean;
-  exhausted: boolean;
+  /** Why no run starts, when the balance is empty. */
+  exhausted: string | null;
   now: number;
   onEdit: (schedule: CookieBotSchedule) => void;
   onRemove: (schedule: CookieBotSchedule) => void;
@@ -836,6 +874,19 @@ function EnrolledRow({
                 {schedule.owner_email}
               </span>
             )}
+            {schedule.warmup && (
+              <span
+                data-slot="cookie-bot-warmup"
+                className="truncate text-[11px] text-muted-foreground"
+              >
+                {schedule.warmup.state === "active"
+                  ? t("cookieBot.plan.warmupDay", {
+                      day: schedule.warmup.day,
+                      days: schedule.warmup.days,
+                    })
+                  : t("cookieBot.plan.warmupDone")}
+              </span>
+            )}
             {exitChecked && (
               <span
                 data-slot="cookie-bot-exit-check"
@@ -884,7 +935,7 @@ function EnrolledRow({
           </Tooltip>
         ) : exhausted ? (
           <StatusBadge tone="warning" icon={LuPause}>
-            {t("cookieBot.enrolled.pausedNoHours")}
+            {exhausted}
           </StatusBadge>
         ) : !schedule.enabled ? (
           <StatusBadge tone="muted" icon={LuPause}>

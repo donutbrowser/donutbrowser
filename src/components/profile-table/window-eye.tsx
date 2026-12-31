@@ -1,12 +1,7 @@
+import { useEffect, useRef } from "react";
+import { livenEye } from "@/components/profile-table/eye-life";
 import { FOCUS_RING } from "@/components/ui/focus-ring";
 import { cn } from "@/lib/utils";
-
-/** Spreads the rows' blinks over the cycle, so open windows never blink together. */
-function blinkOffset(seed: string) {
-  let hash = 0;
-  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return Math.abs(hash) % 5000;
-}
 
 /**
  * A running profile's eye beside its checkbox, in place of the browser icon.
@@ -15,18 +10,27 @@ function blinkOffset(seed: string) {
  */
 export function WindowEye({
   label,
-  seed,
   onShow,
+  tabIndex,
+  still = false,
 }: {
   label: string;
-  seed: string;
   onShow: () => void;
+  tabIndex?: number;
+  /** For an eye that shows only under the pointer: it does not blink. */
+  still?: boolean;
 }) {
+  const eye = useRef<SVGSVGElement | null>(null);
+  useEffect(
+    () => (still || !eye.current ? undefined : livenEye(eye.current)),
+    [still],
+  );
   return (
     <button
       type="button"
       data-slot="row-window-eye"
       aria-label={label}
+      tabIndex={tabIndex}
       onClick={(event) => {
         event.stopPropagation();
         onShow();
@@ -37,6 +41,7 @@ export function WindowEye({
       )}
     >
       <svg
+        ref={eye}
         viewBox="0 0 24 24"
         aria-hidden="true"
         className="eye-open size-4"
@@ -46,18 +51,9 @@ export function WindowEye({
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <g
-          className="eye-blink"
-          style={{ animationDelay: `-${blinkOffset(seed)}ms` }}
-        >
+        <g className="eye-lids">
           <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
-          <circle
-            className="eye-look"
-            cx="12"
-            cy="12"
-            r="3"
-            style={{ animationDelay: `-${blinkOffset(seed) * 2}ms` }}
-          />
+          <circle className="eye-pupil" cx="12" cy="12" r="3" />
         </g>
       </svg>
     </button>

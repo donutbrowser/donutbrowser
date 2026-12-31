@@ -276,7 +276,7 @@ const HomeHeader = ({
       {pageTitle ? (
         <h1
           data-slot="page-title"
-          className="relative ml-2 flex min-w-0 items-center text-xs font-semibold text-card-foreground"
+          className="relative ml-2 flex min-w-0 items-center text-xs font-medium text-card-foreground"
         >
           <Swap
             swapKey={pageTitle}
@@ -291,12 +291,12 @@ const HomeHeader = ({
             {PageIcon ? (
               <motion.span
                 aria-hidden="true"
-                className="grid size-5 shrink-0 place-items-center rounded-md bg-foreground/5 text-muted-foreground"
+                className="shrink-0 text-muted-foreground"
                 initial={motionAllowed ? { scale: 0.8 } : false}
                 animate={{ scale: 1 }}
                 transition={MOTION_SPRING.snappy}
               >
-                <PageIcon className="size-3" />
+                <PageIcon className="size-3.5" />
               </motion.span>
             ) : null}
             <span className="truncate">{pageTitle}</span>
@@ -311,6 +311,7 @@ const HomeHeader = ({
           stripClassName="gap-3"
           activeKey={selectedGroupId}
           instant={Boolean(profileDrag?.active)}
+          wholeItems
           scrollLeftLabel={t("header.scrollGroupsLeft")}
           scrollRightLabel={t("header.scrollGroupsRight")}
         >
@@ -322,6 +323,7 @@ const HomeHeader = ({
                 key="__all__"
                 type="button"
                 {...tipAnchor("group-strip")}
+                data-strip-item=""
                 aria-current={active ? "true" : undefined}
                 onClick={() => {
                   onGroupSelect(ALL_FILTER_ID);
@@ -392,6 +394,7 @@ const HomeHeader = ({
                   tabIndex={0}
                   type="button"
                   title={group.name}
+                  data-strip-item=""
                   data-profile-group-drop={group.id}
                   data-drop-state={
                     profileDrag?.active
@@ -497,7 +500,7 @@ const HomeHeader = ({
                 onSelect={() => {
                   onGroupSelect(group.id);
                 }}
-                className="gap-2 text-xs focus:bg-foreground/5 focus:text-foreground"
+                className="gap-2 text-xs"
               >
                 <LuCheck
                   aria-hidden="true"

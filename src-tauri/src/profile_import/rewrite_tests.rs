@@ -1,5 +1,6 @@
 use super::*;
 use crate::profile_import::os_crypt::{derive_key, CryptoKey};
+use crate::test_secrets::password;
 use tempfile::TempDir;
 
 fn source_keyring_with(password: &[u8]) -> SourceKeyring {
@@ -73,7 +74,7 @@ fn v24_cookie_is_reframed_for_the_target_key() {
   let default_dir = dir.path().join("Default");
   let cookie_path = layout::host_cookie_path(&default_dir);
 
-  let source = source_keyring_with(b"source-password");
+  let source = source_keyring_with(password().as_bytes());
   let mut framed = Sha256::digest(b"example.com").to_vec();
   framed.extend_from_slice(b"tasty");
   let sealed = seal_as_source(&source, &framed);
@@ -125,7 +126,7 @@ fn cookie_sealed_as_sqlite_text_is_still_recovered() {
   let default_dir = dir.path().join("Default");
   let cookie_path = layout::host_cookie_path(&default_dir);
 
-  let source = source_keyring_with(b"source-password");
+  let source = source_keyring_with(password().as_bytes());
   let mut framed = Sha256::digest(b"example.com").to_vec();
   framed.extend_from_slice(b"tasty");
   let sealed = seal_as_source(&source, &framed);
@@ -172,7 +173,7 @@ fn password_note_sealed_as_sqlite_text_is_still_recovered() {
   let default_dir = dir.path().join("Default");
   std::fs::create_dir_all(&default_dir).unwrap();
 
-  let source = source_keyring_with(b"source-password");
+  let source = source_keyring_with(password().as_bytes());
   let sealed = seal_as_source(&source, b"a private note");
 
   let conn = Connection::open(default_dir.join("Login Data")).unwrap();
@@ -254,7 +255,7 @@ fn plaintext_cookie_is_sealed_and_value_cleared() {
   drop(conn);
 
   let target = TargetKey::ensure(dir.path()).unwrap();
-  let source = source_keyring_with(b"unused");
+  let source = source_keyring_with(password().as_bytes());
   let mut report = ProfileImportReport::default();
   reencrypt_cookies(&default_dir, &source, &target, &mut report);
 
@@ -278,7 +279,7 @@ fn v23_cookie_has_no_prefix_to_strip_and_is_upgraded_to_v24() {
   let default_dir = dir.path().join("Default");
   let cookie_path = layout::host_cookie_path(&default_dir);
 
-  let source = source_keyring_with(b"source-password");
+  let source = source_keyring_with(password().as_bytes());
   // v23 stores the bare value, with no SHA256(host) prefix.
   let sealed = seal_as_source(&source, b"tasty");
 
@@ -336,7 +337,7 @@ fn unrecoverable_cookie_row_is_deleted_and_counted() {
   drop(conn);
 
   let target = TargetKey::ensure(dir.path()).unwrap();
-  let source = source_keyring_with(b"source-password");
+  let source = source_keyring_with(password().as_bytes());
   let mut report = ProfileImportReport::default();
   reencrypt_cookies(&default_dir, &source, &target, &mut report);
 
@@ -357,7 +358,7 @@ fn cookie_store_older_than_chromium_migrates_is_removed_with_a_warning() {
   make_cookie_db(&cookie_path, 22);
 
   let target = TargetKey::ensure(dir.path()).unwrap();
-  let source = source_keyring_with(b"x");
+  let source = source_keyring_with(password().as_bytes());
   let mut report = ProfileImportReport::default();
   reencrypt_cookies(&default_dir, &source, &target, &mut report);
 
@@ -373,7 +374,7 @@ fn passwords_are_reencrypted() {
   let default_dir = dir.path().join("Default");
   std::fs::create_dir_all(&default_dir).unwrap();
 
-  let source = source_keyring_with(b"source-password");
+  let source = source_keyring_with(password().as_bytes());
   let sealed = seal_as_source(&source, b"hunter2");
 
   let conn = Connection::open(default_dir.join("Login Data")).unwrap();
@@ -416,7 +417,7 @@ fn missing_optional_tables_are_not_an_error() {
   drop(conn);
 
   let target = TargetKey::ensure(dir.path()).unwrap();
-  let source = source_keyring_with(b"x");
+  let source = source_keyring_with(password().as_bytes());
   let mut report = ProfileImportReport::default();
   reencrypt_profile(&default_dir, &source, &target, &mut report);
   assert_eq!(report.logins_migrated, 0);

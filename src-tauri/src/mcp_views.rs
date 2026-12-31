@@ -215,6 +215,36 @@ fn matches(profile: &BrowserProfile, names: &Names, query: &ProfileQuery) -> boo
   true
 }
 
+/// The ids of the profiles an agent can work in, by name: all, those of a
+/// group (its name or id) or those with a tag.
+pub fn drivable_profiles(group: Option<&str>, tag: Option<&str>) -> Result<Vec<String>, String> {
+  let profiles = crate::profile::ProfileManager::instance()
+    .list_profiles()
+    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
+  let query = ProfileQuery {
+    group: group.filter(|group| !group.is_empty()).map(str::to_string),
+    tag: tag.filter(|tag| !tag.is_empty()).map(str::to_string),
+    ..ProfileQuery::default()
+  };
+  let names = Names {
+    groups: crate::group_manager::GROUP_MANAGER
+      .lock()
+      .unwrap_or_else(std::sync::PoisonError::into_inner)
+      .get_all_groups()
+      .unwrap_or_default()
+      .into_iter()
+      .map(|group| (group.id, group.name))
+      .collect(),
+    ..Names::default()
+  };
+  let mut found: Vec<BrowserProfile> = crate::team_rules::visible(profiles)
+    .into_iter()
+    .filter(|p| p.browser == "wayfern" && matches(p, &names, &query))
+    .collect();
+  found.sort_by_key(|p| (p.name.to_lowercase(), p.id));
+  Ok(found.into_iter().map(|p| p.id.to_string()).collect())
+}
+
 /// The `list_profiles` answer. Only Wayfern profiles can be driven over MCP;
 /// the others are counted, so an agent knows they exist.
 pub fn list_profiles(profiles: &[BrowserProfile], names: &Names, query: &ProfileQuery) -> Value {

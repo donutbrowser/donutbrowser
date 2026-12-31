@@ -2,6 +2,7 @@
 //! their runs. Storage, schedules and the plan checks live in the cloud; this
 //! side checks the shape before sending and turns failures into codes.
 
+use super::batch::Autonomy;
 use super::options::{Caps, Effort, Pace, RunOptions};
 use super::output::Output;
 use super::token::AgentToken;
@@ -23,16 +24,35 @@ const MAX_ID_CHARS: usize = 128;
 /// The most profiles the cloud keeps on one routine.
 pub const MAX_ROUTINE_PROFILES: usize = 200;
 
+/// Credits as a whole number. A part of a credit counts as one, so work that
+/// cost something never reads as free.
+pub(super) fn whole_credits(credits: f64) -> u64 {
+  if credits > 0.0 {
+    credits.round().max(1.0) as u64
+  } else {
+    0
+  }
+}
+
+/// The cloud may send a balance with a decimal.
+fn rounded<'de, D: serde::Deserializer<'de>>(value: D) -> Result<i64, D::Error> {
+  Ok(f64::deserialize(value)?.round() as i64)
+}
+
+fn whole_option<'de, D: serde::Deserializer<'de>>(value: D) -> Result<Option<u64>, D::Error> {
+  Ok(Option::<f64>::deserialize(value)?.map(whole_credits))
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Credits {
-  #[serde(default)]
+  #[serde(default, deserialize_with = "rounded")]
   pub allowance: i64,
-  #[serde(default)]
+  #[serde(default, deserialize_with = "rounded")]
   pub used: i64,
-  #[serde(default)]
+  #[serde(default, deserialize_with = "rounded")]
   pub extra: i64,
-  #[serde(default)]
+  #[serde(default, deserialize_with = "rounded")]
   pub balance: i64,
   #[serde(default)]
   pub period_end: Option<String>,
@@ -63,7 +83,7 @@ pub struct Routine {
   pub profile_ids: Vec<String>,
   #[serde(default)]
   pub schedule: Option<RoutineSchedule>,
-  #[serde(default)]
+  #[serde(default, deserialize_with = "whole_option")]
   pub max_credits_per_run: Option<u64>,
   #[serde(default)]
   pub concurrency: Option<usize>,
@@ -75,6 +95,10 @@ pub struct Routine {
   pub pace: Option<Pace>,
   #[serde(default)]
   pub caps: Option<Caps>,
+  /// Whether the agent asks before it acts. None when nobody chose yet: the
+  /// routine is older than the choice, and it asks.
+  #[serde(default)]
+  pub autonomy: Option<Autonomy>,
   /// The columns each run reports, or none.
   #[serde(default)]
   pub output: Option<Output>,
@@ -140,6 +164,9 @@ pub struct RoutineDraft {
   pub pace: Option<Pace>,
   #[serde(default)]
   pub caps: Option<Caps>,
+  /// Left out when nobody chose, so the cloud keeps what it has.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub autonomy: Option<Autonomy>,
   #[serde(default)]
   pub output: Option<Output>,
   #[serde(default)]
@@ -159,7 +186,7 @@ pub struct RoutineRun {
   pub status: String,
   #[serde(default)]
   pub summary: Option<String>,
-  #[serde(default)]
+  #[serde(default, deserialize_with = "whole_option")]
   pub credits_used: Option<u64>,
   #[serde(default)]
   pub error: Option<String>,
@@ -168,8 +195,12 @@ pub struct RoutineRun {
   #[serde(default)]
   pub finished_at: Option<String>,
   /// What the run found, by the routine's columns.
+  /// A list is an array of objects.
   #[serde(default)]
-  pub data: Option<serde_json::Map<String, Value>>,
+  pub data: Option<Value>,
+  /// The list had more rows than these.
+  #[serde(default)]
+  pub data_more: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -199,8 +230,24 @@ pub struct Fire {
   pub batch_id: String,
   #[serde(default)]
   pub trigger: Option<String>,
+  /// The moment of the calendar that it is for. None for a webhook.
+  #[serde(default)]
+  pub scheduled_for: Option<String>,
   #[serde(default)]
   pub input: Option<String>,
+  /// Whether this run asks first, as the routine had it when it was claimed.
+  #[serde(default)]
+  pub autonomy: Option<Autonomy>,
+}
+
+impl Fire {
+  pub fn trigger(&self) -> &str {
+    self.trigger.as_deref().unwrap_or("schedule")
+  }
+
+  pub fn is_scheduled(&self) -> bool {
+    self.trigger() == "schedule"
+  }
 }
 
 #[derive(Debug, Deserialize)]
@@ -373,7 +420,12 @@ pub fn checked_draft(draft: RoutineDraft) -> Result<RoutineDraft, String> {
   if playbook_ids.len() > super::playbooks::MAX_PICKED {
     return Err(crate::backend_error("AGENT_ROUTINE_INVALID"));
   }
-  let output = super::output::checked(draft.output.clone())?;
+  let output = super::output::checked(draft.output.clone())?.map(|mut output| {
+    for column in &mut output.columns {
+      column.count = false;
+    }
+    output
+  });
   Ok(RoutineDraft {
     name,
     prompt,
@@ -403,6 +455,18 @@ pub async fn credits() -> Result<Credits, String> {
   .await
 }
 
+/// The free credits of the account, when no other credits are left.
+pub async fn free_credits() -> Option<crate::credits::FreeCredits> {
+  #[cfg(feature = "e2e")]
+  if super::mock::active() {
+    return super::mock::free_credits();
+  }
+  let balance = crate::credits::get_credits().await.ok().flatten()?;
+  (balance.left <= 0.0 && !balance.unlimited)
+    .then_some(balance.free)
+    .flatten()
+}
+
 pub async fn mint_token() -> Result<AgentToken, String> {
   #[cfg(feature = "e2e")]
   if super::mock::active() {
@@ -413,6 +477,18 @@ pub async fn mint_token() -> Result<AgentToken, String> {
     reqwest::Method::POST,
     format!("{}/token", base()),
     Some(json!({})),
+  )
+  .await?;
+  super::token::decode(&body).ok_or_else(|| crate::backend_error("CLOUD_REQUEST_FAILED"))
+}
+
+/// The token of one browser: Donut passes on what the browser replied.
+pub async fn mint_browser_token(reply: Option<&str>) -> Result<AgentToken, String> {
+  let body: Value = call(
+    "browser_token",
+    reqwest::Method::POST,
+    format!("{}/token", base()),
+    Some(json!({ "reply": reply })),
   )
   .await?;
   super::token::decode(&body).ok_or_else(|| crate::backend_error("CLOUD_REQUEST_FAILED"))
@@ -560,6 +636,7 @@ pub fn run_patch(
   credits_used: u64,
   error: Option<&str>,
   data: Option<&Value>,
+  data_more: bool,
 ) -> Value {
   const MAX_SUMMARY_CHARS: usize = 10_000;
   const MAX_ERROR_CHARS: usize = 2_000;
@@ -571,10 +648,26 @@ pub fn run_patch(
   if let Some(error) = error {
     body["error"] = Value::from(cut(error, MAX_ERROR_CHARS));
   }
-  if let Some(data) = data.filter(|data| data.is_object()) {
+  if let Some(data) = data.filter(|data| data.is_object() || data.is_array()) {
     body["data"] = data.clone();
+    if data_more {
+      body["dataMore"] = Value::from(true);
+    }
   }
   body
+}
+
+/// The report for a cloud that takes one object and no list: its first row.
+pub fn without_list(patch: &Value) -> Option<Value> {
+  let rows = patch["data"].as_array()?;
+  let mut patch = patch.clone();
+  let fields = patch.as_object_mut()?;
+  fields.remove("dataMore");
+  match rows.first() {
+    Some(row) => fields.insert("data".into(), row.clone()),
+    None => fields.remove("data"),
+  };
+  Some(patch)
 }
 
 /// Send one run report. The caller retries and logs a failure.
@@ -614,9 +707,24 @@ mod tests {
       effort: None,
       pace: None,
       caps: None,
+      autonomy: None,
       output: None,
       playbook_ids: Vec::new(),
     }
+  }
+
+  #[test]
+  fn credits_with_a_decimal_read_as_whole_ones() {
+    assert_eq!(whole_credits(0.0), 0);
+    assert_eq!(whole_credits(0.3), 1, "a part of a credit is not free");
+    assert_eq!(whole_credits(12.4), 12);
+    let credits: Credits =
+      serde_json::from_value(json!({ "allowance": 3500, "used": 12.4, "balance": 3487.6 }))
+        .unwrap();
+    assert_eq!((credits.used, credits.balance), (12, 3488));
+    let run: RoutineRun =
+      serde_json::from_value(json!({ "runId": "r1", "creditsUsed": 0.4 })).unwrap();
+    assert_eq!(run.credits_used, Some(1));
   }
 
   #[test]
@@ -725,6 +833,7 @@ mod tests {
     let fires: Fires =
       serde_json::from_str(r#"{"fires":[{"routineId":"r","batchId":"b"},{"routineId":"r","batchId":"c","trigger":"webhook","input":"order 42"}]}"#).unwrap();
     assert_eq!(fires.fires[0].batch_id, "b");
+    assert!(fires.fires[0].is_scheduled() && !fires.fires[1].is_scheduled());
     assert_eq!(fires.fires[0].input, None);
     assert_eq!(fires.fires[1].trigger.as_deref(), Some("webhook"));
     assert_eq!(fires.fires[1].input.as_deref(), Some("order 42"));
@@ -748,15 +857,30 @@ mod tests {
 
   #[test]
   fn a_run_report_carries_only_what_is_known() {
-    let patch = run_patch("done", Some("Ordered"), 40, None, None);
+    let patch = run_patch("done", Some("Ordered"), 40, None, None, false);
     assert_eq!(
       patch,
       json!({"status": "done", "summary": "Ordered", "creditsUsed": 40})
     );
-    assert!(run_patch("failed", None, 0, Some("AGENT_BUSY"), None)
-      .get("summary")
-      .is_none());
+    assert!(
+      run_patch("failed", None, 0, Some("AGENT_BUSY"), None, false)
+        .get("summary")
+        .is_none()
+    );
     let data = json!({ "Orders": 3 });
-    assert_eq!(run_patch("done", None, 1, None, Some(&data))["data"], data);
+    assert_eq!(
+      run_patch("done", None, 1, None, Some(&data), false)["data"],
+      data
+    );
+    let list = json!([{ "Orders": 1 }, { "Orders": 2 }]);
+    let patch = run_patch("done", None, 1, None, Some(&list), true);
+    assert_eq!((&patch["data"], &patch["dataMore"]), (&list, &json!(true)));
+    let older = without_list(&patch).unwrap();
+    assert_eq!(older["data"], json!({ "Orders": 1 }));
+    assert!(older.get("dataMore").is_none());
+    assert!(
+      without_list(&older).is_none(),
+      "one object needs no other way"
+    );
   }
 }

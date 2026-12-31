@@ -1,8 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useRef } from "react";
+import { LivePicture } from "@/components/live-picture";
 import { FOCUS_RING } from "@/components/ui/focus-ring";
-import type { LiveFrame } from "@/hooks/use-live-views";
 import { isMacOS } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 
@@ -43,19 +43,35 @@ function macCommands(event: KeyboardEvent): string[] {
 }
 
 /**
- * A profile's page, live, to use from here: the pointer, the wheel and the
- * keys go to the page while the picture has the focus. A paste goes as typed
- * text. The picture is the page's viewport, so a point on it is the same
- * point on the page.
+ * A profile's page, live, filling its parent, which has the shape of the
+ * page. With `usable` the pointer, the wheel and the keys go to the page while
+ * the picture has the focus, and a paste goes as typed text. The picture is
+ * the page's viewport, so a point on it is the same point on the page.
  */
 export function LiveWindow({
   profileId,
-  frame,
+  label,
+  usable,
+}: {
+  profileId: string;
+  /** Names the page for assistive technology. */
+  label: string;
+  /** Input comes with browser automation (Pro and up). */
+  usable: boolean;
+}) {
+  return (
+    <div className="relative size-full overflow-hidden rounded-xl bg-foreground/5">
+      <LivePicture profileId={profileId} priority="open" fit="contain" />
+      {usable && <InputSurface profileId={profileId} label={label} />}
+    </div>
+  );
+}
+
+function InputSurface({
+  profileId,
   label,
 }: {
   profileId: string;
-  frame: LiveFrame | undefined;
-  /** Names the page for assistive technology. */
   label: string;
 }) {
   const surface = useRef<HTMLTextAreaElement>(null);
@@ -168,41 +184,29 @@ export function LiveWindow({
   };
 
   return (
-    <div className="relative mx-auto w-fit max-w-full">
-      {frame ? (
-        <img
-          src={frame.image}
-          alt=""
-          draggable={false}
-          className="block max-h-[calc(100vh-11rem)] w-auto max-w-full rounded-xl"
-        />
-      ) : (
-        <span className="block aspect-[16/10] w-[min(64rem,100%)] animate-pulse rounded-xl bg-foreground/5 motion-reduce:animate-none" />
+    <textarea
+      ref={surface}
+      data-slot="live-window"
+      aria-label={label}
+      value=""
+      onChange={() => {}}
+      spellCheck={false}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(event) => mouse("up", event, lastPress.current.count)}
+      onContextMenu={(event) => event.preventDefault()}
+      onKeyDown={(event) => onKey("down", event)}
+      onKeyUp={(event) => onKey("up", event)}
+      onBlur={() => keysDown.current.clear()}
+      onPaste={(event) => {
+        event.preventDefault();
+        const text = event.clipboardData.getData("text/plain");
+        if (text) send({ kind: "text", text });
+      }}
+      className={cn(
+        "absolute inset-0 size-full cursor-default resize-none overflow-hidden rounded-xl bg-transparent text-transparent caret-transparent outline-none",
+        FOCUS_RING,
       )}
-      <textarea
-        ref={surface}
-        data-slot="live-window"
-        aria-label={label}
-        value=""
-        onChange={() => {}}
-        spellCheck={false}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={(event) => mouse("up", event, lastPress.current.count)}
-        onContextMenu={(event) => event.preventDefault()}
-        onKeyDown={(event) => onKey("down", event)}
-        onKeyUp={(event) => onKey("up", event)}
-        onBlur={() => keysDown.current.clear()}
-        onPaste={(event) => {
-          event.preventDefault();
-          const text = event.clipboardData.getData("text/plain");
-          if (text) send({ kind: "text", text });
-        }}
-        className={cn(
-          "absolute inset-0 size-full cursor-default resize-none overflow-hidden rounded-xl bg-transparent text-transparent caret-transparent outline-none",
-          FOCUS_RING,
-        )}
-      />
-    </div>
+    />
   );
 }

@@ -12,7 +12,7 @@ pub const MAX_STEPS: usize = 300;
 pub const MAX_TEXT_CHARS: usize = 4_000;
 /// The longest answer read from the engine, before the blocks Donut takes
 /// out of its end and the cut to `MAX_TEXT_CHARS`.
-const MAX_ANSWER_CHARS: usize = 64_000;
+const MAX_ANSWER_CHARS: usize = 1_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -82,14 +82,80 @@ pub struct Step {
   pub url: Option<String>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub tool: Option<String>,
+  /// Where the pointer ended, when the engine says so.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub point: Option<Point>,
   pub at: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// A point of the page and the size of the view it is in, in CSS pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Point {
+  pub x: u32,
+  pub y: u32,
+  pub width: u32,
+  pub height: u32,
+}
+
+impl Point {
+  /// `None` unless the point is inside a view that has a size.
+  fn parse(value: &Value) -> Option<Self> {
+    serde_json::from_value::<Self>(value.clone())
+      .ok()
+      .filter(|p| p.width > 0 && p.height > 0 && p.x <= p.width && p.y <= p.height)
+  }
+}
+
+/// What the agent waits for: leave to act, or an answer in words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ApprovalKind {
+  Approval,
+  Question,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Approval {
   pub approval_id: String,
   pub question: String,
+  /// Absent from an engine that does not say.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub kind: Option<ApprovalKind>,
+  /// What the action does outside the browser: `post`, `message`, `payment`,
+  /// `delete`, `account`, or a word the app shows as "an action". This and
+  /// the rest are absent from an engine that does not say.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub effect: Option<String>,
+  /// The whole text that goes out.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub content: Option<String>,
+  /// The name of the button, and the site.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub control: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub host: Option<String>,
+}
+
+/// Why an answer is not complete. An older engine only says that it is not.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Partial {
+  /// `steps`, `credits_set`, `no_credits` or `actions`: which limit it met.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub reason: Option<String>,
+  /// The steps of the task until then.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub steps: Option<u64>,
+}
+
+impl Partial {
+  fn parse(params: &Value) -> Option<Self> {
+    (params.get("partial") == Some(&Value::Bool(true))).then(|| Self {
+      reason: said(params, "reason", MAX_NAME_CHARS),
+      steps: params.get("steps").and_then(Value::as_u64),
+    })
+  }
 }
 
 /// What the engine reported, decoded from a `Wayfern.agent*` event.
@@ -102,9 +168,11 @@ pub enum EngineEvent {
     /// The whole answer, until the task takes it.
     result: Option<String>,
     error: Option<String>,
+    /// `result` is what the agent had when its steps or credits ran out.
+    partial: Option<Partial>,
     credits_used: u64,
     /// What the answer found, by the columns the task asked for.
-    data: Option<Value>,
+    data: Option<super::output::Found>,
   },
   Credits(u64),
 }
@@ -114,6 +182,16 @@ fn text_up_to(params: &Value, key: &str, max: usize) -> Option<String> {
     .get(key)
     .and_then(Value::as_str)
     .map(|value| value.chars().take(max).collect())
+}
+
+/// Of an approval: the longest name, and the longest text that goes out. The
+/// engine cuts the text before this, so it is never cut in silence here.
+const MAX_NAME_CHARS: usize = 300;
+const MAX_CONTENT_CHARS: usize = 8_000;
+
+/// A text the engine gave. An empty one says nothing.
+fn said(params: &Value, key: &str, max: usize) -> Option<String> {
+  text_up_to(params, key, max).filter(|value| !value.trim().is_empty())
 }
 
 fn text(params: &Value, key: &str) -> Option<String> {
@@ -141,12 +219,8 @@ fn coded_error(error: String) -> String {
 fn credits(params: &Value) -> u64 {
   params
     .get("creditsUsed")
-    .and_then(|value| {
-      value
-        .as_u64()
-        .or_else(|| value.as_f64().map(|f| f.max(0.0).round() as u64))
-    })
-    .unwrap_or(0)
+    .and_then(Value::as_f64)
+    .map_or(0, super::cloud::whole_credits)
 }
 
 impl EngineEvent {
@@ -164,13 +238,24 @@ impl EngineEvent {
         text: text(params, "text").unwrap_or_default(),
         url: text(params, "url"),
         tool: text(params, "tool"),
+        point: params.get("point").and_then(Point::parse),
         at: now_ms,
       }),
       "Wayfern.agentApproval" => Self::Approval(Approval {
         approval_id: params.get("approvalId")?.as_str()?.to_string(),
         question: text(params, "question").unwrap_or_default(),
+        kind: match params.get("kind").and_then(Value::as_str) {
+          Some("question") => Some(ApprovalKind::Question),
+          Some("approval") => Some(ApprovalKind::Approval),
+          _ => None,
+        },
+        effect: said(params, "effect", MAX_NAME_CHARS),
+        content: said(params, "content", MAX_CONTENT_CHARS),
+        control: said(params, "control", MAX_NAME_CHARS),
+        host: said(params, "host", MAX_NAME_CHARS),
       }),
       "Wayfern.agentFinished" => Self::Finished {
+        partial: Partial::parse(params),
         status: TaskStatus::from_finished(params.get("status").and_then(Value::as_str)?),
         result: text_up_to(params, "result", MAX_ANSWER_CHARS),
         error: text(params, "error").map(coded_error),
@@ -197,11 +282,18 @@ pub struct Task {
   pub steps: VecDeque<Step>,
   pub approval: Option<Approval>,
   pub result: Option<String>,
+  /// The answer is not complete: the steps or the credits ran out.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub partial: Option<Partial>,
   /// A backend error code, or the engine's own words when it failed.
   pub error: Option<String>,
   /// What the answer found, by the routine's columns.
   #[serde(default, skip_serializing_if = "Option::is_none")]
+  /// One object, or the array of a list.
   pub data: Option<Value>,
+  /// The list had more rows than these.
+  #[serde(default)]
+  pub data_more: bool,
   /// Credits of this attempt, as the engine reports them.
   pub credits_used: u64,
   /// Credits of the earlier attempts: a retry spends them again, never back.
@@ -227,8 +319,10 @@ impl Task {
       steps: VecDeque::new(),
       approval: None,
       result: None,
+      partial: None,
       error: None,
       data: None,
+      data_more: false,
       credits_used: 0,
       credits_before: 0,
       started_at: None,
@@ -244,6 +338,11 @@ impl Task {
     let spent = self.total_credits();
     *self = Self::queued(std::mem::take(&mut self.profile_id));
     self.credits_before = spent;
+  }
+
+  /// Since when the task waits: its last word was the question.
+  pub fn asked_at(&self) -> Option<u64> {
+    self.heard_at.or(self.started_at)
   }
 
   /// Since when a task the engine works on has been silent. `None` while it
@@ -306,6 +405,7 @@ impl Task {
         self.status = TaskStatus::NeedsApproval;
       }
       EngineEvent::Finished {
+        partial,
         status,
         result,
         error,
@@ -314,8 +414,10 @@ impl Task {
       } => {
         self.status = status;
         self.result = result.map(|text| text.chars().take(MAX_TEXT_CHARS).collect());
+        self.partial = partial.filter(|_| status != TaskStatus::Done && self.result.is_some());
         self.error = error;
-        self.data = data;
+        self.data_more = data.as_ref().is_some_and(|data| data.more);
+        self.data = data.map(|data| data.value);
         self.credits_used = self.credits_used.max(credits_used);
         self.approval = None;
         self.finished_at = Some(now_ms);
@@ -328,6 +430,11 @@ impl Task {
       }
     }
     true
+  }
+
+  /// Where the agent's pointer is: the last step that said so.
+  pub fn pointer(&self) -> Option<Point> {
+    self.steps.iter().rev().find_map(|step| step.point)
   }
 
   /// The person answered the open approval.
@@ -379,6 +486,64 @@ mod tests {
     assert_eq!(error.as_deref(), Some("The page did not load."));
   }
 
+  #[test]
+  fn an_approval_says_what_goes_out_word_for_word() {
+    let text = "  Two lines,\n\nand spaces stay.  ";
+    let EngineEvent::Approval(approval) = event(
+      "Wayfern.agentApproval",
+      json!({"taskId": "t1", "approvalId": "a", "question": "Click?", "kind": "approval",
+        "effect": "post", "content": text, "control": "Share", "host": "social.example"}),
+    ) else {
+      panic!("an approval");
+    };
+    assert_eq!(approval.content.as_deref(), Some(text));
+    assert_eq!(approval.effect.as_deref(), Some("post"));
+    assert_eq!(approval.control.as_deref(), Some("Share"));
+    assert_eq!(approval.host.as_deref(), Some("social.example"));
+    // An older engine sends none of it, and an empty text says nothing.
+    let EngineEvent::Approval(old) = event(
+      "Wayfern.agentApproval",
+      json!({"taskId": "t1", "approvalId": "a", "question": "Click?", "content": " "}),
+    ) else {
+      panic!("an approval");
+    };
+    assert_eq!((old.effect, old.content, old.host), (None, None, None));
+  }
+
+  #[test]
+  fn work_that_ended_too_early_is_kept_and_never_counts_as_done() {
+    let end = |status: &str, partial: bool| {
+      let mut task = running();
+      task.apply(
+        event(
+          "Wayfern.agentFinished",
+          json!({"taskId": "t1", "status": status, "partial": partial,
+            "result": "Four of nine orders", "creditsUsed": 3}),
+        ),
+        5,
+      );
+      task
+    };
+    let kept = end("failed", true);
+    assert_eq!(kept.status, TaskStatus::Failed);
+    assert_eq!(kept.partial, Some(Partial::default()), "an older engine");
+    assert_eq!(kept.result.as_deref(), Some("Four of nine orders"));
+    assert!(end("budget", true).partial.is_some());
+    assert!(end("done", true).partial.is_none(), "a full answer is full");
+    assert!(end("failed", false).partial.is_none());
+    let EngineEvent::Finished { partial, .. } = event(
+      "Wayfern.agentFinished",
+      json!({"taskId": "t1", "status": "failed", "partial": true, "result": "x",
+        "reason": "steps", "steps": 40}),
+    ) else {
+      panic!("a finished event");
+    };
+    let partial = serde_json::to_value(partial.unwrap()).unwrap();
+    assert_eq!(partial, json!({ "reason": "steps", "steps": 40 }));
+    let json = serde_json::to_value(end("done", false)).unwrap();
+    assert!(json.get("partial").is_none());
+  }
+
   fn event(method: &str, params: Value) -> EngineEvent {
     EngineEvent::parse(method, &params, 1)
       .expect("an agent event")
@@ -404,6 +569,44 @@ mod tests {
       json!({"taskId": "t1", "kind": "dance"}),
     );
     assert!(matches!(unknown, EngineEvent::Step(Step { ref kind, .. }) if kind == "observe"));
+  }
+
+  #[test]
+  fn the_pointer_is_that_of_the_last_step_with_a_point() {
+    let mut task = running();
+    let step = |index: u64, point: Value| {
+      event(
+        "Wayfern.agentStep",
+        json!({ "taskId": "t1", "index": index, "kind": "observe", "text": "x", "point": point }),
+      )
+    };
+    assert_eq!(task.pointer(), None);
+    let known = json!({ "x": 300, "y": 200, "width": 1200, "height": 800 });
+    task.apply(step(0, known), 1);
+    // An engine without points, one outside its view, and one with no view.
+    task.apply(step(1, Value::Null), 2);
+    task.apply(
+      step(2, json!({ "x": 900, "y": 1, "width": 800, "height": 600 })),
+      3,
+    );
+    task.apply(
+      step(3, json!({ "x": 0, "y": 0, "width": 0, "height": 0 })),
+      4,
+    );
+    let point = task.pointer().unwrap();
+    assert_eq!((point.x, point.y, point.width), (300, 200, 1200));
+  }
+
+  #[test]
+  fn an_approval_says_what_it_waits_for() {
+    let kind = |params: Value| match event("Wayfern.agentApproval", params) {
+      EngineEvent::Approval(approval) => approval.kind,
+      _ => unreachable!(),
+    };
+    let asked = |kind: &str| json!({ "taskId": "t1", "approvalId": "a", "kind": kind });
+    assert_eq!(kind(asked("question")), Some(ApprovalKind::Question));
+    assert_eq!(kind(asked("approval")), Some(ApprovalKind::Approval));
+    assert_eq!(kind(json!({ "taskId": "t1", "approvalId": "a" })), None);
   }
 
   #[test]

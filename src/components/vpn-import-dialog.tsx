@@ -315,7 +315,7 @@ export function VpnImportDialog({ isOpen, onClose }: VpnImportDialogProps) {
 
               <div className="space-y-2">
                 <Label>{t("vpns.import.configPreview")}</Label>
-                <ScrollArea className="h-[min(150px,25vh)] rounded-md border">
+                <ScrollArea className="h-[min(150px,25vh)] rounded-lg bg-foreground/5">
                   <pre className="p-2 font-mono text-xs break-all whitespace-pre-wrap">
                     {vpnPreview.content.slice(0, 1000)}
                     {vpnPreview.content.length > 1000 && "..."}

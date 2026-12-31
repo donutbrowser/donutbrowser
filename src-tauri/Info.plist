@@ -41,6 +41,14 @@
 				<string>https</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Donut link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>donutbrowser</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

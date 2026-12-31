@@ -7,6 +7,7 @@ import {
   useContext,
   useId,
 } from "react";
+import { LuCheck } from "react-icons/lu";
 import { FOCUS_RING } from "@/components/ui/focus-ring";
 import { Label } from "@/components/ui/label";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
@@ -47,15 +48,13 @@ export function SettingsSection({
           aria-hidden="true"
           data-active={active}
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-lg transition-colors duration-200 [&_svg]:size-3.5",
-            active
-              ? "bg-primary/12 text-primary-text"
-              : "bg-foreground/8 text-muted-foreground",
+            "shrink-0 transition-colors duration-200 [&_svg]:size-4",
+            active ? "text-foreground" : "text-muted-foreground",
           )}
         >
           {icon}
         </span>
-        <h2 id={titleId} className="text-sm font-semibold">
+        <h2 id={titleId} className="text-sm font-medium">
           {title}
         </h2>
       </header>
@@ -64,7 +63,7 @@ export function SettingsSection({
   );
 }
 
-/** A quiet card that holds rows separated by hairlines. */
+/** A quiet card that holds rows. Space keeps them apart, not lines. */
 export function SettingsCard({
   children,
   className,
@@ -73,12 +72,7 @@ export function SettingsCard({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "divide-y divide-foreground/8 rounded-xl bg-foreground/5",
-        className,
-      )}
-    >
+    <div className={cn("rounded-xl bg-foreground/5 py-2", className)}>
       {children}
     </div>
   );
@@ -114,7 +108,7 @@ export function SettingRow({
       data-settings-target={target}
       tabIndex={target ? -1 : undefined}
       className={cn(
-        "flex scroll-mt-3 flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-3.5 focus:outline-none",
+        "flex scroll-mt-3 flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-4 focus:outline-none",
         className,
       )}
     >
@@ -159,7 +153,7 @@ export function SettingBlock({
     <div
       data-settings-target={target}
       tabIndex={target ? -1 : undefined}
-      className="flex scroll-mt-3 flex-col gap-3 px-4 py-3.5 focus:outline-none"
+      className="flex scroll-mt-3 flex-col gap-3 px-4 py-4 focus:outline-none"
     >
       <div className="flex flex-col gap-0.5">
         <span className="text-sm leading-snug font-medium">{label}</span>
@@ -174,7 +168,7 @@ export function SettingBlock({
   );
 }
 
-/** A tinted square for a row's icon; `tone` colors it by state. */
+/** A row's icon; `tone` colors it by state. */
 export function RowIcon({
   children,
   tone = "muted",
@@ -186,12 +180,12 @@ export function RowIcon({
     <span
       aria-hidden="true"
       className={cn(
-        "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg transition-colors duration-200 [&_svg]:size-4",
+        "mt-0.5 shrink-0 transition-colors duration-200 [&_svg]:size-4",
         {
-          muted: "bg-foreground/8 text-muted-foreground",
-          primary: "bg-primary/12 text-primary-text",
-          success: "bg-success/12 text-success-text",
-          warning: "bg-warning/14 text-warning-text",
+          muted: "text-muted-foreground",
+          primary: "text-primary-text",
+          success: "text-success-text",
+          warning: "text-warning-text",
         }[tone],
       )}
     >
@@ -240,8 +234,8 @@ function moveChoice(event: KeyboardEvent<HTMLElement>) {
 }
 
 /**
- * A radio group of cards. The selection ring slides from the old card to the
- * new one, so the eye follows the change.
+ * A radio group of cards. The lighter fill slides from the old card to the new
+ * one, so the eye follows the change, and a check mark names it.
  */
 export function ChoiceGroup({
   value,
@@ -281,12 +275,18 @@ export function ChoiceCard({
   value,
   children,
   className,
+  checkClassName,
+  check = true,
   slot,
   label,
 }: {
   value: string;
   children: ReactNode;
   className?: string;
+  /** Where the check mark is; at the end of the card when not set. */
+  checkClassName?: string;
+  /** Off when the card places `ChoiceCheck` itself. */
+  check?: boolean;
   slot?: string;
   label?: string;
 }) {
@@ -310,6 +310,7 @@ export function ChoiceCard({
         "transition-[background-color,translate] duration-150 ease-[var(--ease-out)]",
         FOCUS_RING,
         "disabled:cursor-not-allowed disabled:opacity-50",
+        selected && "row-text",
         className,
       )}
     >
@@ -320,11 +321,30 @@ export function ChoiceCard({
           layoutId={animate ? `choice-${indicatorId}` : undefined}
           initial={false}
           transition={animate ? MOTION_SPRING_POSITION : { duration: 0 }}
-          className="pointer-events-none absolute -inset-px -z-10 rounded-[inherit] bg-primary/8 ring-2 ring-primary/70"
+          className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] row-chosen"
         />
       )}
       {children}
+      {selected && check && (
+        <ChoiceCheck
+          className={cn(
+            "absolute top-1/2 right-2.5 -translate-y-1/2",
+            checkClassName,
+          )}
+        />
+      )}
     </button>
+  );
+}
+
+/** The mark of the chosen card. */
+export function ChoiceCheck({ className }: { className?: string }) {
+  return (
+    <LuCheck
+      aria-hidden="true"
+      data-slot="settings-choice-check"
+      className={cn("pointer-events-none size-3.5 shrink-0", className)}
+    />
   );
 }
 

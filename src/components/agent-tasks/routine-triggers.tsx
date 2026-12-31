@@ -149,6 +149,14 @@ function Webhook({
       <span className="text-xs text-muted-foreground">
         {t("agent.triggers.hookUse")}
       </span>
+      {routine.autonomy === "auto" && (
+        <span
+          data-slot="agent-hook-anybody"
+          className="text-xs text-muted-foreground"
+        >
+          {t("agent.triggers.hookAnybody")}
+        </span>
+      )}
     </div>
   );
 }

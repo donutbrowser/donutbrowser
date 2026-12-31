@@ -145,10 +145,8 @@ export interface Entitlements {
   /** Overnight profile warming on a leased remote host. */
   cookieBot: boolean;
   /**
-   * May open a HANDS-ON remote session. Not implied by `cookieBot` or by a
-   * non-zero `remoteBrowserHours`: solo funds a nightly bot out of its hours and
-   * may not drive a remote browser itself, so any UI offering interactive remote
-   * control must read this flag.
+   * May open a HANDS-ON remote session. Not implied by `cookieBot` or by
+   * credits, so any UI offering interactive remote control must read this flag.
    */
   remoteInteractive: boolean;
   /**
@@ -166,11 +164,11 @@ export interface Entitlements {
    */
   scheduledAutomation: boolean;
   /**
-   * Natural-language tasks and routines run by the agent. A hidden rollout
-   * flag the cloud sets per account, on any plan. Missing = false.
+   * Natural-language tasks and routines run by the agent. Every signed-in
+   * account has it, on any plan. Missing = a cloud without the agent.
    */
   agent: boolean;
-  /** Agent webhooks and result subscriptions; a second rollout flag. */
+  /** Agent webhooks and result subscriptions. */
   agentIntegrations?: boolean;
   profileLimit: number;
   requestsPerHour: number;
@@ -394,6 +392,8 @@ export interface StoredProxy {
   geo_isp?: string;
   /** The provider's change-IP link; see `rotateProxyIps`. */
   rotation_url?: string | null;
+  /** The saved proxy this one connects through; see `firstHopChoices`. */
+  via_proxy_id?: string | null;
 }
 
 export interface LocationItem {

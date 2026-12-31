@@ -169,6 +169,9 @@ async fn refused(response: reqwest::Response) -> SyncResult<reqwest::Response> {
     return Ok(response);
   }
   let body = response.text().await.unwrap_or_default();
+  if let Some(deleted) = SyncError::deleted(status.as_u16(), &body) {
+    return Err(deleted);
+  }
   Err(if status.is_client_error() {
     SyncError::AuthError(format!("({status}) {body}"))
   } else {
@@ -501,6 +504,8 @@ impl SyncClient {
     let results = answer.items.into_iter().map(|item| match item {
       Stored { ok: true, .. } => Ok(()),
       Stored { status: 412, .. } => Err(SyncError::ConflictError(item.message)),
+      // Only a deleted profile answers so for one file of many.
+      Stored { status: 410, .. } => Err(SyncError::Deleted),
       Stored { status, .. } => Err(SyncError::NetworkError(format!(
         "Upload failed with status {status}: {}",
         item.message
@@ -888,6 +893,9 @@ impl SyncClient {
     if !response.status().is_success() {
       let status = response.status();
       let body = response.text().await.unwrap_or_default();
+      if let Some(deleted) = SyncError::deleted(status.as_u16(), &body) {
+        return Err(deleted);
+      }
       return Err(SyncError::NetworkError(format!(
         "Upload failed with status {status}: {body}"
       )));
@@ -1024,6 +1032,9 @@ impl SyncClient {
     if !response.status().is_success() {
       let status = response.status();
       let body = response.text().await.unwrap_or_default();
+      if let Some(deleted) = SyncError::deleted(status.as_u16(), &body) {
+        return Err(deleted);
+      }
       return Err(SyncError::NetworkError(format!(
         "Upload failed with status {status}: {body}"
       )));

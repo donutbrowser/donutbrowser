@@ -1,11 +1,12 @@
 //! The chat sync routes of Donut cloud. Every value that travels is sealed or
 //! a public key; the server answers refusals with `{"code": ...}`.
 
+use super::syncer::Link;
 use crate::cloud_errors::{BackendFailure, FailureCodes};
 use async_trait::async_trait;
 use reqwest::Method;
 use serde::de::DeserializeOwned;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 pub const CODES: FailureCodes = FailureCodes {
@@ -19,22 +20,43 @@ pub const CODES: FailureCodes = FailureCodes {
 #[serde(rename_all = "camelCase")]
 pub struct KeyState {
   pub key_id: Option<String>,
-  pub wrapped_key: Option<String>,
 }
 
+/// A device that shows a code now.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct WaitingDevice {
   pub device_id: String,
-  pub public_key: String,
+  #[serde(default)]
+  pub kind: DeviceKind,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum DeviceKind {
+  App,
+  /// Also a device that does not say, so nothing gets a key by mistake.
+  #[default]
+  Web,
+}
+
+impl DeviceKind {
+  pub fn name(self) -> &'static str {
+    match self {
+      Self::App => "app",
+      Self::Web => "web",
+    }
+  }
 }
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Waiting {
-  pub key_id: Option<String>,
   #[serde(default)]
   pub devices: Vec<WaitingDevice>,
+  /// The server knows orders of the account page, and its page shows codes.
+  #[serde(default)]
+  pub codes: bool,
 }
 
 /// One chat in a listing; `data: None` is a delete.
@@ -59,16 +81,9 @@ pub struct Page {
 #[async_trait]
 pub trait Remote: Send + Sync {
   async fn key(&self, device_id: &str) -> Result<KeyState, BackendFailure>;
-  async fn register(&self, device_id: &str, public_key: &str) -> Result<(), BackendFailure>;
+  async fn register(&self, device_id: &str, link: &Link) -> Result<(), BackendFailure>;
   async fn create_key(&self, key_id: &str, device_id: &str) -> Result<(), BackendFailure>;
   async fn waiting(&self) -> Result<Waiting, BackendFailure>;
-  async fn put_wrap(
-    &self,
-    device_id: &str,
-    key_id: &str,
-    public_key: &str,
-    wrapped_key: &str,
-  ) -> Result<(), BackendFailure>;
   async fn erase(&self) -> Result<(), BackendFailure>;
   async fn list(&self, after: Option<&str>) -> Result<Page, BackendFailure>;
   async fn put_chat(
@@ -167,12 +182,17 @@ impl<T: Transport> Remote for Http<T> {
       .await
   }
 
-  async fn register(&self, device_id: &str, public_key: &str) -> Result<(), BackendFailure> {
+  async fn register(&self, device_id: &str, link: &Link) -> Result<(), BackendFailure> {
+    let body = json!({
+      "kind": DeviceKind::App,
+      "linkKey": link.key,
+      "instanceId": link.instance_id,
+    });
     self
       .send(
         Method::PUT,
         &format!("/chat-key/devices/{}", path_part(device_id)),
-        Some(json!({ "publicKey": public_key, "kind": "app" })),
+        Some(body),
       )
       .await
       .map(|_| ())
@@ -190,24 +210,9 @@ impl<T: Transport> Remote for Http<T> {
   }
 
   async fn waiting(&self) -> Result<Waiting, BackendFailure> {
-    self.read(Method::GET, "/chat-key/waiting", None).await
-  }
-
-  async fn put_wrap(
-    &self,
-    device_id: &str,
-    key_id: &str,
-    public_key: &str,
-    wrapped_key: &str,
-  ) -> Result<(), BackendFailure> {
     self
-      .send(
-        Method::PUT,
-        &format!("/chat-key/devices/{}/wrap", path_part(device_id)),
-        Some(json!({ "keyId": key_id, "publicKey": public_key, "wrappedKey": wrapped_key })),
-      )
+      .read(Method::GET, "/chat-key/waiting?browsers=1", None)
       .await
-      .map(|_| ())
   }
 
   async fn erase(&self) -> Result<(), BackendFailure> {

@@ -5,7 +5,9 @@
 //! in memory.
 //!
 //! The script follows markers in the prompt: `[approval]` asks before the
-//! form step, `[fail]` fails on the third step, `[slow]` paces steps slowly
+//! form step, `[question]` asks for a code there, `[fail]` fails on the third step,
+//! `[effect]` asks before a post and shows its text, `[partial]` and `[partial:budget]` end with an answer that is not complete,
+//! `[broke:STATE]` ends without credits after the first, with the free credits in that state, `[slow]` paces steps slowly
 //! enough to watch, `[mixed]` gives each task of a run its own pace and
 //! ending: some fail, one in nine asks, the rest finish, and `[markdown]`
 //! answers with a formatted result.
@@ -19,6 +21,9 @@
 //! after it is saved, then a day later; `[paused]` has no next fire, as when
 //! its plan lapsed; `[missed]` starts with a fire missed while Donut was
 //! closed. A report on a finished run changes nothing, as in the cloud.
+//! Another device changes a routine with `[elsewhere]` in its prompt, or a
+//! playbook with it in its text, right after it was saved. With `[meanwhile]`
+//! it changes the prompt while the webhook of the routine changes here.
 //!
 //! A task whose start offered `host` calls the app on a `[host:...]` marker
 //! and waits for each reply: `list` reads profiles, routines and credits;
@@ -28,9 +33,12 @@
 //!
 //! Agentic v2: `[echo]` answers with the prompt the engine got (its fences
 //! as `~~~`), the settings the cloud had for the task before it started, and
-//! the logins it carried (origin host and user, never a password);
+//! the logins it carried (origin host and user, never a password). The whole
+//! prompt is in `agent_mock.json` too;
+//! `[breaks off]` ends as done in the middle of the work, without a result;
 //! `[remember]` ends the answer with a ```memory``` fact and `[json]` with a
-//! ```json``` object (`Orders` 3, `Status` "shipped"). A webhook made on a
+//! ```json``` object (`Orders` 3, `Status` "shipped"). `[list:N]` ends it with
+//! an array of N rows (`Orders` counts up, `Status` "row 1" and so on). A webhook made on a
 //! routine with `[hooked]` in its prompt is called at once with
 //! "order 42 shipped" (a new address for it is not). What the cloud was
 //! told (task settings, events) is in `agent_mock.json` in the data folder,
@@ -39,9 +47,10 @@
 use super::cloud::{Credits, Routine, RoutineDraft, RoutineRun, StartedBatch, StartedRun};
 use super::engine::{EngineError, EngineLink, Request};
 use super::integrations::{Hook, Subscription, SubscriptionDraft};
-use super::options::{ActionUsage, SiteActions};
+use super::options::ActionUsage;
 use super::output::{Table, TableRow};
 use super::playbooks::{Playbook, PlaybookDraft};
+use super::templates::{OwnTemplate, TemplateDraft};
 use super::token::AgentToken;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -54,10 +63,30 @@ pub fn active() -> bool {
     && std::env::var("DONUT_E2E_AGENT_ENGINE").is_ok_and(|value| value == "mock")
 }
 
+/// Whether the chats sync with a file in place of the cloud. A suite that
+/// brings a cloud of its own says `DONUT_E2E_CHAT_CLOUD=http`.
+pub fn keeps_chats() -> bool {
+  active() && std::env::var("DONUT_E2E_CHAT_CLOUD").map_or(true, |value| value != "http")
+}
+
+/// A window as the account page sees it: one color that changes twice a second.
+pub fn picture(profile_id: &str) -> (Vec<u8>, String) {
+  let tick = (super::now_ms() / 500 % 200) as u8;
+  let pixel = image::Rgb([20 + tick, 90, 160]);
+  let mut jpeg = Vec::new();
+  let _ = image::codecs::jpeg::JpegEncoder::new(&mut jpeg)
+    .encode_image(&image::RgbImage::from_pixel(640, 400, pixel));
+  (
+    jpeg,
+    format!("{}.shop.example", &profile_id[..8.min(profile_id.len())]),
+  )
+}
+
 pub fn token() -> AgentToken {
   AgentToken {
     token: "e2e-agent-token".to_string(),
     expires_at: crate::proxy_manager::now_secs() + 900,
+    ask: false,
   }
 }
 
@@ -68,11 +97,12 @@ static HOST_WAITS: Mutex<Option<HashMap<String, oneshot::Sender<Value>>>> = Mute
 /// How many `[mixed]` tasks started, so each one gets its own script.
 static MIXED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static PLAYBOOKS: Mutex<Vec<Playbook>> = Mutex::new(Vec::new());
+static TEMPLATES: Mutex<Vec<OwnTemplate>> = Mutex::new(Vec::new());
 static SUBSCRIPTIONS: Mutex<Vec<Subscription>> = Mutex::new(Vec::new());
 /// Webhook calls no desktop claimed yet: routine and input.
 static HOOK_FIRES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
-/// One entry per action: profile and site.
-static ACTIONS: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+/// The profile of each action.
+static ACTIONS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// What the cloud was told, as the suites read it back.
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -80,8 +110,17 @@ static ACTIONS: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 struct Told {
   #[serde(default)]
   settings: serde_json::Map<String, Value>,
+  /// The whole prompt of an `[echo]` task, by task: a long result loses its end.
+  #[serde(default)]
+  prompts: HashMap<String, String>,
   #[serde(default)]
   events: Vec<Value>,
+  /// What `Wayfern.agentAnswer` carried.
+  #[serde(default)]
+  answers: Vec<Value>,
+  /// The profiles whose browser was closed after a task, in order.
+  #[serde(default)]
+  closed: Vec<String>,
 }
 
 static TOLD: Mutex<Option<Told>> = Mutex::new(None);
@@ -92,7 +131,11 @@ fn told(change: impl FnOnce(&mut Told)) {
   change(told);
   let path = crate::app_dirs::data_dir().join("agent_mock.json");
   if let Ok(json) = serde_json::to_vec_pretty(told) {
-    let _ = std::fs::write(path, json);
+    // Whole at once: a suite reads it at any moment.
+    let new = path.with_extension("new");
+    if std::fs::write(&new, json).is_ok() {
+      let _ = std::fs::rename(new, path);
+    }
   }
 }
 
@@ -109,6 +152,23 @@ fn settings_of(task_id: &str) -> Option<Value> {
     .and_then(|told| told.as_ref()?.settings.get(task_id).cloned())
 }
 
+/// The state of the free credits that the last `[broke:STATE]` named.
+static FREE: Mutex<Option<&'static str>> = Mutex::new(None);
+
+pub fn free_credits() -> Option<crate::credits::FreeCredits> {
+  let state = (*FREE.lock().unwrap_or_else(|p| p.into_inner()))?;
+  Some(crate::credits::FreeCredits {
+    state: state.to_string(),
+    weekly: 100.0,
+    left: 0.0,
+    resets_at: Some("2099-01-05T00:00:00.000Z".to_string()),
+  })
+}
+
+pub fn closed(profile_id: &str) {
+  told(|told| told.closed.push(profile_id.to_string()));
+}
+
 pub fn event(body: Value) {
   told(|told| told.events.push(body));
 }
@@ -119,25 +179,13 @@ pub fn integrations() -> bool {
 
 pub fn usage(profile_id: &str) -> ActionUsage {
   let actions = ACTIONS.lock().map(|list| list.clone()).unwrap_or_default();
-  let mine: Vec<&String> = actions
+  let actions = actions
     .iter()
-    .filter(|(profile, _)| profile == profile_id)
-    .map(|(_, host)| host)
-    .collect();
-  let mut sites: Vec<SiteActions> = Vec::new();
-  for host in mine.iter().filter(|host| !host.is_empty()) {
-    match sites.iter_mut().find(|site| &site.host == *host) {
-      Some(site) => site.actions += 1,
-      None => sites.push(SiteActions {
-        host: host.to_string(),
-        actions: 1,
-      }),
-    }
-  }
+    .filter(|profile| *profile == profile_id)
+    .count() as u64;
   ActionUsage {
     day: chrono::Utc::now().format("%Y-%m-%d").to_string(),
-    actions: mine.len() as u64,
-    sites,
+    actions,
   }
 }
 
@@ -146,6 +194,23 @@ pub fn playbooks() -> Vec<Playbook> {
     .lock()
     .map(|list| list.clone())
     .unwrap_or_default()
+}
+
+const FROM_ELSEWHERE: &str = " Then send it to me.";
+
+fn changed_meanwhile(routine: &mut Routine) {
+  if routine.prompt.contains("[meanwhile]") {
+    routine.prompt.push_str(FROM_ELSEWHERE);
+  }
+}
+
+/// What the cloud keeps of a text, after the change of another device.
+fn as_kept(text: &str) -> String {
+  if text.contains("[elsewhere]") {
+    format!("{text}{FROM_ELSEWHERE}")
+  } else {
+    text.to_string()
+  }
 }
 
 pub fn save_playbook(id: Option<String>, draft: PlaybookDraft) -> Result<Playbook, String> {
@@ -161,15 +226,19 @@ pub fn save_playbook(id: Option<String>, draft: PlaybookDraft) -> Result<Playboo
     updated_at: Some(chrono::Utc::now().to_rfc3339()),
     editable: true,
   };
+  let kept = Playbook {
+    instructions: as_kept(&saved.instructions),
+    ..saved.clone()
+  };
   match id {
     Some(id) => {
       let known = list
         .iter_mut()
         .find(|playbook| playbook.id == id)
         .ok_or_else(|| crate::backend_error("AGENT_PLAYBOOK_NOT_FOUND"))?;
-      *known = saved.clone();
+      *known = kept;
     }
-    None => list.insert(0, saved.clone()),
+    None => list.insert(0, kept),
   }
   Ok(saved)
 }
@@ -180,6 +249,46 @@ pub fn delete_playbook(id: &str) -> Result<(), String> {
   list.retain(|playbook| playbook.id != id);
   if list.len() == before {
     return Err(crate::backend_error("AGENT_PLAYBOOK_NOT_FOUND"));
+  }
+  Ok(())
+}
+
+pub fn templates() -> Vec<OwnTemplate> {
+  TEMPLATES
+    .lock()
+    .map(|list| list.clone())
+    .unwrap_or_default()
+}
+
+pub fn save_template(id: Option<&str>, draft: TemplateDraft) -> Result<OwnTemplate, String> {
+  let mut list = TEMPLATES.lock().unwrap_or_else(|p| p.into_inner());
+  let saved = OwnTemplate {
+    id: id.map_or_else(|| uuid::Uuid::new_v4().to_string(), str::to_string),
+    draft,
+    updated_at: Some(chrono::Utc::now().to_rfc3339()),
+    shared: true,
+    editable: true,
+    author: Some("owner@example.com".into()),
+  };
+  match id {
+    Some(id) => {
+      let known = list
+        .iter_mut()
+        .find(|template| template.id == id)
+        .ok_or_else(|| crate::backend_error("TEMPLATE_NOT_FOUND"))?;
+      *known = saved.clone();
+    }
+    None => list.insert(0, saved.clone()),
+  }
+  Ok(saved)
+}
+
+pub fn delete_template(id: &str) -> Result<(), String> {
+  let mut list = TEMPLATES.lock().unwrap_or_else(|p| p.into_inner());
+  let before = list.len();
+  list.retain(|template| template.id != id);
+  if list.len() == before {
+    return Err(crate::backend_error("TEMPLATE_NOT_FOUND"));
   }
   Ok(())
 }
@@ -197,6 +306,7 @@ pub fn set_hook(routine_id: &str) -> Result<Hook, String> {
     ),
   };
   let first = routine.hook.replace(hook.clone()).is_none();
+  changed_meanwhile(routine);
   if first && routine.prompt.contains("[hooked]") {
     HOOK_FIRES
       .lock()
@@ -213,6 +323,7 @@ pub fn delete_hook(routine_id: &str) -> Result<(), String> {
     .find(|routine| routine.id == routine_id)
     .ok_or_else(|| crate::backend_error("AGENT_ROUTINE_NOT_FOUND"))?;
   routine.hook = None;
+  changed_meanwhile(routine);
   Ok(())
 }
 
@@ -291,14 +402,15 @@ pub fn table(routine_id: &str, batch_id: Option<&str>) -> Result<Table, String> 
         profile_id: run.profile_id,
         status: run.status,
         finished_at: run.finished_at,
-        data: run.data.unwrap_or_default(),
+        data_more: run.data_more,
+        data: run.data.unwrap_or_else(|| json!({})),
       })
       .collect(),
   })
 }
 
-const ALLOWANCE: i64 = 50_000;
-const ALREADY_USED: i64 = 1_250;
+const ALLOWANCE: i64 = 3_500;
+const ALREADY_USED: i64 = 125;
 
 pub fn credits() -> Credits {
   let spent: i64 = RUNS
@@ -316,7 +428,12 @@ pub fn credits() -> Credits {
     allowance: ALLOWANCE,
     used,
     extra: 0,
-    balance: ALLOWANCE - used,
+    // A task that ended without credits left the account with none.
+    balance: if free_credits().is_some() {
+      0
+    } else {
+      ALLOWANCE - used
+    },
     period_end: Some("2026-12-01T00:00:00Z".to_string()),
     plan: Some("solo".to_string()),
     unlimited: false,
@@ -355,6 +472,7 @@ pub fn save_routine(id: Option<String>, draft: RoutineDraft) -> Routine {
     effort: draft.effort,
     pace: draft.pace,
     caps: draft.caps,
+    autonomy: draft.autonomy,
     output: draft.output,
     playbook_ids: draft.playbook_ids,
     hook,
@@ -364,13 +482,17 @@ pub fn save_routine(id: Option<String>, draft: RoutineDraft) -> Routine {
       .or_else(|| Some(now.clone())),
     updated_at: Some(now),
   };
+  let kept = Routine {
+    prompt: as_kept(&routine.prompt),
+    ..routine.clone()
+  };
   match existing {
-    Some(index) => list[index] = routine.clone(),
+    Some(index) => list[index] = kept,
     None => {
       if routine.prompt.contains("[missed]") {
         missed(&routine);
       }
-      list.push(routine.clone());
+      list.push(kept);
     }
   }
   routine
@@ -402,7 +524,7 @@ fn missed(routine: &Routine) {
 /// The due fires: each gets a pending batch, and its routine the next day.
 pub fn claim_fires() -> Vec<super::cloud::Fire> {
   let now = chrono::Utc::now();
-  let due: Vec<Routine> = {
+  let due: Vec<(Routine, Option<String>)> = {
     let mut list = ROUTINES.lock().unwrap_or_else(|p| p.into_inner());
     list
       .iter_mut()
@@ -415,8 +537,8 @@ pub fn claim_fires() -> Vec<super::cloud::Fire> {
           .is_some_and(|at| at <= now)
       })
       .map(|routine| {
-        routine.next_run_at = Some(in_secs(86_400));
-        routine.clone()
+        let at = routine.next_run_at.replace(in_secs(86_400));
+        (routine.clone(), at)
       })
       .collect()
   };
@@ -424,7 +546,9 @@ pub fn claim_fires() -> Vec<super::cloud::Fire> {
     std::mem::take(&mut *HOOK_FIRES.lock().unwrap_or_else(|p| p.into_inner()));
   let mut fires: Vec<super::cloud::Fire> = due
     .iter()
-    .map(|routine| super::cloud::Fire {
+    .map(|(routine, at)| super::cloud::Fire {
+      autonomy: None,
+      scheduled_for: at.clone(),
       routine_id: routine.id.clone(),
       batch_id: start_runs(&routine.id, &routine.profile_ids, None).batch_id,
       trigger: Some("schedule".to_string()),
@@ -436,6 +560,8 @@ pub fn claim_fires() -> Vec<super::cloud::Fire> {
       continue;
     };
     fires.push(super::cloud::Fire {
+      autonomy: None,
+      scheduled_for: None,
       routine_id: routine.id.clone(),
       batch_id: start_runs(&routine.id, &routine.profile_ids, None).batch_id,
       trigger: Some("webhook".to_string()),
@@ -515,6 +641,7 @@ pub fn start_runs(
           created_at: Some(now.clone()),
           finished_at: None,
           data: None,
+          data_more: false,
         },
       ));
       StartedRun {
@@ -563,8 +690,9 @@ pub fn report_run(run_id: &str, patch: Value) {
       .get("creditsUsed")
       .and_then(Value::as_u64)
       .or(run.credits_used);
-    if let Some(data) = patch.get("data").and_then(Value::as_object) {
+    if let Some(data) = patch.get("data") {
       run.data = Some(data.clone());
+      run.data_more = patch.get("dataMore") == Some(&Value::Bool(true));
     }
   }
 }
@@ -659,6 +787,7 @@ async fn pump(profile_id: String, mut rx: mpsc::Receiver<Request>) {
         Some(tx) => {
           let params = &request.params;
           let message = if request.method == "Wayfern.agentAnswer" {
+            told(|told| told.answers.push(params.clone()));
             Control::Answer(params.get("approve").and_then(Value::as_bool) == Some(true))
           } else {
             match params.get("action").and_then(Value::as_str) {
@@ -694,6 +823,9 @@ const MARKDOWN_RESULT: &str = "**Three fares** match. The cheapest is first:\n\n
 | Flight | Departs | Fare |\n|---|---|---|\n| TP 1235 | 09:40 | €89 |\n| W6 4471 | 13:15 | €104 |\n| FR 8812 | 18:05 | €131 |\n\n\
 - Prices include one cabin bag\n- [Fare rules](https://flights.example.test/rules)\n\n\
 ```\nTIA → LIS · Fri 14 Nov\n```";
+
+/// The text an `[effect]` task wants to post, long enough to scroll.
+const OUTGOING: &str = "Our winter opening hours\n\nMonday to Friday: 9:00 to 18:00\nSaturday: 10:00 to 14:00\nSunday: closed\n\nOn 31 December we close at noon, and on 1 January we stay closed. Orders from those days leave on 2 January.\n\nQuestions? Write to us here and we answer the same day.\n\nThank you for a good year. The team of Northbay";
 
 const FOLLOW_UP_RESULT: &str =
   "The **TP 1235** fare allows *one* checked bag of 23 kg for €35 more.\n\n1. Cabin bag: included\n2. Checked bag: €35";
@@ -743,10 +875,6 @@ async fn script(profile_id: String, params: Value, mut control: mpsc::UnboundedR
     .map_or(full, |(_, text)| text)
     .to_string();
   let start_url = params.get("startUrl").cloned().unwrap_or(Value::Null);
-  let site = start_url
-    .as_str()
-    .and_then(super::logins::host_of)
-    .unwrap_or_default();
   let mixed = prompt
     .contains("[mixed]")
     .then(|| MIXED.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
@@ -756,7 +884,11 @@ async fn script(profile_id: String, params: Value, mut control: mpsc::UnboundedR
     None => Duration::from_millis(200),
   };
   let fails = prompt.contains("[fail]") || mixed.is_some_and(|nth| nth % 7 == 4);
-  let asks = prompt.contains("[approval]") || mixed.is_some_and(|nth| nth % 9 == 2);
+  let question = prompt.contains("[question]");
+  let asks_first = params.get("autonomy").and_then(Value::as_str) != Some("auto");
+  let asks = question
+    || (asks_first && (prompt.contains("[approval]") || prompt.contains("[effect]")))
+    || mixed.is_some_and(|nth| nth % 9 == 2);
   let follow_up = params.get("followUp").and_then(Value::as_bool) == Some(true);
   let script: &[(&str, &str)] = if follow_up { &FOLLOW_UP } else { &SCRIPT };
   let base = if follow_up {
@@ -767,6 +899,10 @@ async fn script(profile_id: String, params: Value, mut control: mpsc::UnboundedR
     "Three results found; the cheapest is listed first."
   };
   let mut answer = if prompt.contains("[echo]") && !follow_up {
+    told(|told| {
+      let prompt = full.replace("```", "~~~");
+      told.prompts.insert(task_id.clone(), prompt);
+    });
     echo(full, &params)
   } else {
     base.to_string()
@@ -774,9 +910,25 @@ async fn script(profile_id: String, params: Value, mut control: mpsc::UnboundedR
   if prompt.contains("[json]") && !follow_up {
     answer.push_str("\n\n```json\n{\"Orders\": 3, \"Status\": \"shipped\"}\n```");
   }
+  if let Some(count) = prompt
+    .split_once("[list:")
+    .and_then(|(_, rest)| rest.split(']').next()?.parse::<usize>().ok())
+    .filter(|_| !follow_up)
+  {
+    let rows: Vec<Value> = (1..=count)
+      .map(|n| json!({ "Orders": n, "Status": format!("row {n}") }))
+      .collect();
+    answer.push_str(&format!("\n\n```json\n{}\n```", Value::from(rows)));
+  }
   if prompt.contains("[remember]") && !follow_up {
     answer.push_str("\n\n```memory\nThe store account is alice\n```");
   }
+  // The person reads what stands under the mark.
+  let answer = if prompt.contains("[breaks off]") && !follow_up {
+    "The first shop is done. Now the second page.".to_string()
+  } else {
+    format!("# Result\n\n{answer}")
+  };
   let answer = answer.as_str();
   let emit = |method: &str, mut payload: Value| {
     payload["taskId"] = Value::from(task_id.as_str());
@@ -837,24 +989,71 @@ async fn script(profile_id: String, params: Value, mut control: mpsc::UnboundedR
     if position == 1 && !follow_up {
       step["url"] = start_url.clone();
       step["tool"] = Value::from("navigate");
+      step["point"] = json!({ "x": 320, "y": 200, "width": 1280, "height": 800 });
     }
     emit("Wayfern.agentStep", step);
     if *kind == "act" {
       ACTIONS
         .lock()
         .unwrap_or_else(|p| p.into_inner())
-        .push((profile_id.clone(), site.clone()));
+        .push(profile_id.clone());
     }
     index += 1;
     credits += 7;
     emit("Wayfern.agentCredits", json!({ "creditsUsed": credits }));
+    let most = params.get("maxCredits").and_then(Value::as_u64);
+    if most.is_some_and(|most| credits >= most) {
+      return finish("budget", credits, None, None);
+    }
+    if position == 0 && prompt.contains("[broke") {
+      let state = ["blocked", "network_limit", "used_up"]
+        .into_iter()
+        .find(|state| prompt.contains(&format!("[broke:{state}]")));
+      *FREE.lock().unwrap_or_else(|p| p.into_inner()) = state;
+      return finish("no_credits", credits, None, Some("The engine's own words"));
+    }
+    if position == 2 && prompt.contains("[partial") && !follow_up {
+      remember_spent(&task_id, credits);
+      let budget = prompt.contains("[partial:budget]");
+      emit(
+        "Wayfern.agentFinished",
+        json!({
+          "status": if budget { "budget" } else { "failed" },
+          "creditsUsed": credits,
+          "partial": true,
+          "reason": if budget { "credits_set" } else { "steps" },
+          "steps": 40,
+          "result": answer,
+          "error": if budget {
+            "TASK_BUDGET"
+          } else {
+            "The agent stopped without finishing."
+          },
+        }),
+      );
+      return;
+    }
     if position == 2 && fails && !follow_up {
       return finish("failed", credits, None, Some("The page did not load"));
     }
     if position == 3 && asks && !follow_up {
       emit(
         "Wayfern.agentApproval",
-        json!({ "approvalId": format!("{task_id}-a1"), "question": "Submit the search form on this page?" }),
+        if asks_first && prompt.contains("[effect]") {
+          json!({
+            "approvalId": format!("{task_id}-a1"),
+            "question": "Click \"Share\" on social.example? This looks like a post.",
+            "kind": "approval",
+            "effect": "post",
+            "content": OUTGOING,
+            "control": "Share",
+            "host": "social.example"
+          })
+        } else if question {
+          json!({ "approvalId": format!("{task_id}-a1"), "question": "Which code did the shop send?", "kind": "question" })
+        } else {
+          json!({ "approvalId": format!("{task_id}-a1"), "question": "Submit the search form on this page?", "kind": "approval" })
+        },
       );
       loop {
         match control.recv().await {
@@ -930,8 +1129,9 @@ fn echo(prompt: &str, params: &Value) -> String {
   } else {
     logins.join(", ")
   };
+  // The prompt is last, because a long result loses its end.
   format!(
-    "{}\n\nsettings: {settings}\nlogins: {logins}",
+    "settings: {settings}\nlogins: {logins}\n\n{}",
     prompt.replace("```", "~~~")
   )
 }

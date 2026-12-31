@@ -1,6 +1,7 @@
 //! Client for the cloud recipe routes. Storage, validation rules and replay
 //! live in the cloud; this side only checks the shape before sending.
 
+use crate::access::plans::{self, Kind, Plan};
 use crate::cloud_errors::{BackendFailure, FailureCodes};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -92,13 +93,21 @@ pub async fn list_recipes() -> Result<Vec<AgentRecipe>, String> {
 
 pub async fn create_recipe(name: &str, steps: &[RecipeStep]) -> Result<AgentRecipe, String> {
   let (name, steps) = validate_recipe(name, steps)?;
-  request(
+  let saved = request(
     reqwest::Method::POST,
     base(),
     Some(serde_json::json!({ "name": name, "steps": steps })),
   )
   .await
-  .map_err(|e| failure("create", e))
+  .map_err(|e| failure("create", e))?;
+  Ok(made_here(saved).await)
+}
+
+/// Signed for the person's other computers, as the cloud keeps it.
+async fn made_here(recipe: AgentRecipe) -> AgentRecipe {
+  let steps = serde_json::json!(recipe.steps);
+  plans::made_here(Plan::recipe(&recipe.id, &recipe.name, &steps)).await;
+  recipe
 }
 
 pub async fn update_recipe(
@@ -107,13 +116,14 @@ pub async fn update_recipe(
   steps: &[RecipeStep],
 ) -> Result<AgentRecipe, String> {
   let (name, steps) = validate_recipe(name, steps)?;
-  request(
+  let saved = request(
     reqwest::Method::PATCH,
     format!("{}/{}", base(), urlencoding::encode(id)),
     Some(serde_json::json!({ "name": name, "steps": steps })),
   )
   .await
-  .map_err(|e| failure("update", e))
+  .map_err(|e| failure("update", e))?;
+  Ok(made_here(saved).await)
 }
 
 pub async fn delete_recipe(id: &str) -> Result<bool, String> {
@@ -178,7 +188,12 @@ pub async fn run_recipe_now(
   platform: Option<&str>,
   name: &str,
 ) -> Result<serde_json::Value, String> {
-  let body = run_body(recipe_id, profile_id, target, platform)?;
+  let mut body = run_body(recipe_id, profile_id, target, platform)?;
+  if target == "desktop" {
+    let profile_id = Some(profile_id.trim());
+    let seal = plans::sign_start(Kind::Recipe, recipe_id.trim(), profile_id).await;
+    body["seal"] = serde_json::json!(seal);
+  }
   let url = format!("{}/api/agent/replays", crate::cloud_auth::CLOUD_API_URL);
   match crate::cloud_api::call::<Option<serde_json::Value>>(
     reqwest::Method::POST,

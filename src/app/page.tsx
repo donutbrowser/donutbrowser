@@ -22,6 +22,7 @@ import {
 import type { AgentView } from "@/components/agent-page";
 import { CloneProfileDialog } from "@/components/clone-profile-dialog";
 import { CloseConfirmDialog } from "@/components/close-confirm-dialog";
+import { CloudStartDialog } from "@/components/cloud-start-dialog";
 import { CommandPalette } from "@/components/command-palette";
 import { CommercialTrialModal } from "@/components/commercial-trial-modal";
 import type { CookieBotTab } from "@/components/cookie-bot-page";
@@ -33,8 +34,10 @@ import { DeviceCodeVerifyDialog } from "@/components/device-code-verify-dialog";
 import { ExtensionGroupAssignmentDialog } from "@/components/extension-group-assignment-dialog";
 import { ExtensionManagementDialog } from "@/components/extension-management-dialog";
 import { FeedbackDialog } from "@/components/feedback-dialog";
+import { ForeignPlansWindow } from "@/components/foreign-plans";
 import { GroupAssignmentDialog } from "@/components/group-assignment-dialog";
 import { GroupManagementDialog } from "@/components/group-management-dialog";
+import { openGroupSuggestions } from "@/components/group-suggestions/request";
 import HomeHeader from "@/components/home-header";
 import { ImportProfileDialog } from "@/components/import-profile-dialog";
 import { IntegrationsDialog } from "@/components/integrations-dialog";
@@ -54,10 +57,11 @@ import {
   createJobId,
   makeProfileInToast,
 } from "@/components/profile-create-jobs";
-import { ProfilesDataTable } from "@/components/profile-data-table";
+import { gridCounts } from "@/components/profile-grid/view-controls";
 import { ProfileGroupDragProvider } from "@/components/profile-group-drag";
+import { ProfilesList } from "@/components/profile-list/profiles-list";
+import type { AgentAsk } from "@/components/profile-list/types";
 import { ProfilePasswordDialog } from "@/components/profile-password-dialog";
-import { ProfilePreviewsPage } from "@/components/profile-previews-page";
 import { ProfileSelectorDialog } from "@/components/profile-selector-dialog";
 import { ProfileSyncDialog } from "@/components/profile-sync-dialog";
 import { UnreadableProfilesNotice } from "@/components/profile-table/unreadable-notice";
@@ -65,6 +69,7 @@ import {
   useAgentActivity,
   useAgentSummary,
 } from "@/components/profile-table/use-agent-activity";
+import { ViewOfferDialog } from "@/components/profile-view/view-offer-dialog";
 import { ProxyAssignmentDialog } from "@/components/proxy-assignment-dialog";
 import { ProxyDistributionDialog } from "@/components/proxy-distribution-dialog";
 import { ProxyManagementDialog } from "@/components/proxy-management-dialog";
@@ -87,8 +92,8 @@ import { WelcomeDialog } from "@/components/welcome-dialog";
 import { type WhatsNew, WhatsNewDialog } from "@/components/whats-new-dialog";
 import { WindowResizeWarningDialog } from "@/components/window-resize-warning-dialog";
 import { useAgentConsole } from "@/hooks/use-agent-console";
-import { useAgentInbox } from "@/hooks/use-agent-inbox";
-import { useAgentAvailability } from "@/hooks/use-agent-tasks";
+import { useAgentInbox, useWaitWords } from "@/hooks/use-agent-inbox";
+import { useAgentAvailability, useAgentBalance } from "@/hooks/use-agent-tasks";
 import { useAppAttention } from "@/hooks/use-app-attention";
 import { useAppUpdateNotifications } from "@/hooks/use-app-update-notifications";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
@@ -110,11 +115,17 @@ import {
 } from "@/hooks/use-profile-requests";
 import { useProfileStatuses } from "@/hooks/use-profile-statuses";
 import { useProfileTableFilters } from "@/hooks/use-profile-table-filters";
+import {
+  setProfilesView,
+  stepTileSize,
+  useProfilesView,
+} from "@/hooks/use-profiles-view";
 import { useProxyEvents } from "@/hooks/use-proxy-events";
 import { useSiteStorageNotices } from "@/hooks/use-site-storage-notices";
 import { useSyncHealth } from "@/hooks/use-sync-health";
 import { useSyncSessions } from "@/hooks/use-sync-session";
 import { useTeamRights } from "@/hooks/use-team-rights";
+import { useTelegramBridge } from "@/hooks/use-telegram";
 import { useTips } from "@/hooks/use-tips";
 import { useTranslationTexts } from "@/hooks/use-translation-texts";
 import { useUnreadableProfiles } from "@/hooks/use-unreadable-profiles";
@@ -123,24 +134,34 @@ import { useUpdateNotifications } from "@/hooks/use-update-notifications";
 import { useVersionUpdater } from "@/hooks/use-version-updater";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { useWayfernTerms } from "@/hooks/use-wayfern-terms";
+import {
+  asksForCode,
+  CODE_WANTED,
+  CODE_WANTED_TOAST,
+  type CodeOwner,
+} from "@/lib/access";
 import { showProfileWindow } from "@/lib/agent-console";
 import { type AgentFocus, focusOf, requestAgentFocus } from "@/lib/agent-inbox";
+import { TEMPLATE_LINK, takeTemplateLink } from "@/lib/agent-templates-store";
 import {
   leaseExpiryTime,
   parseBackendError,
   translateBackendError,
 } from "@/lib/backend-errors";
 import { isCrossOsProfile } from "@/lib/browser-utils";
+import { confirmCloudStart, setProfileSync } from "@/lib/cloud-profiles";
 import { fireSprinkleConfetti } from "@/lib/confetti";
 import type { CreateKind } from "@/lib/create-drafts";
+import { showSpendError } from "@/lib/credit-errors";
+import { isAgentOutOfCredits, isFreeWeekWaiting } from "@/lib/credits";
 import {
   canUseCookieBot,
-  canUseRemoteControl,
   getEntitlements,
   isTeamLauncher,
 } from "@/lib/entitlements";
 import { stepInterfaceZoom } from "@/lib/interface-zoom";
 import { lazyNamed, preloadLazyChunks } from "@/lib/lazy-named";
+import { askAboutOpenRestorePoints } from "@/lib/open-restore-points";
 import { type ProfileSearchContext } from "@/lib/profile-search";
 import { useProxyCountries } from "@/lib/proxy-check-store";
 import { startRemoteSession } from "@/lib/remote-sessions";
@@ -270,7 +291,6 @@ const PAGE_TITLE_KEYS = {
   account: "pageTitle.account",
   import: "pageTitle.import",
   shortcuts: "pageTitle.shortcuts",
-  previews: "pageTitle.previews",
   trash: "pageTitle.trash",
 } as const satisfies Record<Exclude<AppPage, "profiles">, string>;
 
@@ -285,6 +305,8 @@ const PAGE_CREATE_KIND: Partial<Record<AppPage, CreateKind>> = {
 export default function Home() {
   const { t, i18n } = useTranslation();
   const { zoom: interfaceZoom, setZoom: setInterfaceZoom } = useInterfaceZoom();
+  const profilesView = useProfilesView("view");
+  const viewUndecided = useProfilesView("undecided");
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null>(null);
   const reducedMotion = useReducedMotion();
   // Mount global version update listener/toasts
@@ -549,6 +571,8 @@ export default function Home() {
   const [integrationsInitialTab, setIntegrationsInitialTab] = useState<
     "api" | "remote"
   >("api");
+  // Each request of the account page opens the field for its code once.
+  const [askCode, setAskCode] = useState(0);
   const [cookieBotDialogOpen, setCookieBotDialogOpen] = useState(false);
   const [totpToolOpen, setTotpToolOpen] = useState(false);
   const [cookieBotInitialTab, setCookieBotInitialTab] =
@@ -557,6 +581,8 @@ export default function Home() {
   // Null until a view is asked for: chats lead when the agent is on.
   const [agentView, setAgentView] = useState<AgentView | null>(null);
   const agent = useAgentAvailability(cloudUser);
+  // Held for the whole session, so every page opens on a known balance.
+  const creditBalance = useAgentBalance(agent.entitled, []);
   const agentActivity = useAgentActivity(agent.entitled);
   const agentSummary = useAgentSummary(agentActivity);
   // The profile the agent's first task works in: the one used last.
@@ -592,6 +618,14 @@ export default function Home() {
         : teamRights.mayShared("create"),
     [teamRights],
   );
+  /** Goes to the profiles and opens the review of the suggested groups. */
+  const sortIntoGroups =
+    teamReadOnly || profiles.every((one) => !teamRights.may("edit", one))
+      ? undefined
+      : () => {
+          handleRailNavigate("profiles");
+          openGroupSuggestions();
+        };
   // A launcher's new profile, group, proxy or VPN would be refused; say so
   // before the form is filled in, not after.
   const openCreate = useCallback(
@@ -748,7 +782,7 @@ export default function Home() {
   } | null>(null);
   const bulkRunIdRef = useRef(0);
   // Owned by page.tsx so the command palette can request opening the profile
-  // info dialog. ProfilesDataTable consumes it through controlled props.
+  // info dialog. ProfilesList consumes it through controlled props.
   const [profileInfoDialog, setProfileInfoDialog] =
     useState<BrowserProfile | null>(null);
   const [profileInfoOpenMethod, setProfileInfoOpenMethod] = useState<
@@ -833,7 +867,6 @@ export default function Home() {
         setTrashPageOpen(true);
         break;
       case "shortcuts":
-      case "previews":
         // Plain page render — nothing else to open.
         break;
     }
@@ -893,6 +926,42 @@ export default function Home() {
     },
     [handleRailNavigate],
   );
+  // A template link from the website: it opens the template and starts nothing.
+  const lastTemplateLink = useRef<{ slug: string; at: number } | null>(null);
+  const openTemplateLink = useEffectEvent(async (slug: string) => {
+    // A link that starts the app is reported more than once.
+    const last = lastTemplateLink.current;
+    const now = Date.now();
+    lastTemplateLink.current = { slug, at: now };
+    if (last?.slug === slug && now - last.at < 3000) return;
+    // With the agent page, not with the app: the catalog is a chunk of its own.
+    const { templateBySlug } = await import("@/lib/agent-templates");
+    if (!templateBySlug(slug)) {
+      showErrorToast(t("agent.templates.linkUnknown"));
+      openAgentPane({ kind: "templates", open: { nonce: now } });
+      return;
+    }
+    openAgentPane({ kind: "templates", open: { slug, nonce: now } });
+  });
+  useEffect(() => {
+    const take = () => {
+      takeTemplateLink()
+        .then((slug) => {
+          if (slug) return openTemplateLink(slug);
+        })
+        .catch((error: unknown) => {
+          console.error("Failed to read a template link:", error);
+        });
+    };
+    const off = listen(TEMPLATE_LINK, take);
+    // Ask once the listener is there, so no link falls in between.
+    void off.then(take);
+    return () => {
+      void off.then((unlisten) => {
+        unlisten();
+      });
+    };
+  }, []);
   const openAgentConversation = useCallback(() => {
     setAgentView("conversation");
     handleRailNavigate("agent");
@@ -916,6 +985,7 @@ export default function Home() {
     },
     [handleRailNavigate],
   );
+  useTelegramBridge(openAgentWait);
   // Questions and changes of agent runs and chats: one notification each;
   // AgentAlerts shows them on every page.
   const agentInbox = useAgentInbox({
@@ -923,6 +993,42 @@ export default function Home() {
     notify: true,
     nameOf: profileNameOf,
   });
+  const waitWords = useWaitWords();
+  const { openRequests } = agentConsole;
+  // What agents wait for, on the tile of the profile they work in.
+  const agentAsks = useMemo(() => {
+    const asks = new Map<string, AgentAsk>();
+    for (const item of openRequests) {
+      if (item.profile_id) {
+        asks.set(item.profile_id, {
+          text: item.text,
+          open: openAgentConversation,
+        });
+      }
+    }
+    for (const wait of agentInbox.waits) {
+      asks.set(wait.profileId, {
+        text: waitWords(wait),
+        open: () => openAgentWait(focusOf(wait)),
+      });
+    }
+    return asks;
+  }, [
+    openRequests,
+    agentInbox.waits,
+    waitWords,
+    openAgentConversation,
+    openAgentWait,
+  ]);
+  // The page that shows a task has its questions on it already.
+  const [agentTaskShown, setAgentTaskShown] = useState<string | null>(null);
+  const agentWaitsElsewhere = useMemo(
+    () =>
+      agentInbox.waits.filter(
+        (wait) => (wait.batchId ?? wait.chatId) !== agentTaskShown,
+      ),
+    [agentInbox.waits, agentTaskShown],
+  );
   const syncHealth = useSyncHealth();
   const attention = useAppAttention({
     agentRequests: agentConsole.openRequests,
@@ -957,12 +1063,27 @@ export default function Home() {
     };
   }, []);
 
+  // The cloud closed the account and signed it out: say why, until read.
+  useEffect(() => {
+    const off = listen("cloud-account-closed", () => {
+      showErrorToast(t("backendErrors.accountClosed"), {
+        id: "account-closed",
+        duration: Number.POSITIVE_INFINITY,
+      });
+    });
+    return () => {
+      void off.then((stop) => stop());
+    };
+  }, [t]);
+
   // The agent's first task comes before the day's tip, which waits for it.
   const agentIntroDue =
     agent.entitled &&
     agentSummary.loaded &&
     !agentSummary.used &&
     agentIntroProfile !== null &&
+    creditBalance !== null &&
+    !isAgentOutOfCredits(creditBalance) &&
     !agentFirstTaskDone();
   const settledLaunch =
     firstRunOnboarding === false &&
@@ -977,7 +1098,7 @@ export default function Home() {
     accountLoading: cloudAuthLoading,
     loggedInAt: cloudLoggedInAt,
     ready: settledLaunch,
-    inlineHeld: agentIntroDue || agentIntroActive,
+    inlineHeld: agentIntroDue || agentIntroActive || viewUndecided,
     usage: tipUsage,
     activity: {
       page: currentPage,
@@ -1025,6 +1146,16 @@ export default function Home() {
         case "createProfile":
           goToProfilesThen(openCreateProfile);
           break;
+        case "grid":
+          goToProfilesThen(() => {
+            setProfilesView("grid").catch((error: unknown) => {
+              showErrorToast(translateBackendError(t, error));
+            });
+          });
+          break;
+        case "sortIntoGroups":
+          goToProfilesThen(openGroupSuggestions);
+          break;
         case "totp":
           setTotpToolOpen(true);
           break;
@@ -1041,6 +1172,7 @@ export default function Home() {
       guardLeave,
       goToProfilesThen,
       openCreateProfile,
+      t,
     ],
   );
 
@@ -1162,14 +1294,10 @@ export default function Home() {
           break;
         }
         case "goIntegrations": {
-          // Mod+I: flip the tabs when already on integrations. The Remote MCP
-          // tab only exists for a user entitled to remote control, so everyone
-          // else stays on the API tab.
+          // Mod+I: flip the tabs when already on integrations.
           if (currentPage === "integrations") {
             setIntegrationsInitialTab((cur) =>
-              cur === "api" && canUseRemoteControl(cloudUser)
-                ? "remote"
-                : "api",
+              cur === "api" ? "remote" : "api",
             );
           } else {
             handleRailNavigate("integrations");
@@ -1188,6 +1316,24 @@ export default function Home() {
         case "openTotp":
           setTotpToolOpen(true);
           break;
+        case "toggleProfilesView":
+          goToProfilesThen(() => {
+            setProfilesView(profilesView === "grid" ? "table" : "grid").catch(
+              (error: unknown) => {
+                showErrorToast(translateBackendError(t, error));
+              },
+            );
+          });
+          break;
+        case "tilesLarger":
+        case "tilesSmaller":
+        case "tilesReset":
+          goToProfilesThen(() => {
+            stepTileSize(
+              id === "tilesLarger" ? 1 : id === "tilesSmaller" ? -1 : 0,
+            );
+          });
+          break;
         case "zoomIn":
         case "zoomOut":
         case "zoomReset":
@@ -1203,13 +1349,14 @@ export default function Home() {
       }
     },
     [
+      profilesView,
+      goToProfilesThen,
       interfaceZoom,
       setInterfaceZoom,
       t,
       handleRailNavigate,
       currentPage,
       proxyManagementInitialTab,
-      cloudUser,
       openTips,
       openAgentConversation,
       agent.entitled,
@@ -1264,7 +1411,10 @@ export default function Home() {
         return;
       }
 
+      const gridShown =
+        currentPageRef.current === "profiles" && profilesView === "grid";
       for (const s of SHORTCUTS) {
+        if (s.scope === "grid" && !gridShown) continue;
         if (!matchesShortcut(s, e)) continue;
         if (isTyping && s.id !== "openPalette" && s.id !== "openShortcuts") {
           return;
@@ -1297,7 +1447,12 @@ export default function Home() {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [runShortcut, selectGroupByDigit, orderedGroupTargets.length]);
+  }, [
+    runShortcut,
+    selectGroupByDigit,
+    orderedGroupTargets.length,
+    profilesView,
+  ]);
 
   // The classic cheat code pays out in sprinkles. Nothing else changes: it
   // touches no profile, setting, or file, so it is safe anywhere in the app.
@@ -1387,6 +1542,8 @@ export default function Home() {
   const recentUrls = useRef(new Set<string>());
 
   const handleUrlOpen = useCallback((url: string) => {
+    // Donut's own links open a page here; Rust keeps what they name.
+    if (/^donutbrowser:/i.test(url)) return;
     // The same link can arrive twice at once (deep link and logo click).
     if (recentUrls.current.has(url)) return;
     recentUrls.current.add(url);
@@ -2138,6 +2295,23 @@ export default function Home() {
     };
   }, [t]);
 
+  useEffect(() => {
+    const unlisten = listen<{ profile_id: string; profile_name: string }>(
+      "restore-points-open",
+      (event) => {
+        askAboutOpenRestorePoints(t, {
+          id: event.payload.profile_id,
+          name: event.payload.profile_name,
+        });
+      },
+    );
+    return () => {
+      void unlisten.then((fn) => {
+        fn();
+      });
+    };
+  }, [t]);
+
   const handleCloneProfile = useCallback((profile: BrowserProfile) => {
     setCloneProfile(profile);
   }, []);
@@ -2700,10 +2874,8 @@ export default function Home() {
     async (profile: BrowserProfile) => {
       try {
         const enabling = !profile.sync_mode || profile.sync_mode === "Disabled";
-        await invoke("set_profile_sync_mode", {
-          profileId: profile.id,
-          syncMode: enabling ? "Regular" : "Disabled",
-        });
+        if (!(await setProfileSync(profile, enabling ? "Regular" : "Disabled")))
+          return;
         showSuccessToast(
           t(enabling ? "sync.enabledToast" : "sync.disabledToast"),
           {
@@ -2732,6 +2904,15 @@ export default function Home() {
     );
     if (targets.length === 0) {
       showToast({ type: "info", title: t("sync.bulkEnableNone") });
+      return;
+    }
+    try {
+      if (!(await confirmCloudStart(targets.map((profile) => profile.id))))
+        return;
+    } catch (error) {
+      showErrorToast(t("errors.updateSyncSettingsFailed"), {
+        description: translateBackendError(t, error),
+      });
       return;
     }
     const results = await Promise.allSettled(
@@ -2811,7 +2992,7 @@ export default function Home() {
         await startRemoteSession(profile.id);
         showSuccessToast(t("profiles.remote.starting", { name: profile.name }));
       } catch (error) {
-        showErrorToast(translateBackendError(t, error));
+        showSpendError(t, error);
       }
     },
     [t],
@@ -2865,7 +3046,10 @@ export default function Home() {
             profilesWithTransfer.delete(profile_id);
             showErrorToast(
               error
-                ? t("sync.toast.profileSyncFailedWithError", { name, error })
+                ? t("sync.toast.profileSyncFailedWithError", {
+                    name,
+                    error: translateBackendError(t, error),
+                  })
                 : t("sync.toast.profileSyncFailed", { name }),
             );
           }
@@ -2978,8 +3162,30 @@ export default function Home() {
     let unlistenCompleted: (() => void) | undefined;
     let unlistenWayfernBlocked: (() => void) | undefined;
     let unlistenGenerationLimit: (() => void) | undefined;
+    let unlistenCodeWanted: (() => void) | undefined;
 
     void (async () => {
+      unlistenCodeWanted = await listen<CodeOwner>(
+        CODE_WANTED,
+        ({ payload: { who, name } }) => {
+          if (asksForCode()) return;
+          showToast({
+            id: CODE_WANTED_TOAST,
+            type: "info",
+            title: t(`integrations.access.wanted.${who}.title`, { name }),
+            description: t(`integrations.access.wanted.${who}.body`),
+            duration: 60_000,
+            action: {
+              label: t("integrations.access.enterCode"),
+              onClick: () => {
+                setIntegrationsInitialTab("remote");
+                setAskCode((count) => count + 1);
+                handleRailNavigate("integrations");
+              },
+            },
+          });
+        },
+      );
       unlistenRequired = await listen(
         "profile-sync-e2e-password-required",
         () => {
@@ -3071,6 +3277,7 @@ export default function Home() {
         unlistenCompleted?.();
         unlistenWayfernBlocked?.();
         unlistenGenerationLimit?.();
+        unlistenCodeWanted?.();
       }
     })();
 
@@ -3082,6 +3289,7 @@ export default function Home() {
       unlistenCompleted?.();
       unlistenWayfernBlocked?.();
       unlistenGenerationLimit?.();
+      unlistenCodeWanted?.();
     };
   }, [t, handleRailNavigate]);
 
@@ -3353,9 +3561,10 @@ export default function Home() {
           <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
             <AgentAlerts
               agentConsole={agentConsole}
-              waits={agentInbox.waits}
+              waits={agentWaitsElsewhere}
               nameOf={profileNameOf}
               onOpenWait={openAgentWait}
+              compact={currentPage === "profiles" && profilesView === "grid"}
             />
             <PageTransition
               pageKey={transitionKey}
@@ -3388,7 +3597,7 @@ export default function Home() {
                       onRetry={retryProfiles}
                     />
                   )}
-                  <ProfilesDataTable
+                  <ProfilesList
                     profilesUnavailable={profilesUnavailable}
                     onRetryLoad={retryProfiles}
                     onShowProfilesFolder={showProfilesFolder}
@@ -3404,11 +3613,29 @@ export default function Home() {
                         showSearch={false}
                         count={profileFilters.rows.length}
                         total={profilesInGroup.length}
+                        countTexts={
+                          profilesView === "grid"
+                            ? gridCounts(
+                                t,
+                                profileFilters.rows.length,
+                                profilesInGroup.length,
+                                profilesInGroup.filter((profile) =>
+                                  runningProfiles.has(profile.id),
+                                ).length,
+                              )
+                            : [
+                                t("tables.results", {
+                                  shown: profileFilters.rows.length,
+                                  count: profilesInGroup.length,
+                                }),
+                              ]
+                        }
                         onReset={clearProfileFilters}
                       />
                     }
                     onClearFilters={clearProfileFilters}
                     allProfiles={profiles}
+                    groups={groupsData}
                     infoDialogProfile={profileInfoDialog}
                     infoOpenMethod={profileInfoOpenMethod}
                     onInfoOpenMethodChange={setProfileInfoOpenMethod}
@@ -3476,6 +3703,7 @@ export default function Home() {
                     }
                     agentActivity={agent.entitled ? agentActivity : undefined}
                     onOpenAgentSource={openAgentPane}
+                    agentAsks={agentAsks}
                     agentHolds={agentConsole.holds}
                     onAgentHandBack={handBackAgentProfile}
                   />
@@ -3483,16 +3711,6 @@ export default function Home() {
                     flow={tipsFlow}
                     page={currentPage}
                     onAction={runTipAction}
-                  />
-                </div>
-              )}
-
-              {currentPage === "previews" && (
-                <div className="flex min-h-0 flex-1 flex-col">
-                  <ProfilePreviewsPage
-                    profiles={profiles}
-                    runningProfileIds={runningProfiles}
-                    unlocked={automationUnlocked}
                   />
                 </div>
               )}
@@ -3530,6 +3748,7 @@ export default function Home() {
                   }}
                   subPage={currentPage === "integrations"}
                   initialTab={integrationsInitialTab}
+                  askCode={askCode}
                 />
               )}
 
@@ -3554,6 +3773,7 @@ export default function Home() {
                   }}
                   onGroupManagementComplete={handleGroupManagementComplete}
                   onCreateGroup={() => openCreate("group")}
+                  onSortIntoGroups={sortIntoGroups}
                   subPage={currentPage === "groups"}
                 />
               )}
@@ -3614,12 +3834,19 @@ export default function Home() {
                     subPage={currentPage === "agent"}
                     initialView={agentView}
                     onViewChange={setAgentView}
+                    onTaskShown={setAgentTaskShown}
                     profiles={profiles}
                     cloudUser={cloudUser}
                     agentConsole={agentConsole}
                     onConnectAgent={() => {
                       setIntegrationsInitialTab("remote");
                       handleRailNavigate("integrations");
+                    }}
+                    onOpenSignIn={() => {
+                      closeSubPage(() => {
+                        setAgentDialogOpen(false);
+                        setDeviceCodeDialogOpen(true);
+                      });
                     }}
                     onOpenAccount={() => {
                       handleRailNavigate("account");
@@ -3709,6 +3936,7 @@ export default function Home() {
           onOpenAbout={() => {
             setAboutDialogOpen(true);
           }}
+          onSortIntoGroups={sortIntoGroups}
           onNewAgentChat={
             agent.entitled
               ? () => {
@@ -3790,6 +4018,15 @@ export default function Home() {
           isOpen={welcomeOpen}
           onComplete={handleWelcomeComplete}
         />
+        <ViewOfferDialog
+          due={
+            viewUndecided &&
+            settledLaunch &&
+            currentPage === "profiles" &&
+            profiles.length > 0
+          }
+        />
+        <ForeignPlansWindow />
         <OnboardingTour
           open={launchTour === "open"}
           onDone={() => setLaunchTour("off")}
@@ -3798,6 +4035,7 @@ export default function Home() {
           <AgentFirstTask
             eligible={
               agentIntroDue &&
+              !viewUndecided &&
               tipsFlow.autoShow &&
               currentPage === "profiles" &&
               !profilesLoading &&
@@ -3809,6 +4047,7 @@ export default function Home() {
             }
             visible={currentPage === "profiles"}
             profileId={agentIntroProfile}
+            free={creditBalance !== null && isFreeWeekWaiting(creditBalance)}
             store={agentActivity}
             onActiveChange={setAgentIntroActive}
             onOpenChat={(id) => {
@@ -3823,6 +4062,14 @@ export default function Home() {
           key={tipsFlow.dialog.session}
           open={tipsFlow.dialog.open}
           tips={tipsFlow.tips}
+          onOpenAgent={
+            cloudUser
+              ? undefined
+              : () => {
+                  closeTips();
+                  handleRailNavigate("agent");
+                }
+          }
           seen={tipsFlow.seen}
           initialTipId={tipsFlow.dialog.initialTipId}
           autoShow={tipsFlow.autoShow}
@@ -4035,6 +4282,7 @@ export default function Home() {
           profiles={profiles.map((p) => ({ id: p.id, name: p.name }))}
         />
 
+        <CloudStartDialog />
         <SyncConfigDialog
           isOpen={syncConfigDialogOpen}
           onClose={(loginOccurred) => {

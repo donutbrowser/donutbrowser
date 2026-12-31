@@ -89,6 +89,7 @@ async fn routines() -> Result<Vec<Routine>, String> {
   if let Ok(mut known) = KNOWN.lock() {
     *known = Some((Instant::now(), routines.clone()));
   }
+  crate::access::plans::look_at(&routines).await;
   Ok(routines)
 }
 
@@ -136,12 +137,10 @@ async fn step() -> Duration {
           "Agent routine fire claimed routine={} batch={} trigger={}",
           fire.routine_id,
           fire.batch_id,
-          fire.trigger.as_deref().unwrap_or("schedule")
+          fire.trigger()
         );
         tokio::spawn(async move {
-          let _ =
-            super::run_scheduled_fire(&fire.routine_id, &fire.batch_id, fire.input.as_deref())
-              .await;
+          let _ = super::run_fire(&fire).await;
         });
       }
     }
@@ -179,6 +178,7 @@ mod tests {
       effort: None,
       pace: None,
       caps: None,
+      autonomy: None,
       output: None,
       playbook_ids: Vec::new(),
       hook: None,

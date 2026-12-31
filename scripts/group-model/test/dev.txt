@@ -1,0 +1,168 @@
+// Workspaces to work with. The ones that count are in final.txt.
+## en small shops, names of shops only by site | Ads
+Shops | Tidewear | US etsy.com* google.com @3
+Shops | Paper Fox | FR etsy.com* pinterest.com @9
+Shops | Kiln & Clay | GB etsy.com* @11
+Shops | Olive Row | IT etsy.com* youtube.com @20
+Ads< | Ads CA | CA facebook.com*
+Ads< | Ads US | US facebook.com* google.com
+Ads | Ads ES | ES facebook.com*
+- | Banking | DE sparkasse.de*
+- | Forum | FR reddit.com
+## en social by country code |
+Social | Social BR | BR instagram.com*
+Social | Social ES | ES instagram.com* tiktok.com
+Social | Social SE | SE tiktok.com*
+Social | Social US | US instagram.com*
+- | Price watch | NL idealo.de
+- | Suppliers | PL
+- | Travel | IT booking.com
+## de Agentur | Kunde Bergmann, Kunde Lindner
+Kunde Bergmann< | Bergmann Facebook | DE facebook.com*
+Kunde Bergmann< | Bergmann Google | DE google.com
+Kunde Bergmann | Bergmann Instagram | DE instagram.com*
+Kunde Lindner< | Lindner FB | DE facebook.com*
+Kunde Lindner< | Lindner LinkedIn | DE linkedin.com*
+Kunde Lindner | Lindner Shop | DE shopify.com*
+Weiss | Weiss Facebook | AT facebook.com*
+Weiss | Weiss TikTok | AT tiktok.com*
+Weiss | Weiss Shop | AT shopify.com
+- | Buchhaltung | DE
+## ru арбитраж |
+Facebook | ФБ акк 1 | UA facebook.com* #прогрев
+Facebook | ФБ акк 2 | PL facebook.com* #готов
+Facebook | ФБ акк 3 | UA facebook.com* #прогрев
+Facebook | ФБ акк 4 | PL facebook.com* #бан
+TikTok | ТТ 1 | US tiktok.com* #готов
+TikTok | ТТ 2 | US tiktok.com* #прогрев
+TikTok | ТТ 3 | GB tiktok.com*
+- | Почта | outlook.com
+- | Кейтаро | keitaro.io
+## ja せどり | メルカリ
+メルカリ< | メルカリ 1号 | JP mercari.com*
+メルカリ< | メルカリ 2号 | JP mercari.com*
+メルカリ | メルカリ 3号 | JP mercari.com*
+メルカリ | メルカリ 4号 | JP mercari.com*
+ヤフオク | ヤフオク 本店 | JP auctions.yahoo.co.jp*
+ヤフオク | ヤフオク 予備 | JP
+ヤフオク | ヤフオク 3 | JP
+- | 銀行 | JP smbc.co.jp
+## es tiendas | Tiendas, Personal
+Tiendas< | Tienda Madrid | ES amazon.es*
+Tiendas< | Tienda Sevilla | ES amazon.es*
+Tiendas | Tienda Bilbao | ES amazon.es*
+Tiendas | Tienda Vigo | ES
+Personal< | Banco | ES bbva.es*
+Personal< | Correo | ES outlook.com*
+- | Pruebas |
+- | Lucía | ES
+## fr rien | 
+- | Louis | FR google.com
+- | jaune | FR
+- | essai 2 | lemonde.fr
+- | Mia | BE youtube.com
+- | brouillon | 
+- | xx | FR
+- | ordi salon | FR netflix.com
+## en default names |
+- | Profile 1 | US google.com
+- | Profile 2 | US facebook.com
+- | Profile 3 | DE
+- | Profile 4 | US amazon.com
+- | Profile 5 | GB
+- | Profile 6 |
+- | Profile 7 | US
+- | Profile 8 | US
+## en crypto wallets | Wallets
+Wallets< | wallet 01 | binance.com* ~5
+Wallets< | wallet 02 | binance.com* ~5
+Wallets< | wallet 03 | zksync.io ~5
+Wallets | wallet 04 | zksync.io layerzero.network ~5
+Wallets | wallet 05 | ~5
+Wallets | wallet 06 | binance.com* ~5
+- | mail | proton.me
+- | steam | steampowered.com*
+## en testers |
+Staging | staging login win | win example.com
+Staging | staging login mac | mac
+Staging | staging checkout | lin
+Staging | staging mobile | win
+Prod | prod smoke 1 | win
+Prod | prod smoke 2 | mac
+Prod | prod signup | win
+- | Jenkins | lin
+## en by tag |
+Acme | Harriet | US #acme
+Acme | Tobias | US #acme
+Acme | Rowan | GB #acme
+Globex | Cleo | US #globex
+Globex | Ines | DE #globex
+Globex | Mateo | DE #globex
+Globex | Ada | US #globex
+- | Finn | US
+## en state tags only |
+- | Harriet | US #warm
+- | Tobias | US #new
+- | Rowan | GB #warm
+- | Cleo | US #new
+- | Ines | DE #warm
+- | Mateo | DE #banned
+- | Ada | US #warm
+- | Finn | US #new
+## de Laender als Gruppen | Deutschland, Frankreich
+Deutschland< | Hannes | DE
+Deutschland< | Greta | DE
+Deutschland< | Moritz | DE
+Frankreich< | Chloé | FR
+Frankreich< | Louis | FR
+Deutschland | Wiebke | DE
+Deutschland | Jannik | DE
+Frankreich | Manon | FR
+- | Olga | PL
+## zh 店铺 |
+淘宝 | 淘宝店铺一 | CN taobao.com*
+淘宝 | 淘宝店铺二 | CN taobao.com*
+淘宝 | 淘宝店铺三 | CN taobao.com*
+小红书 | 小红书美妆 | CN xiaohongshu.com*
+小红书 | 小红书穿搭 | CN xiaohongshu.com*
+小红书 | 小红书美食 | CN xiaohongshu.com*
+- | 测试 | CN
+## ru личное и работа | Работа
+Работа< | Отдел продаж | RU
+Работа< | Бухгалтерия | RU
+- | Банк | RU sberbank.ru*
+- | Госуслуги | RU gosuslugi.ru*
+- | Ютуб | RU youtube.com
+- | Игры | RU steampowered.com
+## en groups that make no sense | A, B, stuff
+A< | Blue | US
+B< | kitchen | DE
+stuff< | asdf |
+A< | Rob new | US facebook.com
+B< | qwe 2 | FR
+stuff< | Tuesday | GB
+- | Marble | US
+- | hhh |
+- | Sam | DE facebook.com
+- | lamp 3 | US
+## en plain falcon | Ads
+Ads< | Ads CA |
+Ads< | Ads US |
+Ads< | Ads FR |
+Ads | Ads ES |
+Ads | Ads AU |
+Falcon | Falcon 01 |
+Falcon | Falcon 02 |
+Falcon | Falcon 03 |
+Falcon | Falcon 04 |
+- | Banking |
+- | Harbor |
+## en plain falcon without groups |
+Falcon | Falcon 01 |
+Falcon | Falcon 02 |
+Falcon | Falcon 03 |
+Falcon | Falcon 04 |
+Falcon | Falcon 05 |
+- | Banking |
+- | Harbor |
+- | Ida |

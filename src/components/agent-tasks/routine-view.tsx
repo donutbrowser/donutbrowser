@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   LuChevronRight,
   LuEllipsis,
+  LuLayoutTemplate,
   LuPencil,
   LuPlay,
   LuTrash2,
@@ -19,6 +20,7 @@ import {
 import { RoutineEditor } from "@/components/agent-tasks/routine-editor";
 import { RoutineTable } from "@/components/agent-tasks/routine-table";
 import { RoutineTriggers } from "@/components/agent-tasks/routine-triggers";
+import { usePartialText } from "@/components/agent-work/use-partial-text";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation-dialog";
 import { AnimatedSwitch } from "@/components/ui/animated-switch";
 import { Button } from "@/components/ui/button";
@@ -32,19 +34,23 @@ import { FadingScrollArea } from "@/components/ui/fading-scroll-area";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  type AgentAutonomy,
   type AgentBatch,
   type AgentRoutine,
   type AgentRoutineBatch,
   type AgentRoutineRun,
+  DEFAULT_EFFORT,
   deleteAgentRoutine,
   groupRoutineRuns,
   hostOf,
   listAgentRoutineRuns,
+  routineAutonomy,
   routineDraft,
   routinePaused,
   runAgentRoutine,
   stateCounts,
   TASK_STATES,
+  taskState,
   updateAgentRoutine,
 } from "@/lib/agent-tasks";
 import { translateBackendError } from "@/lib/backend-errors";
@@ -131,8 +137,13 @@ function RunLine({
   const { t } = useTranslation();
   const format = useNumber();
   const [open, setOpen] = useState(false);
-  const detail =
-    run.summary ?? (run.error && translateBackendError(t, run.error));
+  const partialText = usePartialText();
+  // A summary of a run that did not end well is what it had until then.
+  const summary =
+    run.summary && taskState(run.status) === "failed"
+      ? `${partialText(run)}\n\n${run.summary}`
+      : run.summary;
+  const detail = summary ?? (run.error && translateBackendError(t, run.error));
   return (
     <li data-slot="agent-routine-run" className="flex flex-col">
       <button
@@ -159,7 +170,10 @@ function RunLine({
         </span>
         {run.creditsUsed != null && (
           <span className="w-20 shrink-0 text-right tabular-nums text-muted-foreground">
-            {t("agent.tasks.credits", { n: format(run.creditsUsed) })}
+            {t("agent.tasks.credits", {
+              n: format(run.creditsUsed),
+              count: run.creditsUsed,
+            })}
           </span>
         )}
       </button>
@@ -223,7 +237,10 @@ function BatchLine({
           <BatchTotals runs={batch.runs} />
           {batch.creditsUsed > 0 && (
             <span className="tabular-nums">
-              {t("agent.tasks.credits", { n: format(batch.creditsUsed) })}
+              {t("agent.tasks.credits", {
+                n: format(batch.creditsUsed),
+                count: batch.creditsUsed,
+              })}
             </span>
           )}
         </span>
@@ -317,6 +334,7 @@ export function RoutineView({
   onSaved,
   onRan,
   onDeleted,
+  onSaveTemplate,
 }: {
   routine: AgentRoutine;
   lead: ReactNode;
@@ -331,6 +349,7 @@ export function RoutineView({
   onSaved: (routine: AgentRoutine) => void;
   onRan: (batch: AgentBatch) => void;
   onDeleted: () => void;
+  onSaveTemplate: () => void;
 }) {
   const { t } = useTranslation();
   const switchId = useId();
@@ -352,6 +371,16 @@ export function RoutineView({
       setBusy(false);
     }
   };
+
+  const choose = (autonomy: AgentAutonomy) =>
+    act(async () => {
+      onSaved(
+        await updateAgentRoutine(routine.id, {
+          ...routineDraft(routine),
+          autonomy,
+        }),
+      );
+    });
 
   const setEnabled = (enabled: boolean) =>
     act(async () => {
@@ -416,7 +445,7 @@ export function RoutineView({
                   <LuEllipsis className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuItem
                   data-slot="agent-routine-edit"
                   onSelect={() => {
@@ -425,6 +454,13 @@ export function RoutineView({
                 >
                   <LuPencil aria-hidden="true" />
                   {t("common.buttons.edit")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  data-slot="agent-routine-save-template"
+                  onSelect={onSaveTemplate}
+                >
+                  <LuLayoutTemplate aria-hidden="true" />
+                  {t("agent.templates.saveAs")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   data-slot="agent-routine-delete"
@@ -479,7 +515,11 @@ export function RoutineView({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{scheduleWords(routine.schedule)}</span>
-                {routine.effort && routine.effort !== "standard" && (
+                <span aria-hidden="true">·</span>
+                <span data-slot="agent-routine-autonomy">
+                  {t(`agent.tasks.autonomyOptions.${routineAutonomy(routine)}`)}
+                </span>
+                {routine.effort && routine.effort !== DEFAULT_EFFORT && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span>{t(`agent.options.efforts.${routine.effort}`)}</span>
@@ -492,6 +532,35 @@ export function RoutineView({
                   </>
                 )}
               </p>
+              {routine.autonomy === null && (
+                <div
+                  data-slot="agent-routine-asks-now"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-foreground/5 px-3.5 py-2.5 text-sm"
+                >
+                  <span className="min-w-[min(100%,16rem)] flex-1 text-pretty">
+                    {t("agent.routines.asksNow")}
+                  </span>
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    data-slot="agent-routine-keep-asking"
+                    className="h-7 rounded-lg text-xs"
+                    onClick={() => void choose("ask")}
+                  >
+                    {t("agent.routines.keepAsking")}
+                  </Button>
+                  <Button
+                    variant="subtle"
+                    size="sm"
+                    disabled={busy}
+                    data-slot="agent-routine-act-alone"
+                    className="h-7 rounded-lg text-xs"
+                    onClick={() => void choose("auto")}
+                  >
+                    {t("agent.tasks.autonomyOptions.auto")}
+                  </Button>
+                </div>
+              )}
               {routinePaused(routine) && (
                 <div
                   data-slot="agent-routine-paused"

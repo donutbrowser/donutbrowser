@@ -51,6 +51,8 @@ interface TipsDialogProps {
   onAction: (action: TipAction) => void;
   /** Closes the catalog and points the tip's coach mark at its feature. */
   onShowMe: (id: TipId) => void;
+  /** Without an account: one line that says the agent exists. */
+  onOpenAgent?: () => void;
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -80,6 +82,7 @@ export function TipsDialog({
   onAutoShowChange,
   onAction,
   onShowMe,
+  onOpenAgent,
 }: TipsDialogProps) {
   const { t } = useTranslation();
   const animate = useMotionAllowed();
@@ -178,7 +181,7 @@ export function TipsDialog({
         <div className="grid h-full min-h-0 sm:grid-cols-[14rem_minmax(0,1fr)]">
           <aside className="hidden min-h-0 flex-col border-r border-foreground/8 bg-foreground/[0.025] sm:flex">
             <div className="flex flex-col gap-2.5 px-4 pt-5 pb-3">
-              <h2 className="text-sm font-semibold">{t("tips.title")}</h2>
+              <h2 className="text-sm font-medium">{t("tips.title")}</h2>
               <div className="flex flex-col gap-1.5">
                 <div
                   aria-hidden="true"
@@ -246,10 +249,8 @@ export function TipsDialog({
                               )}
                               <span
                                 className={cn(
-                                  "grid size-6 shrink-0 place-items-center rounded-md transition-colors duration-200 [&_svg]:size-3.5",
-                                  active
-                                    ? "bg-primary/12 text-primary-text"
-                                    : "bg-foreground/5",
+                                  "shrink-0 transition-colors duration-200 [&_svg]:size-3.5",
+                                  active && "text-foreground",
                                 )}
                               >
                                 <TipIcon id={item.id} />
@@ -287,6 +288,16 @@ export function TipsDialog({
                   </div>
                 ))}
               </nav>
+              {onOpenAgent && (
+                <button
+                  type="button"
+                  data-slot="tips-agent-line"
+                  className="mt-3 w-full cursor-pointer rounded-lg px-2 py-1.5 text-left text-[13px] text-pretty text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={onOpenAgent}
+                >
+                  {t("tips.agentLine")}
+                </button>
+              )}
             </FadingScrollArea>
             <div className="flex items-center gap-2.5 border-t border-foreground/8 px-4 py-3">
               <AnimatedSwitch
@@ -361,7 +372,7 @@ export function TipsDialog({
               direction={direction}
               className="flex flex-col gap-2 px-6 pt-5 [@media(max-height:640px)]:pt-3"
             >
-              <DialogTitle className="text-xl leading-tight font-semibold text-balance">
+              <DialogTitle className="text-xl leading-tight font-medium text-balance">
                 {t(keys.title, { mod })}
               </DialogTitle>
               <p className="max-w-[58ch] text-sm/6 text-pretty text-muted-foreground">

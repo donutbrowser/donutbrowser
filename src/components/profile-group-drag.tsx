@@ -312,7 +312,7 @@ export function ProfileGroupDragProvider({
         y: info.point.y - info.offset.y,
       };
       rowScopeRef.current = source.reorder
-        ? source.element.closest("tbody")
+        ? source.element.closest<HTMLElement>("tbody, [data-reorder-scope]")
         : null;
       rowScrollerRef.current = rowScopeRef.current
         ? scrollParent(rowScopeRef.current)
@@ -566,7 +566,7 @@ export function ProfileGroupDragProvider({
             data-slot="profile-drag-preview"
             data-phase={session.phase}
             aria-hidden="true"
-            className="pointer-events-none fixed top-0 left-0 z-[100] flex min-h-9 max-w-64 items-center gap-2 rounded-md bg-accent px-3 py-2 text-xs font-medium text-accent-foreground shadow-sm"
+            className="pointer-events-none fixed top-0 left-0 z-[100] flex min-h-9 max-w-64 items-center gap-2 rounded-md bg-popover px-3 py-2 text-xs font-medium text-popover-foreground shadow-md ring-1 ring-foreground/10"
             style={{ x, y }}
           >
             <RowGrip />

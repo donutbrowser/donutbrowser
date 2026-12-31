@@ -20,6 +20,7 @@ mod profile_sync;
 mod remote_index;
 pub mod restore_points;
 pub mod scheduler;
+mod sealed_check;
 pub mod subscription;
 pub mod types;
 
@@ -27,6 +28,7 @@ pub use client::SyncClient;
 pub use encryption::{
   check_has_e2e_password, delete_e2e_password, set_e2e_password, verify_e2e_password,
 };
+pub(crate) use engine::sync_proxies_before;
 pub use engine::{
   awaits_first_download, cancel_profile_sync, download_before_first_launch,
   enable_extension_group_sync_if_needed, enable_group_sync_if_needed, enable_proxy_sync_if_needed,
@@ -34,8 +36,8 @@ pub use engine::{
   is_group_in_use_by_synced_profile, is_group_used_by_synced_profile,
   is_proxy_in_use_by_synced_profile, is_proxy_used_by_synced_profile, is_sync_configured,
   is_vpn_in_use_by_synced_profile, is_vpn_used_by_synced_profile,
-  pull_profile_after_remote_session, request_profile_sync, resume_profile_sync,
-  rollover_encryption_for_all_entities, set_extension_group_sync_enabled,
+  pull_profile_after_remote_session, request_profile_sync, request_sync_cancel,
+  resume_profile_sync, rollover_encryption_for_all_entities, set_extension_group_sync_enabled,
   set_extension_sync_enabled, set_group_sync_enabled, set_profile_sync_mode,
   set_proxy_sync_enabled, set_vpn_sync_enabled, sync_needs_cloud_backup_plan, sync_profile,
   trigger_sync_for_profile, ProfileSyncOutcome, SyncEngine,
@@ -46,6 +48,7 @@ pub use manifest::{
   SyncManifest,
 };
 pub use preflight::{check_sync_server, check_sync_server_connection, SyncServerCheck};
+pub use profile_sync::stored_bytes;
 pub use scheduler::{get_global_scheduler, set_global_scheduler, SyncScheduler};
 pub use subscription::{SubscriptionManager, SyncWorkItem};
 pub use types::{SyncError, SyncResult};

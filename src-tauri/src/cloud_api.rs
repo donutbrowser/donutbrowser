@@ -33,6 +33,19 @@ pub(crate) async fn call<T: DeserializeOwned>(
     .map_err(|e| cloud_errors::classify_message(&format!("decode response: {e}"), codes))
 }
 
+/// The status of a read without an account, or `None` when the cloud does not
+/// answer in the time a person waits for a page.
+pub(crate) async fn status_without_account(url: &str) -> Option<u16> {
+  let answer = http().get(url).timeout(Duration::from_secs(4)).send().await;
+  match answer {
+    Ok(response) => Some(response.status().as_u16()),
+    Err(e) => {
+      log::debug!("Cloud not reachable without an account err=\"{e}\"");
+      None
+    }
+  }
+}
+
 /// `call` for an answer that is text (a CSV file), not JSON.
 pub(crate) async fn call_text(
   method: reqwest::Method,

@@ -150,6 +150,15 @@
       clear_on_close: true,
     }),
   ];
+  // `facts`: more fields of a profile, by its number.
+  for (const [n, facts] of Object.entries(options.facts ?? {}))
+    Object.assign(profiles[n - 1], facts);
+  if (options.ungrouped) for (const one of profiles) one.group_id = undefined;
+  if (options.suggestions)
+    options.suggestions = options.suggestions.map(({ of, ...one }) => ({
+      ...one,
+      profile_ids: of.map(uuid),
+    }));
   const extensions = [
     ["ext-ub", "uBlock Origin Lite", "2025.9"],
     ["ext-pw", "Password manager", "2025.10"],
@@ -166,6 +175,13 @@
     version,
   }));
   const extensionGroups = [
+    {
+      id: "eg-shops",
+      name: "Shops",
+      extension_ids: ["ext-ub"],
+      created_at: now - 30 * DAY,
+      updated_at: now - 30 * DAY,
+    },
     {
       id: "eg-work",
       name: "Work kit",
@@ -209,7 +225,7 @@
     profiles,
     proxies,
     vpns,
-    groups,
+    groups: options.ungrouped ? [] : groups,
     statuses,
     extensions,
     extensionGroups,
@@ -367,6 +383,86 @@
     ...(options.settings || {}),
   };
 
+  // Credits: a balance, its use by day and what moved it. The days come from
+  // a fixed wave, so every take shows the same chart.
+  const isoDay = (ago) =>
+    new Date(Date.now() - ago * DAY * 1000).toISOString().slice(0, 10);
+  const nextMonth = () => {
+    const today = new Date();
+    return new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1),
+    ).toISOString();
+  };
+  const creditDay = (ago) => {
+    const wave = (salt) => {
+      const x = Math.sin(ago * 12.9 + salt * 78.2) * 43758.5;
+      return x - Math.floor(x);
+    };
+    const weekend = new Date(`${isoDay(ago)}T00:00:00Z`).getUTCDay() % 6 === 0;
+    const quiet = weekend ? 0.3 : 1;
+    return {
+      date: isoDay(ago),
+      agent: Math.round((25 + 75 * wave(1)) * quiet),
+      cloudBrowser: wave(2) > 0.45 ? Math.round(60 * wave(3) * quiet) : 0,
+      cookieBot: 20,
+      recipes: wave(4) > 0.7 ? 8 : 0,
+      profileStarts: ago === 12 ? 30 : 0,
+      storage: 0.5,
+    };
+  };
+  const creditUsage = (count) => {
+    const days = Array.from({ length: count }, (_, i) =>
+      creditDay(count - 1 - i),
+    );
+    const totals = {
+      agent: 0,
+      cloudBrowser: 0,
+      cookieBot: 0,
+      recipes: 0,
+      profileStarts: 0,
+      storage: 0,
+    };
+    for (const day of days)
+      for (const kind of Object.keys(totals)) totals[kind] += day[kind];
+    return { days, totals, members: options.creditMembers ?? null };
+  };
+  const creditBalance = {
+    plan: "pro",
+    unlimited: false,
+    monthly: {
+      granted: 12000,
+      used: 2350,
+      left: 9650,
+      resetsAt: nextMonth(),
+    },
+    extra: 2500,
+    left: 12150,
+    rates: { cloudBrowserHour: 30 },
+    canBuy: true,
+    autoTopUp: {
+      enabled: true,
+      below: 500,
+      pack: "credits_2500",
+      problem: null,
+    },
+    ...(options.credits || {}),
+  };
+  const creditHistory = [
+    ["agent", -8.4, "standard", 0.4],
+    ["cookieBot", -10, "windows", 5],
+    ["agent", -21, "thorough", 7],
+    ["purchase", 2500, null, 26],
+    ["cloudBrowser", -15, "linux", 30],
+    ["recipes", -4, "macos", 49],
+    ["agent", -12, "fast", 53],
+  ].map(([kind, credits, label, hours], index) => ({
+    id: `credit-${index}`,
+    at: new Date(Date.now() - hours * 3600 * 1000).toISOString(),
+    kind,
+    credits,
+    label,
+  }));
+
   const withRunning = () =>
     demo.profiles.map((profile) =>
       running.has(profile.id)
@@ -409,6 +505,9 @@
       JP: "Asia/Tokyo",
       DE: "Europe/Berlin",
       CA: "America/Toronto",
+      FR: "Europe/Paris",
+      ES: "Europe/Madrid",
+      AU: "Australia/Sydney",
     };
     const ips = {
       US: "203.0.113.24",
@@ -416,6 +515,9 @@
       JP: "203.0.113.140",
       DE: "198.51.100.17",
       CA: "192.0.2.204",
+      FR: "192.0.2.61",
+      ES: "198.51.100.140",
+      AU: "203.0.113.88",
     };
     return {
       ip: ips[proxy.geo_country],
@@ -429,6 +531,72 @@
       udp: "yes",
       latency_ms: 140 + ((proxy.id.length * 37) % 120),
     };
+  };
+
+  // Live pictures: each open profile shows the page of an invented shop, and
+  // `options.pages` lets it go through several.
+  const shopOf = {
+    [uuid(1)]: ["kiln", "kiln-studio.example"],
+    [uuid(2)]: ["tidewear", "tidewear.example"],
+    [uuid(3)]: ["paperfox", "paperfox.example"],
+    [uuid(4)]: ["olive", "olive-press.example"],
+    [uuid(5)]: ["field", "field-notes.example"],
+    [uuid(6)]: ["osaka", "osaka-knives.example"],
+    [uuid(7)]: ["smallhours", "smallhours.example"],
+    [uuid(8)]: ["nordlicht", "nordlicht.example"],
+  };
+  const live = { channel: null, tiles: [], sent: new Map(), step: 0 };
+  const picture = async (profileId, page, host) => {
+    const answer = await fetch(`/demo-shops/${page}.webp`);
+    const bytes = new Uint8Array(await answer.arrayBuffer());
+    const name = new TextEncoder().encode(host);
+    const buffer = new ArrayBuffer(28 + name.length + bytes.length);
+    const view = new DataView(buffer);
+    const all = new Uint8Array(buffer);
+    view.setUint8(0, 1);
+    const id = profileId.replaceAll("-", "");
+    for (let i = 0; i < 16; i += 1)
+      all[1 + i] = Number.parseInt(id.slice(i * 2, i * 2 + 2), 16);
+    view.setUint16(17, 1280, true);
+    view.setUint16(19, 800, true);
+    view.setUint32(21, 0, true);
+    view.setUint8(25, 1);
+    view.setUint16(26, name.length, true);
+    all.set(name, 28);
+    all.set(bytes, 28 + name.length);
+    return buffer;
+  };
+  const showPages = () => {
+    for (const { profileId } of live.tiles) {
+      const [shop, host] = shopOf[profileId] ?? [];
+      if (!shop || !running.has(profileId)) continue;
+      const pages = options.pages ?? ["home"];
+      const page = `${shop}-${pages[live.step % pages.length]}`;
+      if (live.sent.get(profileId) === page) continue;
+      live.sent.set(profileId, page);
+      void picture(profileId, page, host).then((buffer) =>
+        live.channel?.onmessage(buffer),
+      );
+    }
+  };
+  /** The next page in every open window. */
+  window.__clipTurnPages = () => {
+    live.step += 1;
+    showPages();
+  };
+  const livePictures = {
+    open_live_pictures: (args) => {
+      live.channel = args.channel;
+    },
+    watch_live_pictures: (args) => {
+      const known = new Set(live.tiles.map((tile) => tile.profileId));
+      live.tiles = args.tiles;
+      for (const { profileId } of live.tiles)
+        if (!known.has(profileId)) live.sent.delete(profileId);
+      showPages();
+    },
+    live_pictures_drawn: null,
+    get_live_picture_settings: { shown: true, hiddenProfileIds: [] },
   };
 
   window.__HANDLERS__ = {
@@ -460,6 +628,24 @@
       })),
     get_profile_groups: () => demo.groups,
     get_groups: () => demo.groups,
+    create_profile_group: (args) => {
+      const group = {
+        id: `g-new-${demo.groups.length}`,
+        name: args.name,
+        sync_enabled: false,
+      };
+      demo.groups.push(group);
+      window.__clipEmit("groups-changed", null);
+      return group;
+    },
+    assign_profiles_to_group: (args) => {
+      for (const profile of demo.profiles)
+        if (args.profileIds.includes(profile.id))
+          profile.group_id = args.groupId ?? undefined;
+      emitProfiles();
+      window.__clipEmit("groups-changed", null);
+      return null;
+    },
     list_profile_statuses: () => demo.statuses,
     list_extension_groups: () => demo.extensionGroups,
     list_extensions: () => demo.extensions,
@@ -503,6 +689,11 @@
     observe_cloud_plan: false,
     get_sync_settings: { sync_server_url: null, sync_token: null },
     get_sync_sessions: [],
+    get_sync_source: {
+      active: "cloud",
+      account_server: null,
+      self_hosted_server: null,
+    },
     check_wayfern_terms_accepted: true,
     check_wayfern_downloaded: true,
     get_wayfern_screen_options: (args) =>
@@ -548,6 +739,15 @@
     "plugin:macos-permissions|check_camera_permission": true,
     get_all_tags: () => [...new Set(demo.profiles.flatMap((p) => p.tags))],
     check_for_app_updates: null,
+    get_profiles_view: () => ({
+      view: options.table ? "table" : "grid",
+      tileSize: options.tileSize ?? 150,
+      undecided: false,
+    }),
+    set_profiles_view: null,
+    set_profiles_tile_size: null,
+    ...livePictures,
+    suggest_groups: () => options.suggestions ?? [],
     get_table_preferences: () => ({
       sizing: {},
       sorting: [],
@@ -633,6 +833,7 @@
       return { status: "set" };
     },
     get_all_traffic_snapshots: () => {
+      if (options.quiet) return [];
       const t = Math.floor(Date.now() / 1000);
       return [...running].map((id, k) => {
         const points = [];
@@ -757,8 +958,18 @@
           description: "News sites and blogs",
         },
       ],
-      limits: null,
+      limits: { max_minutes: 480, max_sites: 200 },
+      lengths: [
+        { id: "short", minutes: 20, credits: 10 },
+        { id: "standard", minutes: 60, credits: 30 },
+      ],
+      warmups: [7, 14, 30],
     },
+    estimate_cookie_bot: ({ schedule }) =>
+      schedule.warmup_days
+        ? { warmup_credits: Math.round(schedule.warmup_days * 18) }
+        : { credits_per_month: Math.round(schedule.max_minutes * 13) },
+    get_cookie_bot_progress: null,
     get_cookie_bot_user_templates: [],
     list_profile_totp: [],
     get_profile_totp_codes: [],
@@ -845,6 +1056,7 @@
       }
       setTimeout(() => {
         running.add(id);
+        setTimeout(showPages, 100);
         window.__clipEmit("profile-running-changed", { id, is_running: true });
       }, 700);
       return { ...args.profile, process_id: 41000 };
@@ -915,7 +1127,13 @@
       });
       return hold;
     },
-    get_agent_chat_sync: { locked: false },
+    get_agent_chat_sync: {
+      locked: false,
+      code: null,
+      usedUp: false,
+      replaced: false,
+      unsigned: false,
+    },
     list_agent_batches: [],
     list_agent_chats: [],
     watch_agent_chats: null,
@@ -924,6 +1142,21 @@
     start_remote_session_events: null,
     stop_remote_session_events: null,
     get_cookie_bot_schedules: { schedules: [], team_id: null, scope: "user" },
+    list_foreign_plans: [],
+    get_credits: () => creditBalance,
+    are_credits_offered: true,
+    get_cloud_profiles: () => ({
+      price: { start: 5, storageGbMonth: 2, restartDays: 30 },
+      profiles: { count: 18, bytes: 6_300_000_000 },
+      storage: { creditsThisMonth: 6.8, creditsAMonth: 14, open: 0 },
+      canStart: true,
+      blocked: null,
+      measuredAt: null,
+    }),
+    quote_cloud_profiles: () => null,
+    get_cloud_profile_size: () => 350_000_000,
+    get_credit_usage: (args) => creditUsage(args.days),
+    get_credit_history: { items: creditHistory, next: null },
     get_remote_hours_quota: {
       granted_hours: 10,
       remaining_hours: 8.5,

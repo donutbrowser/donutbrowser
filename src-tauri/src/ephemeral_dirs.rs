@@ -149,7 +149,7 @@ fn get_ephemeral_base_dir() -> Result<(PathBuf, EphemeralBacking), String> {
   #[cfg(target_os = "linux")]
   {
     let base = PathBuf::from(LINUX_EPHEMERAL_BASE);
-    std::fs::create_dir_all(&base)
+    crate::app_dirs::create_private_dir(&base)
       .map_err(|e| format!("Failed to create ephemeral base in /dev/shm: {e}"))?;
     Ok((base, EphemeralBacking::Ram))
   }
@@ -349,7 +349,8 @@ pub fn create_ephemeral_dir(profile_id: &str) -> Result<PathBuf, String> {
   let (base, backing) = get_ephemeral_base_dir()?;
   let dir_path = base.join(profile_id);
 
-  std::fs::create_dir_all(&dir_path).map_err(|e| format!("Failed to create ephemeral dir: {e}"))?;
+  crate::app_dirs::create_private_dir(&dir_path)
+    .map_err(|e| format!("Failed to create ephemeral dir: {e}"))?;
 
   EPHEMERAL_DIRS
     .lock()

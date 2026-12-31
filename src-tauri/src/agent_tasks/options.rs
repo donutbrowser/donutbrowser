@@ -6,13 +6,22 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Effort {
   Fast,
-  #[default]
   Standard,
   Thorough,
+}
+
+/// The effort of a task when nobody chose one: today the one that finishes
+/// most often. `DEFAULT_EFFORT` in `src/lib/agent-tasks.ts` is the same.
+pub const DEFAULT_EFFORT: Effort = Effort::Fast;
+
+impl Default for Effort {
+  fn default() -> Self {
+    DEFAULT_EFFORT
+  }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -119,22 +128,13 @@ pub async fn send(task_id: &str, profile_id: &str, options: &RunOptions) -> Resu
   }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
-pub struct SiteActions {
-  pub host: String,
-  #[serde(default)]
-  pub actions: u64,
-}
-
-/// A profile's actions today (UTC), in all and per site.
+/// A profile's actions today (UTC).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub struct ActionUsage {
   #[serde(default)]
   pub day: String,
   #[serde(default)]
   pub actions: u64,
-  #[serde(default)]
-  pub sites: Vec<SiteActions>,
 }
 
 #[tauri::command]
@@ -161,12 +161,12 @@ mod tests {
   use super::*;
 
   #[test]
-  fn defaults_are_standard_effort_at_a_human_pace_without_caps() {
+  fn defaults_are_the_one_effort_at_a_human_pace_without_caps() {
     let options: RunOptions = serde_json::from_str("{}").unwrap();
     assert_eq!(options, RunOptions::default());
     assert_eq!(
       task_settings("p1", &options),
-      json!({ "profileId": "p1", "effort": "standard", "pace": "human" })
+      json!({ "profileId": "p1", "effort": DEFAULT_EFFORT, "pace": "human" })
     );
   }
 
@@ -202,10 +202,7 @@ mod tests {
 
   #[test]
   fn usage_reads_from_the_cloud_shape() {
-    let usage: ActionUsage = serde_json::from_str(
-      r#"{"day":"2026-11-18","actions":42,"sites":[{"host":"shop.example","actions":30}]}"#,
-    )
-    .unwrap();
-    assert_eq!(usage.sites[0].actions, 30);
+    let usage: ActionUsage = serde_json::from_str(r#"{"day":"2026-11-18","actions":42}"#).unwrap();
+    assert_eq!(usage.actions, 42);
   }
 }

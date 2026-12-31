@@ -859,8 +859,8 @@ async fn test_encrypted_profile_sync() {
   let bundle = create_test_profile_bundle(temp_dir.path());
 
   let salt = generate_salt();
-  let password = "test-e2e-encryption-password";
-  let key = derive_profile_key(password, &salt).unwrap();
+  let password = uuid::Uuid::new_v4().to_string();
+  let key = derive_profile_key(&password, &salt).unwrap();
 
   let encrypted = encrypt_bytes(&key, &bundle).unwrap();
   assert_ne!(
@@ -913,14 +913,14 @@ async fn test_encrypted_profile_sync() {
   assert!(test_file.exists());
   assert_eq!(fs::read_to_string(test_file).unwrap(), "test content");
 
-  let wrong_key = derive_profile_key("wrong-password", &salt).unwrap();
+  let wrong_key = derive_profile_key(&uuid::Uuid::new_v4().to_string(), &salt).unwrap();
   assert!(
     decrypt_bytes(&wrong_key, &downloaded).is_err(),
     "Decryption with wrong key should fail"
   );
 
   let different_salt = generate_salt();
-  let wrong_salt_key = derive_profile_key(password, &different_salt).unwrap();
+  let wrong_salt_key = derive_profile_key(&password, &different_salt).unwrap();
   assert!(
     decrypt_bytes(&wrong_salt_key, &downloaded).is_err(),
     "Decryption with key derived from wrong salt should fail"
@@ -942,8 +942,8 @@ async fn test_encrypted_delta_sync() {
   let profile_id = uuid::Uuid::new_v4().to_string();
 
   let salt = generate_salt();
-  let password = "delta-sync-test-password";
-  let key = derive_profile_key(password, &salt).unwrap();
+  let password = uuid::Uuid::new_v4().to_string();
+  let key = derive_profile_key(&password, &salt).unwrap();
 
   let file1_key = format!("profiles/{}/files/file1.txt.enc", profile_id);
   let file2_key = format!("profiles/{}/files/file2.txt.enc", profile_id);

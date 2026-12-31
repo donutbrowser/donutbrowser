@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronRight, LuFileArchive, LuFolder } from "react-icons/lu";
 import { toast } from "sonner";
+import { BigImportLoader } from "@/components/big-import-loader";
 import {
   TableImportActions,
   TableResultStep,
@@ -616,7 +617,7 @@ export function ImportProfileDialog({
           {t("importProfile.selectedCount", { count: selectedPaths.size })}
         </span>
       </div>
-      <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-border p-2">
+      <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg bg-foreground/5 p-2">
         {profiles.map((profile) => {
           const IconComponent = getSourceBrowserIcon(profile.browser);
           const checkboxId = `import-profile-${encodeURIComponent(profile.path)}`;
@@ -703,7 +704,7 @@ export function ImportProfileDialog({
 
                 <AnimatedTabsContent value="auto-detect">
                   <div className="space-y-4">
-                    <h3 className="text-sm font-semibold">
+                    <h3 className="text-sm font-medium">
                       {t("importProfile.detectedProfilesTitle")}
                     </h3>
 
@@ -730,7 +731,7 @@ export function ImportProfileDialog({
 
                 <AnimatedTabsContent value="manual">
                   <div className="space-y-4">
-                    <h3 className="text-sm font-semibold">
+                    <h3 className="text-sm font-medium">
                       {t("importProfile.manualTitle")}
                     </h3>
 
@@ -824,7 +825,7 @@ export function ImportProfileDialog({
                   <Label className="mb-2">
                     {t("importProfile.profilesToImport")}
                   </Label>
-                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-border p-2">
+                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg bg-foreground/5 p-2">
                     {selectedProfiles.map((profile) => (
                       <div
                         key={profile.path}
@@ -1085,7 +1086,7 @@ export function ImportProfileDialog({
                 />
                 {isImporting && (
                   <div className="space-y-2">
-                    <h3 className="text-sm font-semibold">
+                    <h3 className="text-sm font-medium">
                       {isCancelling
                         ? t("importProfile.cancelling")
                         : t("importProfile.importingTitle")}
@@ -1114,85 +1115,90 @@ export function ImportProfileDialog({
                 {/* The outcome and its recovery action sit above the
                     per-source receipts, so neither can scroll out of view
                     behind the list that explains them. */}
-                {result && (
-                  <div className="space-y-2">
-                    <h3
-                      data-slot="import-summary"
-                      className="text-sm font-semibold"
-                    >
-                      {importSummary(t, result)}
-                    </h3>
-
-                    {!isImporting && (result.cancelled_count ?? 0) > 0 && (
-                      <Button
-                        data-slot="import-remaining"
-                        variant="soft"
-                        size="sm"
-                        onClick={() => {
-                          void handleImport(
-                            false,
-                            new Set(
-                              result.results
-                                .filter((item) => item.status === "cancelled")
-                                .map((item) => item.source_path),
-                            ),
-                          );
-                        }}
+                <BigImportLoader
+                  running={isImporting}
+                  total={selectedProfiles.length}
+                >
+                  {result && (
+                    <div className="space-y-2">
+                      <h3
+                        data-slot="import-summary"
+                        className="text-sm font-medium"
                       >
-                        {t("importProfile.importRemaining")}
-                      </Button>
-                    )}
+                        {importSummary(t, result)}
+                      </h3>
 
-                    {!isImporting && result.failed_count > 0 && (
-                      <Button
-                        data-slot="import-retry"
-                        variant="soft"
-                        size="sm"
-                        onClick={() => {
-                          void handleImport(
-                            false,
-                            new Set(
-                              result.results
-                                .filter((item) => item.status === "failed")
-                                .map((item) => item.source_path),
-                            ),
-                          );
-                        }}
-                      >
-                        {t("common.buttons.retry")}
-                      </Button>
-                    )}
-                    {!isImporting && hasRunningBrowserFailure && (
-                      <Alert>
-                        <AlertDescription className="space-y-2">
-                          <p>{t("importProfile.closeSourceBrowserHint")}</p>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              void handleImport(
-                                true,
-                                new Set(
-                                  result.results
-                                    .filter(
-                                      (item) =>
-                                        item.status === "failed" &&
-                                        item.error?.includes(
-                                          "IMPORT_SOURCE_BROWSER_RUNNING",
-                                        ),
-                                    )
-                                    .map((item) => item.source_path),
-                                ),
-                              );
-                            }}
-                          >
-                            {t("importProfile.importAnyway")}
-                          </Button>
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                  </div>
-                )}
+                      {!isImporting && (result.cancelled_count ?? 0) > 0 && (
+                        <Button
+                          data-slot="import-remaining"
+                          variant="soft"
+                          size="sm"
+                          onClick={() => {
+                            void handleImport(
+                              false,
+                              new Set(
+                                result.results
+                                  .filter((item) => item.status === "cancelled")
+                                  .map((item) => item.source_path),
+                              ),
+                            );
+                          }}
+                        >
+                          {t("importProfile.importRemaining")}
+                        </Button>
+                      )}
+
+                      {!isImporting && result.failed_count > 0 && (
+                        <Button
+                          data-slot="import-retry"
+                          variant="soft"
+                          size="sm"
+                          onClick={() => {
+                            void handleImport(
+                              false,
+                              new Set(
+                                result.results
+                                  .filter((item) => item.status === "failed")
+                                  .map((item) => item.source_path),
+                              ),
+                            );
+                          }}
+                        >
+                          {t("common.buttons.retry")}
+                        </Button>
+                      )}
+                      {!isImporting && hasRunningBrowserFailure && (
+                        <Alert>
+                          <AlertDescription className="space-y-2">
+                            <p>{t("importProfile.closeSourceBrowserHint")}</p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                void handleImport(
+                                  true,
+                                  new Set(
+                                    result.results
+                                      .filter(
+                                        (item) =>
+                                          item.status === "failed" &&
+                                          item.error?.includes(
+                                            "IMPORT_SOURCE_BROWSER_RUNNING",
+                                          ),
+                                      )
+                                      .map((item) => item.source_path),
+                                  ),
+                                );
+                              }}
+                            >
+                              {t("importProfile.importAnyway")}
+                            </Button>
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                    </div>
+                  )}
+                </BigImportLoader>
                 <div data-slot="import-receipts" className="space-y-4">
                   {selectedProfiles.map((source) => {
                     const item = result?.results.find(

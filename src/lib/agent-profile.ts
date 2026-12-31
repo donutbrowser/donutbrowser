@@ -29,7 +29,6 @@ export interface AgentActionUsage {
   /** The UTC day, YYYY-MM-DD. */
   day: string;
   actions: number;
-  sites: { host: string; actions: number }[];
 }
 
 export const MAX_NOTE_CHARS = 300;

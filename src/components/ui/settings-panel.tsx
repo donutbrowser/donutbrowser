@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-export const SECTION_LABEL_CLASS =
-  "text-[11px] font-medium tracking-wide text-muted-foreground uppercase";
+export const SECTION_LABEL_CLASS = "text-xs font-medium text-muted-foreground";
 
 /** One quiet surface for a group of related settings. */
 export function SettingsPanel({
@@ -71,10 +70,8 @@ export function FeatureIcon({
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-200 [&_svg]:size-4.5",
-        active
-          ? "bg-success/12 text-success-text"
-          : "bg-foreground/8 text-muted-foreground",
+        "mt-0.5 shrink-0 transition-colors duration-200 [&_svg]:size-4.5",
+        active ? "text-success-text" : "text-muted-foreground",
       )}
     >
       {children}

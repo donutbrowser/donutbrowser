@@ -794,6 +794,7 @@ mod tests {
       username: None,
       password: None,
       vless_uri: None,
+      via: None,
     };
     assert_eq!(
       probe_udp_support(&settings).await.support,
@@ -894,6 +895,7 @@ mod tests {
       username: None,
       password: None,
       vless_uri: None,
+      via: None,
     }
   }
 
@@ -962,6 +964,7 @@ mod tests {
       username: None,
       password: None,
       vless_uri: None,
+      via: None,
     };
     assert_eq!(probe_udp_support(&settings).await.support, UdpSupport::No);
   }
@@ -989,6 +992,7 @@ mod tests {
       username: None,
       password: None,
       vless_uri: None,
+      via: None,
     };
     assert_eq!(
       probe_udp_support(&settings).await.support,
@@ -1156,6 +1160,7 @@ mod tests {
           username: Some("user@x".to_string()),
           password: Some("p:w".to_string()),
           vless_uri: None,
+          via: None,
         };
         assert!(
           BindUpstream::from_settings(&settings).is_some(),
@@ -1218,6 +1223,7 @@ mod tests {
       username: Some("probe-user".to_string()),
       password: Some("probe-pass".to_string()),
       vless_uri: None,
+      via: None,
     };
     assert_eq!(probe_udp_support(&settings).await.support, UdpSupport::No);
   }

@@ -11,12 +11,16 @@ import {
   LuCloud,
   LuCookie,
   LuDownload,
+  LuFolderInput,
   LuInfo,
   LuKeyboard,
   LuKeyRound,
+  LuLayoutGrid,
   LuLightbulb,
+  LuMaximize2,
   LuMessageSquareHeart,
   LuMessagesSquare,
+  LuMinimize2,
   LuPlay,
   LuPlug,
   LuPlus,
@@ -93,6 +97,8 @@ interface CommandPaletteProps {
   onOpenAbout: () => void;
   /** Opens a new chat with the agent; only with the agent. */
   onNewAgentChat?: () => void;
+  /** Opens the review that sorts profiles; not for who may not move them. */
+  onSortIntoGroups?: () => void;
 }
 
 type Icon = React.ComponentType<{ className?: string }>;
@@ -118,6 +124,10 @@ const ICONS: Record<ShortcutId, Icon> = {
   goAccount: LuCloud,
   goSettings: LuSettings,
   goTrash: LuTrash2,
+  toggleProfilesView: LuLayoutGrid,
+  tilesLarger: LuMaximize2,
+  tilesSmaller: LuMinimize2,
+  tilesReset: LuScaling,
   zoomIn: LuZoomIn,
   zoomOut: LuZoomOut,
   zoomReset: LuScaling,
@@ -276,6 +286,7 @@ export function CommandPalette({
   onCreateProfile,
   onOpenAbout,
   onNewAgentChat,
+  onSortIntoGroups,
 }: CommandPaletteProps) {
   const { t, i18n } = useTranslation();
   const reduceMotion = useReducedMotion();
@@ -465,6 +476,20 @@ export function CommandPalette({
       }
     : null;
 
+  const sortCommand: PaletteCommand | null = onSortIntoGroups
+    ? {
+        id: "action:sortIntoGroups",
+        label: t("commandPalette.actions.sortIntoGroups"),
+        keywords: keywordsFor(
+          "sortIntoGroups",
+          "commandPalette.actions.sortIntoGroups",
+        ),
+        icon: LuFolderInput,
+        run: onSortIntoGroups,
+        sound: "open",
+      }
+    : null;
+
   const runningProfiles = profiles.filter((p) => runningProfileIds.has(p.id));
   const stoppedProfiles = profiles.filter(
     (p) => !runningProfileIds.has(p.id) && rights.may("start", p),
@@ -486,6 +511,7 @@ export function CommandPalette({
         if (agentChatCommand && id === agentChatCommand.id) {
           return agentChatCommand;
         }
+        if (sortCommand && id === sortCommand.id) return sortCommand;
         return id === aboutCommand.id ? aboutCommand : null;
       case "profile":
       case "info": {
@@ -712,6 +738,7 @@ export function CommandPalette({
             (s) => s.group === "actions" && s.id !== "openPalette" && listed(s),
           ).map((s) => item(shortcutCommand(s)))}
           {agentChatCommand ? item(agentChatCommand) : null}
+          {sortCommand ? item(sortCommand) : null}
           {item(aboutCommand)}
           {barrelRollCommand ? item(barrelRollCommand) : null}
         </CommandGroup>

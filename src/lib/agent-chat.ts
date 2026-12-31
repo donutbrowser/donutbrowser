@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AgentApproval,
+  AgentPartial,
   AgentRoutineDraft,
   AgentRunOptions,
   AgentStep,
@@ -59,8 +60,12 @@ export interface ChatTurn {
   steps: AgentStep[];
   approval: AgentApproval | null;
   result: string | null;
+  /** Set when the result is what the agent had as a limit stopped it. */
+  partial?: AgentPartial;
   error: string | null;
   creditsUsed: number;
+  /** Which credits it counts in. Absent, ten were what one is now. */
+  creditUnit?: number;
   startedAt: number | null;
   finishedAt: number | null;
 }
@@ -71,6 +76,8 @@ export interface AgentChat {
   profileId: string;
   /** The profile's name when the chat last synced, for a device without it. */
   profileName?: string;
+  /** Written on the account page, not at this window. */
+  fromAccount?: boolean;
   createdAt: number;
   updatedAt: number;
   /** The effort, pace and caps of every turn. */
@@ -83,6 +90,7 @@ export interface AgentChatSummary {
   title: string;
   profileId: string;
   profileName: string | null;
+  fromAccount?: boolean;
   createdAt: number;
   updatedAt: number;
   status: AgentTaskStatus | null;
@@ -97,11 +105,29 @@ export interface ChatTurnEvent {
   turn: ChatTurn;
 }
 
+/** What a turn cost, in the credits of today. */
+export function turnCredits(
+  turn: Pick<ChatTurn, "creditsUsed" | "creditUnit">,
+): number {
+  if (turn.creditUnit === 2 || turn.creditsUsed <= 0) return turn.creditsUsed;
+  return Math.max(1, Math.round(turn.creditsUsed / 10));
+}
+
 export type ChatControl = "pause" | "resume" | "stop";
 
-/** Chat sync on this device: `locked` until a device with the key shares it. */
+/** Chat sync on this device. */
 export interface AgentChatSync {
+  /** The chats of the account stay closed until `code` is entered on a
+   * computer that has them. */
   locked: boolean;
+  /** In each of the three states: what the person enters on another computer. */
+  code: string | null;
+  /** Wrong codes were typed too often: the person asks for another. */
+  usedUp: boolean;
+  /** They were erased on another device, and this one still has its own. */
+  replaced: boolean;
+  /** This device has them, and cannot check yet what another computer made. */
+  unsigned: boolean;
 }
 
 export const listAgentChats = () =>
@@ -136,8 +162,13 @@ export const getAgentChatSync = () =>
 /** While the chat panel is open, other devices' changes arrive sooner. */
 export const watchAgentChats = (open: boolean) =>
   invoke<void>("watch_agent_chats", { open });
+/**
+ * The account starts again with the chats of this device and with new keys, so
+ * every other computer and browser has to be let in once more.
+ */
 export const eraseSyncedAgentChats = () =>
   invoke<void>("erase_synced_agent_chats");
+export const showNewAccessCode = () => invoke<void>("show_new_access_code");
 /** The person's answer to a change: the request as they left it, or null. */
 export const answerAgentChatHostCall = (
   chatId: string,

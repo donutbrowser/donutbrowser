@@ -1,6 +1,5 @@
-//! Live previews of running profiles: one small picture of each window, taken
-//! over the browser's own debugging connection. Part of browser automation
-//! (Pro and up), and of the agent while it works in a profile.
+//! Stills of running profiles, for the places that show one now and then: the
+//! agent's windows and cells.
 
 use base64::Engine;
 use serde::Serialize;
@@ -71,6 +70,13 @@ pub(crate) fn current_host(history: &Value) -> String {
     .unwrap_or_default()
 }
 
+fn data_url(jpeg: &[u8]) -> String {
+  format!(
+    "data:image/jpeg;base64,{}",
+    base64::engine::general_purpose::STANDARD.encode(jpeg)
+  )
+}
+
 async fn capture(profile: &crate::profile::BrowserProfile) -> Result<ProfilePreview, String> {
   let target = crate::cdp_target::resolve(profile)
     .await
@@ -96,48 +102,33 @@ async fn capture(profile: &crate::profile::BrowserProfile) -> Result<ProfilePrev
     .await
     .map_err(|e| e.to_string())??;
   Ok(ProfilePreview {
-    image: format!(
-      "data:image/jpeg;base64,{}",
-      base64::engine::general_purpose::STANDARD.encode(small)
-    ),
+    image: data_url(&small),
     host: current_host(&history),
   })
 }
 
-/// The profile, when this device may show its window and runs it now.
-/// Pictures of windows come with browser automation, and with the agent while
-/// it works in the profile.
-pub(crate) async fn viewable_profile(
-  profile_id: &str,
-) -> Result<Option<crate::profile::BrowserProfile>, String> {
-  if !crate::agent_tasks::working_in(profile_id)
-    && !crate::cloud_auth::CLOUD_AUTH
-      .can_use_browser_automation()
-      .await
-  {
-    return Err(crate::backend_error("PREVIEWS_NOT_ENTITLED"));
-  }
-  let profile = crate::profile::ProfileManager::instance()
-    .list_profiles()
-    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?
-    .into_iter()
-    .find(|profile| profile.id.to_string() == profile_id)
-    .ok_or_else(|| crate::backend_error("PROFILE_NOT_FOUND"))?;
-  Ok(
-    profile
-      .process_id
-      .is_some_and(crate::proxy_storage::is_process_running)
-      .then_some(profile),
-  )
-}
-
-/// What the profile's window shows now, or `None` when it is not running on
-/// this device.
+/// What the profile's window shows now, or `None` when there is no picture of
+/// it. While Donut's agent works in the profile its page is awake, so a
+/// picture is taken on the spot. Any other profile answers with its live one.
 #[tauri::command]
 pub async fn capture_profile_preview(profile_id: String) -> Result<Option<ProfilePreview>, String> {
-  let Some(profile) = viewable_profile(&profile_id).await? else {
+  if !crate::agent_tasks::working_in(&profile_id) {
+    return Ok(
+      crate::live_view::still(&profile_id).map(|(jpeg, host)| ProfilePreview {
+        image: data_url(&jpeg),
+        host,
+      }),
+    );
+  }
+  let profile = crate::profile::ProfileManager::instance()
+    .find_profile(&profile_id)
+    .map_err(|_| crate::backend_error("PROFILE_NOT_FOUND"))?;
+  if !profile
+    .process_id
+    .is_some_and(crate::proxy_storage::is_process_running)
+  {
     return Ok(None);
-  };
+  }
   match capture(&profile).await {
     Ok(image) => {
       PREVIEW_FAILURES.succeeded(&profile_id);

@@ -527,18 +527,26 @@ pub async fn restore_trashed_profile(
     // Sync comes back only once the tombstone is gone. When that cannot be
     // done (offline, signed out, a cross-OS copy), sync stays off, the local
     // copy is safe, and the trash page tells the user.
-    match crate::sync::resume_profile_sync(app_handle, profile_id.clone(), sync_mode).await {
-      Ok(()) => {
-        if let Some(current) = ProfileManager::instance()
-          .list_profiles()
-          .ok()
-          .and_then(|all| all.into_iter().find(|p| p.id == profile.id))
-        {
-          profile = current;
-        }
-      }
-      Err(e) => log::warn!("Restored profile keeps sync off profile={profile_id} err=\"{e}\""),
+    if let Err(e) =
+      crate::sync::resume_profile_sync(app_handle.clone(), profile_id.clone(), sync_mode).await
+    {
+      log::warn!("Restored profile keeps sync off profile={profile_id} err=\"{e}\"");
     }
+  }
+
+  // The browser version it had may be gone: the trash does not keep one.
+  if let Err(e) =
+    crate::auto_updater::AutoUpdater::instance().update_profiles_to_latest_installed(&app_handle)
+  {
+    log::warn!("Restored profile keeps its browser version profile={profile_id} err=\"{e}\"");
+  }
+
+  if let Some(current) = ProfileManager::instance()
+    .list_profiles()
+    .ok()
+    .and_then(|all| all.into_iter().find(|p| p.id == profile.id))
+  {
+    profile = current;
   }
 
   Ok(profile)

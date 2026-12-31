@@ -1,0 +1,329 @@
+// The blind check of the weights that ship. Written after they were frozen.
+## en vintage camera seller | eBay
+eBay< | ebay cameras | GB ebay.co.uk* @1
+eBay< | ebay lenses | GB ebay.co.uk* @1
+eBay | ebay spares | GB ebay.co.uk* @6
+eBay | ebay auctions us | US ebay.com* @9
+Etsy | etsy straps | GB etsy.com* @12
+Etsy | etsy prints | GB etsy.com* @12
+Etsy | etsy gifts | GB etsy.com* @13
+- | Royal Mail | GB royalmail.com* @2
+- | VAT | GB @2
+## en webinar agency | Fernhill, Coastline
+Fernhill< | Fernhill Zoom | US zoom.us* @1
+Fernhill< | Fernhill LinkedIn | US linkedin.com* @1
+Coastline< | Coastline Zoom | US zoom.us* @4
+Coastline< | Coastline LinkedIn | US linkedin.com* @4
+Fernhill | Fernhill Mailchimp | US mailchimp.com* @20
+Coastline | Coastline Mailchimp | US mailchimp.com* @20
+Coastline | Coastline X | US x.com* @21
+Redwood | Redwood Zoom | US zoom.us* @30
+Redwood | Redwood LinkedIn | US linkedin.com* @30
+Redwood | Redwood Mailchimp | US mailchimp.com* @30
+- | expenses | US @3
+## en tiktok accounts with tags by niche |
+cooking | Jo | US tiktok.com* #cooking @1
+cooking | Abby | US tiktok.com* #cooking @1
+cooking | Sol | US tiktok.com* #cooking @2
+pets | Remy | US tiktok.com* #pets @3
+pets | Kai | US tiktok.com* #pets @3
+pets | Wren | CA tiktok.com* #pets @3
+pets | Lou | US tiktok.com* #pets @4
+- | Nell | US @5
+## en smurf accounts | Valorant
+Valorant< | val smurf 1 | US riotgames.com* @1
+Valorant< | val smurf 2 | US riotgames.com* @1
+Valorant | val smurf 3 | US riotgames.com* @2
+Valorant | val smurf 4 | US riotgames.com* @2
+- | homework | US @1
+- | grandpa | US @9
+## en rental listings |
+Airbnb | Airbnb Lakehouse | US airbnb.com* @1
+Airbnb | Airbnb Loft | US airbnb.com* @1
+Airbnb | Airbnb Cabin | US airbnb.com* @2
+Vrbo | Vrbo Lakehouse | US vrbo.com* @1
+Vrbo | Vrbo Loft | US vrbo.com* @1
+Vrbo | Vrbo Cabin | US vrbo.com* @2
+- | Cleaner | US @5
+- | QuickBooks | US intuit.com* @5
+## en things |
+- | Pluto | US @1
+- | second try | US google.com @4
+- | rent | US @9
+- | hmm | @12
+- | Olga work | DE linkedin.com* @15
+- | green | US @22
+- | 9 | US @23
+- | tuesday call | US zoom.us @29
+## en copies |
+- | main | US facebook.com* @1
+- | main copy | US facebook.com* @1
+- | main copy 2 | US @2
+- | main old | US @2
+- | test | US @3
+- | test 2 | US @3
+- | new | US google.com @4
+## en polymarket and odds | Bookies
+Bookies< | draftkings J | US draftkings.com* @1
+Bookies< | fanduel J | US fanduel.com* @1
+Bookies< | betmgm J | US betmgm.com* @1
+Bookies | draftkings K | US draftkings.com* @8
+Bookies | fanduel K | US fanduel.com* @8
+- | chase | US chase.com* @2
+- | gmail | US @2
+## en localization testers | Release 4
+Release 4< | release 4 french | FR @1
+Release 4< | release 4 german | DE @1
+Release 4 | release 4 polish | PL @2
+Release 4 | release 4 thai | TH @2
+Hotfix | hotfix french | FR @9
+Hotfix | hotfix german | DE @9
+Hotfix | hotfix polish | PL @9
+- | CI | @1
+## en consultant | Admin
+Admin< | Toggl | US toggl.com* @1
+Admin< | Xero | US xero.com* @1
+- | Kids school | US @3
+- | Running club | US strava.com* @6
+- | Recipes | US @9
+- | Old job | US slack.com* @11
+## de Modehaendler | Zalando
+Zalando< | Zalando Damen | DE zalando.de* @1
+Zalando< | Zalando Herren | DE zalando.de* @1
+Zalando | Zalando Kinder | DE zalando.de* @5
+Otto | Otto Damen | DE otto.de* @7
+Otto | Otto Herren | DE otto.de* @7
+Otto | Otto Kinder | DE otto.de* @7
+- | DHL | DE dhl.de* @2
+- | Buchhaltung | DE @2
+## de Social Media Team |
+Stadtwerke | Stadtwerke Facebook | DE facebook.com* @1
+Stadtwerke | Stadtwerke Instagram | DE instagram.com* @1
+Stadtwerke | Stadtwerke LinkedIn | DE linkedin.com* @1
+Zoo | Zoo Facebook | DE facebook.com* @3
+Zoo | Zoo Instagram | DE instagram.com* @3
+Zoo | Zoo TikTok | DE tiktok.com* @3
+- | Redaktionsplan | DE trello.com* @1
+- | Freigabe | DE @2
+## de Krypto | Wallets
+Wallets< | Wallet Anna | metamask.io @1
+Wallets< | Wallet Ben | metamask.io @1
+Wallets | Wallet Clara | metamask.io @1
+Wallets | Wallet Dirk | metamask.io @1
+Boersen | Börse Kraken | DE kraken.com* @4
+Boersen | Börse Bitpanda | DE bitpanda.com* @4
+Boersen | Börse Coinbase | DE coinbase.com* @4
+- | Finanzamt | DE elster.de* @2
+## de WG |
+- | Jule | DE netflix.com* @1
+- | Timo | DE youtube.com @2
+- | Miete | DE @5
+- | WLAN | DE @7
+- | Putzplan | DE @9
+- | Gast | DE google.com @12
+## de Test nach System | Regression
+Regression< | Regression Win | win @1
+Regression< | Regression Mac | mac @1
+Regression | Regression Linux | lin @4
+Regression | Regression Safari | mac @4
+- | Doku | DE @5
+- | Fritz | DE @6
+## de Leftovers |
+- | Neues Profil | DE @1
+- | Neues Profil 2 | DE @1
+- | Ute | DE facebook.com* @6
+- | Keller | DE @9
+- | 12a | DE @14
+- | weiss nicht | DE @16
+- | Rechnung alt | DE @20
+## ru селлеры | Озон
+Озон< | Озон носки | RU ozon.ru* @1
+Озон< | Озон посуда | RU ozon.ru* @1
+Озон | Озон игрушки | RU ozon.ru* @3
+Озон | Озон свечи | RU ozon.ru* @3
+Яндекс Маркет | ЯМ носки | RU market.yandex.ru* @8
+Яндекс Маркет | ЯМ посуда | RU market.yandex.ru* @8
+Яндекс Маркет | ЯМ игрушки | RU market.yandex.ru* @8
+- | Маркировка | RU @2
+- | Юрист | RU @2
+## ru дропы | 
+Скролл | Скролл 1 | scroll.io @1
+Скролл | Скролл 2 | scroll.io @1
+Скролл | Скролл 3 | scroll.io @1
+Скролл | Скролл 4 | scroll.io @1
+Дискорд | Дискорд 1 | discord.com* @5
+Дискорд | Дискорд 2 | discord.com* @5
+Дискорд | Дискорд 3 | discord.com* @5
+- | Байбит основа | bybit.com* @1
+## ru агентство недвижимости | Циан
+Циан< | Циан Юг | RU cian.ru* @1
+Циан< | Циан Центр | RU cian.ru* @1
+Циан | Циан Север | RU cian.ru* @4
+Домклик | Домклик Юг | RU domclick.ru* @6
+Домклик | Домклик Центр | RU domclick.ru* @6
+Домклик | Домклик Север | RU domclick.ru* @6
+- | Нотариус | RU @3
+## ru каша |
+- | профиль | RU @1
+- | профиль 2 | RU @1
+- | Лёша | RU vk.com* @5
+- | дача | RU @9
+- | серый | KZ @11
+- | проверка | RU @14
+- | 2024 | RU @18
+- | кот | RU youtube.com @25
+## ru таргет по нишам |
+Стоматология | Стоматология 1 | RU vk.com* @1
+Стоматология | Стоматология 2 | RU vk.com* @1
+Стоматология | Стоматология 3 | RU vk.com* @1
+Автосервис | Автосервис 1 | RU vk.com* @4
+Автосервис | Автосервис 2 | RU vk.com* @4
+Автосервис | Автосервис 3 | RU vk.com* @4
+- | Отпуск | RU aviasales.ru @7
+## ja EC運営 | 楽天
+楽天< | 楽天 食品 | JP rakuten.co.jp* @1
+楽天< | 楽天 雑貨 | JP rakuten.co.jp* @1
+楽天 | 楽天 衣類 | JP rakuten.co.jp* @5
+Qoo10 | Qoo10 食品 | JP qoo10.jp* @8
+Qoo10 | Qoo10 雑貨 | JP qoo10.jp* @8
+Qoo10 | Qoo10 衣類 | JP qoo10.jp* @8
+- | 倉庫 | JP @2
+- | 佐川 | JP @3
+## ja 採用チーム | 採用
+採用< | 採用 エンジニア | JP doda.jp* @1
+採用< | 採用 営業 | JP doda.jp* @1
+採用 | 採用 デザイナー | JP wantedly.com* @4
+採用 | 採用 経理 | JP doda.jp* @4
+- | 勤怠 | JP @1
+- | 総務 | JP @2
+## ja 配信者 |
+配信 | 配信 メイン | JP twitch.tv* @1
+配信 | 配信 サブ | JP twitch.tv* @1
+配信 | 配信 コラボ | JP twitch.tv* @2
+配信 | 配信 テスト | JP @2
+- | 確定申告 | JP @4
+- | 猫 | JP @7
+- | 通販 | JP amazon.co.jp @8
+## ja なんでも |
+- | 1 | JP @1
+- | 仕事用 | JP slack.com* @2
+- | 妹 | JP @5
+- | みどり | JP @8
+- | コピー | JP @9
+- | 月曜 | JP @12
+- | 不明 | JP @14
+## es tiendas online | Vinted
+Vinted< | Vinted ropa | ES vinted.es* @1
+Vinted< | Vinted zapatos | ES vinted.es* @1
+Vinted | Vinted bolsos | ES vinted.es* @4
+Wallapop | Wallapop ropa | ES wallapop.com* @7
+Wallapop | Wallapop zapatos | ES wallapop.com* @7
+Wallapop | Wallapop bolsos | ES wallapop.com* @7
+- | Correos | ES correos.es* @2
+- | Gestor | ES @2
+## es agencia de músicos | La Marea
+La Marea< | La Marea Instagram | ES instagram.com* @1
+La Marea< | La Marea Spotify | ES spotify.com* @1
+La Marea | La Marea YouTube | ES youtube.com* @3
+Nube Roja | Nube Roja Instagram | AR instagram.com* @6
+Nube Roja | Nube Roja Spotify | AR spotify.com* @6
+Nube Roja | Nube Roja YouTube | AR youtube.com* @6
+- | Contratos | ES @2
+## es pruebas de app |
+Registro | registro correo | win @1
+Registro | registro google | win @1
+Registro | registro móvil | mac @1
+Pago | pago tarjeta | win @4
+Pago | pago bizum | win @4
+Pago | pago paypal | mac @4
+- | jefe | ES @2
+## es cajón |
+- | Pepe | ES @1
+- | Perfil 4 | ES google.es @2
+- | luz | ES @6
+- | gato | ES @8
+- | viejo | ES @11
+- | miércoles | ES @15
+- | xxx1 | MX @17
+## fr boutiques | Etsy
+Etsy< | Etsy bougies | FR etsy.com* @1
+Etsy< | Etsy bijoux | FR etsy.com* @1
+Etsy | Etsy céramique | FR etsy.com* @5
+Etsy | Etsy tricot | FR etsy.com* @5
+Marchés | Marché Noël Lille | FR @9
+Marchés | Marché Noël Metz | FR @9
+Marchés | Marché Noël Nancy | FR @9
+- | Urssaf | FR urssaf.fr* @2
+## fr agence d'intérim | Indeed
+Indeed< | Indeed cuisine | FR indeed.fr* @1
+Indeed< | Indeed BTP | FR indeed.fr* @1
+Indeed | Indeed santé | FR indeed.fr* @4
+Hellowork | Hellowork cuisine | FR hellowork.com* @6
+Hellowork | Hellowork BTP | FR hellowork.com* @6
+Hellowork | Hellowork santé | FR hellowork.com* @6
+- | Paie | FR @2
+## fr tests |
+Livraison | livraison relais | win @1
+Livraison | livraison domicile | win @1
+Livraison | livraison express | mac @1
+Compte client | client création | win @5
+Compte client | client suppression | mac @5
+Compte client | client connexion | win @5
+- | wiki | FR @2
+## fr maison |
+- | Papa | FR @1
+- | Maman | FR facebook.com* @1
+- | recettes | FR marmiton.org @5
+- | Lucas | FR youtube.com @8
+- | invité | FR @11
+- | photos | FR @14
+## pt afiliados | Hotmart
+Hotmart< | Hotmart emagrecer | BR hotmart.com* @1
+Hotmart< | Hotmart inglês | BR hotmart.com* @1
+Hotmart | Hotmart violão | BR hotmart.com* @4
+Campanha | Campanha emagrecer | BR facebook.com* @7
+Campanha | Campanha inglês | BR facebook.com* @7
+Campanha | Campanha violão | BR facebook.com* @7
+- | Contadora | BR @2
+## pt bagunça |
+- | teste | BR @1
+- | João velho | BR facebook.com* @3
+- | roxo | BR @5
+- | Perfil 9 | BR @6
+- | tia | PT @9
+- | sem nome | BR @13
+## zh 店群 | 拼多多
+拼多多< | 拼多多女装 | CN pinduoduo.com* @1
+拼多多< | 拼多多童装 | CN pinduoduo.com* @1
+拼多多 | 拼多多男装 | CN pinduoduo.com* @4
+京东 | 京东女装 | CN jd.com* @7
+京东 | 京东童装 | CN jd.com* @7
+京东 | 京东男装 | CN jd.com* @7
+- | 快递 | CN @2
+- | 会计 | CN @3
+## zh 出海营销 |
+脸书 | 脸书广告01 | US facebook.com* @1
+脸书 | 脸书广告02 | US facebook.com* @1
+脸书 | 脸书广告03 | US facebook.com* @1
+谷歌 | 谷歌广告01 | US google.com @5
+谷歌 | 谷歌广告02 | US google.com @5
+谷歌 | 谷歌广告03 | US google.com @5
+- | 发票 | CN @3
+- | 小王 | CN @4
+## zh 杂 |
+- | 默认 | CN @1
+- | 妈妈 | CN @3
+- | 旅行 | CN @6
+- | 888 | CN @9
+- | 测试一下 | CN @11
+- | 蓝 | SG @14
+## en newsletter owner, sorted by country groups | Canada, Australia
+Canada< | Dex | CA substack.com* @1
+Canada< | Fern | CA substack.com* @1
+Canada< | Moe | CA @1
+Australia< | Bea | AU substack.com* @4
+Australia< | Ned | AU @4
+Canada | Lil | CA substack.com* @9
+Australia | Roy | AU substack.com* @9
+Australia | Peg | AU @9
+- | Stats | US @2

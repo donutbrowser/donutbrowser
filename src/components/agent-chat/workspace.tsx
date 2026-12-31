@@ -1,78 +1,87 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { save } from "@tauri-apps/plugin-dialog";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuUsers } from "react-icons/lu";
-import { ChatTurnView } from "@/components/agent-chat/chat-turn";
 import {
   Composer,
   type ComposerFill,
   type ComposerSend,
 } from "@/components/agent-chat/composer";
 import type { HostContext } from "@/components/agent-chat/host-call";
-import { InboxPane } from "@/components/agent-chat/inbox";
-import { LiveView } from "@/components/agent-chat/live-view";
 import { PlaybooksPane } from "@/components/agent-chat/playbooks";
 import { ProfileMemoryPane } from "@/components/agent-chat/profile-memory";
-import {
-  AgentSidebar,
-  type PaneSelection,
-} from "@/components/agent-chat/sidebar";
-import {
-  FeaturedTemplates,
-  TemplateGallery,
-  templateRepeat,
-} from "@/components/agent-chat/templates";
+import { TemplateGallery } from "@/components/agent-chat/templates";
+import type { PickedTemplate } from "@/components/agent-chat/templates-items";
+import { useNow } from "@/components/agent-console-parts";
 import { AgentShell, SidebarToggle } from "@/components/agent-shell";
 import {
+  DEFAULT_RUN_SETTINGS,
   PaneHeader,
-  ProfilePicker,
   positiveInt,
-  StateDot,
   settingsOptions,
-  statusLabelKey,
 } from "@/components/agent-tasks/parts";
 import { scheduleOf } from "@/components/agent-tasks/repeat-picker";
 import { RoutineEditor } from "@/components/agent-tasks/routine-editor";
 import { RoutineView } from "@/components/agent-tasks/routine-view";
-import { RunPane } from "@/components/agent-tasks/run-pane";
+import { AskProfiles } from "@/components/agent-work/ask-profiles";
+import { ChatTask } from "@/components/agent-work/chat-task";
+import { useProfileFacts } from "@/components/agent-work/profile-facts";
+import { RunTask } from "@/components/agent-work/run-task";
+import type { PaneSelection } from "@/components/agent-work/selection";
 import {
-  ConnectedAgentsNav,
+  AgentSettings,
+  type SettingsTab,
+} from "@/components/agent-work/settings";
+import { Suggestions } from "@/components/agent-work/suggestions";
+import { TaskList } from "@/components/agent-work/task-list";
+import {
+  ConnectedAgentsBar,
   ConnectedAgentsPane,
   type ConnectedAgentsState,
   type ConsoleTab,
 } from "@/components/connected-agents";
+import { FreeCreditsTerms } from "@/components/credits/free-credits";
+import { OutOfCredits } from "@/components/credits/out-of-credits";
+import { TelegramPane } from "@/components/telegram/telegram-pane";
 import { FadingScrollArea } from "@/components/ui/fading-scroll-area";
 import { useAgentChat, useAgentChats } from "@/hooks/use-agent-chat";
 import type { AgentConsole } from "@/hooks/use-agent-console";
 import { useAgentInbox } from "@/hooks/use-agent-inbox";
 import {
+  useAgentBalance,
   useAgentBatches,
-  useAgentCredits,
   useAgentRoutines,
 } from "@/hooks/use-agent-tasks";
 import { useGroupEvents } from "@/hooks/use-group-events";
-import { useMotionAllowed } from "@/hooks/use-motion-allowed";
-import { useProfilePreviews } from "@/hooks/use-profile-previews";
 import {
-  type AgentChat,
   type ChatControl,
   controlAgentChat,
   createAgentChat,
   isTurnActive,
   sendAgentChatMessage,
 } from "@/lib/agent-chat";
-import { type AgentFocus, onAgentFocus } from "@/lib/agent-inbox";
+import { type AgentFocus, focusOf, onAgentFocus } from "@/lib/agent-inbox";
 import {
-  type AgentCredits,
+  type AgentBatch,
   type AgentRoutine,
+  type AgentRoutineDraft,
   createAgentRoutine,
+  exportAgentBatch,
+  isTaskActive,
+  localTimezone,
   MAX_CONCURRENCY,
+  promptTitle,
   routineFromBatch,
   routineFromPrompt,
   routineFromTurn,
   startAgentBatch,
 } from "@/lib/agent-tasks";
-import type { AgentTemplate } from "@/lib/agent-templates";
+import {
+  type OwnTemplateDraft,
+  templateFromTask,
+} from "@/lib/agent-templates-own";
 import { translateBackendError } from "@/lib/backend-errors";
+import { showSpendError } from "@/lib/credit-errors";
+import { isAgentOutOfCredits, isFreeWeekWaiting } from "@/lib/credits";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import type { BrowserProfile } from "@/types";
 
@@ -93,130 +102,6 @@ function upsertRoutine(list: AgentRoutine[], routine: AgentRoutine) {
     : [routine, ...list];
 }
 
-/** The thread of one chat, beside its profile's window while it works. */
-function ChatView({
-  chat,
-  credits,
-  host,
-  nameOf,
-  composer,
-  onOpenAccount,
-  onSaveRoutine,
-  onOpenMemory,
-}: {
-  chat: AgentChat;
-  credits: AgentCredits | null;
-  host: HostContext;
-  nameOf: (profileId: string) => string;
-  composer: ReactNode;
-  onOpenAccount: () => void;
-  onSaveRoutine: (turnIndex: number) => void;
-  /** Opens what the agent knows about the chat's profile. */
-  onOpenMemory: () => void;
-}) {
-  const { t } = useTranslation();
-  const animate = useMotionAllowed();
-  const threadRef = useRef<HTMLDivElement>(null);
-  const pinned = useRef(true);
-  const last = chat.turns.at(-1);
-  const live = isTurnActive(last) && last?.taskId ? last : null;
-  const images = useProfilePreviews(
-    live ? [chat.profileId] : [],
-    live !== null,
-  );
-  const progress = `${chat.id}:${chat.turns.length}:${last?.steps.length ?? 0}:${last?.status ?? ""}:${last?.steers.length ?? 0}:${last?.hostCalls.length ?? 0}`;
-
-  useEffect(() => {
-    if (!progress) return;
-    const box = threadRef.current;
-    if (!box || !pinned.current) return;
-    box.scrollTo({
-      top: box.scrollHeight,
-      behavior: animate ? "smooth" : "auto",
-    });
-  }, [progress, animate]);
-
-  const liveProps = live
-    ? {
-        profileId: chat.profileId,
-        profileName: nameOf(chat.profileId),
-        status: live.status,
-        step:
-          live.status === "needs_approval"
-            ? t("agent.tasks.needsYou")
-            : (live.steps.at(-1)?.text ?? t(statusLabelKey(live.status))),
-        url: [...live.steps].reverse().find((step) => step.url)?.url ?? null,
-        image: images[chat.profileId]?.image,
-      }
-    : null;
-
-  return (
-    <section
-      data-slot="chat-conversation"
-      data-chat-id={chat.id}
-      className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-2"
-    >
-      <PaneHeader lead={<SidebarToggle />} title={chat.title}>
-        <button
-          type="button"
-          data-slot="chat-profile"
-          title={t("agent.memory.title")}
-          onClick={onOpenMemory}
-          className="flex max-w-48 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-foreground/5 px-2.5 py-1 text-xs text-muted-foreground transition-colors duration-150 hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-        >
-          {last && isTurnActive(last) && <StateDot status={last.status} />}
-          <span className="truncate">{nameOf(chat.profileId)}</span>
-        </button>
-      </PaneHeader>
-      <div className="flex min-h-0 flex-1 gap-5">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-          {liveProps && (
-            <div className="shrink-0 @[52rem]:hidden">
-              <LiveView layout="strip" {...liveProps} />
-            </div>
-          )}
-          <div
-            ref={threadRef}
-            className="scroll-fade -mx-1 min-h-0 flex-1 overflow-y-auto px-1"
-            onScroll={(event) => {
-              const box = event.currentTarget;
-              pinned.current =
-                box.scrollHeight - box.scrollTop - box.clientHeight < 48;
-            }}
-          >
-            <ol
-              data-slot="chat-thread"
-              aria-live="polite"
-              className="mx-auto flex w-full max-w-2xl flex-col gap-5 py-2"
-            >
-              {chat.turns.map((turn, index) => (
-                <ChatTurnView
-                  key={turn.id}
-                  chatId={chat.id}
-                  turn={turn}
-                  credits={credits}
-                  host={host}
-                  last={index === chat.turns.length - 1}
-                  onOpenAccount={onOpenAccount}
-                  onSaveRoutine={() => {
-                    onSaveRoutine(index);
-                  }}
-                />
-              ))}
-            </ol>
-          </div>
-          <div className="mx-auto w-full max-w-2xl shrink-0">{composer}</div>
-        </div>
-        {liveProps && (
-          <div className="hidden w-[min(40rem,52%)] shrink-0 flex-col @[52rem]:flex">
-            <LiveView layout="panel" {...liveProps} />
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
 /**
  * The agent page of an account with the agent: chats in one profile, runs in
  * many and routines, with connected agents one step away.
@@ -233,6 +118,7 @@ export function AgentWorkspace({
   seed,
   onConnectAgent,
   onOpenAccount,
+  onTaskShown,
 }: {
   /** The page is open: lists load and stay live. */
   enabled: boolean;
@@ -247,11 +133,13 @@ export function AgentWorkspace({
   seed: ChatSeed | null;
   onConnectAgent: () => void;
   onOpenAccount: () => void;
+  /** The chat or run in view, or null; its questions are answered there. */
+  onTaskShown: (id: string | null) => void;
 }) {
   const { t } = useTranslation();
   const agentBatches = useAgentBatches(enabled);
   const agentChats = useAgentChats(enabled);
-  const credits = useAgentCredits(
+  const balance = useAgentBalance(
     enabled,
     agentBatches.batches,
     agentChats.ended,
@@ -267,7 +155,20 @@ export function AgentWorkspace({
   const [draftProfiles, setDraftProfiles] = useState<string[] | null>(null);
   const [focusKey, setFocusKey] = useState("");
   const [fill, setFill] = useState<ComposerFill | null>(null);
+  const [askEmpty, setAskEmpty] = useState(true);
   const chatId = selection.kind === "chat" ? selection.id : null;
+  const shownTask =
+    enabled &&
+    view === "chat" &&
+    (selection.kind === "chat" || selection.kind === "run")
+      ? selection.id
+      : null;
+  useEffect(() => {
+    onTaskShown(shownTask);
+    return () => {
+      onTaskShown(null);
+    };
+  }, [shownTask, onTaskShown]);
   const { chat, adopt } = useAgentChat(chatId);
 
   const usable = useMemo(
@@ -281,9 +182,10 @@ export function AgentWorkspace({
         ...chats.flatMap((item) =>
           item.profileName ? [[item.profileId, item.profileName] as const] : [],
         ),
+        ...batches.flatMap((batch) => Object.entries(batch.names ?? {})),
         ...profiles.map((profile) => [profile.id, profile.name] as const),
       ]),
-    [chats, profiles],
+    [chats, batches, profiles],
   );
   const nameOf = (profileId: string) =>
     profileNames.get(profileId) ?? t("agent.tasks.unknownProfile");
@@ -297,13 +199,24 @@ export function AgentWorkspace({
     }
   };
 
+  /** The task of the newest wait, or a new task when nothing waits. */
+  const waitSelection = (): PaneSelection => {
+    const newest = inbox.waits.at(-1);
+    const focus = newest ? focusOf(newest) : null;
+    if (!focus || focus.kind === "inbox") return { kind: "new" };
+    return focus.kind === "run"
+      ? { kind: "run", id: focus.id, profileId: focus.profileId }
+      : focus;
+  };
   // A notification, a toast or the profile table asks to show a wait.
   const showFocus = useRef<(focus: AgentFocus) => void>(() => undefined);
   showFocus.current = (focus: AgentFocus) => {
     select(
-      focus.kind === "run"
-        ? { kind: "run", id: focus.id, profileId: focus.profileId }
-        : focus,
+      focus.kind === "inbox"
+        ? waitSelection()
+        : focus.kind === "run"
+          ? { kind: "run", id: focus.id, profileId: focus.profileId }
+          : focus,
     );
   };
   useEffect(
@@ -313,9 +226,10 @@ export function AgentWorkspace({
       }),
     [],
   );
-  // Opened while something waits, a new chat gives way to the inbox.
+  // Opened while something waits, a new task gives way to what waits.
   const landed = useRef(false);
-  const waitingNow = inbox.waits.length;
+  const landing = useRef(waitSelection);
+  landing.current = waitSelection;
   useEffect(() => {
     if (!enabled) {
       landed.current = false;
@@ -323,23 +237,25 @@ export function AgentWorkspace({
     }
     if (landed.current || !inbox.loaded) return;
     landed.current = true;
-    if (waitingNow > 0) {
-      setSelection((current) =>
-        current.kind === "new" ? { kind: "inbox" } : current,
-      );
-    }
-  }, [enabled, inbox.loaded, waitingNow]);
+    setSelection((current) =>
+      current.kind === "inbox" || (current.kind === "new" && !seeded.current)
+        ? landing.current()
+        : current,
+    );
+  }, [enabled, inbox.loaded]);
 
-  const pickTemplate = (template: AgentTemplate) => {
+  const pickTemplate = (picked: PickedTemplate) => {
     select({ kind: "new" });
-    setFill({
-      text: t(`agent.templates.items.${template.id}.prompt`),
-      repeat: templateRepeat(template, canSchedule),
-      name: t(`agent.templates.items.${template.id}.title`),
-      nonce: Date.now(),
-    });
+    setFill({ ...picked, nonce: Date.now() });
+  };
+  const saveAsTemplate = (draft: OwnTemplateDraft) => {
+    const nonce = Date.now();
+    select({ kind: "templates", open: { draft, nonce } });
   };
 
+  // Profiles given with the page keep the new task on it.
+  const seeded = useRef(false);
+  seeded.current = (seed?.profileIds.length ?? 0) > 0;
   const [seenSeed, setSeenSeed] = useState<number | null>(null);
   if (seed && seed.nonce !== seenSeed) {
     setSeenSeed(seed.nonce);
@@ -378,13 +294,15 @@ export function AgentWorkspace({
     repeat,
     settings,
     name,
-  }: ComposerSend): Promise<boolean> => {
+    columns,
+    profileIds = chosen,
+  }: ComposerSend & { profileIds?: string[] }): Promise<boolean> => {
     const startUrl = settings.startUrl.trim() || null;
     const maxCredits = positiveInt(settings.maxCredits);
     const concurrency = positiveInt(settings.concurrency, MAX_CONCURRENCY);
     const options = settingsOptions(settings);
     try {
-      if (shown) {
+      if (shown && target === "chat") {
         const next = await sendAgentChatMessage(shown.id, text);
         adopt((current) =>
           current &&
@@ -395,25 +313,28 @@ export function AgentWorkspace({
         );
       } else if (target === "routine") {
         const routine = await createAgentRoutine({
-          ...routineFromPrompt(text, chosen, name),
+          ...routineFromPrompt(text, profileIds, name),
           startUrl,
           schedule: scheduleOf(repeat),
           maxCreditsPerRun: maxCredits,
           concurrency,
           ...options,
+          autonomy: settings.autonomy,
+          output: columns.length > 0 ? { columns } : null,
         });
         adoptRoutines((current) => upsertRoutine(current, routine));
         showSuccessToast(t("agent.routines.created"));
         select({ kind: "routine", id: routine.id });
       } else if (target === "run") {
         const batch = await startAgentBatch({
-          profileIds: chosen,
+          profileIds,
           prompt: text,
           startUrl,
           autonomy: settings.autonomy,
           maxCredits,
           concurrency,
           ...options,
+          columns,
         });
         agentBatches.adopt((current) =>
           current.some((item) => item.id === batch.id)
@@ -422,15 +343,15 @@ export function AgentWorkspace({
         );
         select({ kind: "run", id: batch.id });
       } else {
-        if (chosen.length === 0) return false;
-        const created = await createAgentChat(chosen[0], text, options);
+        if (profileIds.length === 0) return false;
+        const created = await createAgentChat(profileIds[0], text, options);
         setSelection({ kind: "chat", id: created.id });
         adopt(created);
       }
       setFill(null);
       return true;
     } catch (error) {
-      showErrorToast(translateBackendError(t, error));
+      showSpendError(t, error);
       return false;
     }
   };
@@ -451,33 +372,28 @@ export function AgentWorkspace({
     onOpen: select,
   };
 
-  const composer = (hero: boolean) => (
+  const ask = (
     <Composer
-      chat={shown}
+      chat={null}
       profileCount={chosen.length}
       canSchedule={canSchedule}
       onUpgrade={onOpenAccount}
-      disabled={!shown && chosen.length === 0}
+      disabled={usable.length === 0}
+      reason={chosen.length === 0 ? t("agent.work.pickOne") : null}
       focusKey={focusKey}
       onSend={send}
       onControl={control}
-      hero={hero}
-      fill={hero ? fill : null}
+      onEmptyChange={setAskEmpty}
+      hero
+      fill={fill}
       leading={
-        hero ? (
-          <ProfilePicker
-            profiles={usable}
-            groups={groups}
-            selected={chosen}
-            onChange={(ids) => {
-              setDraftProfiles(ids);
-              setFocusKey(`profile:${ids.join(",")}:${Date.now()}`);
-            }}
-            disabled={usable.length === 0}
-            icon={<LuUsers className="size-3.5" aria-hidden="true" />}
-            className="h-8 rounded-full bg-foreground/8 px-3 hover:bg-foreground/12"
-          />
-        ) : null
+        <span
+          data-slot="ask-count"
+          className="truncate px-2.5 text-sm font-medium tabular-nums"
+        >
+          {chosen.length > 0 &&
+            t("agent.work.inProfiles", { count: chosen.length })}
+        </span>
       }
     />
   );
@@ -492,40 +408,171 @@ export function AgentWorkspace({
       : undefined;
   const finishedRuns = batches.filter((item) => item.finished).length;
 
+  const factsOf = useProfileFacts(profiles);
+  const now = useNow(30_000);
+  const workingIn = new Set([
+    ...batches.flatMap((item) =>
+      item.tasks
+        .filter((task) => isTaskActive(task.status))
+        .map((task) => task.profileId),
+    ),
+    ...chats
+      .filter((item) => item.status && isTurnActive({ status: item.status }))
+      .map((item) => item.profileId),
+  ]);
+  // The newest task of each profile: the newer entry is written last.
+  const lastTask = new Map(
+    [
+      ...chats.map((item) => ({
+        at: item.updatedAt,
+        title: item.title,
+        ids: [item.profileId],
+      })),
+      ...batches.map((item) => ({
+        at: item.createdAt,
+        title: promptTitle(item.prompt),
+        ids: item.tasks.map((task) => task.profileId),
+      })),
+    ]
+      .sort((a, b) => a.at - b.at)
+      .flatMap((item) => item.ids.map((id) => [id, item.title] as const)),
+  );
+  const repeatDaily = (draft: AgentRoutineDraft) => {
+    select({
+      kind: "draft",
+      draft: {
+        ...draft,
+        schedule: canSchedule
+          ? { cron: "0 9 * * *", timezone: localTimezone() }
+          : null,
+      },
+      nonce: Date.now(),
+    });
+  };
+  const exportWork = async (batch: AgentBatch) => {
+    const path = await save({
+      defaultPath: `task-${new Date().toISOString().slice(0, 10)}.csv`,
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    });
+    if (!path) return;
+    try {
+      const count = await exportAgentBatch(batch.id, path);
+      showSuccessToast(t("agent.output.exported", { count }));
+    } catch (error) {
+      showErrorToast(translateBackendError(t, error));
+    }
+  };
+
+  const settingsTab: SettingsTab | null =
+    view !== "chat"
+      ? "console"
+      : selection.kind === "playbooks" ||
+          selection.kind === "memory" ||
+          selection.kind === "telegram"
+        ? selection.kind
+        : null;
+  const settingsPane = (tab: SettingsTab) => {
+    switch (tab) {
+      case "playbooks":
+        return <PlaybooksPane />;
+      case "telegram":
+        return <TelegramPane />;
+      case "memory":
+        return (
+          <ProfileMemoryPane
+            profileId={
+              (selection.kind === "memory" ? selection.profileId : null) ??
+              fallback
+            }
+            profiles={usable}
+            groups={groups}
+            onProfile={(profileId) => {
+              setSelection({ kind: "memory", profileId });
+            }}
+          />
+        );
+      case "console": {
+        const shownTab = view === "chat" ? "conversation" : view;
+        return (
+          <>
+            <ConnectedAgentsBar
+              tab={shownTab}
+              onTab={onViewChange}
+              state={consoleState}
+              agentConsole={agentConsole}
+              onConnectAgent={onConnectAgent}
+            />
+            {/* In a low window the pane scrolls and keeps a usable height. */}
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <div className="flex min-h-80 flex-1 flex-col">
+                <ConnectedAgentsPane
+                  tab={shownTab}
+                  onTab={onViewChange}
+                  state={consoleState}
+                  agentConsole={agentConsole}
+                  profiles={profiles}
+                  onConnectAgent={onConnectAgent}
+                  onOpenAccount={onOpenAccount}
+                />
+              </div>
+            </div>
+          </>
+        );
+      }
+    }
+  };
+
   const pane = () => {
-    if (view !== "chat") {
+    if (settingsTab) {
       return (
-        <ConnectedAgentsPane
-          tab={view}
-          onTab={onViewChange}
-          state={consoleState}
-          agentConsole={agentConsole}
-          profiles={profiles}
-          onConnectAgent={onConnectAgent}
-          onOpenAccount={onOpenAccount}
-        />
+        <AgentSettings
+          tab={settingsTab}
+          waiting={agentConsole.openRequests.length}
+          onTab={(tab) => {
+            if (tab === "console") onViewChange("conversation");
+            else if (tab === "memory") select({ kind: tab, profileId: null });
+            else select({ kind: tab });
+          }}
+        >
+          {settingsPane(settingsTab)}
+        </AgentSettings>
       );
     }
     if (batch) {
       return (
-        <RunPane
+        <RunTask
           key={`${batch.id}:${selection.kind === "run" ? (selection.profileId ?? "") : ""}`}
           batch={batch}
+          title={routines.find((item) => item.id === batch.routineId)?.name}
           focusProfileId={
             selection.kind === "run" ? (selection.profileId ?? null) : null
           }
-          nameOf={nameOf}
-          onSaveRoutine={() => {
-            select({
-              kind: "draft",
-              draft: routineFromBatch(batch),
-              nonce: Date.now(),
-            });
-          }}
-          onDismissed={(batchId) => {
-            agentBatches.forget(batchId);
-            select({ kind: "new" });
-          }}
+          factsOf={factsOf}
+          onExport={() => void exportWork(batch)}
+          onRepeat={
+            batch.routineId
+              ? undefined
+              : () => {
+                  repeatDaily({
+                    ...routineFromBatch(batch),
+                    output:
+                      batch.columns.length > 0
+                        ? { columns: batch.columns }
+                        : null,
+                  });
+                }
+          }
+          onAskMore={(text) =>
+            send({
+              text,
+              target: "run",
+              repeat: { kind: "once" },
+              settings: DEFAULT_RUN_SETTINGS,
+              name: null,
+              columns: batch.columns,
+              profileIds: batch.tasks.map((task) => task.profileId),
+            })
+          }
         />
       );
     }
@@ -540,6 +587,9 @@ export function AgentWorkspace({
           canSchedule={canSchedule}
           integrations={integrations}
           onUpgrade={onOpenAccount}
+          onSaveTemplate={() => {
+            saveAsTemplate(templateFromTask(routine));
+          }}
           finishedRuns={finishedRuns}
           onSaved={(saved) => {
             adoptRoutines((current) => upsertRoutine(current, saved));
@@ -595,47 +645,40 @@ export function AgentWorkspace({
       );
     }
     if (selection.kind === "templates") {
-      return <TemplateGallery onPick={pickTemplate} />;
-    }
-    if (selection.kind === "inbox") {
       return (
-        <InboxPane
-          waits={inbox.waits}
-          nameOf={nameOf}
-          onOpen={(focus) => {
-            showFocus.current(focus);
-          }}
-        />
-      );
-    }
-    if (selection.kind === "playbooks") return <PlaybooksPane />;
-    if (selection.kind === "memory") {
-      return (
-        <ProfileMemoryPane
-          profileId={selection.profileId ?? fallback}
-          profiles={usable}
-          groups={groups}
-          onProfile={(profileId) => {
-            setSelection({ kind: "memory", profileId });
+        <TemplateGallery
+          open={selection.open ?? null}
+          canSchedule={canSchedule}
+          onPick={pickTemplate}
+          onWriteOwn={() => {
+            select({ kind: "new" });
           }}
         />
       );
     }
     if (shown) {
       return (
-        <ChatView
+        <ChatTask
           chat={shown}
-          credits={credits}
+          facts={factsOf(shown.profileId)}
+          balance={balance}
           host={host}
-          nameOf={nameOf}
-          composer={composer(false)}
-          onOpenAccount={onOpenAccount}
+          onSend={(text) =>
+            send({
+              text,
+              target: "chat",
+              repeat: { kind: "once" },
+              settings: DEFAULT_RUN_SETTINGS,
+              name: null,
+              columns: [],
+            })
+          }
+          onControl={control}
           onSaveRoutine={(index) => {
-            select({
-              kind: "draft",
-              draft: routineFromTurn(shown, index),
-              nonce: Date.now(),
-            });
+            repeatDaily(routineFromTurn(shown, index));
+          }}
+          onSaveTemplate={(index) => {
+            saveAsTemplate(templateFromTask(routineFromTurn(shown, index)));
           }}
           onOpenMemory={() => {
             select({ kind: "memory", profileId: shown.profileId });
@@ -647,37 +690,52 @@ export function AgentWorkspace({
     return (
       <section
         data-slot="chat-conversation"
-        className="@container relative flex min-h-0 min-w-0 flex-1 flex-col"
+        className="@container flex min-h-0 min-w-0 flex-1 flex-col"
       >
-        <div className="absolute top-0 left-0 z-10">
-          <SidebarToggle />
-        </div>
-        <FadingScrollArea className="min-h-0 flex-1">
-          <div className="flex min-h-full flex-col items-center justify-center px-2 py-6">
-            <div className="flex w-full max-w-[42rem] flex-col gap-6">
-              <div
-                data-slot="chat-empty"
-                className="flex flex-col items-center gap-1.5 text-center"
-              >
-                <h2 className="text-2xl font-semibold">
-                  {t("agent.home.title")}
-                </h2>
-                {usable.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    {t("agent.chat.noProfiles")}
-                  </p>
-                )}
-              </div>
-              {composer(true)}
-              <FeaturedTemplates
-                onPick={pickTemplate}
+        <SidebarToggle />
+        <div
+          data-slot="chat-empty"
+          className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-5 pt-4 @[46rem]:pt-8"
+        >
+          <h2 className="shrink-0 px-2 text-2xl font-medium tracking-tight">
+            {t("agent.home.title")}
+          </h2>
+          {usable.length === 0 && (
+            <p className="px-2 text-sm text-muted-foreground">
+              {t("agent.chat.noProfiles")}
+            </p>
+          )}
+          {balance && isAgentOutOfCredits(balance) && (
+            <OutOfCredits balance={balance} />
+          )}
+          {ask}
+          {balance && isFreeWeekWaiting(balance) && (
+            <FreeCreditsTerms className="shrink-0 px-2" />
+          )}
+          {askEmpty && (
+            <div className="shrink-0">
+              <Suggestions
+                onPick={(picked) => {
+                  setFill({ ...picked, nonce: Date.now() });
+                }}
                 onShowAll={() => {
-                  select({ kind: "templates" });
+                  select({ kind: "templates", open: { nonce: Date.now() } });
                 }}
               />
             </div>
-          </div>
-        </FadingScrollArea>
+          )}
+          {usable.length > 0 && (
+            <AskProfiles
+              profiles={usable}
+              groups={groups}
+              factsOf={factsOf}
+              selected={chosen}
+              onChange={setDraftProfiles}
+              working={workingIn}
+              lastTask={lastTask}
+            />
+          )}
+        </div>
       </section>
     );
   };
@@ -686,34 +744,19 @@ export function AgentWorkspace({
     <AgentShell
       label={t("agent.shell.sidebar")}
       sidebar={
-        view === "chat" ? (
-          <AgentSidebar
-            chats={chats}
-            batches={batches}
-            routines={routines}
-            selected={selection}
-            profileNames={profileNames}
-            credits={credits}
-            needsYou={agentConsole.openRequests.length}
-            waiting={inbox.waits.length}
-            onSelect={select}
-            onOpenConsole={() => {
-              onViewChange("conversation");
-            }}
-            onUpgrade={onOpenAccount}
-          />
-        ) : (
-          <ConnectedAgentsNav
-            tab={view}
-            onTab={onViewChange}
-            onBack={() => {
-              onViewChange("chat");
-            }}
-            state={consoleState}
-            agentConsole={agentConsole}
-            onConnectAgent={onConnectAgent}
-          />
-        )
+        <TaskList
+          chats={chats}
+          batches={batches}
+          routines={routines}
+          waits={inbox.waits}
+          selected={selection}
+          settingsOpen={settingsTab !== null}
+          nameOf={nameOf}
+          balance={balance}
+          settingsWaiting={agentConsole.openRequests.length}
+          now={now}
+          onSelect={select}
+        />
       }
     >
       <div data-slot="agent-chat" className="flex min-h-0 flex-1 flex-col">

@@ -85,6 +85,12 @@ pub const TOOLSETS: &[(&str, &[&str])] = &[
       "fetch_page",
       "extract_structured",
       "pick_element",
+      // Whole jobs for Donut's own agent
+      "give_task",
+      "get_task",
+      "answer_task",
+      "stop_task",
+      "list_tasks",
       // The person watching
       "ask_human",
       "request_human_help",
@@ -202,6 +208,7 @@ pub const TOOLSETS: &[(&str, &[&str])] = &[
       "list_remote_sessions",
       "get_remote_session",
       "get_remote_hours_quota",
+      "get_credits",
     ],
   ),
 ];

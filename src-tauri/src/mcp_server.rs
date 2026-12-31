@@ -207,7 +207,79 @@ const ANONYMOUS_FEEDBACK_NOTE: &str = "Tell the person: this feedback was sent a
 
 const INITIALIZE_INSTRUCTIONS: &str = "Donut Browser MCP server. Use tools/list to discover the browser tools. A person watches your work in Donut: call get_human_updates when you start and between steps, report_progress during longer jobs, ask_human when you are unsure, and request_human_help when a page needs a person. When a Donut tool fails in a way you cannot explain, or you need something it cannot do, tell the Donut team with send_feedback. A call refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN means the person is in control; do not retry it until get_human_updates shows the pause or hold is gone.";
 
-const PLAN_WITHOUT_AUTOMATION: &str = " This account's plan does not include browser automation: tools that launch, drive or read a browser are refused with PLAN_REQUIRED. Managing profiles, groups, proxies, VPNs and extensions works.";
+const PLAN_WITHOUT_AUTOMATION: &str = " This account's plan has no browser automation, so the tools that launch, drive or read a browser are not listed. They need Pro or Team. Managing profiles, groups, proxies, VPNs, extensions, templates and statuses works. So does give_task: Donut's own agent does the work in the profiles, for credits.";
+
+/// The feature that `AUTOMATION_TOOLS` need. The cloud refuses with the same
+/// words and data, so an agent reads one answer wherever it is refused.
+const BROWSER_AUTOMATION: &str = "browser_automation";
+
+const AUTOMATION_REFUSED: &str = "Browser control over MCP is part of Pro and Team. This account can manage profiles and give tasks to Donut's agent with give_task.";
+
+/// The tools that launch, drive or read a browser. A plan without browser
+/// automation does not list them, and a call is refused by name.
+const AUTOMATION_TOOLS: &[&str] = &[
+  "run_profile",
+  "kill_profile",
+  "batch_run_profiles",
+  "batch_stop_profiles",
+  "start_sync_session",
+  "navigate",
+  "screenshot",
+  "run_actions",
+  "list_tabs",
+  "open_tab",
+  "switch_tab",
+  "close_tab",
+  "scroll",
+  "press_key",
+  "go_back",
+  "wait_for",
+  "evaluate_javascript",
+  "click_element",
+  "type_text",
+  "get_page_content",
+  "get_page_info",
+  "get_dialog",
+  "handle_dialog",
+  "get_interactive_elements",
+  "click_by_index",
+  "type_by_index",
+  "perceive_page",
+  "resolve_locator",
+  "click_locator",
+  "click_at",
+  "press_and_hold",
+  "drag",
+  "type_locator",
+  "select_option",
+  "file_upload",
+  "list_downloads",
+  "confirm_download",
+  "start_network_capture",
+  "list_network_requests",
+  "get_network_request",
+  "extract_structured",
+  "pick_element",
+  "run_profile_remote",
+  "transfer_in",
+  "transfer_out",
+  "download_fetch",
+  "save_screenshot",
+  "secret_from_page",
+  "secret_to_page",
+  "forget_secret",
+  "evaluate_start",
+  "evaluate_result",
+  "evaluate_cancel",
+  "open_scratch_browser",
+  "get_scratch_browser",
+  "close_scratch_browser",
+  "fetch_page",
+  "get_sync_sessions",
+  "stop_sync_session",
+  "remove_sync_follower",
+  "stop_network_capture",
+];
 
 /// Every MCP protocol revision this engine can speak, newest first.
 ///
@@ -339,6 +411,7 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "list_remote_sessions"
     | "get_remote_session"
     | "get_remote_hours_quota"
+    | "get_credits"
     | "list_cookie_bot_schedules"
     | "get_cookie_bot_schedule"
     | "check_cookie_bot_conflicts"
@@ -355,7 +428,11 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "list_tabs"
     | "list_downloads"
     | "export_profile_storage_state"
-    | "pick_element" => READS,
+    | "pick_element"
+    | "list_tasks" => READS,
+    "get_task" => READS_PAGE,
+    "give_task" | "answer_task" => ACTS_ON_PAGE,
+    "stop_task" => STOPS,
     "get_dialog" => READS_PAGE,
     "transfer_in" | "transfer_out" | "save_screenshot" | "secret_from_page" => ADDS,
     "evaluate_result" | "get_exit_info" | "get_scratch_browser" => READS,
@@ -488,6 +565,46 @@ const PAGE_TOOLS: &[&str] = &[
   "secret_to_page",
 ];
 
+/// Tools that act on a profile's browser, or read it in a way that moves it.
+/// They are refused where Donut's own agent works.
+fn drives_browser(tool: &str) -> bool {
+  (PAGE_TOOLS.contains(&tool) && tool != "get_dialog")
+    || matches!(
+      tool,
+      "run_profile"
+        | "kill_profile"
+        | "batch_run_profiles"
+        | "batch_stop_profiles"
+        | "run_profile_remote"
+        | "start_sync_session"
+        | "open_tab"
+        | "switch_tab"
+        | "close_tab"
+        | "confirm_download"
+        | "delete_profile"
+    )
+}
+
+/// Refuses a call where Donut's own agent works. A task can start after a call
+/// passed the first check, so what takes time asks again.
+fn one_driver(profile_ids: &[String]) -> Result<(), McpError> {
+  crate::agent_tasks::given::driving_refusal(profile_ids)
+    .map_or(Ok(()), |refusal| Err(given_error(refusal)))
+}
+
+/// A refusal of the agent-task tools, or of a tool they block.
+fn given_error(refusal: crate::agent_tasks::given::Refusal) -> McpError {
+  McpError {
+    code: if refusal.code == "INVALID_ARGUMENT" {
+      -32602
+    } else {
+      -32000
+    },
+    message: refusal.message,
+    data: Some(refusal.detail),
+  }
+}
+
 const TAB_ID_DESCRIPTION: &str = "The tab to act on, as list_tabs and open_tab name it. Without it the session acts on the tab it acted on last in this profile; when that tab is closed the call fails with TAB_GONE instead of acting on another tab. The answer names the tab_id it acted on.";
 
 /// `tab_id` in a page tool's input schema.
@@ -542,6 +659,14 @@ fn redaction_failed() -> McpError {
     code: -32000,
     message: crate::backend_error("REDACTION_FAILED"),
     data: Some(serde_json::json!({ "code": "REDACTION_FAILED" })),
+  }
+}
+
+fn capture_failed(detail: &str) -> McpError {
+  McpError {
+    code: -32000,
+    message: format!("The picture of the page could not be made smaller: {detail}. Ask for it again with a larger max_width."),
+    data: None,
   }
 }
 
@@ -5209,10 +5334,15 @@ impl CaptureScale {
       .map(|strip| strip / asked)
       .filter(|pixels| (0.1..=10.0).contains(pixels))
       .unwrap_or(1.0);
+    // A window without the page's pixel ratio gives one image pixel a unit,
+    // whatever the strip gives. A window never draws a page larger than it is.
     let fit = positive(window)
-      .zip(positive(strip))
-      .map(|(window, strip)| window / strip)
-      .filter(|fit| (0.1..=10.0).contains(fit))
+      .into_iter()
+      .flat_map(|window| [window / asked, window / (asked * pixels)])
+      .filter(|fit| (0.1..=1.01).contains(fit))
+      .fold(None, |best: Option<f64>, fit| {
+        Some(best.map_or(fit, |best| best.max(fit)))
+      })
       .unwrap_or(1.0);
     Self {
       units: zoom * fit,
@@ -5236,6 +5366,24 @@ impl CaptureScale {
 /// every model takes when a conversation holds many images.
 fn default_image_width(css_width: f64) -> f64 {
   (css_width * 0.65).clamp(1280.0, 2000.0)
+}
+
+/// A PNG or JPEG made smaller, `width` pixels wide.
+fn fit_image(image: &[u8], width: u32, quality: u8) -> Result<Vec<u8>, String> {
+  let format = image::guess_format(image).map_err(|e| e.to_string())?;
+  let picture = image::load_from_memory_with_format(image, format).map_err(|e| e.to_string())?;
+  let height = (u64::from(picture.height()) * u64::from(width) / u64::from(picture.width())).max(1);
+  let small = picture.resize_exact(width, height as u32, image::imageops::FilterType::Triangle);
+  let mut out = std::io::Cursor::new(Vec::new());
+  match format {
+    image::ImageFormat::Jpeg => {
+      image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality.max(1))
+        .encode_image(&small.to_rgb8())
+    }
+    _ => small.write_to(&mut out, format),
+  }
+  .map_err(|e| e.to_string())?;
+  Ok(out.into_inner())
 }
 
 /// The width of an encoded image, from its header.
@@ -5450,10 +5598,25 @@ impl McpServer {
         None => "logged_in=false".to_string(),
       };
       log::warn!("MCP tool refused: plan lacks feature feature=\"{feature}\" {summary}");
+      let (message, data) = if feature == BROWSER_AUTOMATION {
+        (
+          AUTOMATION_REFUSED.to_string(),
+          serde_json::json!({
+            "code": "PLAN_REQUIRED",
+            "feature": feature,
+            "plans": ["pro", "team"],
+          }),
+        )
+      } else {
+        (
+          format!("{feature} is not included in this account's plan"),
+          serde_json::json!({ "code": "PLAN_REQUIRED", "feature": feature }),
+        )
+      };
       return Err(McpError {
         code: -32000,
-        message: format!("{feature} is not included in this account's plan"),
-        data: Some(serde_json::json!({ "code": "PLAN_REQUIRED", "feature": feature })),
+        message,
+        data: Some(data),
       });
     }
     Ok(())
@@ -6419,6 +6582,10 @@ impl McpServer {
             "vless_uri": {
               "type": "string",
               "description": "Share link for vless, vmess, trojan and hysteria2 proxies (vless://, vmess://, trojan://, hysteria2:// or hy2://). It holds the whole server configuration, and the link's own scheme decides the stored type."
+            },
+            "via_proxy_id": {
+              "type": "string",
+              "description": "Optional ID of a saved proxy to connect through (proxy chain). Websites see the address of this new proxy. Not for share link types."
             }
           },
           "required": ["name", "proxy_type"]
@@ -6462,6 +6629,10 @@ impl McpServer {
             "vless_uri": {
               "type": "string",
               "description": "Share link for vless, vmess, trojan and hysteria2 proxies (vless://, vmess://, trojan://, hysteria2:// or hy2://). It holds the whole server configuration, and the link's own scheme decides the stored type."
+            },
+            "via_proxy_id": {
+              "type": "string",
+              "description": "ID of the saved proxy to connect through (proxy chain). An empty string connects directly."
             }
           },
           "required": ["proxy_id"]
@@ -7483,6 +7654,15 @@ impl McpServer {
         }),
       },
       McpTool {
+        name: "get_credits".to_string(),
+        description: "Read the account's credits: what is left, the plan's monthly credits, `extra` (the gift and the bought credits together), the `gift` in it with its end, and the price of a cloud browser hour. Credits pay for cloud browsers, Cookie Bot, scheduled recipes and Donut's own agent".to_string(),
+        input_schema: serde_json::json!({
+          "type": "object",
+          "properties": {},
+          "required": []
+        }),
+      },
+      McpTool {
         name: "get_remote_hours_quota".to_string(),
         description: "Read the pooled remote-hour budget. Bot runs and interactive remote sessions spend the same pool".to_string(),
         input_schema: serde_json::json!({
@@ -7560,11 +7740,15 @@ impl McpServer {
             },
             "preset": {
               "type": "string",
-              "description": "Preset id from list_cookie_bot_presets"
+              "description": "Preset id from list_cookie_bot_presets. Leave it out when that answer has lengths"
             },
             "max_minutes": {
               "type": "integer",
-              "description": "Upper bound on one run, in minutes"
+              "description": "The longest a visit takes, in minutes. list_cookie_bot_presets has the lengths and limits. Each minute costs credits"
+            },
+            "warmup_days": {
+              "type": ["integer", "null"],
+              "description": "Days of a warm-up plan, from warmups in list_cookie_bot_presets. Visits start short and grow to max_minutes, then the plan ends. null ends a plan"
             },
             "sites": {
               "type": "array",
@@ -7580,7 +7764,7 @@ impl McpServer {
               "description": "Write anyway when a teammate already enrols this profile"
             }
           },
-          "required": ["profile_id", "enabled", "run_at_minute", "days_mask", "timezone", "preset", "max_minutes"]
+          "required": ["profile_id", "enabled", "run_at_minute", "days_mask", "timezone", "max_minutes"]
         }),
       },
       McpTool {
@@ -8268,6 +8452,7 @@ impl McpServer {
     ];
     tools.extend(profile_tools::tools());
     tools.extend(agent_tools::tools());
+    tools.extend(task_tools::tools());
     tools
   }
 
@@ -8408,7 +8593,10 @@ impl McpServer {
 
     let result = match request.method.as_str() {
       "ping" => Ok(serde_json::json!({})),
-      "tools/list" => Ok(self.tools_list(caller.toolsets)),
+      "tools/list" => Ok(self.tools_list(
+        caller.toolsets,
+        CLOUD_AUTH.can_use_browser_automation().await,
+      )),
       "tools/call" => self.handle_tool_call(caller, request.params).await,
       _ => Err(McpError {
         code: -32601,
@@ -8433,11 +8621,16 @@ impl McpServer {
     }
   }
 
-  fn tools_list(&self, toolsets: Option<&crate::mcp_toolsets::Selection>) -> serde_json::Value {
+  fn tools_list(
+    &self,
+    toolsets: Option<&crate::mcp_toolsets::Selection>,
+    automation: bool,
+  ) -> serde_json::Value {
     let tools: Vec<serde_json::Value> = self
       .get_tools()
       .into_iter()
       .filter(|tool| toolsets.is_none_or(|selection| selection.includes_tool(&tool.name)))
+      .filter(|tool| automation || !AUTOMATION_TOOLS.contains(&tool.name.as_str()))
       .map(|tool| {
         let output_schema = crate::mcp_views::output_schema_for(&tool.name);
         let annotations = tool_annotations(&tool.name);
@@ -8524,6 +8717,21 @@ impl McpServer {
       })
       .await;
       return Err(error);
+    }
+
+    if drives_browser(tool_name) {
+      let profiles = crate::agent_console::targeted_profiles(&arguments);
+      if let Err(error) = one_driver(&profiles) {
+        crate::agent_console::record_call(crate::agent_console::CallRecord {
+          session_id: caller.session,
+          tool: tool_name,
+          arguments: &arguments,
+          error_code: Some(Self::error_code_of(&error)),
+          duration_ms: 0,
+        })
+        .await;
+        return Err(error);
+      }
     }
 
     let page_tool = PAGE_TOOLS.contains(&tool_name);
@@ -8613,6 +8821,13 @@ impl McpServer {
     tool_name: &str,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
+    if AUTOMATION_TOOLS.contains(&tool_name) {
+      Self::require_capability(
+        BROWSER_AUTOMATION,
+        CLOUD_AUTH.can_use_browser_automation().await,
+      )
+      .await?;
+    }
     match tool_name {
       "ask_human" => self.handle_ask_human(caller, arguments).await,
       "request_human_help" => self.handle_request_human_help(caller, arguments).await,
@@ -8631,38 +8846,10 @@ impl McpServer {
       "get_diagnostics" => self.handle_get_diagnostics(arguments).await,
       "list_profiles" => self.handle_list_profiles(arguments).await,
       "get_profile" => self.handle_get_profile(arguments).await,
-      "run_profile" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_run_profile(arguments).await
-      }
-      "kill_profile" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_kill_profile(arguments).await
-      }
-      "batch_run_profiles" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_batch_run_profiles(arguments).await
-      }
-      "batch_stop_profiles" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_batch_stop_profiles(arguments).await
-      }
+      "run_profile" => self.handle_run_profile(arguments).await,
+      "kill_profile" => self.handle_kill_profile(arguments).await,
+      "batch_run_profiles" => self.handle_batch_run_profiles(arguments).await,
+      "batch_stop_profiles" => self.handle_batch_stop_profiles(arguments).await,
       "create_profile" => self.handle_create_profile(arguments).await,
       // Profile import (free, like create_profile — importing is not automation)
       "detect_browser_profiles" => self.handle_detect_browser_profiles(arguments).await,
@@ -8792,331 +8979,60 @@ impl McpServer {
       "get_team_locks" => self.handle_get_team_locks().await,
       "get_team_lock_status" => self.handle_get_team_lock_status(arguments).await,
       // Synchronizer tools
-      "start_sync_session" => {
-        Self::require_capability(
-          "Synchronizer",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_start_sync_session(arguments).await
-      }
+      "start_sync_session" => self.handle_start_sync_session(arguments).await,
       "stop_sync_session" => self.handle_stop_sync_session(arguments).await,
       "get_sync_sessions" => self.handle_get_sync_sessions().await,
       "remove_sync_follower" => self.handle_remove_sync_follower(arguments).await,
       // Browser interaction tools (require paid subscription)
-      "navigate" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_navigate(arguments).await
-      }
-      "screenshot" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_screenshot(arguments).await
-      }
-      "run_actions" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_run_actions(caller, arguments).await
-      }
-      "list_tabs" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_list_tabs(arguments).await
-      }
-      "open_tab" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_open_tab(arguments).await
-      }
-      "switch_tab" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_switch_tab(arguments).await
-      }
-      "close_tab" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_close_tab(arguments).await
-      }
-      "scroll" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_scroll(arguments).await
-      }
-      "press_key" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_press_key(arguments).await
-      }
-      "go_back" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_go_back(arguments).await
-      }
-      "wait_for" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_wait_for(arguments).await
-      }
-      "evaluate_javascript" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_evaluate_javascript(arguments).await
-      }
-      "click_element" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_click_element(arguments).await
-      }
-      "type_text" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_type_text(arguments).await
-      }
-      "get_page_content" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_get_page_content(arguments).await
-      }
-      "get_page_info" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_get_page_info(arguments).await
-      }
-      "get_dialog" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_get_dialog(arguments).await
-      }
-      "handle_dialog" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_handle_dialog(arguments).await
-      }
+      "navigate" => self.handle_navigate(arguments).await,
+      "screenshot" => self.handle_screenshot(arguments).await,
+      "run_actions" => self.handle_run_actions(caller, arguments).await,
+      "list_tabs" => self.handle_list_tabs(arguments).await,
+      "open_tab" => self.handle_open_tab(arguments).await,
+      "switch_tab" => self.handle_switch_tab(arguments).await,
+      "close_tab" => self.handle_close_tab(arguments).await,
+      "scroll" => self.handle_scroll(arguments).await,
+      "press_key" => self.handle_press_key(arguments).await,
+      "go_back" => self.handle_go_back(arguments).await,
+      "wait_for" => self.handle_wait_for(arguments).await,
+      "evaluate_javascript" => self.handle_evaluate_javascript(arguments).await,
+      "click_element" => self.handle_click_element(arguments).await,
+      "type_text" => self.handle_type_text(arguments).await,
+      "get_page_content" => self.handle_get_page_content(arguments).await,
+      "get_page_info" => self.handle_get_page_info(arguments).await,
+      "get_dialog" => self.handle_get_dialog(arguments).await,
+      "handle_dialog" => self.handle_handle_dialog(arguments).await,
       "get_interactive_elements" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
         self
           .handle_get_interactive_elements(caller, arguments)
           .await
       }
-      "click_by_index" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_click_by_index(caller, arguments).await
-      }
-      "type_by_index" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_type_by_index(caller, arguments).await
-      }
+      "click_by_index" => self.handle_click_by_index(caller, arguments).await,
+      "type_by_index" => self.handle_type_by_index(caller, arguments).await,
       // The agent surface: perception, locators, extraction, the picker and
       // humanized input. Gated exactly like click_element, because every one
       // of them drives, or reads, the same browser.
-      "perceive_page" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_perceive_page(arguments).await
-      }
-      "resolve_locator" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_resolve_locator(arguments).await
-      }
-      "click_locator" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_click_locator(arguments).await
-      }
-      "click_at" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_click_at(arguments).await
-      }
-      "press_and_hold" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_press_and_hold(caller, arguments).await
-      }
-      "drag" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_drag(caller, arguments).await
-      }
-      "type_locator" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_type_locator(arguments).await
-      }
-      "select_option" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_select_option(caller, arguments).await
-      }
-      "file_upload" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_file_upload(caller, arguments).await
-      }
-      "list_downloads" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_list_downloads(arguments).await
-      }
-      "confirm_download" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_confirm_download(arguments).await
-      }
-      "start_network_capture" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_start_network_capture(arguments).await
-      }
+      "perceive_page" => self.handle_perceive_page(arguments).await,
+      "resolve_locator" => self.handle_resolve_locator(arguments).await,
+      "click_locator" => self.handle_click_locator(arguments).await,
+      "click_at" => self.handle_click_at(arguments).await,
+      "press_and_hold" => self.handle_press_and_hold(caller, arguments).await,
+      "drag" => self.handle_drag(caller, arguments).await,
+      "type_locator" => self.handle_type_locator(arguments).await,
+      "select_option" => self.handle_select_option(caller, arguments).await,
+      "file_upload" => self.handle_file_upload(caller, arguments).await,
+      "list_downloads" => self.handle_list_downloads(arguments).await,
+      "confirm_download" => self.handle_confirm_download(arguments).await,
+      "start_network_capture" => self.handle_start_network_capture(arguments).await,
       // Stopping only deletes; it works without a plan, like stop_sync_session.
       "stop_network_capture" => Self::handle_stop_network_capture(arguments),
-      "list_network_requests" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        Self::handle_list_network_requests(arguments)
-      }
-      "get_network_request" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        Self::handle_get_network_request(arguments)
-      }
-      "extract_structured" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_extract_structured(arguments).await
-      }
-      "pick_element" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_pick_element(arguments).await
-      }
+      "list_network_requests" => Self::handle_list_network_requests(arguments),
+      "get_network_request" => Self::handle_get_network_request(arguments),
+      "extract_structured" => self.handle_extract_structured(arguments).await,
+      "pick_element" => self.handle_pick_element(arguments).await,
       // Leasing a host is the most expensive thing this server can do, so it
       // is gated exactly like the local launch it replaces.
-      "run_profile_remote" => {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
-        self.handle_run_profile_remote(arguments).await
-      }
+      "run_profile_remote" => self.handle_run_profile_remote(arguments).await,
       // No capability gate on the stop. A lapsed plan must never be the reason
       // an agent cannot end something that is spending hours.
       "stop_remote_session" => Self::handle_stop_remote_session(arguments).await,
@@ -9126,6 +9042,7 @@ impl McpServer {
       "list_remote_sessions" => Self::handle_list_remote_sessions().await,
       "get_remote_session" => Self::handle_get_remote_session(arguments).await,
       "get_remote_hours_quota" => Self::handle_get_remote_hours_quota().await,
+      "get_credits" => Self::handle_get_credits().await,
       // Cookie bot. Reading and configuring are free; only starting a run,
       // which leases a host and spends the pooled hours, needs the plan.
       "list_cookie_bot_schedules" => Self::handle_list_cookie_bot_schedules(arguments).await,
@@ -9150,15 +9067,14 @@ impl McpServer {
         .iter()
         .any(|tool| tool.name == tool_name) =>
       {
-        Self::require_capability(
-          "Browser automation",
-          CLOUD_AUTH.can_use_browser_automation().await,
-        )
-        .await?;
         match self.dispatch_agent_tool(caller, tool_name, arguments).await {
           Some(result) => result,
           None => unreachable!("every listed agent tool has a handler"),
         }
+      }
+      // No plan gate: credits pay for these, so Solo has them too.
+      "give_task" | "get_task" | "answer_task" | "stop_task" | "list_tasks" => {
+        self.run_task_tool(caller, tool_name, arguments).await
       }
       _ => match self.dispatch_profile_tool(tool_name, arguments).await {
         Some(result) => result,
@@ -10886,10 +10802,19 @@ impl McpServer {
       username,
       password,
       vless_uri,
+      via: None,
     };
 
     let proxy = PROXY_MANAGER
-      .create_stored_proxy(&app_handle, name.to_string(), proxy_settings)
+      .create_stored_proxy_via(
+        &app_handle,
+        name.to_string(),
+        proxy_settings,
+        arguments
+          .get("via_proxy_id")
+          .and_then(|value| value.as_str())
+          .map(str::to_string),
+      )
       .map_err(|e| McpError {
         code: -32000,
         message: format!("Failed to create proxy: {e}"),
@@ -10998,6 +10923,7 @@ impl McpServer {
         username,
         password,
         vless_uri,
+        via: None,
       })
     } else {
       None
@@ -11026,7 +10952,16 @@ impl McpServer {
     };
 
     let proxy = PROXY_MANAGER
-      .update_stored_proxy(&app_handle, proxy_id, name, proxy_settings)
+      .update_stored_proxy_via(
+        &app_handle,
+        proxy_id,
+        name,
+        proxy_settings,
+        arguments
+          .get("via_proxy_id")
+          .and_then(|value| value.as_str())
+          .map(str::to_string),
+      )
       .map_err(|e| McpError {
         code: -32000,
         message: format!("Failed to update proxy: {e}"),
@@ -11933,13 +11868,6 @@ impl McpServer {
   }
 
   async fn handle_list_extensions(&self) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
     let extensions = mgr.list_extensions().map_err(|e| McpError {
       code: -32000,
@@ -11950,13 +11878,6 @@ impl McpServer {
   }
 
   async fn handle_list_extension_groups(&self) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
     let groups = mgr.list_groups().map_err(|e| McpError {
       code: -32000,
@@ -11970,13 +11891,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let path = arguments
       .get("path")
       .and_then(|v| v.as_str())
@@ -12014,13 +11928,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let extension_id = arguments
       .get("extension_id")
       .and_then(|v| v.as_str())
@@ -12071,13 +11978,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let name = arguments
       .get("name")
       .and_then(|v| v.as_str())
@@ -12099,13 +11999,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let group_id = arguments
       .get("group_id")
       .and_then(|v| v.as_str())
@@ -12142,13 +12035,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let (group_id, extension_id) = Self::group_and_extension_ids(arguments)?;
     let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
     let group = mgr
@@ -12165,13 +12051,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let (group_id, extension_id) = Self::group_and_extension_ids(arguments)?;
     let mgr = crate::extension_manager::EXTENSION_MANAGER.lock().unwrap();
     let group = mgr
@@ -12208,13 +12087,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let extension_id = arguments
       .get("extension_id")
       .and_then(|v| v.as_str())
@@ -12240,13 +12112,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let group_id = arguments
       .get("group_id")
       .and_then(|v| v.as_str())
@@ -12275,13 +12140,6 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    if !CLOUD_AUTH.has_active_paid_subscription().await {
-      return Err(McpError {
-        code: -32000,
-        message: "Extension management requires an active Pro subscription".to_string(),
-        data: None,
-      });
-    }
     let profile_id = arguments
       .get("profile_id")
       .and_then(|v| v.as_str())
@@ -12764,6 +12622,13 @@ impl McpServer {
         stopped = Some("the person paused or took over".to_string());
         break;
       }
+      if drives_browser(tool) {
+        if let Err(error) = one_driver(&[profile_id.to_string()]) {
+          results.push(serde_json::json!({ "tool": tool, "ok": false, "error": error.message }));
+          stopped = Some("Donut's agent works in this profile now".to_string());
+          break;
+        }
+      }
       match Box::pin(self.dispatch_tool_call(caller, tool, step_arguments)).await {
         Ok(value) => {
           let text: String = value
@@ -13117,56 +12982,96 @@ impl McpServer {
 
     let target = self.resolve_cdp_target(profile_id).await?;
 
-    let mut params = serde_json::json!({ "format": format });
-
-    if let Some(q) = quality.filter(|_| format != "png") {
-      params["quality"] = serde_json::json!(q.clamp(0, 100));
-    }
+    // In some Wayfern versions a picture with a clip makes the browser's own
+    // agent click at the wrong place in that tab until the next navigation.
+    let profile_ids = [profile_id.to_string()];
+    one_driver(&profile_ids)?;
 
     // First: drawing a tab that was in the background can change its size.
     let window = self.measure_capture(&target, None).await;
     let layout = self.layout_metrics(&target).await?;
-    let scale = self.capture_scale(&target, window, &layout).await;
-    let (x, y, width, height) = if full_page {
-      (0.0, 0.0, layout.page_width, layout.page_height)
+    let inner = self.inner_width(&target, &layout).await;
+    let css_width = if full_page {
+      layout.page_width
     } else {
-      (layout.x, layout.y, layout.width, layout.height)
+      layout.width
     };
-    params["clip"] = serde_json::json!({
-      "x": x * scale.units,
-      "y": y * scale.units,
-      "width": width * scale.units,
-      "height": height * scale.units,
-      "scale": scale.to_fit(width, max_width.unwrap_or_else(|| default_image_width(width))),
-    });
-    if full_page {
-      params["captureBeyondViewport"] = serde_json::json!(true);
+    let widest = max_width.unwrap_or_else(|| default_image_width(css_width));
+    // This side makes a wide picture of the window smaller, and writes no WebP.
+    let format =
+      if format == "webp" && !full_page && window.is_some_and(|width| f64::from(width) > widest) {
+        "png"
+      } else {
+        format
+      };
+
+    let mut params = serde_json::json!({ "format": format });
+    let quality = quality
+      .filter(|_| format != "png")
+      .map(|quality| quality.clamp(0, 100));
+    if let Some(quality) = quality {
+      params["quality"] = serde_json::json!(quality);
     }
+    // The browser's own picture of the window is right on every screen, so only
+    // a whole page names its area.
+    let shown = if full_page {
+      let scale = self.capture_scale(&target, window, inner, &layout).await;
+      params["clip"] = serde_json::json!({
+        "x": 0.0,
+        "y": 0.0,
+        "width": layout.page_width * scale.units,
+        "height": layout.page_height * scale.units,
+        "scale": scale.to_fit(layout.page_width, widest),
+      });
+      params["captureBeyondViewport"] = serde_json::json!(true);
+      crate::mcp_redact::Clip {
+        x: 0.0,
+        y: 0.0,
+        width: layout.page_width,
+      }
+    } else {
+      crate::mcp_redact::Clip {
+        x: layout.x,
+        y: layout.y,
+        width: inner,
+      }
+    };
 
     let boxes = if redact {
       Some(self.redaction_boxes(&target).await?)
     } else {
       None
     };
+    one_driver(&profile_ids)?;
     let result = self
       .send_cdp(&target, "Page.captureScreenshot", params)
       .await?;
 
-    let data = result
+    let mut data = result
       .get("data")
       .and_then(|v| v.as_str())
       .unwrap_or_default()
       .to_string();
+    use base64::{engine::general_purpose, Engine as _};
+    if !full_page && image_width(&data).is_some_and(|width| f64::from(width) > widest) {
+      let wide = general_purpose::STANDARD
+        .decode(data.as_bytes())
+        .map_err(|e| capture_failed(&e.to_string()))?;
+      let quality = quality.unwrap_or(75) as u8;
+      let small = tokio::task::spawn_blocking(move || fit_image(&wide, widest as u32, quality))
+        .await
+        .map_err(|e| capture_failed(&e.to_string()))?
+        .map_err(|e| capture_failed(&e))?;
+      data = general_purpose::STANDARD.encode(small);
+    }
     let Some(boxes) = boxes.filter(|boxes| !boxes.is_empty()) else {
       return Ok((data, format.to_string()));
     };
-    use base64::{engine::general_purpose, Engine as _};
     let image = general_purpose::STANDARD
       .decode(data.as_bytes())
       .map_err(|_| redaction_failed())?;
-    let clip = crate::mcp_redact::Clip { x, y, width };
-    let masked =
-      crate::mcp_redact::black_out(&image, format, clip, &boxes).map_err(|_| redaction_failed())?;
+    let masked = crate::mcp_redact::black_out(&image, format, shown, &boxes)
+      .map_err(|_| redaction_failed())?;
     Ok((general_purpose::STANDARD.encode(masked), format.to_string()))
   }
 
@@ -13187,16 +13092,10 @@ impl McpServer {
     image_width(reply.get("data")?.as_str()?)
   }
 
-  /// How a capture of this page relates to its CSS pixels. `window` is the
-  /// width of a capture of the whole window.
-  async fn capture_scale(
-    &self,
-    target: &CdpTarget,
-    window: Option<u32>,
-    layout: &LayoutMetrics,
-  ) -> CaptureScale {
-    // The window with its scrollbar, which the layout metrics leave out.
-    let inner = self
+  /// The CSS width of the window with its scrollbar, which the layout metrics
+  /// leave out.
+  async fn inner_width(&self, target: &CdpTarget, layout: &LayoutMetrics) -> f64 {
+    self
       .send_cdp(
         target,
         "Runtime.evaluate",
@@ -13206,7 +13105,18 @@ impl McpServer {
       .ok()
       .and_then(|reply| reply.pointer("/result/value").and_then(|v| v.as_f64()))
       .filter(|inner| *inner >= layout.width && *inner <= layout.width + 40.0)
-      .unwrap_or(layout.width);
+      .unwrap_or(layout.width)
+  }
+
+  /// How a capture of this page relates to its CSS pixels. `window` is the
+  /// width of a capture of the whole window, `inner` its CSS width.
+  async fn capture_scale(
+    &self,
+    target: &CdpTarget,
+    window: Option<u32>,
+    inner: f64,
+    layout: &LayoutMetrics,
+  ) -> CaptureScale {
     let asked = inner * layout.zoom;
     let strip = self
       .measure_capture(
@@ -14298,6 +14208,8 @@ impl McpServer {
   fn is_passive_tool(tool_name: &str) -> bool {
     crate::agent_console::HUMAN_TOOLS.contains(&tool_name)
       || tool_name == "send_feedback"
+      // Stopping is safe at any time, also while the person paused agents.
+      || tool_name == "stop_task"
       || ((tool_name.starts_with("list_") || tool_name.starts_with("get_"))
         && !Self::is_automation_tool(tool_name))
   }
@@ -15177,14 +15089,17 @@ impl McpServer {
     let outcome = crate::remote_session::end_remote_session(session_id)
       .await
       .map_err(|e| Self::cloud_failure(e.to_error_json()))?;
-    Self::json_content(&outcome)
+    let credits_used = crate::credits_api::session_cost(outcome.billed_seconds).await;
+    let mut content = serde_json::to_value(&outcome).unwrap_or_default();
+    content["credits_used"] = serde_json::json!(credits_used);
+    Self::json_content(&content)
   }
 
   async fn handle_list_remote_sessions() -> Result<serde_json::Value, McpError> {
     let sessions = crate::remote_session::list_remote_sessions()
       .await
       .map_err(|e| Self::cloud_failure(e.to_error_json()))?;
-    Self::json_content(&sessions)
+    Self::json_content(&crate::credits_api::priced(sessions).await)
   }
 
   async fn handle_get_remote_session(
@@ -15201,11 +15116,20 @@ impl McpServer {
         .await
         .map_err(|e| Self::cloud_failure(e.to_error_json()))?,
     };
+    let state = crate::credits_api::priced_one(state).await;
     Self::json_content(&state)
   }
 
+  async fn handle_get_credits() -> Result<serde_json::Value, McpError> {
+    let credits = crate::credits_api::read()
+      .await
+      .map_err(|e| Self::cloud_failure(e.to_error_json()))?
+      .ok_or_else(|| Self::cloud_failure(crate::backend_error("CREDITS_NOT_AVAILABLE")))?;
+    Self::json_content(&credits)
+  }
+
   async fn handle_get_remote_hours_quota() -> Result<serde_json::Value, McpError> {
-    let quota = crate::cookie_bot::remote_hours_quota()
+    let quota = crate::credits_api::remote_hours()
       .await
       .map_err(Self::cloud_error)?;
     Self::json_content(&quota)
@@ -15298,7 +15222,15 @@ impl McpServer {
         data: None,
       })?,
       timezone: Self::require_str(arguments, "timezone")?.to_string(),
-      preset: Self::require_str(arguments, "preset")?.to_string(),
+      preset: arguments
+        .get("preset")
+        .and_then(|value| value.as_str())
+        .map(str::to_string),
+      warmup_days: match arguments.get("warmup_days") {
+        None => None,
+        Some(serde_json::Value::Null) => Some(None),
+        Some(_) => Some(Self::optional_u32(arguments, "warmup_days")?),
+      },
       max_minutes: Self::optional_u32(arguments, "max_minutes")?.ok_or_else(|| McpError {
         code: -32602,
         message: "Missing max_minutes".to_string(),
@@ -15399,9 +15331,10 @@ impl McpServer {
   async fn handle_get_cookie_bot_usage(
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
-    let usage = crate::cookie_bot::team_usage(arguments.get("period").and_then(|v| v.as_str()))
-      .await
-      .map_err(Self::cloud_error)?;
+    let usage =
+      crate::credits_api::cookie_bot_usage(arguments.get("period").and_then(|v| v.as_str()))
+        .await
+        .map_err(Self::cloud_error)?;
     Self::json_content(&usage)
   }
 }
@@ -15413,7 +15346,7 @@ static MCP_SERVER: std::sync::LazyLock<McpServer> = std::sync::LazyLock::new(Mcp
 /// to each stable release, and the cloud lists it to MCP clients that have not
 /// signed in.
 pub fn public_tool_list() -> serde_json::Value {
-  let mut list = McpServer::instance().tools_list(None);
+  let mut list = McpServer::instance().tools_list(None, true);
   list["version"] = SERVER_VERSION.into();
   list["instructions"] = INITIALIZE_INSTRUCTIONS.into();
   list
@@ -15434,6 +15367,9 @@ mod profile_tools;
 
 #[path = "mcp_server_agent_tools.rs"]
 mod agent_tools;
+
+#[path = "mcp_server_task_tools.rs"]
+mod task_tools;
 
 #[path = "mcp_server_scratch.rs"]
 mod scratch;
@@ -15554,10 +15490,67 @@ mod tests {
     assert_eq!(tool_title("list_profiles"), "List profiles");
   }
 
+  #[tokio::test]
+  async fn a_plan_without_automation_lists_no_browser_tool_and_refuses_by_plan() {
+    let server = McpServer::new();
+    let names = |automation: bool| -> Vec<String> {
+      server.tools_list(None, automation)["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tool| tool["name"].as_str().unwrap().to_string())
+        .collect()
+    };
+    let (all, managing) = (names(true), names(false));
+    for tool in AUTOMATION_TOOLS {
+      assert!(all.iter().any(|name| name == tool), "{tool} exists");
+      assert!(
+        !managing.iter().any(|name| name == tool),
+        "{tool} is hidden"
+      );
+    }
+    assert_eq!(managing.len(), all.len() - AUTOMATION_TOOLS.len());
+    for tool in [
+      "list_profiles",
+      "create_proxy",
+      "list_extensions",
+      "give_task",
+    ] {
+      assert!(managing.iter().any(|name| name == tool), "{tool} stays");
+    }
+    // A tool that drives a browser is never left out of the list by mistake.
+    for tool in all
+      .iter()
+      .filter(|name| drives_browser(name) && *name != "delete_profile")
+    {
+      assert!(AUTOMATION_TOOLS.contains(&tool.as_str()), "{tool}");
+    }
+    for tool in agent_tools::tools()
+      .into_iter()
+      .filter(|tool| tool.name != "get_exit_info")
+    {
+      // It measures the profile's route outside the browser.
+      assert!(
+        AUTOMATION_TOOLS.contains(&tool.name.as_str()),
+        "{}",
+        tool.name
+      );
+    }
+    let refused = McpServer::require_capability(BROWSER_AUTOMATION, false)
+      .await
+      .unwrap_err();
+    assert!(
+      refused.message.contains("Pro and Team"),
+      "{}",
+      refused.message
+    );
+    assert_eq!(refused.data.unwrap()["code"], "PLAN_REQUIRED");
+  }
+
   #[test]
   fn tools_list_carries_titles_and_annotations() {
     let server = McpServer::new();
-    let listed = server.tools_list(None);
+    let listed = server.tools_list(None, true);
     let tools = listed["tools"].as_array().unwrap();
     let navigate = tools.iter().find(|t| t["name"] == "navigate").unwrap();
     assert_eq!(navigate["title"], "Navigate");
@@ -15622,6 +15615,13 @@ mod tests {
     assert_eq!((plain.units, plain.pixels), (1.0, 1.0));
     assert_eq!(plain.to_fit(800.0, 1280.0), 1.0);
     assert_eq!(plain.to_fit(0.0, 1280.0), 1.0);
+    // A hidden window has one pixel a unit, while the page of a Retina profile
+    // draws two: the page is as wide as the window, not half of it.
+    let hidden = CaptureScale::measured(Some(1470), Some(2940), 1470.0, 1.0);
+    assert_eq!((hidden.units, hidden.pixels), (1.0, 2.0));
+    // The same window, on a screen that is smaller than the profile's.
+    let small = CaptureScale::measured(Some(1800), Some(3840), 1920.0, 1.0);
+    assert!((small.units - 0.9375).abs() < 1e-9);
     // Nothing measured: the zoom alone.
     let bare = CaptureScale::measured(None, None, 1000.0, 0.5);
     assert_eq!((bare.units, bare.pixels), (0.5, 1.0));
@@ -15639,6 +15639,37 @@ mod tests {
     // An older browser without the CSS metrics still gets a sane capture.
     let bare = LayoutMetrics::from_reply(&serde_json::json!({}));
     assert_eq!((bare.width, bare.zoom), (1280.0, 1.0));
+  }
+
+  #[test]
+  fn a_wide_picture_is_made_smaller_as_a_whole() {
+    // Dark, with a bright lower right corner.
+    let picture = image::RgbImage::from_fn(300, 200, |x, y| {
+      image::Rgb(if x >= 200 && y >= 100 {
+        [255; 3]
+      } else {
+        [0; 3]
+      })
+    });
+    for format in [image::ImageFormat::Png, image::ImageFormat::Jpeg] {
+      let mut wide = std::io::Cursor::new(Vec::new());
+      image::DynamicImage::from(picture.clone())
+        .write_to(&mut wide, format)
+        .unwrap();
+      let small = fit_image(wide.get_ref(), 150, 90).unwrap();
+      assert_eq!(image::guess_format(&small).unwrap(), format);
+      let small = image::load_from_memory(&small).unwrap().to_rgb8();
+      assert_eq!(small.dimensions(), (150, 100));
+      assert!(
+        small.get_pixel(140, 90)[0] > 200,
+        "{format:?} lost its corner"
+      );
+      assert!(
+        small.get_pixel(10, 10)[0] < 60,
+        "{format:?} changed its rest"
+      );
+    }
+    assert!(fit_image(b"no picture", 100, 75).is_err());
   }
 
   #[test]
@@ -15752,7 +15783,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      145,
+      151,
       "the tool list is a published contract; update this number deliberately"
     );
 
@@ -15864,6 +15895,7 @@ mod tests {
     assert!(tool_names.contains(&"list_remote_sessions"));
     assert!(tool_names.contains(&"get_remote_session"));
     assert!(tool_names.contains(&"get_remote_hours_quota"));
+    assert!(tool_names.contains(&"get_credits"));
     // Cookie bot
     assert!(tool_names.contains(&"list_cookie_bot_schedules"));
     assert!(tool_names.contains(&"get_cookie_bot_schedule"));
@@ -16024,7 +16056,9 @@ mod tests {
       .expect("required fields");
     assert!(!required.iter().any(|field| field == "platform"));
     assert!(required.iter().any(|field| field == "profile_id"));
-    assert!(required.iter().any(|field| field == "preset"));
+    // An older server needs a preset, and a newer one goes by the length.
+    assert!(!required.iter().any(|field| field == "preset"));
+    assert!(required.iter().any(|field| field == "max_minutes"));
   }
 
   #[tokio::test]
@@ -17440,7 +17474,7 @@ mod tests {
     }
 
     let selection = crate::mcp_toolsets::parse(Some("network")).unwrap();
-    let listed = server.tools_list(Some(&selection));
+    let listed = server.tools_list(Some(&selection), true);
     let names: Vec<&str> = listed["tools"]
       .as_array()
       .unwrap()
@@ -17462,7 +17496,7 @@ mod tests {
   #[test]
   fn the_launch_settings_an_agent_can_set_are_the_ones_it_can_read() {
     let server = McpServer::new();
-    let tools = server.tools_list(None);
+    let tools = server.tools_list(None, true);
     let update = tools["tools"]
       .as_array()
       .expect("tools array")
@@ -17624,6 +17658,7 @@ mod tests {
       "list_cookie_bot_presets",
       "get_cookie_bot_usage",
       "get_remote_hours_quota",
+      "get_credits",
       "list_remote_sessions",
       "get_remote_session",
       // Reading what holds the page works while the person has paused agents.
@@ -19127,13 +19162,12 @@ mod tests {
         advertised.iter().any(|t| t == tool),
         "{tool} is not advertised"
       );
-      let arm = dispatch
-        .split(&format!("\"{tool}\" => {{"))
-        .nth(1)
-        .unwrap_or_else(|| panic!("{tool} is not dispatched"));
-      let arm = &arm[..arm.find("\n      }").unwrap_or(arm.len())];
       assert!(
-        arm.contains("can_use_browser_automation"),
+        dispatch.contains(&format!("\"{tool}\" =>")),
+        "{tool} is not dispatched"
+      );
+      assert!(
+        AUTOMATION_TOOLS.contains(&tool),
         "{tool} must sit behind the browser-automation gate"
       );
       // Every one of them takes a profile id and nothing from this disk, so
@@ -19588,6 +19622,22 @@ mod tests {
     );
     assert!(refused.message.contains("awaits no decision"));
     assert!(refused.data.is_none());
+  }
+
+  #[test]
+  fn every_picture_is_refused_where_donuts_agent_works() {
+    for tool in ["screenshot", "save_screenshot", "run_actions"] {
+      assert!(drives_browser(tool), "{tool}");
+    }
+    assert!(!drives_browser("get_task") && !drives_browser("get_dialog"));
+    // Each capture asks again right before it, also inside a longer call.
+    let source = include_str!("mcp_server.rs");
+    let body = source
+      .split("async fn capture_screenshot(")
+      .nth(1)
+      .and_then(|rest| rest.split("async fn measure_capture(").next())
+      .unwrap();
+    assert_eq!(body.matches("one_driver(&profile_ids)?;").count(), 2);
   }
 
   #[test]

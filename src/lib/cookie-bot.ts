@@ -86,8 +86,9 @@ export interface CookieBotSchedule {
    */
   slots?: CookieBotSlot[];
   timezone: string;
-  /** Opaque server-issued preset id. */
-  preset: string;
+  /** Opaque server-issued preset id. None when only the length was chosen. */
+  preset?: string | null;
+  warmup?: CookieBotWarmup | null;
   /**
    * The template the site list came from, or null for the user's own list.
    *
@@ -128,6 +129,45 @@ export interface CookieBotSchedule {
   updated_at?: string | null;
 }
 
+/** A plan that grows to the schedule's length and then turns itself off. */
+export interface CookieBotWarmup {
+  days: number;
+  /** Today, counted from 1. */
+  day: number;
+  ends_on?: string | null;
+  /** `active` or `done`. */
+  state: string;
+}
+
+/** The most that a schedule can cost. A visit often ends earlier. */
+export interface CookieBotEstimate {
+  credits_per_visit?: number | null;
+  visits_per_month?: number | null;
+  credits_per_month?: number | null;
+  /** The whole plan, when the schedule is a warm-up. */
+  warmup_credits?: number | null;
+}
+
+/** What a visit added. A value that nobody measured is null, never zero. */
+export interface CookieBotBrought {
+  cookies_gained?: number | null;
+  pages_read?: number | null;
+  sites_new?: number | null;
+  seconds_in_session?: number | null;
+}
+
+export interface CookieBotWeek {
+  /** Monday in UTC, `YYYY-MM-DD`. */
+  week: string;
+  visits: number;
+  minutes: number;
+  cookies_gained: number;
+  pages_read: number;
+  sites_new: number;
+  /** What the profile had at the end of the week; null for all together. */
+  cookies?: number | null;
+}
+
 /** Mirror of `cookie_bot_exit::ExitCheckView`. */
 export interface CookieBotExitCheck {
   /** Unix seconds. */
@@ -156,7 +196,10 @@ export interface CookieBotScheduleInput {
    */
   slots?: CookieBotSlot[];
   timezone: string;
-  preset: string;
+  /** Only for a server without `lengths`, which cannot do without it. */
+  preset?: string;
+  /** Days of a warm-up plan; null ends one, and without it a plan stays. */
+  warmup_days?: number | null;
   /**
    * A browsing template instead of a typed site list. Mutually exclusive with a
    * non-empty `sites`: the server refuses a write carrying both.
@@ -223,6 +266,11 @@ export interface CookieBotRun {
   /** Why it ended the way it did, e.g. `profile_locked`, `no_capacity`. */
   outcome_code?: string | null;
   session_id?: string | null;
+  /** The end of a break between two sessions of this visit. */
+  resting_until?: string | null;
+  /** `nothing_new`: it went well and ended early, with nothing left to see. */
+  note?: string | null;
+  brought?: CookieBotBrought | null;
 }
 
 export interface CookieBotRunPage {
@@ -286,8 +334,18 @@ export interface CookieBotLimits {
   max_template_name_length?: number | null;
 }
 
+export interface CookieBotLength {
+  id: string;
+  minutes: number;
+  credits?: number | null;
+}
+
 export interface CookieBotPresetList {
   presets: CookieBotPreset[];
+  /** Empty from a server that still asks for a preset. */
+  lengths?: CookieBotLength[];
+  /** The days a warm-up plan can take. */
+  warmups?: number[];
   default_preset?: string | null;
   /**
    * The curated templates on offer. Served with the presets so one added
@@ -474,6 +532,25 @@ export function cancelCookieBotRun(runId: string): Promise<CookieBotRun> {
 
 export function getCookieBotPresets(): Promise<CookieBotPresetList> {
   return invoke<CookieBotPresetList>("get_cookie_bot_presets");
+}
+
+/** What a schedule can cost. Null when the server cannot say. */
+export function estimateCookieBot(
+  profileId: string,
+  schedule: CookieBotScheduleInput,
+): Promise<CookieBotEstimate | null> {
+  return invoke<CookieBotEstimate | null>("estimate_cookie_bot", {
+    profileId,
+    schedule,
+  });
+}
+
+/** The weeks of one profile, or of all that the caller sees. */
+export function getCookieBotProgress(
+  profileId: string | null,
+  weeks: number,
+): Promise<{ weeks: CookieBotWeek[] } | null> {
+  return invoke("get_cookie_bot_progress", { profileId, weeks });
 }
 
 /** Every site list this user has saved, most recently edited first. */

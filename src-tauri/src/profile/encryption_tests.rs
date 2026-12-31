@@ -1,8 +1,9 @@
 use super::*;
+use crate::test_secrets::{password, wrong_password};
 use tempfile::TempDir;
 
 fn make_key() -> [u8; 32] {
-  derive_profile_key("hunter2", &generate_salt()).unwrap()
+  derive_profile_key(&password(), &generate_salt()).unwrap()
 }
 
 #[test]
@@ -285,14 +286,14 @@ fn test_unlock_helper() {
   std::fs::write(plain.join("x"), b"data").unwrap();
 
   let salt = generate_salt();
-  let key = derive_profile_key("correct horse", &salt).unwrap();
+  let key = derive_profile_key(&password(), &salt).unwrap();
   encrypt_profile_dir(&key, &plain, &enc, &[]).unwrap();
 
   let id = uuid::Uuid::new_v4();
   drop_cached_key(&id);
-  assert!(unlock(id, "wrong", &salt, &enc).is_err());
+  assert!(unlock(id, &wrong_password(), &salt, &enc).is_err());
   assert!(!has_cached_key(&id));
-  assert!(unlock(id, "correct horse", &salt, &enc).is_ok());
+  assert!(unlock(id, &password(), &salt, &enc).is_ok());
   assert!(has_cached_key(&id));
   drop_cached_key(&id);
 }

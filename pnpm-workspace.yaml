@@ -1,19 +1,3 @@
-onlyBuiltDependencies:
-  - '@biomejs/biome'
-  - '@tailwindcss/oxide'
-  - better-sqlite3
-  - esbuild
-  - sharp
-  - sqlite3
-  - unrs-resolver
-
-# Dependency pins. Moved from package.json#pnpm.overrides — pnpm 11
-# no longer reads that field; settings live here now.
 overrides:
   # Keep the API used by plugins on the Rust crate's minor version.
   '@tauri-apps/api': '~2.13.0'
-
-allowBuilds:
-  '@parcel/watcher': false
-  sharp: true
-  unrs-resolver: true

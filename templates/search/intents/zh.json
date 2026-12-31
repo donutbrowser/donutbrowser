@@ -1,0 +1,946 @@
+{
+ "account-status-checker": [
+  "账号被封",
+  "账号受限",
+  "检查所有账号的警告"
+ ],
+ "check-multiple-gmail-accounts": [
+  "一次看完所有邮箱",
+  "未读邮件",
+  "哪些邮件要回"
+ ],
+ "platform-notices": [
+  "平台通知",
+  "违规警告"
+ ],
+ "warm-up-profile": [
+  "养号",
+  "新号预热",
+  "积累 Cookie"
+ ],
+ "signed-in-devices-check": [
+  "陌生设备",
+  "谁登录了我的账号",
+  "被盗号"
+ ],
+ "password-age-check": [
+  "旧密码",
+  "修改密码"
+ ],
+ "account-recovery-check": [
+  "登不上账号",
+  "两步验证"
+ ],
+ "payment-method-expiry": [
+  "信用卡过期",
+  "更新付款方式"
+ ],
+ "connected-apps-review": [
+  "取消应用授权",
+  "第三方服务"
+ ],
+ "team-access-review": [
+  "离职员工还有权限",
+  "用户权限"
+ ],
+ "account-profile-consistency": [
+  "统一简介",
+  "公司介绍写错"
+ ],
+ "subscription-renewals": [
+  "取消订阅",
+  "每月付什么钱",
+  "下次扣款"
+ ],
+ "storage-quota-check": [
+  "空间不足",
+  "邮箱满了",
+  "云盘满了"
+ ],
+ "login-alerts-review": [
+  "可疑登录",
+  "安全提醒"
+ ],
+ "post-to-multiple-accounts": [
+  "到处发布",
+  "图片发到所有账号",
+  "多平台同步发帖",
+  "群发"
+ ],
+ "content-calendar-posting": [
+  "内容日历",
+  "发布计划好的帖子"
+ ],
+ "auto-reply-comments": [
+  "回复评论",
+  "回复粉丝"
+ ],
+ "social-media-inbox": [
+  "私信汇总",
+  "所有消息在一处"
+ ],
+ "social-stats-table": [
+  "有多少粉丝",
+  "触达",
+  "社媒报告"
+ ],
+ "post-in-local-language": [
+  "翻译帖子",
+  "用其他语言发帖"
+ ],
+ "youtube-channel-stats": [
+  "频道订阅数",
+  "对比频道"
+ ],
+ "best-posts-report": [
+  "表现最好的帖子",
+  "什么内容受欢迎"
+ ],
+ "scheduled-posts-check": [
+  "定时帖子有错"
+ ],
+ "bio-link-check": [
+  "主页链接打不开"
+ ],
+ "mentions-and-tags": [
+  "谁标记了我",
+  "提到我"
+ ],
+ "hashtag-research": [
+  "好用的标签",
+  "热门话题标签"
+ ],
+ "competitor-social-tracker": [
+  "竞争对手发了什么"
+ ],
+ "trending-topics-by-country": [
+  "现在流行什么",
+  "热搜",
+  "爆款"
+ ],
+ "old-posts-cleanup": [
+  "删除旧帖",
+  "过期活动"
+ ],
+ "instagram-comments-to-excel": [
+  "导出 Instagram 评论",
+  "抽奖选中奖者"
+ ],
+ "marketplace-orders": [
+  "新订单",
+  "今天要发什么货",
+  "所有店铺的订单"
+ ],
+ "shop-daily-report": [
+  "昨天卖了多少",
+  "每日销售额"
+ ],
+ "amazon-account-health": [
+  "亚马逊会不会封店",
+  "卖家绩效"
+ ],
+ "amazon-buy-box-tracker": [
+  "谁抢了购物车",
+  "被跟卖"
+ ],
+ "amazon-buyer-messages": [
+  "回复买家",
+  "亚马逊客服"
+ ],
+ "product-review-replies": [
+  "回复商品差评",
+  "一星评价"
+ ],
+ "amazon-returns-report": [
+  "顾客为什么退货",
+  "退货率"
+ ],
+ "listing-problems": [
+  "商品被下架",
+  "商品不显示"
+ ],
+ "listing-quality-check": [
+  "优化标题",
+  "商品图片"
+ ],
+ "low-stock-alert": [
+  "库存不足",
+  "快卖完了",
+  "补货"
+ ],
+ "late-shipments": [
+  "还没发货的订单",
+  "发货延误"
+ ],
+ "payout-check": [
+  "什么时候打款",
+  "货款被冻结"
+ ],
+ "marketplace-fees-report": [
+  "平台佣金",
+  "销售费用"
+ ],
+ "marketplace-copycat-monitor": [
+  "盗用我的图片",
+  "假货",
+  "抄袭商品"
+ ],
+ "open-cases-and-claims": [
+  "买家开了纠纷",
+  "拒付",
+  "有期限的投诉"
+ ],
+ "listing-update-from-sheet": [
+  "批量改价",
+  "用 Excel 更新库存"
+ ],
+ "new-listing-from-sheet": [
+  "批量上架",
+  "导入商品"
+ ],
+ "listing-translation-check": [
+  "商品翻译不好"
+ ],
+ "product-questions": [
+  "买家提问没人回答"
+ ],
+ "best-sellers-list": [
+  "我店里卖得最好的"
+ ],
+ "category-bestseller-research": [
+  "在亚马逊卖什么",
+  "选品",
+  "细分市场"
+ ],
+ "missing-listings-check": [
+  "店里缺少的商品"
+ ],
+ "etsy-competitor-analysis": [
+  "分析 Etsy 同行",
+  "别的店卖多少"
+ ],
+ "search-ads-by-country": [
+  "谁在我的关键词上投广告"
+ ],
+ "ad-spend-report": [
+  "昨天的广告费",
+  "点击成本"
+ ],
+ "competitor-ads": [
+  "看竞品广告",
+  "广告资料库"
+ ],
+ "affiliate-link-checker": [
+  "联盟链接还能用吗",
+  "优惠已过期"
+ ],
+ "redirect-check-by-country": [
+  "这个链接跳到哪",
+  "按国家跳转"
+ ],
+ "disapproved-ads-checker": [
+  "广告未通过审核",
+  "广告被拒绝"
+ ],
+ "landing-page-checker": [
+  "测试落地页",
+  "广告后面的页面"
+ ],
+ "ad-spend-tracker": [
+  "超预算",
+  "广告预算还剩多少"
+ ],
+ "ad-account-billing": [
+  "广告扣款失败",
+  "广告账户余额"
+ ],
+ "search-term-review": [
+  "无效点击",
+  "否定关键词"
+ ],
+ "affiliate-commission-report": [
+  "联盟赚了多少"
+ ],
+ "affiliate-program-comparison": [
+  "哪个联盟计划佣金高"
+ ],
+ "brand-bidding-check": [
+  "对手用我的品牌名投广告"
+ ],
+ "ad-comments-check": [
+  "广告下的差评"
+ ],
+ "marketplace-sponsored-results": [
+  "竞品的赞助商品"
+ ],
+ "conversion-tracking-check": [
+  "像素没数据",
+  "转化丢失"
+ ],
+ "price-by-country": [
+  "哪个国家最便宜",
+  "海淘",
+  "全球价格"
+ ],
+ "subscription-price-by-country": [
+  "哪个国家订阅便宜",
+  "奈飞价格"
+ ],
+ "app-store-price-by-country": [
+  "应用在哪国便宜",
+  "内购"
+ ],
+ "shipping-cost-by-country": [
+  "国际运费",
+  "关税"
+ ],
+ "stock-by-country": [
+  "哪个国家有货"
+ ],
+ "competitor-price-tracker": [
+  "对手降价了",
+  "我是不是太贵",
+  "监控价格"
+ ],
+ "amazon-price-tracker": [
+  "亚马逊历史价格",
+  "等降价"
+ ],
+ "price-drop-alert": [
+  "便宜了通知我",
+  "打折",
+  "促销"
+ ],
+ "back-in-stock-alert": [
+  "补货通知",
+  "售罄",
+  "我的尺码有货"
+ ],
+ "map-price-monitor": [
+  "低于建议零售价的店",
+  "乱价"
+ ],
+ "cheapest-shop-finder": [
+  "哪里买最便宜",
+  "对比网店"
+ ],
+ "grocery-price-comparison": [
+  "最便宜的超市",
+  "食品价格",
+  "购物清单"
+ ],
+ "coupon-code-check": [
+  "能用的优惠码",
+  "优惠券"
+ ],
+ "marketplace-listing-alerts": [
+  "二手货",
+  "附近的闲置",
+  "旧家具"
+ ],
+ "product-comparison-table": [
+  "该买哪个",
+  "对比两款"
+ ],
+ "tariff-comparison": [
+  "换电力公司",
+  "手机套餐",
+  "车险",
+  "宽带"
+ ],
+ "wishlist-price-check": [
+  "心愿单打折"
+ ],
+ "new-product-watch": [
+  "店里的新品",
+  "新系列"
+ ],
+ "used-car-price-tracker": [
+  "二手汽车",
+  "车价合理吗"
+ ],
+ "domain-price-comparison": [
+  "便宜的域名"
+ ],
+ "hotel-price-by-country": [
+  "从别国看酒店更便宜"
+ ],
+ "flight-price-by-country": [
+  "从别国买机票"
+ ],
+ "flight-price-alert": [
+  "特价机票",
+  "机票降价"
+ ],
+ "hotel-rate-parity": [
+  "我的酒店在 Booking 更便宜"
+ ],
+ "hotel-shortlist": [
+  "住哪里",
+  "好酒店",
+  "住宿"
+ ],
+ "holiday-rental-search": [
+  "度假公寓",
+  "带泳池的房子",
+  "民宿"
+ ],
+ "car-rental-compare": [
+  "租车"
+ ],
+ "train-ticket-compare": [
+  "火车票",
+  "坐火车",
+  "高铁"
+ ],
+ "visa-requirements": [
+  "需要签证吗",
+  "入境规定"
+ ],
+ "trip-itinerary-from-mail": [
+  "行程",
+  "汇总旅行预订"
+ ],
+ "restaurant-table-watch": [
+  "订位",
+  "客满的餐厅",
+  "晚餐"
+ ],
+ "event-ticket-watch": [
+  "演唱会门票",
+  "预售",
+  "球票"
+ ],
+ "baggage-fee-comparison": [
+  "手提行李",
+  "行李箱费用"
+ ],
+ "google-rank-by-country": [
+  "我的网站排第几",
+  "谷歌排位",
+  "搜索首页"
+ ],
+ "google-results-by-country": [
+  "谷歌在别国显示什么"
+ ],
+ "local-rank-check": [
+  "在地图上被找到",
+  "本地 SEO",
+  "附近"
+ ],
+ "youtube-rank-by-country": [
+  "我的视频在 YouTube 搜索里"
+ ],
+ "app-store-rank-by-country": [
+  "应用在商店里的排名"
+ ],
+ "marketplace-search-rank": [
+  "商品在亚马逊搜索里的位置"
+ ],
+ "search-suggestions-by-country": [
+  "大家搜什么",
+  "自动补全"
+ ],
+ "keyword-ideas-by-country": [
+  "找关键词",
+  "搜索量"
+ ],
+ "ai-answer-mentions": [
+  "ChatGPT 会推荐我们吗",
+  "AI 里的曝光"
+ ],
+ "featured-snippet-check": [
+  "精选摘要",
+  "第零位"
+ ],
+ "search-console-report": [
+  "谷歌点击",
+  "流量下降"
+ ],
+ "indexed-pages-check": [
+  "谷歌搜不到我的页面",
+  "未收录"
+ ],
+ "meta-tags-check": [
+  "标题太长",
+  "缺少描述"
+ ],
+ "seo-audit-prompt": [
+  "页面为什么没有排名",
+  "改进文章"
+ ],
+ "web-page-to-table": [
+  "抓取网站数据",
+  "把列表复制到 Excel",
+  "爬虫"
+ ],
+ "company-list-enrichment": [
+  "补全公司资料",
+  "员工人数"
+ ],
+ "google-maps-to-excel": [
+  "附近的商家",
+  "电话和地址",
+  "找客户"
+ ],
+ "directory-to-sheet": [
+  "企业名录",
+  "黄页"
+ ],
+ "supplier-catalog-to-table": [
+  "批发价",
+  "找厂家",
+  "起订量"
+ ],
+ "exhibitor-list-to-excel": [
+  "展会参展商",
+  "展会客户"
+ ],
+ "download-all-pdfs-from-website": [
+  "下载所有文件",
+  "说明书"
+ ],
+ "product-review-analysis": [
+  "顾客不满意什么",
+  "总结评价"
+ ],
+ "youtube-comments-to-excel": [
+  "导出 YouTube 评论",
+  "观众问什么"
+ ],
+ "app-reviews-by-country": [
+  "用户怎么评价应用"
+ ],
+ "news-by-country": [
+  "外国媒体",
+  "头条",
+  "新闻"
+ ],
+ "competitor-analysis-prompt": [
+  "和竞争对手比较",
+  "市场分析"
+ ],
+ "pricing-page-table": [
+  "对手收多少钱",
+  "价目表"
+ ],
+ "fact-check-list": [
+  "是真的吗",
+  "核实说法",
+  "假新闻",
+  "辟谣"
+ ],
+ "research-brief": [
+  "了解一个主题",
+  "带来源的总结"
+ ],
+ "forum-thread-summary": [
+  "总结长帖",
+  "论坛的看法"
+ ],
+ "press-coverage-list": [
+  "谁报道了我们",
+  "媒体报道"
+ ],
+ "event-list": [
+  "会议",
+  "周末有什么活动",
+  "展会"
+ ],
+ "funding-search": [
+  "补贴",
+  "政府资助",
+  "创业资金"
+ ],
+ "trademark-check": [
+  "名字能不能用",
+  "注册商标"
+ ],
+ "company-register-lookup": [
+  "公司是真的吗",
+  "工商信息",
+  "法人"
+ ],
+ "return-policy-comparison": [
+  "多久内可以退",
+  "退款条件"
+ ],
+ "menu-price-comparison": [
+  "别家的披萨多少钱",
+  "餐厅价格"
+ ],
+ "google-reviews-to-excel": [
+  "导出谷歌评价"
+ ],
+ "website-change-monitor": [
+  "网页变了通知我",
+  "监控网站"
+ ],
+ "page-word-alert": [
+  "出现某个词就提醒"
+ ],
+ "competitor-website-monitor": [
+  "竞争对手有什么新动作"
+ ],
+ "terms-of-service-tracker": [
+  "条款改了什么",
+  "隐私政策"
+ ],
+ "job-posting-tracker": [
+  "哪些公司在招人",
+  "新职位"
+ ],
+ "reddit-keyword-monitor": [
+  "有人在 Reddit 找工具"
+ ],
+ "brand-mention-monitoring": [
+  "别人怎么说我们",
+  "网上口碑",
+  "舆情"
+ ],
+ "review-score-monitor": [
+  "评分下降",
+  "星级"
+ ],
+ "tender-alerts": [
+  "招标",
+  "政府采购",
+  "投标"
+ ],
+ "instagram-shadowban-check": [
+  "没人看到我的帖子",
+  "流量骤降",
+  "被限流"
+ ],
+ "status-page-check": [
+  "服务宕机",
+  "故障"
+ ],
+ "domain-expiry-check": [
+  "域名快到期",
+  "续费域名"
+ ],
+ "similar-domain-watch": [
+  "冒用我们名字的假网站",
+  "钓鱼"
+ ],
+ "changelog-tracker": [
+  "新版本",
+  "软件更新"
+ ],
+ "regulation-watch": [
+  "新法律",
+  "政策变化"
+ ],
+ "appointment-slot-watch": [
+  "抢号",
+  "挂号",
+  "护照预约"
+ ],
+ "parcel-tracking": [
+  "包裹在哪",
+  "查快递",
+  "物流"
+ ],
+ "new-video-alert": [
+  "频道的新视频"
+ ],
+ "checkout-by-country": [
+  "国外客户能付款吗",
+  "测试购物车"
+ ],
+ "cookie-banner-checker": [
+  "Cookie 提示合法吗",
+  "GDPR",
+  "同意"
+ ],
+ "website-block-check": [
+  "国外打不开网站",
+  "被屏蔽"
+ ],
+ "page-speed-by-country": [
+  "网站很慢",
+  "加载时间"
+ ],
+ "language-version-check": [
+  "网站漏翻译",
+  "语言混杂"
+ ],
+ "email-delivery-check": [
+  "我的邮件进垃圾箱",
+  "订阅邮件收不到"
+ ],
+ "website-qa-checklist": [
+  "上线前检查网站",
+  "找 bug"
+ ],
+ "sign-up-form-test": [
+  "用户注册不了"
+ ],
+ "release-smoke-test": [
+  "更新后哪里坏了"
+ ],
+ "broken-link-checker": [
+  "打不开的链接",
+  "404 错误",
+  "失效链接"
+ ],
+ "contact-form-test": [
+  "收不到询盘",
+  "表单发不出去"
+ ],
+ "accessibility-check": [
+  "给盲人用的网站",
+  "无障碍"
+ ],
+ "website-proofreading": [
+  "错字",
+  "校对文章",
+  "语法"
+ ],
+ "link-preview-check": [
+  "分享时图片不对",
+  "微信预览"
+ ],
+ "legal-pages-check": [
+  "缺少隐私政策"
+ ],
+ "download-invoices-from-portals": [
+  "收集所有收据",
+  "给会计的发票",
+  "缺少的发票"
+ ],
+ "amazon-invoices-download": [
+  "亚马逊发票报税"
+ ],
+ "expense-table": [
+  "钱花在哪",
+  "差旅费",
+  "报销"
+ ],
+ "unpaid-invoice-check": [
+  "谁没付钱",
+  "应收账款",
+  "催款"
+ ],
+ "bank-statement-download": [
+  "银行流水"
+ ],
+ "cloud-cost-report": [
+  "AWS 账单为什么这么高",
+  "服务器费用"
+ ],
+ "fill-web-form-from-excel": [
+  "自动填表",
+  "录入数据"
+ ],
+ "crm-update-from-sheet": [
+  "把联系人导入 CRM",
+  "更新客户"
+ ],
+ "sheet-cleanup": [
+  "去重",
+  "整理 Excel"
+ ],
+ "calendar-week-overview": [
+  "这周有什么安排",
+  "会议"
+ ],
+ "unsubscribe-newsletters": [
+  "不想收广告邮件",
+  "退订",
+  "邮件太多"
+ ],
+ "email-attachments-download": [
+  "保存附件"
+ ],
+ "supplier-order-status": [
+  "供应商的货到哪了"
+ ],
+ "vat-number-check": [
+  "VAT 税号有效吗"
+ ],
+ "amazon-order-history-to-excel": [
+  "我在亚马逊花了多少",
+  "购买记录"
+ ],
+ "support-ticket-triage": [
+  "哪个客户最急",
+  "整理客户咨询"
+ ],
+ "google-review-reply": [
+  "回复谷歌评价",
+  "顾客不满",
+  "差评",
+  "投诉"
+ ],
+ "order-status-replies": [
+  "顾客问货到哪了"
+ ],
+ "refund-request-list": [
+  "顾客要求退款"
+ ],
+ "translated-support-replies": [
+  "顾客用外语写信"
+ ],
+ "follow-up-reminders": [
+  "没人回复",
+  "提醒对方",
+  "跟进"
+ ],
+ "faq-from-tickets": [
+  "常见问题",
+  "写 FAQ"
+ ],
+ "customer-feedback-table": [
+  "顾客想要什么",
+  "分析反馈"
+ ],
+ "help-center-check": [
+  "过时的帮助文章"
+ ],
+ "job-search-table": [
+  "求职",
+  "招聘信息",
+  "换工作",
+  "岗位"
+ ],
+ "remote-jobs-by-country": [
+  "在家办公",
+  "远程工作"
+ ],
+ "job-application-status": [
+  "公司回复了吗",
+  "面试"
+ ],
+ "job-application-form": [
+  "自动投简历",
+  "填写简历"
+ ],
+ "salary-research": [
+  "能赚多少",
+  "工资",
+  "薪水"
+ ],
+ "company-research-prompt": [
+  "准备面试",
+  "了解一家公司"
+ ],
+ "job-ad-visibility": [
+  "没人应聘我们的职位"
+ ],
+ "freelance-project-search": [
+  "自由职业接单",
+  "兼职"
+ ],
+ "property-listings-to-table": [
+  "卖房",
+  "房源列表",
+  "买房"
+ ],
+ "rental-listing-alert": [
+  "找房子",
+  "出租公寓",
+  "单间"
+ ],
+ "property-price-reductions": [
+  "降价的房子"
+ ],
+ "rent-price-by-area": [
+  "房租多少",
+  "便宜的地段"
+ ],
+ "property-ad-check": [
+  "有人看我的房产广告吗"
+ ],
+ "host-calendar-check": [
+  "空房夜",
+  "重复预订",
+  "房客"
+ ],
+ "business-listing-check": [
+  "网上营业时间错了",
+  "商家信息"
+ ],
+ "opening-hours-table": [
+  "几点关门",
+  "星期天开吗"
+ ],
+ "local-service-comparison": [
+  "找水管工",
+  "附近的师傅",
+  "好牙医"
+ ],
+ "course-deadlines": [
+  "作业",
+  "这周要交什么"
+ ],
+ "grades-overview": [
+  "我的成绩",
+  "平均分"
+ ],
+ "course-comparison": [
+  "零基础网课",
+  "学习"
+ ],
+ "paper-search": [
+  "学术论文",
+  "文献",
+  "研究"
+ ],
+ "scholarship-search": [
+  "学费",
+  "留学资助"
+ ],
+ "reading-list-from-course": [
+  "课程用书",
+  "要读什么"
+ ],
+ "exam-dates-check": [
+  "什么时候考试",
+  "考试报名"
+ ],
+ "library-loan-check": [
+  "还书",
+  "图书馆"
+ ],
+ "citation-check": [
+  "检查参考文献",
+  "虚构的来源"
+ ],
+ "proxy-fingerprint-match": [
+  "配置文件像真的吗",
+  "时区和 IP 不一致"
+ ],
+ "still-signed-in": [
+  "是不是掉线了",
+  "哪些账号要重新登录"
+ ],
+ "block-and-captcha-check": [
+  "网站封锁我",
+  "拒绝访问"
+ ],
+ "dns-webrtc-leak-check": [
+  "真实 IP 会不会暴露",
+  "IP 泄漏",
+  "测试 VPN"
+ ],
+ "ip-reputation-check": [
+  "IP 在黑名单",
+  "代理不好"
+ ],
+ "ip-location-comparison": [
+  "网站显示别的城市"
+ ],
+ "connection-speed-check": [
+  "代理很慢",
+  "网速"
+ ],
+ "site-language-check": [
+  "网站语言不对",
+  "货币不对"
+ ],
+ "profile-inventory": [
+  "这个配置文件里有哪些账号"
+ ]
+}

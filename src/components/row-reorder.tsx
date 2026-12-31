@@ -22,7 +22,13 @@ export function reorderStep(
   return event.key === back ? -1 : event.key === on ? 1 : null;
 }
 
-/** The row of `scope` under a point, unless it is one being moved. */
+/** What a drag can drop between: table rows, or the tiles of a grid. */
+const DROP_ITEMS = "tr[data-table-row], [data-slot='profile-tile']";
+
+/**
+ * The row or tile of `scope` under a point, unless it is one being moved.
+ * Tiles follow each other from left to right, so their gaps are at the sides.
+ */
 export function rowDropAt(
   x: number,
   y: number,
@@ -31,12 +37,18 @@ export function rowDropAt(
 ): RowDrop | null {
   const element = document
     .elementFromPoint(x, y)
-    ?.closest<HTMLElement>("tr[data-table-row]");
-  const id = element?.dataset.tableRow;
+    ?.closest<HTMLElement>(DROP_ITEMS);
+  const id = element?.dataset.tableRow ?? element?.dataset.profileId;
   if (!element || !id || moving.has(id) || !scope.contains(element))
     return null;
   const rect = element.getBoundingClientRect();
-  return { element, id, after: y > rect.top + rect.height / 2 };
+  return {
+    element,
+    id,
+    after: element.matches("tr")
+      ? y > rect.top + rect.height / 2
+      : x > rect.left + rect.width / 2,
+  };
 }
 
 /** Moves the line that shows the gap from one row edge to the next. */

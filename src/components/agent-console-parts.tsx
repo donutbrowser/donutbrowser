@@ -223,10 +223,7 @@ export function SetupPanel({
         className,
       )}
     >
-      <span
-        aria-hidden="true"
-        className="grid size-12 place-items-center rounded-2xl bg-foreground/5 text-muted-foreground [&>svg]:size-5"
-      >
+      <span aria-hidden="true" className="text-muted-foreground [&>svg]:size-6">
         {icon}
       </span>
       <h3 className="text-sm font-medium text-foreground">{title}</h3>

@@ -13,6 +13,39 @@
     user.entitlements.agent = true;
     user.entitlements.scheduledAutomation = true;
   }
+  if (options.shops || options.places) {
+    // Six more shops, each in its own country, before the other profiles.
+    const model = data.profiles[0];
+    const extra = [
+      ["DE", "px-ber", "macos", "Berlin"],
+      ["FR", "px-par", "windows", "Paris"],
+      ["JP", "px-tok", "windows", "Tokyo"],
+      ["CA", "px-tor", "macos", "Toronto"],
+      ["ES", "px-mad", "windows", "Madrid"],
+      ["AU", "px-syd", "macos", "Sydney"],
+    ];
+    for (const [code, proxyId, , city] of extra) {
+      if (data.proxies.some((proxy) => proxy.id === proxyId)) continue;
+      data.proxies.push({
+        ...data.proxies[0],
+        id: proxyId,
+        name: city,
+        geo_country: code,
+        geo_city: city,
+      });
+    }
+    data.profiles.splice(
+      2,
+      0,
+      ...extra.map(([code, proxyId, os], n) => ({
+        ...model,
+        id: `5d0a01${n}0-41c2-4e6b-8a1f-0000000001${n}0`,
+        name: `Shop · ${code}`,
+        proxy_id: proxyId,
+        wayfern_config: { os },
+      })),
+    );
+  }
   const id = (name) =>
     data.profiles.find((profile) => profile.name === name)?.id;
   const nowMs = Date.now();
@@ -20,17 +53,67 @@
   const emit = (event, payload) => window.__clipEmit?.(event, payload);
 
   // Pages the agent looks at, drawn as SVG.
-  const ink = "#1f2430";
-  const soft = "#8a93a6";
-  const line = (x, y, w, color = "#e4e7ee", h = 8) =>
+  // Dark pages: a drawn page never glares beside the app.
+  const ink = "#f4f4f5";
+  const soft = "#a1a1aa";
+  const block = "#2b2b30";
+  const line = (x, y, w, color = "#3f3f46", h = 8) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${color}"/>`;
   const text = (x, y, value, size = 13, color = ink, weight = 500) =>
     `<text x="${x}" y="${y}" font-family="-apple-system,Segoe UI,Helvetica,Arial" font-size="${size}" font-weight="${weight}" fill="${color}">${value}</text>`;
-  const frame = (host, body) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#ffffff"/><rect width="640" height="34" fill="#f3f4f7"/>${line(14, 13, 8, "#ff5f57", 8)}${line(28, 13, 8, "#febc2e", 8)}${line(42, 13, 8, "#28c840", 8)}<rect x="120" y="8" width="400" height="18" rx="9" fill="#ffffff"/>${text(136, 21, host, 10, soft, 400)}${body}</svg>`;
+  const box = (x, y, w, h, r = 10, color = block) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${color}"/>`;
+  const frame = (body) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#1d1d20"/>${body}</svg>`;
+  /** A shop's order list; `mark` is the row the agent reads. */
+  const orders = (shop, rows, mark) =>
+    frame(
+      `${box(0, 0, 148, 400, 0, "#232327")}${text(20, 36, shop, 15, ink, 700)}${[
+        0, 1, 2, 3, 4,
+      ]
+        .map((n) =>
+          line(
+            20,
+            72 + n * 30,
+            [70, 88, 60, 96, 74][n],
+            n === 1 ? "#a1a1aa" : "#3f3f46",
+          ),
+        )
+        .join("")}${text(176, 44, "Orders", 24, ink, 700)}${rows
+        .map(
+          ([id, name, state], n) =>
+            `${box(176, 66 + n * 62, 436, 52, 10, n === mark ? "#3b3b41" : block)}${text(194, 97 + n * 62, id, 15, ink, 600)}${text(268, 97 + n * 62, name, 15, "#d4d4d8", 400)}${text(488, 97 + n * 62, state, 14, state === "Paid" ? soft : ink, state === "Paid" ? 400 : 700)}`,
+        )
+        .join("")}`,
+    );
+  /** One order with its address and a button. */
+  const order = (shop, id, note) =>
+    frame(
+      `${text(32, 40, shop, 15, soft, 600)}${text(32, 84, `Order ${id}`, 26, ink, 700)}${box(32, 104, 372, 166, 14)}${box(52, 122, 72, 72, 10, "#3b3b41")}${line(144, 132, 180, "#71717a", 10)}${line(144, 156, 120)}${line(52, 216, 300)}${line(52, 240, 240)}${box(424, 104, 184, 166, 14)}${text(442, 140, "Shipping", 15, ink, 700)}${text(442, 172, note, 14, ink, 400)}${line(442, 200, 130)}${line(442, 222, 96)}${box(458, 56, 150, 38, 10, "#3b3b41")}${text(484, 80, "Contact buyer", 14, ink, 600)}`,
+    );
+  /** A shop's front desk: sales by day and two totals. */
+  const desk = (shop, bars) =>
+    frame(
+      `${text(32, 44, shop, 24, ink, 700)}${[0, 1, 2]
+        .map(
+          (n) =>
+            `${box(32 + n * 196, 68, 180, 84, 12)}${line(50 + n * 196, 90, 70)}${text(50 + n * 196, 134, ["12", "3", "€418"][n], 26, ink, 700)}`,
+        )
+        .join("")}${box(32, 170, 576, 200, 14)}${bars
+        .map((h, n) =>
+          box(
+            60 + n * 54,
+            346 - h,
+            30,
+            h,
+            5,
+            n === bars.length - 1 ? "#d4d4d8" : "#52525b",
+          ),
+        )
+        .join("")}`,
+    );
   const PAGES = {
     ipinfo: frame(
-      "ipinfo.io/json",
       [
         ["ip", "192.0.2.204"],
         ["city", "Toronto"],
@@ -41,60 +124,71 @@
       ]
         .map(
           ([key, value], index) =>
-            text(40, 80 + index * 28, `"${key}":`, 15, "#a1408a", 500) +
-            text(150, 80 + index * 28, `"${value}",`, 15, "#2a7a3f", 500),
+            text(56, 92 + index * 38, `"${key}":`, 19, soft, 400) +
+            text(190, 92 + index * 38, `"${value}",`, 19, ink, 500),
         )
-        .join("") + text(24, 60, "{", 15, ink, 500),
+        .join("") + text(32, 56, "{", 19, ink, 400),
     ),
-    shop: frame(
-      "shop.example.com/orders",
-      `${text(32, 70, "Orders", 20, ink, 700)}${[0, 1, 2, 3, 4]
-        .map(
-          (row) =>
-            `<rect x="32" y="${92 + row * 56}" width="576" height="46" rx="10" fill="#f6f7fa"/>${text(48, 120 + row * 56, `#10${42 + row}`, 13, ink, 600)}${line(120, 112 + row * 56, 180)}${text(500, 120 + row * 56, row === 1 ? "Needs address" : "Shipped", 12, row === 1 ? "#b7791f" : "#2f855a", 600)}`,
-        )
-        .join("")}`,
+    shop: orders(
+      "Northbay",
+      [
+        ["#1042", "Ana Costa", "Paid"],
+        ["#1043", "R. Haas", "No address"],
+        ["#1044", "Mia Lind", "Paid"],
+        ["#1045", "Jon Berg", "Paid"],
+        ["#1046", "K. Abe", "Paid"],
+      ],
+      1,
     ),
     social: frame(
-      "social.example.net/notifications",
-      `${text(32, 70, "Comments", 20, ink, 700)}${[0, 1, 2]
+      `${text(40, 56, "Comments", 24, ink, 700)}${[0, 1, 2]
         .map(
           (row) =>
-            `<circle cx="52" cy="${112 + row * 88}" r="16" fill="#dfe6f6"/>${line(80, 100 + row * 88, 140, "#c9d1e3")}${line(80, 118 + row * 88, 420)}${line(80, 134 + row * 88, 300)}`,
+            `${box(40, 80 + row * 100, 560, 86, 14)}<circle cx="80" cy="${123 + row * 100}" r="18" fill="#52525b"/>${line(114, 106 + row * 100, 120, "#a1a1aa")}${line(114, 128 + row * 100, 420)}${line(114, 146 + row * 100, 300)}`,
         )
         .join("")}`,
     ),
     news: frame(
-      "news.example.org",
-      `${text(32, 74, "Morning briefing", 22, ink, 700)}<rect x="32" y="94" width="360" height="170" rx="12" fill="#e9edf5"/>${[
+      `${text(40, 60, "Morning briefing", 26, ink, 700)}${box(40, 84, 350, 170, 14)}${[
         0, 1, 2, 3, 4, 5,
       ]
-        .map((row) => line(412, 100 + row * 26, 196 - (row % 3) * 30))
+        .map((row) => line(412, 94 + row * 28, 188 - (row % 3) * 30))
         .join(
           "",
-        )}${[0, 1, 2].map((row) => line(32, 288 + row * 24, 540 - row * 90)).join("")}`,
+        )}${[0, 1, 2, 3].map((row) => line(40, 284 + row * 26, 540 - row * 70)).join("")}`,
     ),
     prices: frame(
-      "store.example.com/search?q=headphones",
-      `${text(32, 70, "Headphones", 20, ink, 700)}${[0, 1, 2]
+      `${text(40, 56, "Headphones", 24, ink, 700)}${[0, 1, 2]
         .map(
           (col) =>
-            `<rect x="${32 + col * 196}" y="92" width="180" height="120" rx="12" fill="#eef1f6"/>${line(32 + col * 196, 226, 140)}${text(32 + col * 196, 262, ["€89", "€104", "€131"][col], 16, ink, 700)}`,
+            `${box(40 + col * 190, 80, 176, 150, 14)}${line(40 + col * 190, 250, 130)}${text(40 + col * 190, 300, ["€89", "€104", "€131"][col], 24, ink, 700)}`,
         )
         .join("")}`,
     ),
   };
-  const shot = (page) => ({
-    image: `data:image/svg+xml;utf8,${encodeURIComponent(PAGES[page])}`,
-    host: {
-      ipinfo: "ipinfo.io",
-      shop: "shop.example.com",
-      social: "social.example.net",
-      news: "news.example.org",
-      prices: "store.example.com",
-    }[page],
-  });
+  const HOSTS = {
+    ipinfo: "ipinfo.io",
+    shop: "northbay.example",
+    social: "social.example.net",
+    news: "news.example.org",
+    prices: "store.example.com",
+  };
+  /** A page and its address. */
+  const shot = (page) => {
+    const own = typeof page === "string" ? null : page;
+    return {
+      image: `data:image/svg+xml;utf8,${encodeURIComponent(own ? own.svg : PAGES[page])}`,
+      host: own ? own.host : HOSTS[page],
+    };
+  };
   const pageOf = new Map();
+  /** A place on the page, 0 to 1 from the top left, as a step names it. */
+  const point = (x, y) => ({
+    x: Math.round(x * 1280),
+    y: Math.round(y * 800),
+    width: 1280,
+    height: 800,
+  });
 
   const step = (index, kind, value, url, at) => ({
     index,
@@ -116,7 +210,8 @@
     approval: null,
     result,
     error: null,
-    creditsUsed: steps.length * 7,
+    creditsUsed: steps.length * 2,
+    creditUnit: 2,
     startedAt: nowMs - 9 * MIN,
     finishedAt: status === "done" ? nowMs - 6 * MIN : null,
     ...extra,
@@ -141,7 +236,7 @@
               0,
               "act",
               "Opening the orders page",
-              "https://shop.example.com/orders",
+              "https://northbay.example/orders",
               nowMs - 45 * MIN,
             ),
             step(
@@ -152,8 +247,8 @@
               nowMs - 44 * MIN,
             ),
           ],
-          "**5 orders** today. Order #1043 needs a shipping address; the rest are shipped.",
-          { finishedAt: nowMs - 40 * MIN },
+          "**5 orders** today. Order #1043 needs a shipping address. The rest are shipped.",
+          { startedAt: nowMs - 41 * MIN, finishedAt: nowMs - 40 * MIN },
         ),
       ],
     },
@@ -185,7 +280,7 @@
             ),
           ],
           MATCH,
-          { finishedAt: nowMs - 25 * MIN },
+          { startedAt: nowMs - 27 * MIN, finishedAt: nowMs - 25 * MIN },
         ),
       ],
     },
@@ -226,6 +321,17 @@
   pageOf.set(id("Shop · US"), "shop");
   pageOf.set(id("Ads 01"), "ipinfo");
 
+  // The task the page is shown with: eight shops, one result table.
+  const SHOPS = [
+    ["Shop · US", "Northbay", "northbay.example", 5, "1 without address"],
+    ["Shop · UK", "Fernhill", "fernhill.example", 2, "None"],
+    ["Shop · DE", "Kontor 9", "kontor9.example", 7, "2 refund requests"],
+    ["Shop · FR", "Maison Lune", "maisonlune.example", 1, "None"],
+    ["Shop · JP", "Kumo Goods", "kumo.example", 4, "None"],
+    ["Shop · CA", "Tall Pine", "tallpine.example", 0, "None"],
+    ["Shop · ES", "Azahar", "azahar.example", 3, "1 late parcel"],
+    ["Shop · AU", "Saltbush", "saltbush.example", 1, "None"],
+  ];
   const task = (name, status, extra = {}) => ({
     profileId: id(name),
     taskId: `task-run-${id(name)}`,
@@ -289,14 +395,15 @@
       nowMs,
     ),
     stepCount: n + 1,
-    creditsUsed: (n + 1) * 7,
+    creditsUsed: (n + 1) * 2,
+    pointer: point(0.3 + (n % 4) * 0.12, 0.35 + (n % 3) * 0.15),
   });
   batch.tasks = [
     task("Shop · UK", "done", {
       result: RESULTS[0],
       finishedAt: nowMs - 2 * MIN,
       stepCount: 6,
-      creditsUsed: 42,
+      creditsUsed: 9,
     }),
     task("Ads 02", "running", reading("Ads 02", 3)),
     task("Social · Brand", "running", reading("Social · Brand", 1)),
@@ -305,6 +412,7 @@
       approval: {
         approvalId: "ap-1",
         question: "The site asks to accept cookies. Accept them?",
+        kind: "approval",
       },
     }),
     task("Market research", "running", reading("Market research", 0)),
@@ -333,6 +441,139 @@
     }
     return tally;
   };
+  if (options.shops) {
+    const over = options.shops === "result";
+    // Where each shop is at the start of the picture.
+    const now = [
+      ["done"],
+      ["done"],
+      [
+        "running",
+        "Opens the refund request of order #2207",
+        (shop) => order(shop, "#2207", "Refund asked"),
+        { x: 0.9, y: 0.2 },
+      ],
+      [
+        "running",
+        "Reads the orders of the last 24 hours",
+        (shop) =>
+          orders(
+            shop,
+            [
+              ["#318", "Léa Petit", "Paid"],
+              ["#317", "Hugo M.", "Sent"],
+              ["#316", "C. Roux", "Sent"],
+              ["#315", "Inès D.", "Sent"],
+            ],
+            0,
+          ),
+        { x: 0.62, y: 0.25 },
+      ],
+      [
+        "needs_approval",
+        "Signs in to the seller page",
+        (shop) => desk(shop, [60, 92, 48, 110, 84, 130, 72, 118, 96, 140]),
+        null,
+        "Kumo Goods wants a code from your phone. Which code did you get?",
+      ],
+      [
+        "running",
+        "Opens the orders",
+        (shop) => desk(shop, [80, 52, 98, 70, 120, 66, 104, 88, 132, 60]),
+        { x: 0.12, y: 0.32 },
+      ],
+      [
+        "running",
+        "Checks the parcel of order #764",
+        (shop) => order(shop, "#764", "2 days late"),
+        { x: 0.76, y: 0.42 },
+      ],
+      ["queued"],
+    ];
+    Object.assign(batch, {
+      id: "run-shops",
+      prompt: "Check my shops for new orders",
+      startUrl: null,
+      concurrency: 6,
+      createdAt: nowMs - 134_000,
+      finished: over,
+      columns: [
+        { name: "New orders", type: "number" },
+        { name: "Problems", type: "text" },
+      ],
+      tasks: SHOPS.map(([name, shop, host, count, problems], n) => {
+        const [status, words, page, pointer, question] = now[n];
+        const done = over || status === "done";
+        if (page)
+          pageOf.set(id(name), {
+            svg: page(shop),
+            host,
+          });
+        return task(name, done ? "done" : status, {
+          lastStep: words
+            ? step(4 + n, "act", words, `https://${host}/orders`, nowMs - 4000)
+            : null,
+          stepCount: status === "queued" ? 0 : 4 + n,
+          creditsUsed: status === "queued" ? 0 : 3 + (n % 3),
+          pointer: pointer ? point(pointer.x, pointer.y) : null,
+          result: done ? `${count} new orders. ${problems}.` : null,
+          data: done ? { "New orders": count, Problems: problems } : null,
+          startedAt: nowMs - 130_000,
+          finishedAt: done ? nowMs - 20_000 + n * 1000 : null,
+          approval:
+            question && !done
+              ? { approvalId: "ap-shop", question, kind: "question" }
+              : null,
+        });
+      }),
+    });
+  }
+  // A finished list: many rows for each profile.
+  if (options.places) {
+    const PLACES = {
+      "Shop · DE": [
+        ["Blume & Bean", "Kastanienallee 41, Berlin", 4.7, 812],
+        ["Rösterei Nord", "Torstraße 129, Berlin", 4.6, 1240],
+        ["Café Morgenrot", "Oderberger Str. 8, Berlin", 4.4, 356],
+        ["Hafen Kaffee", "Reichenberger Str. 60, Berlin", 4.8, 298],
+        ["Kleine Pause", "Weserstraße 17, Berlin", 4.5, 174],
+      ],
+      "Shop · FR": [
+        ["Atelier Moka", "12 Rue des Martyrs, Paris", 4.6, 933],
+        ["Le Petit Grain", "7 Rue Oberkampf, Paris", 4.3, 415],
+        ["Café du Canal", "88 Quai de Valmy, Paris", 4.5, 1507],
+        ["Maison Noisette", "23 Rue Saint-Maur, Paris", 4.9, 262],
+      ],
+    };
+    Object.assign(batch, {
+      id: "run-places",
+      prompt: "List the cafés of the city on the map",
+      startUrl: null,
+      createdAt: nowMs - 190_000,
+      finished: true,
+      columns: [
+        { name: "Name", type: "text" },
+        { name: "Address", type: "text" },
+        { name: "Rating", type: "number" },
+        { name: "Reviews", type: "number" },
+      ],
+      tasks: Object.entries(PLACES).map(([name, places], n) =>
+        task(name, "done", {
+          stepCount: 14 + n,
+          creditsUsed: 9 + n,
+          result: "The cafés are in the table.",
+          data: places.map(([place, address, rating, reviews]) => ({
+            Name: place,
+            Address: address,
+            Rating: rating,
+            Reviews: reviews,
+          })),
+          startedAt: nowMs - 188_000,
+          finishedAt: nowMs - 40_000 + n * 1000,
+        }),
+      ),
+    });
+  }
   batch.tally = tallyOf(batch.tasks);
 
   const day = (offset, hour) => {
@@ -358,7 +599,7 @@
         cron: "0 9 * * *",
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
-      maxCreditsPerRun: 200,
+      maxCreditsPerRun: 20,
       concurrency: 2,
       enabled: true,
       nextRunAt: new Date(day(-1, 9)).toISOString(),
@@ -407,6 +648,8 @@
   const routineRuns = [0, 1, 2, 3].flatMap((offset) =>
     routines[0].profileIds.map((profileId) => {
       const name = data.profiles.find((p) => p.id === profileId).name;
+      // By the age, not the hour: today's 9:00 may still be ahead.
+      const ranAt = nowMs - (6 + offset * 24) * 60 * MIN;
       const failed = offset === 2 && name === "Social · Main";
       return {
         runId: `rr-${offset}-${profileId}`,
@@ -414,10 +657,10 @@
         profileId,
         status: failed ? "failed" : "done",
         summary: failed ? null : SUMMARIES[name],
-        creditsUsed: 18 + ((offset * 7 + name.length) % 11),
+        creditsUsed: 4 + ((offset * 7 + name.length) % 6),
         error: failed ? "The page did not load" : null,
-        createdAt: day(offset, 9).toISOString(),
-        finishedAt: new Date(day(offset, 9).getTime() + 3 * MIN).toISOString(),
+        createdAt: new Date(ranAt).toISOString(),
+        finishedAt: new Date(ranAt + 3 * MIN).toISOString(),
       };
     }),
   );
@@ -441,6 +684,7 @@
       effort: null,
       pace: null,
       caps: null,
+      autonomy: "ask",
       output: null,
       playbookIds: [],
       hook: null,
@@ -450,6 +694,8 @@
   Object.assign(handlers, {
     list_agent_inbox: [],
     list_agent_playbooks: [],
+    list_agent_templates: { templates: [], canShare: false },
+    take_template_link: null,
     list_agent_subscriptions: [],
     list_agent_chats: () =>
       chats.map(summary).sort((a, b) => b.updatedAt - a.updatedAt),
@@ -458,23 +704,41 @@
     list_agent_batches: () => [copy(batch)],
     get_agent_task_steps: (args) => {
       const item = batch.tasks.find((t) => t.profileId === args.profileId);
-      return item?.lastStep ? [copy(item.lastStep)] : [];
+      if (!item?.lastStep) return [];
+      return options.shops
+        ? [
+            step(
+              0,
+              "act",
+              "Opens the seller page",
+              item.lastStep.url,
+              nowMs - 90_000,
+            ),
+            step(1, "observe", "Signed in, two notices", null, nowMs - 80_000),
+            step(
+              2,
+              "act",
+              "Opens the orders",
+              item.lastStep.url,
+              nowMs - 60_000,
+            ),
+            step(
+              3,
+              "observe",
+              "Orders of the last 24 hours are on one page",
+              null,
+              nowMs - 40_000,
+            ),
+            copy(item.lastStep),
+          ]
+        : [copy(item.lastStep)];
     },
     list_agent_routines: () => copy(routines),
     list_agent_routine_runs: (args) =>
       args.id === "routine-daily" ? copy(routineRuns) : [],
-    get_agent_credits: {
-      allowance: 200000,
-      used: 23500,
-      extra: 0,
-      balance: 176500,
-      periodEnd: new Date(nowMs + 12 * 24 * 60 * MIN).toISOString(),
-      plan: "pro",
-      unlimited: false,
-    },
     capture_profile_preview: (args) => {
       const page = pageOf.get(args.profileId);
-      return page ? shot(page) : null;
+      return page && page !== "blank" ? shot(page) : null;
     },
     run_agent_routine: (args) => {
       const routine = routines.find((item) => item.id === args.id);
@@ -510,15 +774,18 @@
       const [kind, value] = CHAT_STEPS[index];
       current.steps = [
         ...current.steps,
-        step(
-          current.steps.length,
-          kind,
-          value,
-          index === 0 ? "https://social.example.net/posts/2207" : null,
-          at,
-        ),
+        {
+          ...step(
+            current.steps.length,
+            kind,
+            value,
+            index === 0 ? "https://social.example.net/posts/2207" : null,
+            at,
+          ),
+          point: point(0.3, [0.46, 0.33, 0.54, 0.76, 0.76][index]),
+        },
       ];
-      current.creditsUsed += 7;
+      current.creditsUsed += 2;
     } else {
       current.status = "done";
       current.result = CHAT_RESULT;
@@ -532,7 +799,46 @@
       turn: copy(current),
     });
   };
+  // What the shops do next: a step, the end with its row, or a start.
+  const SHOP_TICKS = [
+    ["Shop · DE", "Notes the refund request", [0.3, 0.34]],
+    ["Shop · FR", null],
+    ["Shop · CA", "Counts the orders of the last 24 hours", [0.44, 0.2]],
+    ["Shop · AU", "Opens the seller page", null],
+    ["Shop · DE", null],
+    ["Shop · ES", "Opens the message of the buyer", [0.86, 0.2]],
+  ];
+  const shopTick = (index) => {
+    const [name, words, place] = SHOP_TICKS[index % SHOP_TICKS.length];
+    const at = Date.now();
+    const item = batch.tasks.find((t) => t.profileId === id(name));
+    const [, , host, count, problems] = SHOPS.find((s) => s[0] === name);
+    if (words) {
+      if (item.status === "queued") pageOf.set(item.profileId, "blank");
+      item.status = "running";
+      item.lastStep = step(
+        20 + index,
+        "act",
+        words,
+        `https://${host}/orders`,
+        at,
+      );
+      item.creditsUsed += 1;
+      if (place) item.pointer = point(place[0], place[1]);
+    } else {
+      item.status = "done";
+      item.finishedAt = at;
+      item.result = `${count} new orders. ${problems}.`;
+      item.data = { "New orders": count, Problems: problems };
+    }
+    batch.tally = tallyOf(batch.tasks);
+    emit("agent-batch", copy(batch));
+  };
   const runTick = (index) => {
+    if (options.shops) {
+      shopTick(index);
+      return;
+    }
     const at = Date.now();
     const order = [
       ["Ads 02", "done"],

@@ -1,0 +1,942 @@
+{
+ "account-status-checker": [
+  "conta suspensa ou limitada",
+  "avisos em todas as contas"
+ ],
+ "check-multiple-gmail-accounts": [
+  "ler todas as caixas de entrada",
+  "e-mails não lidos",
+  "quais e-mails precisam de resposta"
+ ],
+ "platform-notices": [
+  "avisos da plataforma",
+  "violação de regras",
+  "mensagens oficiais"
+ ],
+ "warm-up-profile": [
+  "aquecer perfil",
+  "preparar conta nova",
+  "criar cookies"
+ ],
+ "signed-in-devices-check": [
+  "aparelho desconhecido",
+  "quem entrou na minha conta",
+  "fui hackeado"
+ ],
+ "password-age-check": [
+  "senhas antigas",
+  "trocar a senha"
+ ],
+ "account-recovery-check": [
+  "não consigo entrar na conta",
+  "verificação em duas etapas"
+ ],
+ "payment-method-expiry": [
+  "cartão de crédito vencido",
+  "atualizar pagamento"
+ ],
+ "connected-apps-review": [
+  "remover acesso de aplicativos",
+  "serviços conectados"
+ ],
+ "team-access-review": [
+  "ex-funcionário ainda tem acesso",
+  "permissões"
+ ],
+ "account-profile-consistency": [
+  "mesma bio em todo lugar",
+  "descrição errada"
+ ],
+ "subscription-renewals": [
+  "cancelar assinaturas",
+  "o que pago por mês",
+  "próxima cobrança"
+ ],
+ "storage-quota-check": [
+  "sem espaço",
+  "caixa cheia",
+  "nuvem cheia"
+ ],
+ "login-alerts-review": [
+  "login suspeito",
+  "alerta de segurança"
+ ],
+ "post-to-multiple-accounts": [
+  "publicar em todo lugar",
+  "subir uma foto em todas as contas",
+  "mesmo post em várias redes"
+ ],
+ "content-calendar-posting": [
+  "calendário editorial",
+  "publicar o que está planejado"
+ ],
+ "auto-reply-comments": [
+  "responder comentários",
+  "responder seguidores"
+ ],
+ "social-media-inbox": [
+  "mensagens privadas",
+  "todos os directs em um lugar"
+ ],
+ "social-stats-table": [
+  "quantos seguidores tenho",
+  "alcance",
+  "relatório de redes"
+ ],
+ "post-in-local-language": [
+  "traduzir meu post",
+  "publicar em outros idiomas"
+ ],
+ "youtube-channel-stats": [
+  "inscritos de um canal",
+  "comparar canais"
+ ],
+ "best-posts-report": [
+  "posts com mais sucesso",
+  "o que funciona"
+ ],
+ "scheduled-posts-check": [
+  "erros em posts agendados"
+ ],
+ "bio-link-check": [
+  "link do perfil quebrado"
+ ],
+ "mentions-and-tags": [
+  "quem me marcou",
+  "menções"
+ ],
+ "hashtag-research": [
+  "melhores hashtags",
+  "tags populares"
+ ],
+ "competitor-social-tracker": [
+  "o que a concorrência publica",
+  "seguidores dos rivais"
+ ],
+ "trending-topics-by-country": [
+  "o que está em alta",
+  "assuntos virais"
+ ],
+ "old-posts-cleanup": [
+  "excluir publicações velhas",
+  "ofertas vencidas"
+ ],
+ "instagram-comments-to-excel": [
+  "exportar comentários do Instagram",
+  "sortear um ganhador"
+ ],
+ "marketplace-orders": [
+  "pedidos novos",
+  "o que enviar hoje",
+  "vendas de todas as lojas"
+ ],
+ "shop-daily-report": [
+  "quanto vendi ontem",
+  "faturamento do dia"
+ ],
+ "amazon-account-health": [
+  "Amazon vai me suspender",
+  "desempenho do vendedor"
+ ],
+ "amazon-buy-box-tracker": [
+  "quem está com a buy box",
+  "outro vendedor no meu produto"
+ ],
+ "amazon-buyer-messages": [
+  "responder compradores",
+  "atendimento na Amazon"
+ ],
+ "product-review-replies": [
+  "responder avaliação ruim do produto",
+  "uma estrela"
+ ],
+ "amazon-returns-report": [
+  "por que os clientes devolvem",
+  "taxa de devolução"
+ ],
+ "listing-problems": [
+  "anúncio suprimido",
+  "produto não aparece"
+ ],
+ "listing-quality-check": [
+  "melhorar títulos",
+  "fotos melhores"
+ ],
+ "low-stock-alert": [
+  "estoque baixo",
+  "repor produtos",
+  "vai faltar mercadoria"
+ ],
+ "late-shipments": [
+  "pedidos não enviados",
+  "envio atrasado"
+ ],
+ "payout-check": [
+  "quando recebo",
+  "dinheiro retido",
+  "repasse"
+ ],
+ "marketplace-fees-report": [
+  "comissão do marketplace",
+  "taxas de venda"
+ ],
+ "marketplace-copycat-monitor": [
+  "roubaram minhas fotos",
+  "falsificação",
+  "vendedor falso"
+ ],
+ "open-cases-and-claims": [
+  "disputa aberta",
+  "estorno",
+  "reclamação com prazo"
+ ],
+ "listing-update-from-sheet": [
+  "mudar preços em massa",
+  "estoque pela planilha"
+ ],
+ "new-listing-from-sheet": [
+  "subir muitos produtos",
+  "importar catálogo"
+ ],
+ "listing-translation-check": [
+  "tradução ruim dos meus produtos"
+ ],
+ "product-questions": [
+  "perguntas de compradores sem resposta"
+ ],
+ "best-sellers-list": [
+  "o que mais vende na minha loja"
+ ],
+ "category-bestseller-research": [
+  "o que vender na Amazon",
+  "ideia de produto",
+  "nicho"
+ ],
+ "missing-listings-check": [
+  "produtos que faltam na loja"
+ ],
+ "etsy-competitor-analysis": [
+  "espiar lojas da Etsy",
+  "quanto vende outra loja"
+ ],
+ "search-ads-by-country": [
+  "quem anuncia na minha palavra-chave"
+ ],
+ "ad-spend-report": [
+  "gasto com anúncios",
+  "custo por clique",
+  "resultado das campanhas"
+ ],
+ "competitor-ads": [
+  "ver anúncios dos concorrentes",
+  "biblioteca de anúncios"
+ ],
+ "affiliate-link-checker": [
+  "meus links de afiliado funcionam",
+  "oferta vencida"
+ ],
+ "redirect-check-by-country": [
+  "para onde vai este link",
+  "redirecionamento por país"
+ ],
+ "disapproved-ads-checker": [
+  "anúncio reprovado",
+  "propaganda recusada"
+ ],
+ "landing-page-checker": [
+  "testar a landing page",
+  "página depois do clique"
+ ],
+ "ad-spend-tracker": [
+  "estourou o orçamento",
+  "quanto resta da verba"
+ ],
+ "ad-account-billing": [
+  "pagamento dos anúncios falhou",
+  "saldo da conta de anúncios"
+ ],
+ "search-term-review": [
+  "cliques inúteis",
+  "palavras-chave negativas"
+ ],
+ "affiliate-commission-report": [
+  "quanto ganhei como afiliado"
+ ],
+ "affiliate-program-comparison": [
+  "qual programa de afiliados paga mais"
+ ],
+ "brand-bidding-check": [
+  "concorrente usa minha marca nos anúncios"
+ ],
+ "ad-comments-check": [
+  "comentários negativos nos meus anúncios"
+ ],
+ "marketplace-sponsored-results": [
+  "produtos patrocinados dos rivais"
+ ],
+ "conversion-tracking-check": [
+  "o pixel não conta",
+  "faltam conversões"
+ ],
+ "price-by-country": [
+  "onde é mais barato",
+  "preços no mundo",
+  "comprar no exterior"
+ ],
+ "subscription-price-by-country": [
+  "assinatura mais barata em outro país",
+  "preço da Netflix"
+ ],
+ "app-store-price-by-country": [
+  "app mais barato em outro país"
+ ],
+ "shipping-cost-by-country": [
+  "frete internacional",
+  "alfândega",
+  "imposto de importação"
+ ],
+ "stock-by-country": [
+  "disponível em outro país"
+ ],
+ "competitor-price-tracker": [
+  "concorrente baixou o preço",
+  "estou caro demais",
+  "monitorar preços"
+ ],
+ "amazon-price-tracker": [
+  "histórico de preços da Amazon",
+  "esperar promoção"
+ ],
+ "price-drop-alert": [
+  "me avise quando baixar",
+  "desconto",
+  "pechincha"
+ ],
+ "back-in-stock-alert": [
+  "voltou ao estoque",
+  "esgotado",
+  "meu tamanho de volta"
+ ],
+ "map-price-monitor": [
+  "lojas abaixo do preço mínimo sugerido"
+ ],
+ "cheapest-shop-finder": [
+  "onde comprar mais barato",
+  "comparar lojas"
+ ],
+ "grocery-price-comparison": [
+  "supermercado mais barato",
+  "lista de compras"
+ ],
+ "coupon-code-check": [
+  "código de desconto",
+  "cupom válido"
+ ],
+ "marketplace-listing-alerts": [
+  "usados perto de mim",
+  "classificados",
+  "móveis usados"
+ ],
+ "product-comparison-table": [
+  "qual comprar",
+  "comparar dois modelos"
+ ],
+ "tariff-comparison": [
+  "trocar de operadora",
+  "plano de celular",
+  "seguro do carro",
+  "conta de luz"
+ ],
+ "wishlist-price-check": [
+  "lista de desejos em promoção"
+ ],
+ "new-product-watch": [
+  "novidades de uma loja",
+  "nova coleção"
+ ],
+ "used-car-price-tracker": [
+  "carro usado",
+  "seminovo",
+  "preço justo do carro"
+ ],
+ "domain-price-comparison": [
+  "registrar domínio barato"
+ ],
+ "hotel-price-by-country": [
+  "hotel mais barato de outro país"
+ ],
+ "flight-price-by-country": [
+  "comprar voo de outro país"
+ ],
+ "flight-price-alert": [
+  "voo barato",
+  "passagem de avião em promoção"
+ ],
+ "hotel-rate-parity": [
+  "meu hotel mais barato no Booking"
+ ],
+ "hotel-shortlist": [
+  "onde ficar",
+  "bom hotel",
+  "hospedagem"
+ ],
+ "holiday-rental-search": [
+  "casa de temporada",
+  "casa com piscina",
+  "aluguel de férias"
+ ],
+ "car-rental-compare": [
+  "alugar carro"
+ ],
+ "train-ticket-compare": [
+  "passagem de trem"
+ ],
+ "visa-requirements": [
+  "preciso de visto",
+  "regras de entrada"
+ ],
+ "trip-itinerary-from-mail": [
+  "roteiro",
+  "reservas da minha viagem"
+ ],
+ "restaurant-table-watch": [
+  "reservar mesa",
+  "restaurante lotado",
+  "jantar"
+ ],
+ "event-ticket-watch": [
+  "ingressos de show",
+  "pré-venda",
+  "futebol"
+ ],
+ "baggage-fee-comparison": [
+  "bagagem de mão",
+  "preço da mala"
+ ],
+ "google-rank-by-country": [
+  "em que posição está meu site",
+  "ranking no Google",
+  "primeira página"
+ ],
+ "google-results-by-country": [
+  "o que o Google mostra em outro país"
+ ],
+ "local-rank-check": [
+  "aparecer no Google Maps",
+  "SEO local",
+  "perto de mim"
+ ],
+ "youtube-rank-by-country": [
+  "meu vídeo na busca do YouTube"
+ ],
+ "app-store-rank-by-country": [
+  "posição do meu app na loja"
+ ],
+ "marketplace-search-rank": [
+  "posição do meu produto na Amazon"
+ ],
+ "search-suggestions-by-country": [
+  "o que as pessoas pesquisam",
+  "autocompletar"
+ ],
+ "keyword-ideas-by-country": [
+  "achar palavras-chave",
+  "volume de busca"
+ ],
+ "ai-answer-mentions": [
+  "o ChatGPT nos recomenda",
+  "visibilidade em IA"
+ ],
+ "featured-snippet-check": [
+  "posição zero",
+  "trecho em destaque"
+ ],
+ "search-console-report": [
+  "cliques do Google",
+  "tráfego caiu"
+ ],
+ "indexed-pages-check": [
+  "minha página não aparece no Google",
+  "não indexada"
+ ],
+ "meta-tags-check": [
+  "título longo demais",
+  "falta meta descrição"
+ ],
+ "seo-audit-prompt": [
+  "por que minha página não ranqueia",
+  "melhorar artigo"
+ ],
+ "web-page-to-table": [
+  "extrair dados de um site",
+  "passar lista para Excel",
+  "raspagem"
+ ],
+ "company-list-enrichment": [
+  "completar dados de empresas",
+  "número de funcionários"
+ ],
+ "google-maps-to-excel": [
+  "empresas da região",
+  "telefones e endereços",
+  "captar clientes"
+ ],
+ "directory-to-sheet": [
+  "diretório de empresas",
+  "páginas amarelas",
+  "lista telefônica"
+ ],
+ "supplier-catalog-to-table": [
+  "preços de atacado",
+  "achar fabricante"
+ ],
+ "exhibitor-list-to-excel": [
+  "expositores de uma feira",
+  "contatos de feira"
+ ],
+ "download-all-pdfs-from-website": [
+  "baixar todos os documentos",
+  "manuais"
+ ],
+ "product-review-analysis": [
+  "do que os clientes reclamam",
+  "resumir avaliações"
+ ],
+ "youtube-comments-to-excel": [
+  "exportar comentários do YouTube",
+  "o que perguntam"
+ ],
+ "app-reviews-by-country": [
+  "o que dizem os usuários do app"
+ ],
+ "news-by-country": [
+  "imprensa estrangeira",
+  "manchetes",
+  "notícias"
+ ],
+ "competitor-analysis-prompt": [
+  "comparar com concorrentes",
+  "análise de mercado"
+ ],
+ "pricing-page-table": [
+  "quanto cobra a concorrência",
+  "tabela de preços"
+ ],
+ "fact-check-list": [
+  "é verdade",
+  "checar informação",
+  "fake news"
+ ],
+ "research-brief": [
+  "pesquisar um assunto",
+  "resumo com fontes"
+ ],
+ "forum-thread-summary": [
+  "resumir uma conversa longa",
+  "opiniões de fórum"
+ ],
+ "press-coverage-list": [
+  "quem escreveu sobre nós",
+  "clipping"
+ ],
+ "event-list": [
+  "congressos",
+  "o que fazer no fim de semana",
+  "feiras"
+ ],
+ "funding-search": [
+  "subsídios",
+  "edital de fomento",
+  "dinheiro para startup"
+ ],
+ "trademark-check": [
+  "nome já registrado",
+  "registrar marca"
+ ],
+ "company-register-lookup": [
+  "esta empresa existe",
+  "CNPJ",
+  "sócios"
+ ],
+ "return-policy-comparison": [
+  "prazo para devolver",
+  "reembolso nas lojas"
+ ],
+ "menu-price-comparison": [
+  "preço da pizza em outros lugares",
+  "cardápio"
+ ],
+ "google-reviews-to-excel": [
+  "exportar avaliações do Google"
+ ],
+ "website-change-monitor": [
+  "avisar quando uma página muda",
+  "vigiar um site"
+ ],
+ "page-word-alert": [
+  "alerta quando aparece uma palavra"
+ ],
+ "competitor-website-monitor": [
+  "novidades da concorrência"
+ ],
+ "terms-of-service-tracker": [
+  "mudaram os termos",
+  "política de privacidade",
+  "letras miúdas"
+ ],
+ "job-posting-tracker": [
+  "quais empresas estão contratando",
+  "vagas novas"
+ ],
+ "reddit-keyword-monitor": [
+  "alguém procura uma ferramenta no Reddit"
+ ],
+ "brand-mention-monitoring": [
+  "o que dizem de nós",
+  "reputação na internet"
+ ],
+ "review-score-monitor": [
+  "nossa nota caiu",
+  "estrelas no Trustpilot",
+  "Reclame Aqui"
+ ],
+ "tender-alerts": [
+  "licitações",
+  "pregão",
+  "contratos públicos"
+ ],
+ "instagram-shadowban-check": [
+  "ninguém vê meus posts",
+  "alcance caiu",
+  "conta escondida"
+ ],
+ "status-page-check": [
+  "serviço fora do ar",
+  "instabilidade"
+ ],
+ "domain-expiry-check": [
+  "domínio expira",
+  "renovar domínio"
+ ],
+ "similar-domain-watch": [
+  "site falso com nosso nome",
+  "golpe"
+ ],
+ "changelog-tracker": [
+  "versão nova",
+  "atualização de software"
+ ],
+ "regulation-watch": [
+  "lei nova",
+  "mudança de regras"
+ ],
+ "appointment-slot-watch": [
+  "agendamento",
+  "consulta mais cedo",
+  "passaporte",
+  "vaga de atendimento"
+ ],
+ "parcel-tracking": [
+  "onde está meu pacote",
+  "rastreio",
+  "entrega"
+ ],
+ "new-video-alert": [
+  "vídeo novo de um canal"
+ ],
+ "checkout-by-country": [
+  "clientes de fora conseguem pagar",
+  "testar o carrinho"
+ ],
+ "cookie-banner-checker": [
+  "aviso de cookies legal",
+  "LGPD"
+ ],
+ "website-block-check": [
+  "site bloqueado em outro país",
+  "minha página não abre no exterior"
+ ],
+ "page-speed-by-country": [
+  "site lento",
+  "tempo de carregamento"
+ ],
+ "language-version-check": [
+  "falta tradução no site",
+  "idiomas misturados"
+ ],
+ "email-delivery-check": [
+  "meus e-mails caem no spam",
+  "newsletter não chega"
+ ],
+ "website-qa-checklist": [
+  "testar o site antes do lançamento",
+  "achar erros"
+ ],
+ "sign-up-form-test": [
+  "usuários não conseguem se cadastrar"
+ ],
+ "release-smoke-test": [
+  "algo quebrou depois da atualização"
+ ],
+ "broken-link-checker": [
+  "links que não funcionam",
+  "erro 404"
+ ],
+ "contact-form-test": [
+  "mensagens do site não chegam",
+  "formulário não envia"
+ ],
+ "accessibility-check": [
+  "site acessível",
+  "para cegos"
+ ],
+ "website-proofreading": [
+  "erros de português",
+  "corrigir texto",
+  "ortografia"
+ ],
+ "link-preview-check": [
+  "imagem errada ao compartilhar",
+  "prévia no WhatsApp"
+ ],
+ "legal-pages-check": [
+  "falta política de privacidade"
+ ],
+ "download-invoices-from-portals": [
+  "baixar recibos",
+  "faturas para o contador",
+  "notas fiscais que faltam"
+ ],
+ "amazon-invoices-download": [
+  "notas da Amazon para o imposto"
+ ],
+ "expense-table": [
+  "no que gastei",
+  "despesas de viagem"
+ ],
+ "unpaid-invoice-check": [
+  "quem não pagou",
+  "cobranças em aberto"
+ ],
+ "bank-statement-download": [
+  "extrato bancário em PDF"
+ ],
+ "cloud-cost-report": [
+  "por que a conta da AWS está alta",
+  "custo de servidor"
+ ],
+ "fill-web-form-from-excel": [
+  "preencher formulário automaticamente",
+  "digitação de dados"
+ ],
+ "crm-update-from-sheet": [
+  "importar contatos no CRM",
+  "atualizar clientes"
+ ],
+ "sheet-cleanup": [
+  "remover duplicados",
+  "arrumar planilha"
+ ],
+ "calendar-week-overview": [
+  "o que tenho esta semana",
+  "reuniões",
+  "compromissos"
+ ],
+ "unsubscribe-newsletters": [
+  "parar de receber propaganda",
+  "descadastrar",
+  "e-mails demais"
+ ],
+ "email-attachments-download": [
+  "salvar anexos"
+ ],
+ "supplier-order-status": [
+  "onde está o pedido do fornecedor"
+ ],
+ "vat-number-check": [
+  "número de IVA válido",
+  "NIF"
+ ],
+ "amazon-order-history-to-excel": [
+  "quanto gastei na Amazon",
+  "minhas compras"
+ ],
+ "support-ticket-triage": [
+  "qual cliente é urgente",
+  "organizar chamados"
+ ],
+ "google-review-reply": [
+  "responder avaliação do Google",
+  "cliente bravo",
+  "avaliação ruim"
+ ],
+ "order-status-replies": [
+  "cliente pergunta da entrega"
+ ],
+ "refund-request-list": [
+  "clientes querem o dinheiro de volta",
+  "reembolso"
+ ],
+ "translated-support-replies": [
+  "cliente escreve em outro idioma"
+ ],
+ "follow-up-reminders": [
+  "ninguém respondeu",
+  "lembrar",
+  "fazer follow-up"
+ ],
+ "faq-from-tickets": [
+  "perguntas frequentes",
+  "escrever FAQ"
+ ],
+ "customer-feedback-table": [
+  "o que os clientes querem",
+  "analisar opiniões"
+ ],
+ "help-center-check": [
+  "artigos de ajuda desatualizados"
+ ],
+ "job-search-table": [
+  "achar emprego",
+  "vagas",
+  "oportunidade de trabalho"
+ ],
+ "remote-jobs-by-country": [
+  "home office",
+  "trabalhar de casa"
+ ],
+ "job-application-status": [
+  "a empresa respondeu",
+  "entrevista"
+ ],
+ "job-application-form": [
+  "candidatar automaticamente",
+  "enviar currículo"
+ ],
+ "salary-research": [
+  "quanto ganha",
+  "salário",
+  "remuneração"
+ ],
+ "company-research-prompt": [
+  "preparar entrevista",
+  "informações da empresa"
+ ],
+ "job-ad-visibility": [
+  "ninguém se candidata à vaga"
+ ],
+ "freelance-project-search": [
+  "trabalhos para autônomos",
+  "bico"
+ ],
+ "property-listings-to-table": [
+  "casas à venda",
+  "imóveis em lista"
+ ],
+ "rental-listing-alert": [
+  "alugar apartamento",
+  "quarto",
+  "procurar casa"
+ ],
+ "property-price-reductions": [
+  "casa baixou de preço"
+ ],
+ "rent-price-by-area": [
+  "quanto custa o aluguel",
+  "bairro barato"
+ ],
+ "property-ad-check": [
+  "alguém vê meu anúncio de imóvel"
+ ],
+ "host-calendar-check": [
+  "noites vazias",
+  "reserva dupla",
+  "hóspedes"
+ ],
+ "business-listing-check": [
+  "horário errado na internet",
+  "cadastro da empresa"
+ ],
+ "opening-hours-table": [
+  "que horas fecha",
+  "aberto domingo"
+ ],
+ "local-service-comparison": [
+  "encanador",
+  "eletricista perto",
+  "bom dentista"
+ ],
+ "course-deadlines": [
+  "lição de casa",
+  "entregas da semana",
+  "trabalhos da faculdade"
+ ],
+ "grades-overview": [
+  "minhas notas",
+  "média"
+ ],
+ "course-comparison": [
+  "curso online para iniciantes",
+  "aprender"
+ ],
+ "paper-search": [
+  "artigos científicos",
+  "bibliografia",
+  "pesquisa"
+ ],
+ "scholarship-search": [
+  "dinheiro para estudar",
+  "bolsa"
+ ],
+ "reading-list-from-course": [
+  "livros da disciplina",
+  "o que ler"
+ ],
+ "exam-dates-check": [
+  "quando é a prova",
+  "inscrição"
+ ],
+ "library-loan-check": [
+  "devolver livros",
+  "biblioteca"
+ ],
+ "citation-check": [
+  "conferir referências",
+  "fontes inventadas"
+ ],
+ "proxy-fingerprint-match": [
+  "meu perfil parece real",
+  "fuso horário diferente do IP"
+ ],
+ "still-signed-in": [
+  "sessão caiu",
+  "quais contas pedem login"
+ ],
+ "block-and-captcha-check": [
+  "site me bloqueia",
+  "acesso negado"
+ ],
+ "dns-webrtc-leak-check": [
+  "meu IP real aparece",
+  "vazamento de IP",
+  "testar VPN"
+ ],
+ "ip-reputation-check": [
+  "IP na lista negra",
+  "proxy ruim"
+ ],
+ "ip-location-comparison": [
+  "site mostra outra cidade"
+ ],
+ "connection-speed-check": [
+  "proxy lento",
+  "velocidade da internet"
+ ],
+ "site-language-check": [
+  "site no idioma errado",
+  "moeda errada"
+ ],
+ "profile-inventory": [
+  "quais contas estão neste perfil"
+ ]
+}

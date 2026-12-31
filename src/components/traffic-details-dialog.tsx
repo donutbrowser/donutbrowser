@@ -449,7 +449,7 @@ export function TrafficDetailsDialog({
                           tickFormatter={(v) => formatBytesPerSecond(v)}
                           className="text-xs"
                           tick={{ fill: "var(--muted-foreground)" }}
-                          width={60}
+                          width={72}
                         />
                         <Tooltip content={renderTooltip} />
                         <Area
@@ -507,7 +507,7 @@ export function TrafficDetailsDialog({
                             : timePeriod,
                       })}
                     </p>
-                    <p className="text-lg font-semibold text-chart-1">
+                    <p className="text-lg font-medium tabular-nums">
                       {formatBytes(stats?.period_bytes_sent ?? 0)}
                     </p>
                   </div>
@@ -520,7 +520,7 @@ export function TrafficDetailsDialog({
                             : timePeriod,
                       })}
                     </p>
-                    <p className="text-lg font-semibold text-chart-2">
+                    <p className="text-lg font-medium tabular-nums">
                       {formatBytes(stats?.period_bytes_received ?? 0)}
                     </p>
                   </div>
@@ -533,7 +533,7 @@ export function TrafficDetailsDialog({
                             : timePeriod,
                       })}
                     </p>
-                    <p className="text-lg font-semibold">
+                    <p className="text-lg font-medium tabular-nums">
                       {(stats?.period_requests ?? 0).toLocaleString()}
                     </p>
                   </div>
@@ -608,8 +608,8 @@ export function TrafficDetailsDialog({
                             : timePeriod,
                       })}
                     </h3>
-                    <div className="rounded-md border">
-                      <div className="grid grid-cols-[1fr_80px_80px_80px] gap-2 border-b bg-foreground/5 px-3 py-2 text-xs font-medium text-muted-foreground">
+                    <div className="overflow-hidden rounded-lg bg-foreground/5">
+                      <div className="grid grid-cols-[1fr_80px_80px_80px] gap-2 bg-foreground/5 px-3 py-2 text-xs font-medium text-muted-foreground">
                         <span>{t("traffic.columnDomain")}</span>
                         <span className="text-right">
                           {t("traffic.columnRequests")}
@@ -625,7 +625,7 @@ export function TrafficDetailsDialog({
                         {topDomainsByTraffic.map((domain, index) => (
                           <div
                             key={domain.domain}
-                            className="grid grid-cols-[1fr_80px_80px_80px] gap-2 border-b px-3 py-2 text-sm last:border-b-0 hover:bg-foreground/8"
+                            className="grid grid-cols-[1fr_80px_80px_80px] gap-2 px-3 py-2 text-sm hover:bg-foreground/8"
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <span className="w-4 shrink-0 text-xs text-muted-foreground">
@@ -636,10 +636,10 @@ export function TrafficDetailsDialog({
                             <span className="text-right text-muted-foreground">
                               {domain.request_count.toLocaleString()}
                             </span>
-                            <span className="text-right text-chart-1">
+                            <span className="text-right tabular-nums">
                               {formatBytes(domain.bytes_sent)}
                             </span>
-                            <span className="text-right text-chart-2">
+                            <span className="text-right tabular-nums">
                               {formatBytes(domain.bytes_received)}
                             </span>
                           </div>
@@ -660,8 +660,8 @@ export function TrafficDetailsDialog({
                             : timePeriod,
                       })}
                     </h3>
-                    <div className="rounded-md border">
-                      <div className="grid grid-cols-[1fr_80px_100px] gap-2 border-b bg-foreground/5 px-3 py-2 text-xs font-medium text-muted-foreground">
+                    <div className="overflow-hidden rounded-lg bg-foreground/5">
+                      <div className="grid grid-cols-[1fr_80px_100px] gap-2 bg-foreground/5 px-3 py-2 text-xs font-medium text-muted-foreground">
                         <span>{t("traffic.columnDomain")}</span>
                         <span className="text-right">
                           {t("traffic.columnRequests")}
@@ -674,7 +674,7 @@ export function TrafficDetailsDialog({
                         {topDomainsByRequests.map((domain, index) => (
                           <div
                             key={domain.domain}
-                            className="grid grid-cols-[1fr_80px_100px] gap-2 border-b px-3 py-2 text-sm last:border-b-0 hover:bg-foreground/8"
+                            className="grid grid-cols-[1fr_80px_100px] gap-2 px-3 py-2 text-sm hover:bg-foreground/8"
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <span className="w-4 shrink-0 text-xs text-muted-foreground">

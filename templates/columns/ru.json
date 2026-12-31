@@ -1,0 +1,4279 @@
+{
+ "Account": {
+  "label": "Аккаунт",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "Signed in": {
+  "label": "Вход выполнен",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Warning": {
+  "label": "Предупреждение",
+  "samples": [
+   "Нет",
+   "Подтвердите телефон"
+  ]
+ },
+ "Unread": {
+  "label": "Непрочитанные",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "Needs a reply": {
+  "label": "Нужен ответ",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Most urgent": {
+  "label": "Самое срочное",
+  "samples": [
+   "Возврат денег, срок сегодня",
+   "Договор на подпись"
+  ]
+ },
+ "Date": {
+  "label": "Дата",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Subject": {
+  "label": "Тема письма",
+  "samples": [
+   "Новый вход",
+   "Новые правила"
+  ]
+ },
+ "Action needed": {
+  "label": "Что сделать",
+  "samples": [
+   "Заменить карту",
+   "Ничего"
+  ]
+ },
+ "Deadline": {
+  "label": "Срок",
+  "samples": [
+   "2027-01-04",
+   "2027-01-09"
+  ]
+ },
+ "Site": {
+  "label": "Сайт",
+  "samples": [
+   "Instagram",
+   "Amazon"
+  ]
+ },
+ "Page": {
+  "label": "Страница",
+  "samples": [
+   "/pricing",
+   "/contact"
+  ]
+ },
+ "Problem": {
+  "label": "Проблема",
+  "samples": [
+   "Нет",
+   "Ссылка не открывается"
+  ]
+ },
+ "Device": {
+  "label": "Устройство",
+  "samples": [
+   "Chrome, Windows",
+   "Safari, iPhone"
+  ]
+ },
+ "Place": {
+  "label": "Место",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Last active": {
+  "label": "Последняя активность",
+  "samples": [
+   "2026-12-28",
+   "2026-11-02"
+  ]
+ },
+ "Known": {
+  "label": "Знакомый",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Last changed": {
+  "label": "Последнее изменение",
+  "samples": [
+   "2026-08-14",
+   "2026-12-01"
+  ]
+ },
+ "Days": {
+  "label": "Дни",
+  "samples": [
+   "138",
+   "28"
+  ]
+ },
+ "Recovery email set": {
+  "label": "Есть резервная почта",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Recovery phone set": {
+  "label": "Есть резервный телефон",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Two-step sign-in": {
+  "label": "Двухэтапный вход",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Card ending": {
+  "label": "Последние цифры карты",
+  "samples": [
+   "4242",
+   "1881"
+  ]
+ },
+ "Expires": {
+  "label": "Истекает",
+  "samples": [
+   "2027-01-31",
+   "2028-06-30"
+  ]
+ },
+ "Next charge": {
+  "label": "Следующее списание",
+  "samples": [
+   "2027-01-05",
+   "2027-01-12"
+  ]
+ },
+ "App": {
+  "label": "Приложение",
+  "samples": [
+   "Zapier",
+   "Canva"
+  ]
+ },
+ "Access": {
+  "label": "Доступ",
+  "samples": [
+   "Читать файлы",
+   "Публиковать за вас"
+  ]
+ },
+ "Last used": {
+  "label": "Последнее использование",
+  "samples": [
+   "2026-12-20",
+   "2026-07-03"
+  ]
+ },
+ "Still needed": {
+  "label": "Ещё нужно",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Member": {
+  "label": "Участник",
+  "samples": [
+   "Alex",
+   "Sam"
+  ]
+ },
+ "Role": {
+  "label": "Роль",
+  "samples": [
+   "Администратор",
+   "Редактор"
+  ]
+ },
+ "Name": {
+  "label": "Название",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Description": {
+  "label": "Описание",
+  "samples": [
+   "Велосипеды для города",
+   "Велосипеды и ремонт"
+  ]
+ },
+ "Link": {
+  "label": "Ссылка",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "Matches": {
+  "label": "Совпадает",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Plan": {
+  "label": "Тариф",
+  "samples": [
+   "Pro",
+   "Team"
+  ]
+ },
+ "Price": {
+  "label": "Цена",
+  "samples": [
+   "24.90",
+   "31.50"
+  ]
+ },
+ "Currency": {
+  "label": "Валюта",
+  "samples": [
+   "EUR",
+   "USD"
+  ]
+ },
+ "Renews on": {
+  "label": "Продлевается",
+  "samples": [
+   "2027-01-15",
+   "2027-03-01"
+  ]
+ },
+ "Used": {
+  "label": "Занято",
+  "samples": [
+   "9.1",
+   "410"
+  ]
+ },
+ "Limit": {
+  "label": "Лимит",
+  "samples": [
+   "15",
+   "500"
+  ]
+ },
+ "Percent used": {
+  "label": "Занято в процентах",
+  "samples": [
+   "61",
+   "82"
+  ]
+ },
+ "Post": {
+  "label": "Пост",
+  "samples": [
+   "Распродажа начинается в пятницу",
+   "Появились новые цвета"
+  ]
+ },
+ "Posted": {
+  "label": "Опубликовано",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Comment": {
+  "label": "Комментарий",
+  "samples": [
+   "Подойдёт на 28 дюймов?",
+   "Мне пришёл сломанный"
+  ]
+ },
+ "Draft reply": {
+  "label": "Черновик ответа",
+  "samples": [
+   "Да, подойдёт.",
+   "Нам жаль. Мы заменим товар."
+  ]
+ },
+ "Sender": {
+  "label": "Отправитель",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Urgency": {
+  "label": "Срочность",
+  "samples": [
+   "Сегодня",
+   "Позже"
+  ]
+ },
+ "Followers": {
+  "label": "Подписчики",
+  "samples": [
+   "12840",
+   "3910"
+  ]
+ },
+ "Following": {
+  "label": "Подписки",
+  "samples": [
+   "310",
+   "122"
+  ]
+ },
+ "Posts": {
+  "label": "Посты",
+  "samples": [
+   "482",
+   "96"
+  ]
+ },
+ "Change in 7 days": {
+  "label": "Изменение за 7 дней",
+  "samples": [
+   "+120",
+   "-8"
+  ]
+ },
+ "Average likes": {
+  "label": "Лайков в среднем",
+  "samples": [
+   "214",
+   "57"
+  ]
+ },
+ "Country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "Language": {
+  "label": "Язык",
+  "samples": [
+   "Немецкий",
+   "Португальский"
+  ]
+ },
+ "Channel": {
+  "label": "Канал",
+  "samples": [
+   "@nordbikes",
+   "@citycycling"
+  ]
+ },
+ "Subscribers": {
+  "label": "Подписчики канала",
+  "samples": [
+   "48200",
+   "9100"
+  ]
+ },
+ "Videos": {
+  "label": "Видео всего",
+  "samples": [
+   "312",
+   "87"
+  ]
+ },
+ "Latest video": {
+  "label": "Последнее видео",
+  "samples": [
+   "Как сменить шину",
+   "По городу в дождь"
+  ]
+ },
+ "Views": {
+  "label": "Просмотры",
+  "samples": [
+   "18400",
+   "2950"
+  ]
+ },
+ "Average views": {
+  "label": "Просмотров в среднем",
+  "samples": [
+   "9600",
+   "1800"
+  ]
+ },
+ "Likes": {
+  "label": "Лайки",
+  "samples": [
+   "640",
+   "88"
+  ]
+ },
+ "Comments": {
+  "label": "Комментарии",
+  "samples": [
+   "41",
+   "6"
+  ]
+ },
+ "Final address": {
+  "label": "Конечный адрес",
+  "samples": [
+   "https://shop.example/de",
+   "https://shop.example/en"
+  ]
+ },
+ "Works": {
+  "label": "Работает",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Tone": {
+  "label": "Тон",
+  "samples": [
+   "Хорошо",
+   "Плохо"
+  ]
+ },
+ "Hashtag": {
+  "label": "Хештег",
+  "samples": [
+   "#ebike",
+   "#citybike"
+  ]
+ },
+ "Latest post": {
+  "label": "Последний пост",
+  "samples": [
+   "2026-12-28",
+   "2026-12-24"
+  ]
+ },
+ "Good match": {
+  "label": "Подходит",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Brand": {
+  "label": "Бренд",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Posts this week": {
+  "label": "Посты за неделю",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "Top post": {
+  "label": "Лучший пост",
+  "samples": [
+   "За кадром",
+   "Тест шин"
+  ]
+ },
+ "Position": {
+  "label": "Позиция",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Topic": {
+  "label": "Тема",
+  "samples": [
+   "Зимние шины",
+   "Ночные поезда"
+  ]
+ },
+ "Reason": {
+  "label": "Причина",
+  "samples": [
+   "Акция закончилась",
+   "Не тот размер"
+  ]
+ },
+ "Deleted": {
+  "label": "Удалено",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Order number": {
+  "label": "Номер заказа",
+  "samples": [
+   "302-4471",
+   "302-4468"
+  ]
+ },
+ "Item": {
+  "label": "Товар в заказе",
+  "samples": [
+   "Велофара",
+   "Дождевой чехол"
+  ]
+ },
+ "Total": {
+  "label": "Сумма",
+  "samples": [
+   "64.90",
+   "119.00"
+  ]
+ },
+ "Status": {
+  "label": "Статус",
+  "samples": [
+   "Отправлен",
+   "Открыто"
+  ]
+ },
+ "Shop": {
+  "label": "Магазин",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Sales": {
+  "label": "Продажи",
+  "samples": [
+   "1840.50",
+   "620.00"
+  ]
+ },
+ "Orders": {
+  "label": "Заказы",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Visitors": {
+  "label": "Посетители",
+  "samples": [
+   "940",
+   "310"
+  ]
+ },
+ "Returns": {
+  "label": "Возвраты",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Shipping": {
+  "label": "Доставка",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "Stock": {
+  "label": "Остаток",
+  "samples": [
+   "18",
+   "4"
+  ]
+ },
+ "Question": {
+  "label": "Вопрос",
+  "samples": [
+   "Аккумулятор в комплекте?",
+   "Можно вернуть?"
+  ]
+ },
+ "Sent": {
+  "label": "Отправлено",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Rating": {
+  "label": "Оценка",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "Product": {
+  "label": "Товар",
+  "samples": [
+   "Canon EOS R50",
+   "Nord City 3"
+  ]
+ },
+ "Review": {
+  "label": "Отзыв",
+  "samples": [
+   "Хороший свет, легко поставить.",
+   "Ремешок порвался."
+  ]
+ },
+ "Suggestion": {
+  "label": "Предложение",
+  "samples": [
+   "Принять",
+   "Попросить фото"
+  ]
+ },
+ "Listing": {
+  "label": "Объявление",
+  "samples": [
+   "Nord City 3",
+   "Volta Trail 5"
+  ]
+ },
+ "SKU": {
+  "label": "SKU",
+  "samples": [
+   "NB-0312",
+   "VT-0508"
+  ]
+ },
+ "Fix": {
+  "label": "Как исправить",
+  "samples": [
+   "Добавить бренд",
+   "Заменить фото"
+  ]
+ },
+ "Title problem": {
+  "label": "Проблема в названии",
+  "samples": [
+   "Нет бренда",
+   "Слишком длинное"
+  ]
+ },
+ "Photos": {
+  "label": "Фото",
+  "samples": [
+   "7",
+   "2"
+  ]
+ },
+ "Missing details": {
+  "label": "Чего не хватает",
+  "samples": [
+   "Вес, материал",
+   "Ничего"
+  ]
+ },
+ "Sold in 30 days": {
+  "label": "Продано за 30 дней",
+  "samples": [
+   "96",
+   "21"
+  ]
+ },
+ "Days left": {
+  "label": "Осталось дней",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "Ship by": {
+  "label": "Отправить до",
+  "samples": [
+   "2026-12-29",
+   "2026-12-30"
+  ]
+ },
+ "Days late": {
+  "label": "Дней опоздания",
+  "samples": [
+   "2",
+   "1"
+  ]
+ },
+ "Amount": {
+  "label": "Сумма платежа",
+  "samples": [
+   "412.30",
+   "89.90"
+  ]
+ },
+ "Fee": {
+  "label": "Комиссия площадки",
+  "samples": [
+   "12%",
+   "0.30"
+  ]
+ },
+ "Share of sales": {
+  "label": "Доля от продаж",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "Seller": {
+  "label": "Продавец",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Same photo": {
+  "label": "То же фото",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Same text": {
+  "label": "Тот же текст",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Case number": {
+  "label": "Номер обращения",
+  "samples": [
+   "C-1048",
+   "C-1052"
+  ]
+ },
+ "Next step": {
+  "label": "Следующий шаг",
+  "samples": [
+   "Отправить счёт",
+   "Ждать покупателя"
+  ]
+ },
+ "Detail": {
+  "label": "Поле данных",
+  "samples": [
+   "Цена",
+   "Остаток"
+  ]
+ },
+ "Old value": {
+  "label": "Старое значение",
+  "samples": [
+   "24.90",
+   "12"
+  ]
+ },
+ "New value": {
+  "label": "Новое значение",
+  "samples": [
+   "22.90",
+   "30"
+  ]
+ },
+ "Saved": {
+  "label": "Сохранено",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Saved as draft": {
+  "label": "Сохранено как черновик",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Units sold": {
+  "label": "Продано штук",
+  "samples": [
+   "96",
+   "41"
+  ]
+ },
+ "Reviews": {
+  "label": "Отзывы",
+  "samples": [
+   "1284",
+   "312"
+  ]
+ },
+ "Listed": {
+  "label": "Выставлен",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Advertiser": {
+  "label": "Рекламодатель",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Headline": {
+  "label": "Заголовок",
+  "samples": [
+   "Скидка 20 % на городские велосипеды",
+   "Тест-драйв сегодня"
+  ]
+ },
+ "Website": {
+  "label": "Веб-сайт",
+  "samples": [
+   "nordbikes.example",
+   "volta.example"
+  ]
+ },
+ "Campaign": {
+  "label": "Кампания",
+  "samples": [
+   "Search 01",
+   "Shopping 02"
+  ]
+ },
+ "Spend": {
+  "label": "Расход",
+  "samples": [
+   "84.20",
+   "31.75"
+  ]
+ },
+ "Clicks": {
+  "label": "Клики",
+  "samples": [
+   "412",
+   "96"
+  ]
+ },
+ "Results": {
+  "label": "Результаты",
+  "samples": [
+   "18",
+   "3"
+  ]
+ },
+ "Cost per result": {
+  "label": "Цена результата",
+  "samples": [
+   "4.68",
+   "10.58"
+  ]
+ },
+ "Text": {
+  "label": "Текст",
+  "samples": [
+   "Больше ездите, меньше ждите.",
+   "Бесплатная доставка на этой неделе."
+  ]
+ },
+ "Load time": {
+  "label": "Время загрузки",
+  "samples": [
+   "1.4",
+   "3.2"
+  ]
+ },
+ "Ad": {
+  "label": "Реклама",
+  "samples": [
+   "A-14",
+   "A-22"
+  ]
+ },
+ "Loads": {
+  "label": "Открывается",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Budget": {
+  "label": "Бюджет",
+  "samples": [
+   "1,500",
+   "400"
+  ]
+ },
+ "Balance": {
+  "label": "Баланс",
+  "samples": [
+   "128.40",
+   "0"
+  ]
+ },
+ "Search term": {
+  "label": "Поисковый запрос",
+  "samples": [
+   "городской велосипед",
+   "велосипед с корзиной"
+  ]
+ },
+ "Cost": {
+  "label": "Стоимость",
+  "samples": [
+   "212.80",
+   "64.10"
+  ]
+ },
+ "Program": {
+  "label": "Программа",
+  "samples": [
+   "Nord Partner",
+   "Volta Affiliates"
+  ]
+ },
+ "Commission": {
+  "label": "Комиссия",
+  "samples": [
+   "5%",
+   "8%"
+  ]
+ },
+ "Cookie days": {
+  "label": "Дней cookie",
+  "samples": [
+   "30",
+   "90"
+  ]
+ },
+ "Minimum payout": {
+  "label": "Минимальная выплата",
+  "samples": [
+   "50 EUR",
+   "25 USD"
+  ]
+ },
+ "Rules": {
+  "label": "Правила",
+  "samples": [
+   "Без рекламы по имени бренда",
+   "Без купонных сайтов"
+  ]
+ },
+ "Conversion": {
+  "label": "Конверсия",
+  "samples": [
+   "Покупка",
+   "Регистрация"
+  ]
+ },
+ "Last recorded": {
+  "label": "Последняя запись",
+  "samples": [
+   "2026-12-28",
+   "2026-12-19"
+  ]
+ },
+ "Discount": {
+  "label": "Скидка",
+  "samples": [
+   "-10%",
+   "-20%"
+  ]
+ },
+ "Billing period": {
+  "label": "Период оплаты",
+  "samples": [
+   "Месяц",
+   "Год"
+  ]
+ },
+ "Tax included": {
+  "label": "Налог включён",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Delivery time": {
+  "label": "Срок доставки",
+  "samples": [
+   "2 дня",
+   "5 дней"
+  ]
+ },
+ "Duties": {
+  "label": "Пошлины",
+  "samples": [
+   "0",
+   "12%"
+  ]
+ },
+ "Free shipping from": {
+  "label": "Бесплатная доставка от",
+  "samples": [
+   "49 EUR",
+   "60 USD"
+  ]
+ },
+ "In stock": {
+  "label": "В наличии",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Old price": {
+  "label": "Старая цена",
+  "samples": [
+   "27.90",
+   "64.00"
+  ]
+ },
+ "Minimum price": {
+  "label": "Минимальная цена",
+  "samples": [
+   "250",
+   "250"
+  ]
+ },
+ "Below minimum": {
+  "label": "Ниже минимальной",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Code": {
+  "label": "Промокод",
+  "samples": [
+   "WELCOME10",
+   "SUMMER"
+  ]
+ },
+ "Rule": {
+  "label": "Правило",
+  "samples": [
+   "Только новые клиенты",
+   "От 50 EUR"
+  ]
+ },
+ "Posted on": {
+  "label": "Размещено",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Main difference": {
+  "label": "Главное отличие",
+  "samples": [
+   "Легче",
+   "Дольше держит заряд"
+  ]
+ },
+ "Best for": {
+  "label": "Для кого",
+  "samples": [
+   "Ежедневные поездки",
+   "Дальние поездки"
+  ]
+ },
+ "Provider": {
+  "label": "Поставщик услуг",
+  "samples": [
+   "Provider A",
+   "Provider B"
+  ]
+ },
+ "Contract length": {
+  "label": "Срок договора",
+  "samples": [
+   "12 месяцев",
+   "24 месяца"
+  ]
+ },
+ "Extra costs": {
+  "label": "Доплаты",
+  "samples": [
+   "49 EUR",
+   "0"
+  ]
+ },
+ "Change": {
+  "label": "Изменение",
+  "samples": [
+   "-3",
+   "+12"
+  ]
+ },
+ "Added on": {
+  "label": "Добавлено",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "Airline": {
+  "label": "Авиакомпания",
+  "samples": [
+   "Lufthansa",
+   "TAP"
+  ]
+ },
+ "Stops": {
+  "label": "Пересадки в пути",
+  "samples": [
+   "0",
+   "1"
+  ]
+ },
+ "Departure": {
+  "label": "Отправление",
+  "samples": [
+   "08:15",
+   "11:40"
+  ]
+ },
+ "Difference": {
+  "label": "Разница",
+  "samples": [
+   "-8.00",
+   "0"
+  ]
+ },
+ "Hotel": {
+  "label": "Отель",
+  "samples": [
+   "Hotel Central",
+   "Park Hotel"
+  ]
+ },
+ "Distance": {
+  "label": "Расстояние",
+  "samples": [
+   "0.8 km",
+   "1.4 km"
+  ]
+ },
+ "Breakfast": {
+  "label": "Завтрак",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cancellation": {
+  "label": "Отмена",
+  "samples": [
+   "Бесплатно до 10 мая",
+   "Невозможна"
+  ]
+ },
+ "Car": {
+  "label": "Автомобиль",
+  "samples": [
+   "VW Golf",
+   "Fiat 500"
+  ]
+ },
+ "Insurance": {
+  "label": "Страховка",
+  "samples": [
+   "Полная, без франшизы",
+   "Базовая, франшиза 900 EUR"
+  ]
+ },
+ "Deposit": {
+  "label": "Залог",
+  "samples": [
+   "500",
+   "0"
+  ]
+ },
+ "Arrival": {
+  "label": "Прибытие",
+  "samples": [
+   "11:20",
+   "15:05"
+  ]
+ },
+ "Changes": {
+  "label": "Пересадки",
+  "samples": [
+   "1",
+   "0"
+  ]
+ },
+ "Visa needed": {
+  "label": "Нужна виза",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Length of stay": {
+  "label": "Срок пребывания",
+  "samples": [
+   "90 дней",
+   "30 дней"
+  ]
+ },
+ "Processing time": {
+  "label": "Срок оформления",
+  "samples": [
+   "3 дня",
+   "15 дней"
+  ]
+ },
+ "Documents": {
+  "label": "Документы",
+  "samples": [
+   "Паспорт, фото",
+   "Паспорт, выписка из банка"
+  ]
+ },
+ "Source": {
+  "label": "Источник",
+  "samples": [
+   "example.com",
+   "example.org"
+  ]
+ },
+ "Time": {
+  "label": "Время",
+  "samples": [
+   "09:30",
+   "14:00"
+  ]
+ },
+ "Booking": {
+  "label": "Бронь",
+  "samples": [
+   "Рейс",
+   "Отель"
+  ]
+ },
+ "Booking number": {
+  "label": "Номер брони",
+  "samples": [
+   "X7K2PQ",
+   "88410257"
+  ]
+ },
+ "Seats": {
+  "label": "Места",
+  "samples": [
+   "2",
+   "4"
+  ]
+ },
+ "Event": {
+  "label": "Мероприятие",
+  "samples": [
+   "Джазовый фестиваль",
+   "Мастерская по ремонту"
+  ]
+ },
+ "Available": {
+  "label": "Доступно",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cabin bag": {
+  "label": "Ручная кладь",
+  "samples": [
+   "40 x 30 x 20 cm",
+   "55 x 40 x 23 cm"
+  ]
+ },
+ "Checked bag": {
+  "label": "Багаж",
+  "samples": [
+   "35 EUR",
+   "40 EUR"
+  ]
+ },
+ "Seat choice": {
+  "label": "Выбор места",
+  "samples": [
+   "8 EUR",
+   "12 EUR"
+  ]
+ },
+ "Change fee": {
+  "label": "Плата за изменение",
+  "samples": [
+   "45 EUR",
+   "0"
+  ]
+ },
+ "Title": {
+  "label": "Заголовок страницы",
+  "samples": [
+   "Городские велосипеды на каждый день",
+   "Контакты"
+  ]
+ },
+ "First result": {
+  "label": "Первый результат",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "Video": {
+  "label": "Видео",
+  "samples": [
+   "По городу в дождь",
+   "Как сменить шину"
+  ]
+ },
+ "Page number": {
+  "label": "Номер страницы",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "Sponsored": {
+  "label": "Реклама в выдаче",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Searches": {
+  "label": "Число запросов",
+  "samples": [
+   "5400",
+   "880"
+  ]
+ },
+ "Competition": {
+  "label": "Конкуренция",
+  "samples": [
+   "Высокая",
+   "Низкая"
+  ]
+ },
+ "Brand named": {
+  "label": "Бренд назван",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Other brands": {
+  "label": "Другие бренды",
+  "samples": [
+   "Volta, Urbano",
+   "Volta"
+  ]
+ },
+ "Sources": {
+  "label": "Источники",
+  "samples": [
+   "example.com, example.org",
+   "example.org"
+  ]
+ },
+ "Answer shown": {
+  "label": "Ответ показан",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "My site shown": {
+  "label": "Мой сайт показан",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Average position": {
+  "label": "Средняя позиция",
+  "samples": [
+   "8.4",
+   "21.7"
+  ]
+ },
+ "Indexed": {
+  "label": "В индексе",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Title length": {
+  "label": "Длина заголовка",
+  "samples": [
+   "58",
+   "74"
+  ]
+ },
+ "Company": {
+  "label": "Компания",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Category": {
+  "label": "Категория",
+  "samples": [
+   "Веломагазин",
+   "Кафе"
+  ]
+ },
+ "Address": {
+  "label": "Адрес",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "Phone": {
+  "label": "Телефон",
+  "samples": [
+   "+49 30 5550142",
+   "+351 21 555 0199"
+  ]
+ },
+ "City": {
+  "label": "Город",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Minimum order": {
+  "label": "Минимальный заказ",
+  "samples": [
+   "50",
+   "100"
+  ]
+ },
+ "Pack size": {
+  "label": "Размер упаковки",
+  "samples": [
+   "6",
+   "12"
+  ]
+ },
+ "File": {
+  "label": "Файл",
+  "samples": [
+   "catalog-2026.pdf",
+   "price-list.pdf"
+  ]
+ },
+ "Downloaded": {
+  "label": "Скачано",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Share": {
+  "label": "Доля",
+  "samples": [
+   "34%",
+   "18%"
+  ]
+ },
+ "Quote": {
+  "label": "Цитата",
+  "samples": [
+   "«Хватает на всю неделю.»",
+   "«Пришло на две недели позже.»"
+  ]
+ },
+ "Main praise": {
+  "label": "Главная похвала",
+  "samples": [
+   "Легко пользоваться",
+   "Хорошая цена"
+  ]
+ },
+ "Main complaint": {
+  "label": "Главная жалоба",
+  "samples": [
+   "Медленная поддержка",
+   "Реклама"
+  ]
+ },
+ "Limits": {
+  "label": "Ограничения",
+  "samples": [
+   "5 пользователей",
+   "Без ограничений"
+  ]
+ },
+ "Claim": {
+  "label": "Утверждение",
+  "samples": [
+   "Продажи выросли на 10 %",
+   "Первая модель вышла в 1998 году"
+  ]
+ },
+ "Result": {
+  "label": "Результат",
+  "samples": [
+   "Верно",
+   "Верно частично"
+  ]
+ },
+ "Finding": {
+  "label": "Вывод",
+  "samples": [
+   "Результат не меняется",
+   "Меньше больничных"
+  ]
+ },
+ "Confidence": {
+  "label": "Надёжность",
+  "samples": [
+   "Высокая",
+   "Низкая"
+  ]
+ },
+ "Opinion": {
+  "label": "Мнение",
+  "samples": [
+   "Стоит своих денег",
+   "Слишком тяжёлый"
+  ]
+ },
+ "Media": {
+  "label": "Издание",
+  "samples": [
+   "Daily News",
+   "City Post"
+  ]
+ },
+ "Who can apply": {
+  "label": "Кто может подать",
+  "samples": [
+   "Малые компании",
+   "Студенты"
+  ]
+ },
+ "Owner": {
+  "label": "Владелец",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Class": {
+  "label": "Класс",
+  "samples": [
+   "12",
+   "35"
+  ]
+ },
+ "Registration number": {
+  "label": "Регистрационный номер",
+  "samples": [
+   "HRB 104412",
+   "HRB 98301"
+  ]
+ },
+ "Founded": {
+  "label": "Основана",
+  "samples": [
+   "1998",
+   "2015"
+  ]
+ },
+ "Return period": {
+  "label": "Срок возврата",
+  "samples": [
+   "30 дней",
+   "14 дней"
+  ]
+ },
+ "Return cost": {
+  "label": "Стоимость возврата",
+  "samples": [
+   "Бесплатно",
+   "Платит покупатель"
+  ]
+ },
+ "Exceptions": {
+  "label": "Исключения",
+  "samples": [
+   "Товары со скидкой",
+   "Вскрытые товары"
+  ]
+ },
+ "What changed": {
+  "label": "Что изменилось",
+  "samples": [
+   "Новая цена Pro",
+   "Новая страница о ремонте"
+  ]
+ },
+ "Found": {
+  "label": "Найдено",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Updated on": {
+  "label": "Обновлено",
+  "samples": [
+   "2026-12-20",
+   "2025-03-11"
+  ]
+ },
+ "Job": {
+  "label": "Вакансия",
+  "samples": [
+   "Аналитик данных",
+   "Механик"
+  ]
+ },
+ "Service": {
+  "label": "Сервис",
+  "samples": [
+   "Cloudflare",
+   "Stripe"
+  ]
+ },
+ "Since": {
+  "label": "С какого времени",
+  "samples": [
+   "08:20",
+   "10:05"
+  ]
+ },
+ "Affected": {
+  "label": "Затронуто",
+  "samples": [
+   "Платежи",
+   "Ничего"
+  ]
+ },
+ "Registrar": {
+  "label": "Регистратор",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "Online": {
+  "label": "Работает сейчас",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Looks like mine": {
+  "label": "Похож на мой",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Applies from": {
+  "label": "Действует с",
+  "samples": [
+   "2027-02-01",
+   "2027-06-30"
+  ]
+ },
+ "Who it affects": {
+  "label": "Кого касается",
+  "samples": [
+   "Интернет-магазины",
+   "Работодатели"
+  ]
+ },
+ "Office": {
+  "label": "Учреждение",
+  "samples": [
+   "Паспортный стол",
+   "Консульство"
+  ]
+ },
+ "Parcel": {
+  "label": "Посылка",
+  "samples": [
+   "0034...4000",
+   "1Z99...0217"
+  ]
+ },
+ "Carrier": {
+  "label": "Перевозчик",
+  "samples": [
+   "DHL",
+   "UPS"
+  ]
+ },
+ "Expected on": {
+  "label": "Ожидается",
+  "samples": [
+   "2026-12-30",
+   "2027-01-02"
+  ]
+ },
+ "Length": {
+  "label": "Длительность",
+  "samples": [
+   "12:40",
+   "08:05"
+  ]
+ },
+ "Untranslated text": {
+  "label": "Непереведённый текст",
+  "samples": [
+   "Add to cart",
+   "Forgot your password?"
+  ]
+ },
+ "Arrived": {
+  "label": "Пришло",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Folder": {
+  "label": "Папка",
+  "samples": [
+   "Входящие",
+   "Спам"
+  ]
+ },
+ "Field": {
+  "label": "Поле",
+  "samples": [
+   "Почта",
+   "Телефон"
+  ]
+ },
+ "Entered": {
+  "label": "Введено",
+  "samples": [
+   "test@",
+   "+49 abc"
+  ]
+ },
+ "Where": {
+  "label": "Где",
+  "samples": [
+   "Подвал сайта",
+   "Главное меню"
+  ]
+ },
+ "Image shown": {
+  "label": "Картинка видна",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Supplier": {
+  "label": "Поставщик",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "Invoice number": {
+  "label": "Номер счёта",
+  "samples": [
+   "INV-2041",
+   "INV-2038"
+  ]
+ },
+ "Due on": {
+  "label": "Оплатить до",
+  "samples": [
+   "2027-01-05",
+   "2026-12-20"
+  ]
+ },
+ "Period": {
+  "label": "Период",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "Row": {
+  "label": "Строка",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Record": {
+  "label": "Запись",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Overlap": {
+  "label": "Пересечение",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Emails": {
+  "label": "Письма",
+  "samples": [
+   "26",
+   "9"
+  ]
+ },
+ "Last opened": {
+  "label": "Последнее открытие",
+  "samples": [
+   "2026-11-30",
+   "2026-06-12"
+  ]
+ },
+ "Unsubscribed": {
+  "label": "Отписано",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "VAT number": {
+  "label": "Номер НДС",
+  "samples": [
+   "DE123456789",
+   "FR12345678901"
+  ]
+ },
+ "Valid": {
+  "label": "Действителен",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Registered name": {
+  "label": "Зарегистрированное название",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Ticket": {
+  "label": "Обращение",
+  "samples": [
+   "T-3307",
+   "T-3310"
+  ]
+ },
+ "Days waiting": {
+  "label": "Дней ожидания",
+  "samples": [
+   "5",
+   "8"
+  ]
+ },
+ "In the help center": {
+  "label": "Есть в справке",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Article": {
+  "label": "Статья",
+  "samples": [
+   "Отследить заказ",
+   "Вернуть товар"
+  ]
+ },
+ "Salary": {
+  "label": "Зарплата",
+  "samples": [
+   "55,000 EUR",
+   "62,000 EUR"
+  ]
+ },
+ "Sent on": {
+  "label": "Отправлено в",
+  "samples": [
+   "2026-12-12",
+   "2026-12-18"
+  ]
+ },
+ "Missing": {
+  "label": "Не хватает",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Low": {
+  "label": "Низкая",
+  "samples": [
+   "48000",
+   "52000"
+  ]
+ },
+ "Average": {
+  "label": "Средняя",
+  "samples": [
+   "56000",
+   "61000"
+  ]
+ },
+ "High": {
+  "label": "Высокая",
+  "samples": [
+   "68000",
+   "74000"
+  ]
+ },
+ "Shown": {
+  "label": "Показано",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Project": {
+  "label": "Проект",
+  "samples": [
+   "Новый интернет-магазин",
+   "Логотип для кафе"
+  ]
+ },
+ "Skills": {
+  "label": "Навыки",
+  "samples": [
+   "Shopify, CSS",
+   "Illustrator"
+  ]
+ },
+ "Area": {
+  "label": "Площадь",
+  "samples": [
+   "62",
+   "85"
+  ]
+ },
+ "Rooms": {
+  "label": "Комнаты",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Available from": {
+  "label": "Свободно с",
+  "samples": [
+   "2027-02-01",
+   "2027-03-15"
+  ]
+ },
+ "New price": {
+  "label": "Новая цена",
+  "samples": [
+   "249000",
+   "315000"
+  ]
+ },
+ "District": {
+  "label": "Район",
+  "samples": [
+   "Mitte",
+   "Altona"
+  ]
+ },
+ "Average rent": {
+  "label": "Средняя аренда",
+  "samples": [
+   "980",
+   "1240"
+  ]
+ },
+ "Listings": {
+  "label": "Объявления",
+  "samples": [
+   "15",
+   "12"
+  ]
+ },
+ "Enquiries": {
+  "label": "Запросы",
+  "samples": [
+   "4",
+   "0"
+  ]
+ },
+ "Ends on": {
+  "label": "Заканчивается",
+  "samples": [
+   "2027-01-06",
+   "2027-01-20"
+  ]
+ },
+ "Next arrival": {
+  "label": "Следующий заезд",
+  "samples": [
+   "2026-12-30",
+   "2027-01-03"
+  ]
+ },
+ "Free nights": {
+  "label": "Свободные ночи",
+  "samples": [
+   "9",
+   "14"
+  ]
+ },
+ "Name matches": {
+  "label": "Название верно",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Address matches": {
+  "label": "Адрес верен",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Phone matches": {
+  "label": "Телефон верен",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Opening hours": {
+  "label": "Часы работы",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Weekdays": {
+  "label": "Будни",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Saturday": {
+  "label": "Суббота",
+  "samples": [
+   "10:00-16:00",
+   "10:00-18:00"
+  ]
+ },
+ "Sunday": {
+  "label": "Воскресенье",
+  "samples": [
+   "-",
+   "12:00-17:00"
+  ]
+ },
+ "Course": {
+  "label": "Курс",
+  "samples": [
+   "Статистика",
+   "Биология"
+  ]
+ },
+ "Task": {
+  "label": "Задание",
+  "samples": [
+   "Эссе",
+   "Тест"
+  ]
+ },
+ "Grade": {
+  "label": "Оценка за работу",
+  "samples": [
+   "85%",
+   "92%"
+  ]
+ },
+ "Weight": {
+  "label": "Вес",
+  "samples": [
+   "30%",
+   "20%"
+  ]
+ },
+ "Level": {
+  "label": "Уровень",
+  "samples": [
+   "B1",
+   "B2"
+  ]
+ },
+ "Year": {
+  "label": "Год",
+  "samples": [
+   "2024",
+   "2021"
+  ]
+ },
+ "Journal": {
+  "label": "Журнал",
+  "samples": [
+   "Nature",
+   "The Lancet"
+  ]
+ },
+ "Week": {
+  "label": "Неделя",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Type": {
+  "label": "Тип",
+  "samples": [
+   "Обязательно",
+   "По желанию"
+  ]
+ },
+ "Pages": {
+  "label": "Страницы",
+  "samples": [
+   "24",
+   "12"
+  ]
+ },
+ "Exam": {
+  "label": "Экзамен",
+  "samples": [
+   "IELTS Academic",
+   "IELTS General"
+  ]
+ },
+ "Register by": {
+  "label": "Запись до",
+  "samples": [
+   "2027-01-20",
+   "2027-02-10"
+  ]
+ },
+ "Can be renewed": {
+  "label": "Можно продлить",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "IP address": {
+  "label": "IP-адрес",
+  "samples": [
+   "203.0.113.24",
+   "198.51.100.7"
+  ]
+ },
+ "IP time zone": {
+  "label": "Часовой пояс IP",
+  "samples": [
+   "Europe/Berlin",
+   "America/Sao_Paulo"
+  ]
+ },
+ "Browser time zone": {
+  "label": "Часовой пояс браузера",
+  "samples": [
+   "Europe/Berlin",
+   "Europe/Berlin"
+  ]
+ },
+ "Browser language": {
+  "label": "Язык браузера",
+  "samples": [
+   "de-DE",
+   "pt-BR"
+  ]
+ },
+ "Note": {
+  "label": "Примечание",
+  "samples": [
+   "Нет",
+   "Просит код"
+  ]
+ },
+ "Asks for": {
+  "label": "Что запрашивает",
+  "samples": [
+   "Ничего",
+   "Капчу"
+  ]
+ },
+ "DNS countries": {
+  "label": "Страны DNS",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "WebRTC addresses": {
+  "label": "Адреса WebRTC",
+  "samples": [
+   "203.0.113.24",
+   "-"
+  ]
+ },
+ "Leak": {
+  "label": "Утечка",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Blocklists": {
+  "label": "Чёрные списки",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "Connection type": {
+  "label": "Тип соединения",
+  "samples": [
+   "Домашнее",
+   "Дата-центр"
+  ]
+ },
+ "Database": {
+  "label": "База данных",
+  "samples": [
+   "MaxMind",
+   "IP2Location"
+  ]
+ },
+ "Download": {
+  "label": "Скачивание",
+  "samples": [
+   "86",
+   "42"
+  ]
+ },
+ "Upload": {
+  "label": "Отдача",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Delay": {
+  "label": "Задержка",
+  "samples": [
+   "48",
+   "132"
+  ]
+ },
+ "Used for": {
+  "label": "Для чего",
+  "samples": [
+   "Рабочая почта",
+   "Магазин"
+  ]
+ },
+ "accountStatus.account": {
+  "label": "Аккаунт",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountStatus.state": {
+  "label": "Статус",
+  "samples": [
+   "Хорошо",
+   "Предупреждение"
+  ]
+ },
+ "accountStatus.says": {
+  "label": "Что написано",
+  "samples": [
+   "-",
+   "Некоторые функции ограничены"
+  ]
+ },
+ "accountStatus.until": {
+  "label": "До",
+  "samples": [
+   "-",
+   "2027-01-08"
+  ]
+ },
+ "postAcross.account": {
+  "label": "Аккаунт",
+  "samples": [
+   "@nordbikes.fr",
+   "@nordbikes.de"
+  ]
+ },
+ "postAcross.first_line": {
+  "label": "Первая строка",
+  "samples": [
+   "Nouveaux sacs d'automne",
+   "Die Herbsttaschen sind da"
+  ]
+ },
+ "postAcross.state": {
+  "label": "Состояние",
+  "samples": [
+   "Опубликован",
+   "Ждёт вашего «да»"
+  ]
+ },
+ "replyComments.comment": {
+  "label": "Комментарий",
+  "samples": [
+   "Доставляете в Бельгию?",
+   "Мой заказ так и не пришёл."
+  ]
+ },
+ "replyComments.kind": {
+  "label": "Вид",
+  "samples": [
+   "Вопрос",
+   "Жалоба"
+  ]
+ },
+ "replyComments.needs_you": {
+  "label": "Нужны вы",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyComments.draft": {
+  "label": "Черновик",
+  "samples": [
+   "Да, за 3-5 дней.",
+   "-"
+  ]
+ },
+ "inboxDigest.account": {
+  "label": "Аккаунт",
+  "samples": [
+   "Instagram, магазин",
+   "Facebook, магазин"
+  ]
+ },
+ "inboxDigest.wants": {
+  "label": "Чего хочет",
+  "samples": [
+   "Спрашивает, где заказ",
+   "Предлагает сотрудничество"
+  ]
+ },
+ "inboxDigest.waits": {
+  "label": "Ждёт вас",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "inboxDigest.next_step": {
+  "label": "Следующий шаг",
+  "samples": [
+   "Проверить заказ",
+   "Прочитать предложение"
+  ]
+ },
+ "inboxDigest.hours": {
+  "label": "Часов",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "instagramCommentsToExcel.number": {
+  "label": "№",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "instagramCommentsToExcel.comment": {
+  "label": "Комментарий",
+  "samples": [
+   "Синий снова есть?",
+   "Очень нравится!"
+  ]
+ },
+ "instagramCommentsToExcel.kind": {
+  "label": "Вид",
+  "samples": [
+   "Вопрос",
+   "Похвала"
+  ]
+ },
+ "instagramCommentsToExcel.needs_answer": {
+  "label": "Нужен ответ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "instagramCommentsToExcel.likes": {
+  "label": "Лайки",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "instagramCommentsToExcel.date": {
+  "label": "Дата",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "newOrders.shop": {
+  "label": "Магазин",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "newOrders.open": {
+  "label": "Открытых заказов",
+  "samples": [
+   "12",
+   "4"
+  ]
+ },
+ "newOrders.send_today": {
+  "label": "Отправить сегодня",
+  "samples": [
+   "5",
+   "0"
+  ]
+ },
+ "newOrders.value": {
+  "label": "Сумма",
+  "samples": [
+   "640 EUR",
+   "118 EUR"
+  ]
+ },
+ "newOrders.problems": {
+  "label": "Проблемы",
+  "samples": [
+   "Нет адреса",
+   "-"
+  ]
+ },
+ "sellerAccountHealth.account": {
+  "label": "Аккаунт",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "sellerAccountHealth.rating": {
+  "label": "Рейтинг",
+  "samples": [
+   "248",
+   "196"
+  ]
+ },
+ "sellerAccountHealth.state": {
+  "label": "Состояние",
+  "samples": [
+   "В порядке",
+   "Под угрозой"
+  ]
+ },
+ "sellerAccountHealth.closest": {
+  "label": "Ближе всего к пределу",
+  "samples": [
+   "Поздняя отправка 3,1% из 4%",
+   "Дефектные заказы 0,9% из 1%"
+  ]
+ },
+ "sellerAccountHealth.issues": {
+  "label": "Открытые нарушения",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "listingPrice.time": {
+  "label": "Время",
+  "samples": [
+   "09:00",
+   "13:00"
+  ]
+ },
+ "listingPrice.seller": {
+  "label": "Главный продавец",
+  "samples": [
+   "Northlight Goods",
+   "Shop B"
+  ]
+ },
+ "listingPrice.price": {
+  "label": "Цена",
+  "samples": [
+   "24.90",
+   "23.80"
+  ]
+ },
+ "listingPrice.ships_from": {
+  "label": "Кто отправляет",
+  "samples": [
+   "Amazon",
+   "Shop B"
+  ]
+ },
+ "listingPrice.note": {
+  "label": "Примечание",
+  "samples": [
+   "6",
+   "7"
+  ]
+ },
+ "buyerMessages.topic": {
+  "label": "Тема",
+  "samples": [
+   "Где заказ?",
+   "Возврат денег"
+  ]
+ },
+ "buyerMessages.message": {
+  "label": "Сообщение",
+  "samples": [
+   "Заказ от 12 декабря",
+   "Лампа пришла разбитой"
+  ]
+ },
+ "buyerMessages.needs_you": {
+  "label": "Нужны вы",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "buyerMessages.answer": {
+  "label": "Ответ",
+  "samples": [
+   "Придёт во вторник.",
+   "-"
+  ]
+ },
+ "buyerMessages.hours_left": {
+  "label": "Осталось часов",
+  "samples": [
+   "9",
+   "4"
+  ]
+ },
+ "returnRequests.reason": {
+  "label": "Причина",
+  "samples": [
+   "Слишком мало",
+   "Повреждено"
+  ]
+ },
+ "returnRequests.returns": {
+  "label": "Возвратов",
+  "samples": [
+   "14",
+   "6"
+  ]
+ },
+ "returnRequests.sellable": {
+  "label": "Можно продать снова",
+  "samples": [
+   "12",
+   "0"
+  ]
+ },
+ "returnRequests.comment": {
+  "label": "Что пишут покупатели",
+  "samples": [
+   "На размер меньше, чем указано.",
+   "Коробка была открыта."
+  ]
+ },
+ "etsyCompetitorAnalysis.shop": {
+  "label": "Магазин",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "etsyCompetitorAnalysis.sales_month": {
+  "label": "Продаж в месяц",
+  "samples": [
+   "140",
+   "62"
+  ]
+ },
+ "etsyCompetitorAnalysis.middle_price": {
+  "label": "Медианная цена",
+  "samples": [
+   "28 EUR",
+   "34 EUR"
+  ]
+ },
+ "etsyCompetitorAnalysis.items": {
+  "label": "Товаров",
+  "samples": [
+   "86",
+   "41"
+  ]
+ },
+ "etsyCompetitorAnalysis.rating": {
+  "label": "Оценка",
+  "samples": [
+   "4.9",
+   "4.7"
+  ]
+ },
+ "etsyCompetitorAnalysis.best_item": {
+  "label": "Лучший товар",
+  "samples": [
+   "Лампа из дуба",
+   "Глиняная ваза"
+  ]
+ },
+ "competitorAds.advertiser": {
+  "label": "Рекламодатель",
+  "samples": [
+   "Folda",
+   "Nettle"
+  ]
+ },
+ "competitorAds.promise": {
+  "label": "Обещание",
+  "samples": [
+   "Складывается за десять секунд",
+   "Скидка 20% на этой неделе"
+  ]
+ },
+ "competitorAds.days_live": {
+  "label": "Дней в показе",
+  "samples": [
+   "64",
+   "5"
+  ]
+ },
+ "competitorAds.format": {
+  "label": "Формат",
+  "samples": [
+   "Видео",
+   "Картинка"
+  ]
+ },
+ "competitorAds.button": {
+  "label": "Кнопка",
+  "samples": [
+   "Купить",
+   "Подробнее"
+  ]
+ },
+ "offerLinks.link": {
+  "label": "Ссылка",
+  "samples": [
+   "vpn-us",
+   "loan-de"
+  ]
+ },
+ "offerLinks.final_page": {
+  "label": "Конечная страница",
+  "samples": [
+   "vpn.example/offer",
+   "loan.example"
+  ]
+ },
+ "offerLinks.state": {
+  "label": "Состояние",
+  "samples": [
+   "Активна",
+   "Главная"
+  ]
+ },
+ "offerLinks.why": {
+  "label": "Почему",
+  "samples": [
+   "Есть цена и кнопка",
+   "Страницы оффера больше нет"
+  ]
+ },
+ "disapprovedAdsCheck.account": {
+  "label": "Аккаунт",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "disapprovedAdsCheck.policy": {
+  "label": "Правило",
+  "samples": [
+   "Целевая страница не работает",
+   "Вводящие в заблуждение утверждения"
+  ]
+ },
+ "disapprovedAdsCheck.days_stopped": {
+  "label": "Дней стоит",
+  "samples": [
+   "2",
+   "6"
+  ]
+ },
+ "disapprovedAdsCheck.kind": {
+  "label": "Вид",
+  "samples": [
+   "Поиск",
+   "Видео"
+  ]
+ },
+ "disapprovedAdsCheck.change": {
+  "label": "Предлагаемая правка",
+  "samples": [
+   "Исправить конечный адрес",
+   "Дать источник утверждения"
+  ]
+ },
+ "landingPageCheck.check": {
+  "label": "Проверка",
+  "samples": [
+   "Видна цена",
+   "Кнопка работает"
+  ]
+ },
+ "landingPageCheck.result": {
+  "label": "Итог",
+  "samples": [
+   "Пройдено",
+   "Ошибка"
+  ]
+ },
+ "landingPageCheck.saw": {
+  "label": "Что увидел",
+  "samples": [
+   "От 9 в месяц",
+   "Ведёт на страницу ошибки"
+  ]
+ },
+ "adBudgetPacing.account": {
+  "label": "Аккаунт",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "adBudgetPacing.spent": {
+  "label": "Потрачено",
+  "samples": [
+   "4120",
+   "2980"
+  ]
+ },
+ "adBudgetPacing.budget": {
+  "label": "Бюджет",
+  "samples": [
+   "6000",
+   "3000"
+  ]
+ },
+ "adBudgetPacing.expected": {
+  "label": "Ожидается",
+  "samples": [
+   "5880",
+   "4250"
+  ]
+ },
+ "adBudgetPacing.problem": {
+  "label": "Проблема",
+  "samples": [
+   "-",
+   "Выше бюджета"
+  ]
+ },
+ "pricesByCountry.country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "pricesByCountry.price": {
+  "label": "Показанная цена",
+  "samples": [
+   "89.00 €",
+   "R$ 549,00"
+  ]
+ },
+ "pricesByCountry.currency": {
+  "label": "Валюта",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "pricesByCountry.shipping": {
+  "label": "Доставка",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "pricesByCountry.total_usd": {
+  "label": "Итого в USD",
+  "samples": [
+   "103.20",
+   "98.40"
+  ]
+ },
+ "subscriptionPriceByCountry.country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "subscriptionPriceByCountry.price": {
+  "label": "Цена за месяц",
+  "samples": [
+   "12.99 €",
+   "R$ 23,90"
+  ]
+ },
+ "subscriptionPriceByCountry.price_usd": {
+  "label": "В USD",
+  "samples": [
+   "14.30",
+   "4.25"
+  ]
+ },
+ "subscriptionPriceByCountry.tax_included": {
+  "label": "Налог включён",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "subscriptionPriceByCountry.sign_up": {
+  "label": "Нужно для регистрации",
+  "samples": [
+   "-",
+   "CPF"
+  ]
+ },
+ "appPriceByCountry.purchase": {
+  "label": "Покупка",
+  "samples": [
+   "Pro, 1 месяц",
+   "Pro, 1 год"
+  ]
+ },
+ "appPriceByCountry.us": {
+  "label": "США",
+  "samples": [
+   "9.99",
+   "59.99"
+  ]
+ },
+ "appPriceByCountry.de": {
+  "label": "Германия",
+  "samples": [
+   "11.40",
+   "68.20"
+  ]
+ },
+ "appPriceByCountry.tr": {
+  "label": "Турция",
+  "samples": [
+   "4.10",
+   "24.60"
+  ]
+ },
+ "appPriceByCountry.in": {
+  "label": "Индия",
+  "samples": [
+   "4.75",
+   "28.40"
+  ]
+ },
+ "appPriceByCountry.jp": {
+  "label": "Япония",
+  "samples": [
+   "10.20",
+   "61.10"
+  ]
+ },
+ "competitorPriceTracker.shop": {
+  "label": "Магазин",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "competitorPriceTracker.ours": {
+  "label": "Наш",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.price": {
+  "label": "Цена",
+  "samples": [
+   "89.00",
+   "84.50"
+  ]
+ },
+ "competitorPriceTracker.shipping": {
+  "label": "Доставка",
+  "samples": [
+   "0",
+   "4.90"
+  ]
+ },
+ "competitorPriceTracker.total": {
+  "label": "Итого",
+  "samples": [
+   "89.00",
+   "89.40"
+  ]
+ },
+ "competitorPriceTracker.in_stock": {
+  "label": "В наличии",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.condition": {
+  "label": "Условие",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.day": {
+  "label": "День",
+  "samples": [
+   "2026-12-27",
+   "2026-12-28"
+  ]
+ },
+ "amazonPriceTracker.to_pay": {
+  "label": "К оплате",
+  "samples": [
+   "219.00",
+   "206.10"
+  ]
+ },
+ "amazonPriceTracker.seller": {
+  "label": "Продавец",
+  "samples": [
+   "Amazon",
+   "Amazon"
+  ]
+ },
+ "amazonPriceTracker.coupon": {
+  "label": "Купон",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.delivery": {
+  "label": "Доставка",
+  "samples": [
+   "2026-12-30",
+   "2026-12-30"
+  ]
+ },
+ "backInStock.variant": {
+  "label": "Вариант",
+  "samples": [
+   "42",
+   "43"
+  ]
+ },
+ "backInStock.shop": {
+  "label": "Магазин",
+  "samples": [
+   "Shop A",
+   "Shop A"
+  ]
+ },
+ "backInStock.state": {
+  "label": "Состояние",
+  "samples": [
+   "В наличии",
+   "Распродано"
+  ]
+ },
+ "backInStock.note": {
+  "label": "Примечание",
+  "samples": [
+   "Осталось 2",
+   "Ожидается в январе"
+  ]
+ },
+ "groceryBasketCompare.item": {
+  "label": "Товар",
+  "samples": [
+   "Молоко 2 л",
+   "Макароны 1 кг"
+  ]
+ },
+ "groceryBasketCompare.shop_1": {
+  "label": "Fresh Corner",
+  "samples": [
+   "2.18",
+   "1.79"
+  ]
+ },
+ "groceryBasketCompare.shop_2": {
+  "label": "Marketo",
+  "samples": [
+   "2.30",
+   "1.58"
+  ]
+ },
+ "groceryBasketCompare.shop_3": {
+  "label": "Daily",
+  "samples": [
+   "1.98",
+   "1.89"
+  ]
+ },
+ "groceryBasketCompare.shop_4": {
+  "label": "Bigbasket",
+  "samples": [
+   "2.10",
+   "1.69"
+  ]
+ },
+ "groceryBasketCompare.note": {
+  "label": "Примечание",
+  "samples": [
+   "-",
+   "-10%"
+  ]
+ },
+ "usedItemWatch.offer": {
+  "label": "Объявление",
+  "samples": [
+   "Шоссейный велосипед, рама 54",
+   "Только рама"
+  ]
+ },
+ "usedItemWatch.price_place": {
+  "label": "Цена и место",
+  "samples": [
+   "480, Leipzig",
+   "90, Halle"
+  ]
+ },
+ "usedItemWatch.fits": {
+  "label": "Подходит",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "usedItemWatch.why": {
+  "label": "Почему",
+  "samples": [
+   "Размер и цена подходят",
+   "Это не целый велосипед"
+  ]
+ },
+ "usedCarPriceTracker.offer": {
+  "label": "Объявление",
+  "samples": [
+   "VW Golf 1.5",
+   "Fiat 500"
+  ]
+ },
+ "usedCarPriceTracker.year": {
+  "label": "Год",
+  "samples": [
+   "2021",
+   "2022"
+  ]
+ },
+ "usedCarPriceTracker.mileage": {
+  "label": "Пробег",
+  "samples": [
+   "48200",
+   "21900"
+  ]
+ },
+ "usedCarPriceTracker.price": {
+  "label": "Цена",
+  "samples": [
+   "16900",
+   "12400"
+  ]
+ },
+ "usedCarPriceTracker.days_online": {
+  "label": "Дней на сайте",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "usedCarPriceTracker.seller": {
+  "label": "Продавец",
+  "samples": [
+   "Дилер",
+   "Частник"
+  ]
+ },
+ "usedCarPriceTracker.remark": {
+  "label": "Замечание",
+  "samples": [
+   "2 владельца",
+   "Новые шины"
+  ]
+ },
+ "domainPriceComparison.registrar": {
+  "label": "Регистратор",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "domainPriceComparison.first_year": {
+  "label": "Первый год",
+  "samples": [
+   "6.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.renewal": {
+  "label": "Продление",
+  "samples": [
+   "17.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.transfer": {
+  "label": "Перенос",
+  "samples": [
+   "11.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.privacy": {
+  "label": "Защита данных",
+  "samples": [
+   "✓",
+   "✓"
+  ]
+ },
+ "domainPriceComparison.condition": {
+  "label": "Условие",
+  "samples": [
+   "Срок 3 года",
+   "-"
+  ]
+ },
+ "hotelPriceByCountry.country": {
+  "label": "Откуда смотрим",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "hotelPriceByCountry.room_usd": {
+  "label": "Номер",
+  "samples": [
+   "312",
+   "298"
+  ]
+ },
+ "hotelPriceByCountry.taxes_usd": {
+  "label": "Налоги и сборы",
+  "samples": [
+   "41",
+   "52"
+  ]
+ },
+ "hotelPriceByCountry.total_usd": {
+  "label": "Итого",
+  "samples": [
+   "353",
+   "350"
+  ]
+ },
+ "hotelPriceByCountry.offer": {
+  "label": "Предложение",
+  "samples": [
+   "-",
+   "-8%"
+  ]
+ },
+ "flightPriceByCountry.country": {
+  "label": "Страна продажи",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "flightPriceByCountry.first_usd": {
+  "label": "Первая цена",
+  "samples": [
+   "412",
+   "398"
+  ]
+ },
+ "flightPriceByCountry.final_usd": {
+  "label": "Конечная цена",
+  "samples": [
+   "486",
+   "505"
+  ]
+ },
+ "flightPriceByCountry.added": {
+  "label": "Что добавилось",
+  "samples": [
+   "Чемодан 20 кг, место",
+   "Чемодан 20 кг, место, сбор за карту"
+  ]
+ },
+ "rankByCountry.country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "rankByCountry.position": {
+  "label": "Позиция",
+  "samples": [
+   "4",
+   "11"
+  ]
+ },
+ "rankByCountry.our_page": {
+  "label": "Наша страница",
+  "samples": [
+   "/standing-desk",
+   "/"
+  ]
+ },
+ "rankByCountry.above": {
+  "label": "Выше нас",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "competitorContentGap.check": {
+  "label": "Проверка",
+  "samples": [
+   "Запрос в title",
+   "Факты с источником"
+  ]
+ },
+ "competitorContentGap.result": {
+  "label": "Итог",
+  "samples": [
+   "Пройдено",
+   "Ошибка"
+  ]
+ },
+ "competitorContentGap.evidence": {
+  "label": "Доказательство",
+  "samples": [
+   "Высота стола: руководство",
+   "На странице нет источника"
+  ]
+ },
+ "pageToTable.name": {
+  "label": "Название",
+  "samples": [
+   "Лампа Nord",
+   "Лампа Oslo"
+  ]
+ },
+ "pageToTable.price": {
+  "label": "Цена",
+  "samples": [
+   "39.00 €",
+   "54.90 €"
+  ]
+ },
+ "pageToTable.rating": {
+  "label": "Оценка",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "pageToTable.link": {
+  "label": "Ссылка",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "enrichList.company": {
+  "label": "Компания",
+  "samples": [
+   "Brightmetal",
+   "Orla Foods"
+  ]
+ },
+ "enrichList.sells": {
+  "label": "Что продаёт",
+  "samples": [
+   "Металлические детали",
+   "Органические закуски"
+  ]
+ },
+ "enrichList.people": {
+  "label": "Людей",
+  "samples": [
+   "51-200",
+   "11-50"
+  ]
+ },
+ "enrichList.country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "enrichList.public_prices": {
+  "label": "Открытые цены",
+  "samples": [
+   "✓",
+   "-"
+  ]
+ },
+ "googleMapsToExcel.name": {
+  "label": "Название",
+  "samples": [
+   "Café Central",
+   "Garden Café"
+  ]
+ },
+ "googleMapsToExcel.rating": {
+  "label": "Оценка",
+  "samples": [
+   "4.6",
+   "4.3"
+  ]
+ },
+ "googleMapsToExcel.reviews": {
+  "label": "Отзывы",
+  "samples": [
+   "812",
+   "140"
+  ]
+ },
+ "googleMapsToExcel.address": {
+  "label": "Адрес",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "googleMapsToExcel.open_today": {
+  "label": "Открыто сегодня",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "googleMapsToExcel.website": {
+  "label": "Сайт",
+  "samples": [
+   "https://cafe.example",
+   "https://garden.example"
+  ]
+ },
+ "exhibitorListToTable.company": {
+  "label": "Компания",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "exhibitorListToTable.booth": {
+  "label": "Стенд",
+  "samples": [
+   "A12",
+   "B04"
+  ]
+ },
+ "exhibitorListToTable.country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "exhibitorListToTable.does": {
+  "label": "Чем занимается",
+  "samples": [
+   "Упаковочные машины",
+   "Аккумуляторы"
+  ]
+ },
+ "exhibitorListToTable.fits": {
+  "label": "Подходит",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "downloadAllPdfs.date": {
+  "label": "Дата",
+  "samples": [
+   "2026-11-02",
+   "2025-06-14"
+  ]
+ },
+ "downloadAllPdfs.title": {
+  "label": "Название",
+  "samples": [
+   "Руководство по сервису P40",
+   "Технический лист P20"
+  ]
+ },
+ "downloadAllPdfs.size": {
+  "label": "Размер",
+  "samples": [
+   "2.4 MB",
+   "310 KB"
+  ]
+ },
+ "downloadAllPdfs.found_on": {
+  "label": "Где найден",
+  "samples": [
+   "/service",
+   "/pumps/p20"
+  ]
+ },
+ "reviewSummary.sentence": {
+  "label": "Фраза",
+  "samples": [
+   "Держит заряд всю неделю.",
+   "Пришёл на две недели позже."
+  ]
+ },
+ "reviewSummary.theme": {
+  "label": "Тема",
+  "samples": [
+   "Батарея",
+   "Доставка"
+  ]
+ },
+ "reviewSummary.tone": {
+  "label": "Тон",
+  "samples": [
+   "Хорошо",
+   "Плохо"
+  ]
+ },
+ "reviewSummary.stars": {
+  "label": "Звёзды",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "reviewSummary.month": {
+  "label": "Месяц",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "youtubeCommentsToTable.comment": {
+  "label": "Комментарий",
+  "samples": [
+   "Что это за лампа?",
+   "Звук слишком тихий."
+  ]
+ },
+ "youtubeCommentsToTable.theme": {
+  "label": "Тема",
+  "samples": [
+   "Техника",
+   "Звук"
+  ]
+ },
+ "youtubeCommentsToTable.tone": {
+  "label": "Тон",
+  "samples": [
+   "Другое",
+   "Плохо"
+  ]
+ },
+ "youtubeCommentsToTable.likes": {
+  "label": "Лайки",
+  "samples": [
+   "41",
+   "12"
+  ]
+ },
+ "youtubeCommentsToTable.answered": {
+  "label": "Есть ответ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorFeatureTable.point": {
+  "label": "Пункт",
+  "samples": [
+   "Бесплатный тариф",
+   "Экспорт"
+  ]
+ },
+ "competitorFeatureTable.product_1": {
+  "label": "Ledgerly",
+  "samples": [
+   "Да",
+   "CSV"
+  ]
+ },
+ "competitorFeatureTable.product_2": {
+  "label": "Billo",
+  "samples": [
+   "Нет",
+   "PDF"
+  ]
+ },
+ "competitorFeatureTable.product_3": {
+  "label": "Invoicer",
+  "samples": [
+   "Да",
+   "CSV, PDF"
+  ]
+ },
+ "googleReviewsToExcel.review": {
+  "label": "Отзыв",
+  "samples": [
+   "Быстро и приветливо.",
+   "Ждал два часа."
+  ]
+ },
+ "googleReviewsToExcel.theme": {
+  "label": "Тема",
+  "samples": [
+   "Обслуживание",
+   "Ожидание"
+  ]
+ },
+ "googleReviewsToExcel.tone": {
+  "label": "Тон",
+  "samples": [
+   "Хорошо",
+   "Плохо"
+  ]
+ },
+ "googleReviewsToExcel.stars": {
+  "label": "Звёзды",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "googleReviewsToExcel.month": {
+  "label": "Месяц",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "googleReviewsToExcel.answered": {
+  "label": "Есть ответ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "websiteChangeMonitor.where": {
+  "label": "Где",
+  "samples": [
+   "Таблица цен",
+   "Текст над ней"
+  ]
+ },
+ "websiteChangeMonitor.before": {
+  "label": "Было",
+  "samples": [
+   "19,90",
+   "Доставка 3 дня"
+  ]
+ },
+ "websiteChangeMonitor.after": {
+  "label": "Стало",
+  "samples": [
+   "17,90",
+   "Доставка 2 дня"
+  ]
+ },
+ "websiteChangeMonitor.matters": {
+  "label": "Важно",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "termsChangeMonitor.clause": {
+  "label": "Пункт",
+  "samples": [
+   "8.2",
+   "14"
+  ]
+ },
+ "termsChangeMonitor.before": {
+  "label": "Было",
+  "samples": [
+   "30 дней",
+   "14 дней"
+  ]
+ },
+ "termsChangeMonitor.after": {
+  "label": "Стало",
+  "samples": [
+   "14 дней",
+   "14 дней"
+  ]
+ },
+ "termsChangeMonitor.matters": {
+  "label": "Важно",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "jobPostingMonitor.job": {
+  "label": "Вакансия",
+  "samples": [
+   "Первая фирма, продуктовый дизайнер",
+   "Вторая фирма, UX-редактор"
+  ]
+ },
+ "jobPostingMonitor.first_seen": {
+  "label": "Замечена, дней назад",
+  "samples": [
+   "2",
+   "31"
+  ]
+ },
+ "jobPostingMonitor.gone": {
+  "label": "Снята, дней назад",
+  "samples": [
+   "0",
+   "4"
+  ]
+ },
+ "jobPostingMonitor.state": {
+  "label": "Состояние",
+  "samples": [
+   "Новая",
+   "Снята"
+  ]
+ },
+ "jobPostingMonitor.place": {
+  "label": "Место",
+  "samples": [
+   "Berlin",
+   "EU"
+  ]
+ },
+ "redditKeywordMonitor.post": {
+  "label": "Пост",
+  "samples": [
+   "r/freelance, приложение для счетов?",
+   "r/smallbusiness, налоги"
+  ]
+ },
+ "redditKeywordMonitor.asks": {
+  "label": "Что спрашивает",
+  "samples": [
+   "Какое приложение для десяти счетов в месяц",
+   "Как подать налоги"
+  ]
+ },
+ "redditKeywordMonitor.fits": {
+  "label": "Подходит",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "redditKeywordMonitor.why": {
+  "label": "Почему",
+  "samples": [
+   "Ищет инструмент",
+   "Другая тема"
+  ]
+ },
+ "brandMentionMonitor.says": {
+  "label": "Что пишут",
+  "samples": [
+   "«Tidewell сэкономил мне час.»",
+   "«Поддержка Tidewell не ответила.»"
+  ]
+ },
+ "brandMentionMonitor.kind": {
+  "label": "Вид",
+  "samples": [
+   "Похвала",
+   "Жалоба"
+  ]
+ },
+ "brandMentionMonitor.tone": {
+  "label": "Тон",
+  "samples": [
+   "Хорошо",
+   "Плохо"
+  ]
+ },
+ "brandMentionMonitor.place": {
+  "label": "Место",
+  "samples": [
+   "Reddit",
+   "Trustpilot"
+  ]
+ },
+ "brandMentionMonitor.date": {
+  "label": "Дата",
+  "samples": [
+   "2026-12-28",
+   "2026-12-26"
+  ]
+ },
+ "tenderMonitor.tender": {
+  "label": "Тендер",
+  "samples": [
+   "Уборка офисов, 3 здания",
+   "Уборка школ"
+  ]
+ },
+ "tenderMonitor.buyer": {
+  "label": "Заказчик",
+  "samples": [
+   "Город Аугсбург",
+   "Районный совет"
+  ]
+ },
+ "tenderMonitor.deadline": {
+  "label": "Срок",
+  "samples": [
+   "2027-01-18",
+   "2027-01-22"
+  ]
+ },
+ "tenderMonitor.value": {
+  "label": "Сумма",
+  "samples": [
+   "180000",
+   "640000"
+  ]
+ },
+ "tenderMonitor.fits": {
+  "label": "Подходит",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "tenderMonitor.why": {
+  "label": "Почему",
+  "samples": [
+   "Регион и объём подходят",
+   "Слишком большой"
+  ]
+ },
+ "accountLimits.account": {
+  "label": "Аккаунт",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountLimits.state": {
+  "label": "Статус",
+  "samples": [
+   "Хорошо",
+   "Не рекомендуется"
+  ]
+ },
+ "accountLimits.non_followers": {
+  "label": "Неподписчики, %",
+  "samples": [
+   "46",
+   "12"
+  ]
+ },
+ "accountLimits.last_month": {
+  "label": "Прошлый месяц, %",
+  "samples": [
+   "44",
+   "39"
+  ]
+ },
+ "accountLimits.says": {
+  "label": "Что пишет Instagram",
+  "samples": [
+   "-",
+   "Один пост нарушает правила"
+  ]
+ },
+ "releaseNotesWatch.date": {
+  "label": "Дата",
+  "samples": [
+   "2026-12-18",
+   "2026-12-12"
+  ]
+ },
+ "releaseNotesWatch.release": {
+  "label": "Релиз",
+  "samples": [
+   "Payments API v4",
+   "Mailer 2.8"
+  ]
+ },
+ "releaseNotesWatch.needs_work": {
+  "label": "Нужна работа",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "releaseNotesWatch.change": {
+  "label": "Что меняется",
+  "samples": [
+   "Старый формат вебхуков отключают",
+   "Новая панель"
+  ]
+ },
+ "releaseNotesWatch.until": {
+  "label": "До",
+  "samples": [
+   "2027-06-30",
+   "-"
+  ]
+ },
+ "checkoutTestByCountry.country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "checkoutTestByCountry.stopped_at": {
+  "label": "Остановка",
+  "samples": [
+   "-",
+   "Доставка"
+  ]
+ },
+ "checkoutTestByCountry.result": {
+  "label": "Итог",
+  "samples": [
+   "Все шаги работают",
+   "Сюда не доставляют"
+  ]
+ },
+ "checkoutTestByCountry.currency": {
+  "label": "Валюта",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "checkoutTestByCountry.payment": {
+  "label": "Способы оплаты",
+  "samples": [
+   "Visa, PayPal, Klarna",
+   "Visa, Pix"
+  ]
+ },
+ "cookieBannerCheckByCountry.country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "cookieBannerCheckByCountry.banner": {
+  "label": "Баннер",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "cookieBannerCheckByCountry.refuse_clicks": {
+  "label": "Кликов до отказа",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_before": {
+  "label": "Трекеров до",
+  "samples": [
+   "0",
+   "6"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_after": {
+  "label": "Трекеров после отказа",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "isMySiteBlocked.country": {
+  "label": "Страна",
+  "samples": [
+   "Германия",
+   "Бразилия"
+  ]
+ },
+ "isMySiteBlocked.stage": {
+  "label": "Где остановился",
+  "samples": [
+   "page",
+   "network"
+  ]
+ },
+ "isMySiteBlocked.result": {
+  "label": "Итог",
+  "samples": [
+   "Открывается",
+   "Заблокирован"
+  ]
+ },
+ "isMySiteBlocked.evidence": {
+  "label": "Доказательство",
+  "samples": [
+   "200 OK",
+   "ERR_CONNECTION_RESET"
+  ]
+ },
+ "clickTestWebApp.check": {
+  "label": "Проверка",
+  "samples": [
+   "Поиск без результатов",
+   "Назад из корзины"
+  ]
+ },
+ "clickTestWebApp.result": {
+  "label": "Итог",
+  "samples": [
+   "Пройдено",
+   "Ошибка"
+  ]
+ },
+ "clickTestWebApp.happened": {
+  "label": "Что произошло",
+  "samples": [
+   "Показана подсказка",
+   "Корзина пуста"
+  ]
+ },
+ "signupFlowTest.case": {
+  "label": "Случай",
+  "samples": [
+   "O'Brien",
+   "Пароль из 64 символов"
+  ]
+ },
+ "signupFlowTest.stopped_at": {
+  "label": "Остановка",
+  "samples": [
+   "-",
+   "Форма"
+  ]
+ },
+ "signupFlowTest.result": {
+  "label": "Итог",
+  "samples": [
+   "Работает",
+   "Пароль слишком длинный"
+  ]
+ },
+ "brokenLinkCheck.on_page": {
+  "label": "На странице",
+  "samples": [
+   "/guide",
+   "/links"
+  ]
+ },
+ "brokenLinkCheck.link": {
+  "label": "Ссылка",
+  "samples": [
+   "Таблица размеров",
+   "Видео о ремонте"
+  ]
+ },
+ "brokenLinkCheck.wrong": {
+  "label": "Что не так",
+  "samples": [
+   "Страница ошибки",
+   "Видео удалено"
+  ]
+ },
+ "brokenLinkCheck.better": {
+  "label": "Лучший адрес",
+  "samples": [
+   "/size-chart",
+   "-"
+  ]
+ },
+ "formValidationTest.form": {
+  "label": "Форма",
+  "samples": [
+   "/contact",
+   "/quote"
+  ]
+ },
+ "formValidationTest.stations": {
+  "label": "Пройдено этапов",
+  "samples": [
+   "3",
+   "2"
+  ]
+ },
+ "formValidationTest.where": {
+  "label": "Где письмо",
+  "samples": [
+   "Входящие",
+   "Спам"
+  ]
+ },
+ "formValidationTest.state": {
+  "label": "Состояние",
+  "samples": [
+   "OK",
+   "Spam"
+  ]
+ },
+ "downloadInvoices.supplier": {
+  "label": "Поставщик",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "downloadInvoices.date": {
+  "label": "Дата",
+  "samples": [
+   "2026-12-03",
+   "-"
+  ]
+ },
+ "downloadInvoices.number": {
+  "label": "Номер",
+  "samples": [
+   "INV-2041",
+   "-"
+  ]
+ },
+ "downloadInvoices.total": {
+  "label": "Итого",
+  "samples": [
+   "84.00 EUR",
+   "-"
+  ]
+ },
+ "downloadInvoices.status": {
+  "label": "Состояние",
+  "samples": [
+   "Сохранён",
+   "Ещё не выставлен"
+  ]
+ },
+ "downloadAmazonInvoices.date": {
+  "label": "Дата",
+  "samples": [
+   "2026-12-04",
+   "2026-12-11"
+  ]
+ },
+ "downloadAmazonInvoices.seller": {
+  "label": "Продавец",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "downloadAmazonInvoices.total": {
+  "label": "Итого",
+  "samples": [
+   "48.90 EUR",
+   "12.40 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.tax": {
+  "label": "Налог",
+  "samples": [
+   "7.81 EUR",
+   "1.98 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.note": {
+  "label": "Примечание",
+  "samples": [
+   "-",
+   "Только сводка"
+  ]
+ },
+ "spreadsheetToWebForm.name": {
+  "label": "Имя",
+  "samples": [
+   "Hill Bakery",
+   "Café Central"
+  ]
+ },
+ "spreadsheetToWebForm.street": {
+  "label": "Улица",
+  "samples": [
+   "12 Mill Lane",
+   "4 Station Road"
+  ]
+ },
+ "spreadsheetToWebForm.postcode": {
+  "label": "Индекс",
+  "samples": [
+   "LS1 4AP",
+   "LS2 7QA"
+  ]
+ },
+ "spreadsheetToWebForm.city": {
+  "label": "Город",
+  "samples": [
+   "Leeds",
+   "Leeds"
+  ]
+ },
+ "spreadsheetToWebForm.state": {
+  "label": "Состояние",
+  "samples": [
+   "Отправлена",
+   "Отклонена"
+  ]
+ },
+ "amazonOrderHistoryToExcel.month": {
+  "label": "Месяц",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "amazonOrderHistoryToExcel.spent": {
+  "label": "Потрачено",
+  "samples": [
+   "184.20 EUR",
+   "96.75 EUR"
+  ]
+ },
+ "amazonOrderHistoryToExcel.orders": {
+  "label": "Заказов",
+  "samples": [
+   "6",
+   "3"
+  ]
+ },
+ "amazonOrderHistoryToExcel.largest": {
+  "label": "Самая дорогая покупка",
+  "samples": [
+   "Офисный стул",
+   "Книги"
+  ]
+ },
+ "replyToGoogleReviews.stars": {
+  "label": "Звёзды",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "replyToGoogleReviews.review": {
+  "label": "Отзыв",
+  "samples": [
+   "Лучший торт в городе.",
+   "Ждали 40 минут."
+  ]
+ },
+ "replyToGoogleReviews.needs_you": {
+  "label": "Нужны вы",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyToGoogleReviews.draft": {
+  "label": "Черновик",
+  "samples": [
+   "Спасибо, сливовый пирог вернётся в пятницу.",
+   "Извините за ожидание."
+  ]
+ },
+ "companyCheckBeforeInterview.topic": {
+  "label": "Тема",
+  "samples": [
+   "Размер",
+   "В этом году"
+  ]
+ },
+ "companyCheckBeforeInterview.fact": {
+  "label": "Факт",
+  "samples": [
+   "Около 80 человек",
+   "Новый офис в Лиссабоне"
+  ]
+ },
+ "companyCheckBeforeInterview.source": {
+  "label": "Источник",
+  "samples": [
+   "kestrel.example/about",
+   "kestrel.example/blog"
+  ]
+ }
+}

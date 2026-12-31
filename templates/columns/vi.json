@@ -1,0 +1,4279 @@
+{
+ "Account": {
+  "label": "Tài khoản",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "Signed in": {
+  "label": "Đang đăng nhập",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Warning": {
+  "label": "Cảnh báo",
+  "samples": [
+   "Không có",
+   "Xác minh số điện thoại"
+  ]
+ },
+ "Unread": {
+  "label": "Chưa đọc",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "Needs a reply": {
+  "label": "Cần trả lời",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Most urgent": {
+  "label": "Khẩn nhất",
+  "samples": [
+   "Hoàn tiền, hạn hôm nay",
+   "Hợp đồng cần ký"
+  ]
+ },
+ "Date": {
+  "label": "Ngày",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Subject": {
+  "label": "Tiêu đề",
+  "samples": [
+   "Đăng nhập mới",
+   "Cập nhật chính sách"
+  ]
+ },
+ "Action needed": {
+  "label": "Việc cần làm",
+  "samples": [
+   "Đổi thẻ",
+   "Không có"
+  ]
+ },
+ "Deadline": {
+  "label": "Hạn chót",
+  "samples": [
+   "2027-01-04",
+   "2027-01-09"
+  ]
+ },
+ "Site": {
+  "label": "Trang web",
+  "samples": [
+   "Instagram",
+   "Amazon"
+  ]
+ },
+ "Page": {
+  "label": "Trang",
+  "samples": [
+   "/pricing",
+   "/contact"
+  ]
+ },
+ "Problem": {
+  "label": "Vấn đề",
+  "samples": [
+   "Không có",
+   "Đường dẫn không mở được"
+  ]
+ },
+ "Device": {
+  "label": "Thiết bị",
+  "samples": [
+   "Chrome, Windows",
+   "Safari, iPhone"
+  ]
+ },
+ "Place": {
+  "label": "Địa điểm",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Last active": {
+  "label": "Hoạt động gần nhất",
+  "samples": [
+   "2026-12-28",
+   "2026-11-02"
+  ]
+ },
+ "Known": {
+  "label": "Quen thuộc",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Last changed": {
+  "label": "Lần đổi gần nhất",
+  "samples": [
+   "2026-08-14",
+   "2026-12-01"
+  ]
+ },
+ "Days": {
+  "label": "Số ngày",
+  "samples": [
+   "138",
+   "28"
+  ]
+ },
+ "Recovery email set": {
+  "label": "Có email khôi phục",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Recovery phone set": {
+  "label": "Có số điện thoại khôi phục",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Two-step sign-in": {
+  "label": "Đăng nhập hai bước",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Card ending": {
+  "label": "Số cuối thẻ",
+  "samples": [
+   "4242",
+   "1881"
+  ]
+ },
+ "Expires": {
+  "label": "Hết hạn",
+  "samples": [
+   "2027-01-31",
+   "2028-06-30"
+  ]
+ },
+ "Next charge": {
+  "label": "Lần thu tiếp theo",
+  "samples": [
+   "2027-01-05",
+   "2027-01-12"
+  ]
+ },
+ "App": {
+  "label": "Ứng dụng",
+  "samples": [
+   "Zapier",
+   "Canva"
+  ]
+ },
+ "Access": {
+  "label": "Quyền truy cập",
+  "samples": [
+   "Đọc tệp",
+   "Đăng bài thay bạn"
+  ]
+ },
+ "Last used": {
+  "label": "Lần dùng gần nhất",
+  "samples": [
+   "2026-12-20",
+   "2026-07-03"
+  ]
+ },
+ "Still needed": {
+  "label": "Còn cần",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Member": {
+  "label": "Thành viên",
+  "samples": [
+   "Alex",
+   "Sam"
+  ]
+ },
+ "Role": {
+  "label": "Vai trò",
+  "samples": [
+   "Quản trị viên",
+   "Biên tập viên"
+  ]
+ },
+ "Name": {
+  "label": "Tên",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Description": {
+  "label": "Mô tả",
+  "samples": [
+   "Xe đạp cho thành phố",
+   "Xe đạp và sửa chữa"
+  ]
+ },
+ "Link": {
+  "label": "Đường dẫn",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "Matches": {
+  "label": "Khớp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Plan": {
+  "label": "Gói",
+  "samples": [
+   "Pro",
+   "Team"
+  ]
+ },
+ "Price": {
+  "label": "Giá",
+  "samples": [
+   "24.90",
+   "31.50"
+  ]
+ },
+ "Currency": {
+  "label": "Đơn vị tiền tệ",
+  "samples": [
+   "EUR",
+   "USD"
+  ]
+ },
+ "Renews on": {
+  "label": "Gia hạn vào",
+  "samples": [
+   "2027-01-15",
+   "2027-03-01"
+  ]
+ },
+ "Used": {
+  "label": "Đã dùng",
+  "samples": [
+   "9.1",
+   "410"
+  ]
+ },
+ "Limit": {
+  "label": "Giới hạn",
+  "samples": [
+   "15",
+   "500"
+  ]
+ },
+ "Percent used": {
+  "label": "Phần trăm đã dùng",
+  "samples": [
+   "61",
+   "82"
+  ]
+ },
+ "Post": {
+  "label": "Bài đăng",
+  "samples": [
+   "Đợt giảm giá bắt đầu thứ Sáu",
+   "Đã có màu mới"
+  ]
+ },
+ "Posted": {
+  "label": "Đã đăng",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Comment": {
+  "label": "Bình luận",
+  "samples": [
+   "Có vừa bánh 28 inch không?",
+   "Hàng của tôi bị vỡ"
+  ]
+ },
+ "Draft reply": {
+  "label": "Bản nháp trả lời",
+  "samples": [
+   "Có, vừa ạ.",
+   "Xin lỗi bạn. Chúng tôi sẽ đổi cái mới."
+  ]
+ },
+ "Sender": {
+  "label": "Người gửi",
+  "samples": [
+   "Nord Bikes",
+   "Café Central"
+  ]
+ },
+ "Urgency": {
+  "label": "Mức khẩn",
+  "samples": [
+   "Hôm nay",
+   "Để sau"
+  ]
+ },
+ "Followers": {
+  "label": "Người theo dõi",
+  "samples": [
+   "12840",
+   "3910"
+  ]
+ },
+ "Following": {
+  "label": "Đang theo dõi",
+  "samples": [
+   "310",
+   "122"
+  ]
+ },
+ "Posts": {
+  "label": "Số bài đăng",
+  "samples": [
+   "482",
+   "96"
+  ]
+ },
+ "Change in 7 days": {
+  "label": "Thay đổi trong 7 ngày",
+  "samples": [
+   "+120",
+   "-8"
+  ]
+ },
+ "Average likes": {
+  "label": "Lượt thích trung bình",
+  "samples": [
+   "214",
+   "57"
+  ]
+ },
+ "Country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "Language": {
+  "label": "Ngôn ngữ",
+  "samples": [
+   "Tiếng Đức",
+   "Tiếng Bồ Đào Nha"
+  ]
+ },
+ "Channel": {
+  "label": "Kênh",
+  "samples": [
+   "@nordbikes",
+   "@citycycling"
+  ]
+ },
+ "Subscribers": {
+  "label": "Người đăng ký",
+  "samples": [
+   "48200",
+   "9100"
+  ]
+ },
+ "Videos": {
+  "label": "Số video",
+  "samples": [
+   "312",
+   "87"
+  ]
+ },
+ "Latest video": {
+  "label": "Video mới nhất",
+  "samples": [
+   "Cách thay lốp",
+   "Đạp xe trong mưa"
+  ]
+ },
+ "Views": {
+  "label": "Lượt xem",
+  "samples": [
+   "18400",
+   "2950"
+  ]
+ },
+ "Average views": {
+  "label": "Lượt xem trung bình",
+  "samples": [
+   "9600",
+   "1800"
+  ]
+ },
+ "Likes": {
+  "label": "Lượt thích",
+  "samples": [
+   "640",
+   "88"
+  ]
+ },
+ "Comments": {
+  "label": "Số bình luận",
+  "samples": [
+   "41",
+   "6"
+  ]
+ },
+ "Final address": {
+  "label": "Địa chỉ cuối",
+  "samples": [
+   "https://shop.example/de",
+   "https://shop.example/en"
+  ]
+ },
+ "Works": {
+  "label": "Hoạt động",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Tone": {
+  "label": "Giọng điệu",
+  "samples": [
+   "Tốt",
+   "Xấu"
+  ]
+ },
+ "Hashtag": {
+  "label": "Hashtag",
+  "samples": [
+   "#ebike",
+   "#citybike"
+  ]
+ },
+ "Latest post": {
+  "label": "Bài mới nhất",
+  "samples": [
+   "2026-12-28",
+   "2026-12-24"
+  ]
+ },
+ "Good match": {
+  "label": "Phù hợp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Brand": {
+  "label": "Thương hiệu",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Posts this week": {
+  "label": "Bài đăng tuần này",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "Top post": {
+  "label": "Bài nổi bật",
+  "samples": [
+   "Hậu trường",
+   "Thử lốp xe"
+  ]
+ },
+ "Position": {
+  "label": "Vị trí",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Topic": {
+  "label": "Chủ đề",
+  "samples": [
+   "Lốp mùa đông",
+   "Tàu đêm"
+  ]
+ },
+ "Reason": {
+  "label": "Lý do",
+  "samples": [
+   "Ưu đãi đã hết",
+   "Sai kích cỡ"
+  ]
+ },
+ "Deleted": {
+  "label": "Đã xóa",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Order number": {
+  "label": "Mã đơn hàng",
+  "samples": [
+   "302-4471",
+   "302-4468"
+  ]
+ },
+ "Item": {
+  "label": "Mặt hàng",
+  "samples": [
+   "Đèn xe đạp",
+   "Áo che mưa"
+  ]
+ },
+ "Total": {
+  "label": "Tổng tiền",
+  "samples": [
+   "64.90",
+   "119.00"
+  ]
+ },
+ "Status": {
+  "label": "Trạng thái",
+  "samples": [
+   "Đã gửi",
+   "Đang mở"
+  ]
+ },
+ "Shop": {
+  "label": "Cửa hàng",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Sales": {
+  "label": "Doanh số",
+  "samples": [
+   "1840.50",
+   "620.00"
+  ]
+ },
+ "Orders": {
+  "label": "Số đơn hàng",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Visitors": {
+  "label": "Khách truy cập",
+  "samples": [
+   "940",
+   "310"
+  ]
+ },
+ "Returns": {
+  "label": "Trả hàng",
+  "samples": [
+   "2",
+   "0"
+  ]
+ },
+ "Shipping": {
+  "label": "Phí vận chuyển",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "Stock": {
+  "label": "Tồn kho",
+  "samples": [
+   "18",
+   "4"
+  ]
+ },
+ "Question": {
+  "label": "Câu hỏi",
+  "samples": [
+   "Có kèm pin không?",
+   "Tôi có thể trả lại không?"
+  ]
+ },
+ "Sent": {
+  "label": "Đã gửi",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Rating": {
+  "label": "Điểm đánh giá",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "Product": {
+  "label": "Sản phẩm",
+  "samples": [
+   "Canon EOS R50",
+   "Nord City 3"
+  ]
+ },
+ "Review": {
+  "label": "Đánh giá",
+  "samples": [
+   "Đèn sáng, dễ lắp.",
+   "Dây đeo bị đứt."
+  ]
+ },
+ "Suggestion": {
+  "label": "Gợi ý",
+  "samples": [
+   "Chấp nhận",
+   "Xin thêm ảnh"
+  ]
+ },
+ "Listing": {
+  "label": "Tin đăng bán",
+  "samples": [
+   "Nord City 3",
+   "Volta Trail 5"
+  ]
+ },
+ "SKU": {
+  "label": "SKU",
+  "samples": [
+   "NB-0312",
+   "VT-0508"
+  ]
+ },
+ "Fix": {
+  "label": "Cách sửa",
+  "samples": [
+   "Thêm thương hiệu",
+   "Thay ảnh"
+  ]
+ },
+ "Title problem": {
+  "label": "Vấn đề ở tiêu đề",
+  "samples": [
+   "Thiếu thương hiệu",
+   "Quá dài"
+  ]
+ },
+ "Photos": {
+  "label": "Ảnh",
+  "samples": [
+   "7",
+   "2"
+  ]
+ },
+ "Missing details": {
+  "label": "Thông tin còn thiếu",
+  "samples": [
+   "Trọng lượng, chất liệu",
+   "Không có"
+  ]
+ },
+ "Sold in 30 days": {
+  "label": "Đã bán trong 30 ngày",
+  "samples": [
+   "96",
+   "21"
+  ]
+ },
+ "Days left": {
+  "label": "Số ngày còn lại",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "Ship by": {
+  "label": "Gửi trước ngày",
+  "samples": [
+   "2026-12-29",
+   "2026-12-30"
+  ]
+ },
+ "Days late": {
+  "label": "Số ngày trễ",
+  "samples": [
+   "2",
+   "1"
+  ]
+ },
+ "Amount": {
+  "label": "Số tiền",
+  "samples": [
+   "412.30",
+   "89.90"
+  ]
+ },
+ "Fee": {
+  "label": "Phí",
+  "samples": [
+   "12%",
+   "0.30"
+  ]
+ },
+ "Share of sales": {
+  "label": "Tỷ lệ trên doanh số",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "Seller": {
+  "label": "Người bán",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "Same photo": {
+  "label": "Cùng ảnh",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Same text": {
+  "label": "Cùng nội dung",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Case number": {
+  "label": "Mã vụ việc",
+  "samples": [
+   "C-1048",
+   "C-1052"
+  ]
+ },
+ "Next step": {
+  "label": "Bước tiếp theo",
+  "samples": [
+   "Gửi hóa đơn",
+   "Chờ người mua"
+  ]
+ },
+ "Detail": {
+  "label": "Chi tiết",
+  "samples": [
+   "Giá",
+   "Tồn kho"
+  ]
+ },
+ "Old value": {
+  "label": "Giá trị cũ",
+  "samples": [
+   "24.90",
+   "12"
+  ]
+ },
+ "New value": {
+  "label": "Giá trị mới",
+  "samples": [
+   "22.90",
+   "30"
+  ]
+ },
+ "Saved": {
+  "label": "Đã lưu",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Saved as draft": {
+  "label": "Đã lưu nháp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Units sold": {
+  "label": "Số lượng đã bán",
+  "samples": [
+   "96",
+   "41"
+  ]
+ },
+ "Reviews": {
+  "label": "Số đánh giá",
+  "samples": [
+   "1284",
+   "312"
+  ]
+ },
+ "Listed": {
+  "label": "Đã đăng bán",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Advertiser": {
+  "label": "Nhà quảng cáo",
+  "samples": [
+   "Nord Bikes",
+   "Volta"
+  ]
+ },
+ "Headline": {
+  "label": "Dòng tiêu đề",
+  "samples": [
+   "Giảm 20% xe đạp phố",
+   "Lái thử hôm nay"
+  ]
+ },
+ "Website": {
+  "label": "Website",
+  "samples": [
+   "nordbikes.example",
+   "volta.example"
+  ]
+ },
+ "Campaign": {
+  "label": "Chiến dịch",
+  "samples": [
+   "Search 01",
+   "Shopping 02"
+  ]
+ },
+ "Spend": {
+  "label": "Chi tiêu",
+  "samples": [
+   "84.20",
+   "31.75"
+  ]
+ },
+ "Clicks": {
+  "label": "Lượt nhấp",
+  "samples": [
+   "412",
+   "96"
+  ]
+ },
+ "Results": {
+  "label": "Kết quả đạt được",
+  "samples": [
+   "18",
+   "3"
+  ]
+ },
+ "Cost per result": {
+  "label": "Chi phí mỗi kết quả",
+  "samples": [
+   "4.68",
+   "10.58"
+  ]
+ },
+ "Text": {
+  "label": "Nội dung",
+  "samples": [
+   "Đạp nhiều hơn, chờ ít hơn.",
+   "Tuần này miễn phí giao hàng."
+  ]
+ },
+ "Load time": {
+  "label": "Thời gian tải",
+  "samples": [
+   "1.4",
+   "3.2"
+  ]
+ },
+ "Ad": {
+  "label": "Quảng cáo",
+  "samples": [
+   "A-14",
+   "A-22"
+  ]
+ },
+ "Loads": {
+  "label": "Tải được",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Budget": {
+  "label": "Ngân sách",
+  "samples": [
+   "1,500",
+   "400"
+  ]
+ },
+ "Balance": {
+  "label": "Số dư",
+  "samples": [
+   "128.40",
+   "0"
+  ]
+ },
+ "Search term": {
+  "label": "Từ khóa tìm kiếm",
+  "samples": [
+   "xe đạp phố",
+   "xe đạp có giỏ"
+  ]
+ },
+ "Cost": {
+  "label": "Chi phí",
+  "samples": [
+   "212.80",
+   "64.10"
+  ]
+ },
+ "Program": {
+  "label": "Chương trình",
+  "samples": [
+   "Nord Partner",
+   "Volta Affiliates"
+  ]
+ },
+ "Commission": {
+  "label": "Hoa hồng",
+  "samples": [
+   "5%",
+   "8%"
+  ]
+ },
+ "Cookie days": {
+  "label": "Số ngày cookie",
+  "samples": [
+   "30",
+   "90"
+  ]
+ },
+ "Minimum payout": {
+  "label": "Mức chi trả tối thiểu",
+  "samples": [
+   "50 EUR",
+   "25 USD"
+  ]
+ },
+ "Rules": {
+  "label": "Quy định",
+  "samples": [
+   "Không quảng cáo theo tên thương hiệu",
+   "Không dùng trang mã giảm giá"
+  ]
+ },
+ "Conversion": {
+  "label": "Chuyển đổi",
+  "samples": [
+   "Mua hàng",
+   "Đăng ký"
+  ]
+ },
+ "Last recorded": {
+  "label": "Ghi nhận gần nhất",
+  "samples": [
+   "2026-12-28",
+   "2026-12-19"
+  ]
+ },
+ "Discount": {
+  "label": "Giảm giá",
+  "samples": [
+   "-10%",
+   "-20%"
+  ]
+ },
+ "Billing period": {
+  "label": "Kỳ thanh toán",
+  "samples": [
+   "Hằng tháng",
+   "Hằng năm"
+  ]
+ },
+ "Tax included": {
+  "label": "Đã gồm thuế",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Delivery time": {
+  "label": "Thời gian giao",
+  "samples": [
+   "2 ngày",
+   "5 ngày"
+  ]
+ },
+ "Duties": {
+  "label": "Thuế nhập khẩu",
+  "samples": [
+   "0",
+   "12%"
+  ]
+ },
+ "Free shipping from": {
+  "label": "Miễn phí giao từ",
+  "samples": [
+   "49 EUR",
+   "60 USD"
+  ]
+ },
+ "In stock": {
+  "label": "Còn hàng",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Old price": {
+  "label": "Giá cũ",
+  "samples": [
+   "27.90",
+   "64.00"
+  ]
+ },
+ "Minimum price": {
+  "label": "Giá tối thiểu",
+  "samples": [
+   "250",
+   "250"
+  ]
+ },
+ "Below minimum": {
+  "label": "Dưới giá tối thiểu",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Code": {
+  "label": "Mã",
+  "samples": [
+   "WELCOME10",
+   "SUMMER"
+  ]
+ },
+ "Rule": {
+  "label": "Điều kiện",
+  "samples": [
+   "Chỉ khách mới",
+   "Từ 50 EUR"
+  ]
+ },
+ "Posted on": {
+  "label": "Đăng ngày",
+  "samples": [
+   "2026-12-28",
+   "2026-12-27"
+  ]
+ },
+ "Main difference": {
+  "label": "Khác biệt chính",
+  "samples": [
+   "Nhẹ hơn",
+   "Pin lâu hơn"
+  ]
+ },
+ "Best for": {
+  "label": "Phù hợp nhất với",
+  "samples": [
+   "Đi lại hằng ngày",
+   "Chuyến đi dài"
+  ]
+ },
+ "Provider": {
+  "label": "Nhà cung cấp dịch vụ",
+  "samples": [
+   "Provider A",
+   "Provider B"
+  ]
+ },
+ "Contract length": {
+  "label": "Thời hạn hợp đồng",
+  "samples": [
+   "12 tháng",
+   "24 tháng"
+  ]
+ },
+ "Extra costs": {
+  "label": "Chi phí thêm",
+  "samples": [
+   "49 EUR",
+   "0"
+  ]
+ },
+ "Change": {
+  "label": "Thay đổi",
+  "samples": [
+   "-3",
+   "+12"
+  ]
+ },
+ "Added on": {
+  "label": "Thêm vào ngày",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "Airline": {
+  "label": "Hãng bay",
+  "samples": [
+   "Lufthansa",
+   "TAP"
+  ]
+ },
+ "Stops": {
+  "label": "Điểm dừng",
+  "samples": [
+   "0",
+   "1"
+  ]
+ },
+ "Departure": {
+  "label": "Khởi hành",
+  "samples": [
+   "08:15",
+   "11:40"
+  ]
+ },
+ "Difference": {
+  "label": "Chênh lệch",
+  "samples": [
+   "-8.00",
+   "0"
+  ]
+ },
+ "Hotel": {
+  "label": "Khách sạn",
+  "samples": [
+   "Hotel Central",
+   "Park Hotel"
+  ]
+ },
+ "Distance": {
+  "label": "Khoảng cách",
+  "samples": [
+   "0.8 km",
+   "1.4 km"
+  ]
+ },
+ "Breakfast": {
+  "label": "Bữa sáng",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cancellation": {
+  "label": "Hủy đặt",
+  "samples": [
+   "Miễn phí đến 10 tháng 5",
+   "Không thể"
+  ]
+ },
+ "Car": {
+  "label": "Xe",
+  "samples": [
+   "VW Golf",
+   "Fiat 500"
+  ]
+ },
+ "Insurance": {
+  "label": "Bảo hiểm",
+  "samples": [
+   "Toàn phần, không khấu trừ",
+   "Cơ bản, khấu trừ 900 EUR"
+  ]
+ },
+ "Deposit": {
+  "label": "Tiền cọc",
+  "samples": [
+   "500",
+   "0"
+  ]
+ },
+ "Arrival": {
+  "label": "Đến nơi",
+  "samples": [
+   "11:20",
+   "15:05"
+  ]
+ },
+ "Changes": {
+  "label": "Số lần đổi tàu",
+  "samples": [
+   "1",
+   "0"
+  ]
+ },
+ "Visa needed": {
+  "label": "Cần thị thực",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Length of stay": {
+  "label": "Thời gian lưu trú",
+  "samples": [
+   "90 ngày",
+   "30 ngày"
+  ]
+ },
+ "Processing time": {
+  "label": "Thời gian xử lý",
+  "samples": [
+   "3 ngày",
+   "15 ngày"
+  ]
+ },
+ "Documents": {
+  "label": "Giấy tờ",
+  "samples": [
+   "Hộ chiếu, ảnh",
+   "Hộ chiếu, sao kê ngân hàng"
+  ]
+ },
+ "Source": {
+  "label": "Nguồn",
+  "samples": [
+   "example.com",
+   "example.org"
+  ]
+ },
+ "Time": {
+  "label": "Giờ",
+  "samples": [
+   "09:30",
+   "14:00"
+  ]
+ },
+ "Booking": {
+  "label": "Đặt chỗ",
+  "samples": [
+   "Chuyến bay",
+   "Khách sạn"
+  ]
+ },
+ "Booking number": {
+  "label": "Mã đặt chỗ",
+  "samples": [
+   "X7K2PQ",
+   "88410257"
+  ]
+ },
+ "Seats": {
+  "label": "Số chỗ",
+  "samples": [
+   "2",
+   "4"
+  ]
+ },
+ "Event": {
+  "label": "Sự kiện",
+  "samples": [
+   "Lễ hội jazz",
+   "Lớp sửa xe"
+  ]
+ },
+ "Available": {
+  "label": "Còn chỗ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Cabin bag": {
+  "label": "Hành lý xách tay",
+  "samples": [
+   "40 x 30 x 20 cm",
+   "55 x 40 x 23 cm"
+  ]
+ },
+ "Checked bag": {
+  "label": "Hành lý ký gửi",
+  "samples": [
+   "35 EUR",
+   "40 EUR"
+  ]
+ },
+ "Seat choice": {
+  "label": "Chọn chỗ ngồi",
+  "samples": [
+   "8 EUR",
+   "12 EUR"
+  ]
+ },
+ "Change fee": {
+  "label": "Phí đổi",
+  "samples": [
+   "45 EUR",
+   "0"
+  ]
+ },
+ "Title": {
+  "label": "Tiêu đề trang",
+  "samples": [
+   "Xe đạp phố cho mỗi ngày",
+   "Liên hệ"
+  ]
+ },
+ "First result": {
+  "label": "Kết quả đầu tiên",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "Video": {
+  "label": "Video",
+  "samples": [
+   "Đạp xe trong mưa",
+   "Cách thay lốp"
+  ]
+ },
+ "Page number": {
+  "label": "Số trang kết quả",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "Sponsored": {
+  "label": "Được tài trợ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Searches": {
+  "label": "Lượt tìm kiếm",
+  "samples": [
+   "5400",
+   "880"
+  ]
+ },
+ "Competition": {
+  "label": "Cạnh tranh",
+  "samples": [
+   "Cao",
+   "Thấp"
+  ]
+ },
+ "Brand named": {
+  "label": "Có nhắc thương hiệu",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Other brands": {
+  "label": "Thương hiệu khác",
+  "samples": [
+   "Volta, Urbano",
+   "Volta"
+  ]
+ },
+ "Sources": {
+  "label": "Các nguồn",
+  "samples": [
+   "example.com, example.org",
+   "example.org"
+  ]
+ },
+ "Answer shown": {
+  "label": "Có câu trả lời",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "My site shown": {
+  "label": "Có trang của tôi",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Average position": {
+  "label": "Vị trí trung bình",
+  "samples": [
+   "8.4",
+   "21.7"
+  ]
+ },
+ "Indexed": {
+  "label": "Đã lập chỉ mục",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Title length": {
+  "label": "Độ dài tiêu đề",
+  "samples": [
+   "58",
+   "74"
+  ]
+ },
+ "Company": {
+  "label": "Công ty",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Category": {
+  "label": "Danh mục",
+  "samples": [
+   "Cửa hàng xe đạp",
+   "Quán cà phê"
+  ]
+ },
+ "Address": {
+  "label": "Địa chỉ",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "Phone": {
+  "label": "Điện thoại",
+  "samples": [
+   "+49 30 5550142",
+   "+351 21 555 0199"
+  ]
+ },
+ "City": {
+  "label": "Thành phố",
+  "samples": [
+   "Berlin",
+   "Lisbon"
+  ]
+ },
+ "Minimum order": {
+  "label": "Đơn tối thiểu",
+  "samples": [
+   "50",
+   "100"
+  ]
+ },
+ "Pack size": {
+  "label": "Quy cách đóng gói",
+  "samples": [
+   "6",
+   "12"
+  ]
+ },
+ "File": {
+  "label": "Tệp",
+  "samples": [
+   "catalog-2026.pdf",
+   "price-list.pdf"
+  ]
+ },
+ "Downloaded": {
+  "label": "Đã tải xuống",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Share": {
+  "label": "Tỷ lệ",
+  "samples": [
+   "34%",
+   "18%"
+  ]
+ },
+ "Quote": {
+  "label": "Trích dẫn",
+  "samples": [
+   "\"Dùng được cả tuần.\"",
+   "\"Đến trễ hai tuần.\""
+  ]
+ },
+ "Main praise": {
+  "label": "Điểm khen chính",
+  "samples": [
+   "Dễ dùng",
+   "Giá tốt"
+  ]
+ },
+ "Main complaint": {
+  "label": "Phàn nàn chính",
+  "samples": [
+   "Hỗ trợ chậm",
+   "Quảng cáo"
+  ]
+ },
+ "Limits": {
+  "label": "Các giới hạn",
+  "samples": [
+   "5 người dùng",
+   "Không giới hạn"
+  ]
+ },
+ "Claim": {
+  "label": "Nhận định",
+  "samples": [
+   "Doanh số tăng 10%",
+   "Mẫu đầu tiên ra năm 1998"
+  ]
+ },
+ "Result": {
+  "label": "Kết quả",
+  "samples": [
+   "Đúng",
+   "Đúng một phần"
+  ]
+ },
+ "Finding": {
+  "label": "Phát hiện",
+  "samples": [
+   "Năng suất không đổi",
+   "Ít ngày nghỉ ốm hơn"
+  ]
+ },
+ "Confidence": {
+  "label": "Độ tin cậy",
+  "samples": [
+   "Cao",
+   "Thấp"
+  ]
+ },
+ "Opinion": {
+  "label": "Ý kiến",
+  "samples": [
+   "Đáng tiền",
+   "Quá nặng"
+  ]
+ },
+ "Media": {
+  "label": "Báo đài",
+  "samples": [
+   "Daily News",
+   "City Post"
+  ]
+ },
+ "Who can apply": {
+  "label": "Ai có thể nộp đơn",
+  "samples": [
+   "Công ty nhỏ",
+   "Sinh viên"
+  ]
+ },
+ "Owner": {
+  "label": "Chủ sở hữu",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Class": {
+  "label": "Nhóm",
+  "samples": [
+   "12",
+   "35"
+  ]
+ },
+ "Registration number": {
+  "label": "Mã số đăng ký",
+  "samples": [
+   "HRB 104412",
+   "HRB 98301"
+  ]
+ },
+ "Founded": {
+  "label": "Thành lập",
+  "samples": [
+   "1998",
+   "2015"
+  ]
+ },
+ "Return period": {
+  "label": "Hạn trả hàng",
+  "samples": [
+   "30 ngày",
+   "14 ngày"
+  ]
+ },
+ "Return cost": {
+  "label": "Phí trả hàng",
+  "samples": [
+   "Miễn phí",
+   "Khách trả"
+  ]
+ },
+ "Exceptions": {
+  "label": "Ngoại lệ",
+  "samples": [
+   "Hàng giảm giá",
+   "Hàng đã mở"
+  ]
+ },
+ "What changed": {
+  "label": "Điều đã thay đổi",
+  "samples": [
+   "Giá mới của gói Pro",
+   "Trang mới về sửa chữa"
+  ]
+ },
+ "Found": {
+  "label": "Tìm thấy",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Updated on": {
+  "label": "Cập nhật ngày",
+  "samples": [
+   "2026-12-20",
+   "2025-03-11"
+  ]
+ },
+ "Job": {
+  "label": "Việc làm",
+  "samples": [
+   "Chuyên viên phân tích dữ liệu",
+   "Thợ máy"
+  ]
+ },
+ "Service": {
+  "label": "Dịch vụ",
+  "samples": [
+   "Cloudflare",
+   "Stripe"
+  ]
+ },
+ "Since": {
+  "label": "Từ lúc",
+  "samples": [
+   "08:20",
+   "10:05"
+  ]
+ },
+ "Affected": {
+  "label": "Phần bị ảnh hưởng",
+  "samples": [
+   "Thanh toán",
+   "Không có"
+  ]
+ },
+ "Registrar": {
+  "label": "Nhà đăng ký",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "Online": {
+  "label": "Đang hoạt động",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Looks like mine": {
+  "label": "Giống của tôi",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Applies from": {
+  "label": "Áp dụng từ",
+  "samples": [
+   "2027-02-01",
+   "2027-06-30"
+  ]
+ },
+ "Who it affects": {
+  "label": "Ai bị ảnh hưởng",
+  "samples": [
+   "Cửa hàng trực tuyến",
+   "Nhà tuyển dụng"
+  ]
+ },
+ "Office": {
+  "label": "Cơ quan",
+  "samples": [
+   "Văn phòng hành chính",
+   "Lãnh sự quán"
+  ]
+ },
+ "Parcel": {
+  "label": "Kiện hàng",
+  "samples": [
+   "0034...4000",
+   "1Z99...0217"
+  ]
+ },
+ "Carrier": {
+  "label": "Hãng vận chuyển",
+  "samples": [
+   "DHL",
+   "UPS"
+  ]
+ },
+ "Expected on": {
+  "label": "Dự kiến ngày",
+  "samples": [
+   "2026-12-30",
+   "2027-01-02"
+  ]
+ },
+ "Length": {
+  "label": "Độ dài",
+  "samples": [
+   "12:40",
+   "08:05"
+  ]
+ },
+ "Untranslated text": {
+  "label": "Văn bản chưa dịch",
+  "samples": [
+   "Add to cart",
+   "Forgot your password?"
+  ]
+ },
+ "Arrived": {
+  "label": "Đã đến",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Folder": {
+  "label": "Thư mục",
+  "samples": [
+   "Hộp thư đến",
+   "Spam"
+  ]
+ },
+ "Field": {
+  "label": "Trường",
+  "samples": [
+   "Email",
+   "Điện thoại"
+  ]
+ },
+ "Entered": {
+  "label": "Đã nhập",
+  "samples": [
+   "test@",
+   "+49 abc"
+  ]
+ },
+ "Where": {
+  "label": "Ở đâu",
+  "samples": [
+   "Chân trang",
+   "Menu chính"
+  ]
+ },
+ "Image shown": {
+  "label": "Có ảnh",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Supplier": {
+  "label": "Nhà cung cấp",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "Invoice number": {
+  "label": "Số hóa đơn",
+  "samples": [
+   "INV-2041",
+   "INV-2038"
+  ]
+ },
+ "Due on": {
+  "label": "Đến hạn ngày",
+  "samples": [
+   "2027-01-05",
+   "2026-12-20"
+  ]
+ },
+ "Period": {
+  "label": "Kỳ",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "Row": {
+  "label": "Dòng",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Record": {
+  "label": "Bản ghi",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "Overlap": {
+  "label": "Trùng giờ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Emails": {
+  "label": "Số email",
+  "samples": [
+   "26",
+   "9"
+  ]
+ },
+ "Last opened": {
+  "label": "Lần mở gần nhất",
+  "samples": [
+   "2026-11-30",
+   "2026-06-12"
+  ]
+ },
+ "Unsubscribed": {
+  "label": "Đã hủy đăng ký",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "VAT number": {
+  "label": "Mã số thuế VAT",
+  "samples": [
+   "DE123456789",
+   "FR12345678901"
+  ]
+ },
+ "Valid": {
+  "label": "Hợp lệ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Registered name": {
+  "label": "Tên đăng ký",
+  "samples": [
+   "Nord Bikes GmbH",
+   "Volta SA"
+  ]
+ },
+ "Ticket": {
+  "label": "Yêu cầu hỗ trợ",
+  "samples": [
+   "T-3307",
+   "T-3310"
+  ]
+ },
+ "Days waiting": {
+  "label": "Số ngày chờ",
+  "samples": [
+   "5",
+   "8"
+  ]
+ },
+ "In the help center": {
+  "label": "Có trong trung tâm trợ giúp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Article": {
+  "label": "Bài viết",
+  "samples": [
+   "Theo dõi đơn hàng",
+   "Trả sản phẩm"
+  ]
+ },
+ "Salary": {
+  "label": "Lương",
+  "samples": [
+   "55,000 EUR",
+   "62,000 EUR"
+  ]
+ },
+ "Sent on": {
+  "label": "Gửi ngày",
+  "samples": [
+   "2026-12-12",
+   "2026-12-18"
+  ]
+ },
+ "Missing": {
+  "label": "Còn thiếu",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Low": {
+  "label": "Thấp",
+  "samples": [
+   "48000",
+   "52000"
+  ]
+ },
+ "Average": {
+  "label": "Trung bình",
+  "samples": [
+   "56000",
+   "61000"
+  ]
+ },
+ "High": {
+  "label": "Cao",
+  "samples": [
+   "68000",
+   "74000"
+  ]
+ },
+ "Shown": {
+  "label": "Có hiển thị",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Project": {
+  "label": "Dự án",
+  "samples": [
+   "Cửa hàng trực tuyến mới",
+   "Logo cho quán cà phê"
+  ]
+ },
+ "Skills": {
+  "label": "Kỹ năng",
+  "samples": [
+   "Shopify, CSS",
+   "Illustrator"
+  ]
+ },
+ "Area": {
+  "label": "Diện tích",
+  "samples": [
+   "62",
+   "85"
+  ]
+ },
+ "Rooms": {
+  "label": "Số phòng",
+  "samples": [
+   "2",
+   "3"
+  ]
+ },
+ "Available from": {
+  "label": "Trống từ",
+  "samples": [
+   "2027-02-01",
+   "2027-03-15"
+  ]
+ },
+ "New price": {
+  "label": "Giá mới",
+  "samples": [
+   "249000",
+   "315000"
+  ]
+ },
+ "District": {
+  "label": "Quận",
+  "samples": [
+   "Mitte",
+   "Altona"
+  ]
+ },
+ "Average rent": {
+  "label": "Giá thuê trung bình",
+  "samples": [
+   "980",
+   "1240"
+  ]
+ },
+ "Listings": {
+  "label": "Số tin đăng",
+  "samples": [
+   "15",
+   "12"
+  ]
+ },
+ "Enquiries": {
+  "label": "Lượt hỏi",
+  "samples": [
+   "4",
+   "0"
+  ]
+ },
+ "Ends on": {
+  "label": "Kết thúc ngày",
+  "samples": [
+   "2027-01-06",
+   "2027-01-20"
+  ]
+ },
+ "Next arrival": {
+  "label": "Lượt đến tiếp theo",
+  "samples": [
+   "2026-12-30",
+   "2027-01-03"
+  ]
+ },
+ "Free nights": {
+  "label": "Đêm trống",
+  "samples": [
+   "9",
+   "14"
+  ]
+ },
+ "Name matches": {
+  "label": "Tên khớp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Address matches": {
+  "label": "Địa chỉ khớp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Phone matches": {
+  "label": "Điện thoại khớp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Opening hours": {
+  "label": "Giờ mở cửa",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Weekdays": {
+  "label": "Ngày trong tuần",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "Saturday": {
+  "label": "Thứ Bảy",
+  "samples": [
+   "10:00-16:00",
+   "10:00-18:00"
+  ]
+ },
+ "Sunday": {
+  "label": "Chủ Nhật",
+  "samples": [
+   "-",
+   "12:00-17:00"
+  ]
+ },
+ "Course": {
+  "label": "Khóa học",
+  "samples": [
+   "Thống kê",
+   "Sinh học"
+  ]
+ },
+ "Task": {
+  "label": "Bài tập",
+  "samples": [
+   "Bài luận",
+   "Bài kiểm tra"
+  ]
+ },
+ "Grade": {
+  "label": "Điểm",
+  "samples": [
+   "85%",
+   "92%"
+  ]
+ },
+ "Weight": {
+  "label": "Trọng số",
+  "samples": [
+   "30%",
+   "20%"
+  ]
+ },
+ "Level": {
+  "label": "Trình độ",
+  "samples": [
+   "B1",
+   "B2"
+  ]
+ },
+ "Year": {
+  "label": "Năm",
+  "samples": [
+   "2024",
+   "2021"
+  ]
+ },
+ "Journal": {
+  "label": "Tạp chí",
+  "samples": [
+   "Nature",
+   "The Lancet"
+  ]
+ },
+ "Week": {
+  "label": "Tuần",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "Type": {
+  "label": "Loại",
+  "samples": [
+   "Bắt buộc",
+   "Tùy chọn"
+  ]
+ },
+ "Pages": {
+  "label": "Số trang",
+  "samples": [
+   "24",
+   "12"
+  ]
+ },
+ "Exam": {
+  "label": "Kỳ thi",
+  "samples": [
+   "IELTS Academic",
+   "IELTS General"
+  ]
+ },
+ "Register by": {
+  "label": "Đăng ký trước ngày",
+  "samples": [
+   "2027-01-20",
+   "2027-02-10"
+  ]
+ },
+ "Can be renewed": {
+  "label": "Gia hạn được",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "IP address": {
+  "label": "Địa chỉ IP",
+  "samples": [
+   "203.0.113.24",
+   "198.51.100.7"
+  ]
+ },
+ "IP time zone": {
+  "label": "Múi giờ của IP",
+  "samples": [
+   "Europe/Berlin",
+   "America/Sao_Paulo"
+  ]
+ },
+ "Browser time zone": {
+  "label": "Múi giờ trình duyệt",
+  "samples": [
+   "Europe/Berlin",
+   "Europe/Berlin"
+  ]
+ },
+ "Browser language": {
+  "label": "Ngôn ngữ trình duyệt",
+  "samples": [
+   "de-DE",
+   "pt-BR"
+  ]
+ },
+ "Note": {
+  "label": "Ghi chú",
+  "samples": [
+   "Không có",
+   "Yêu cầu mã"
+  ]
+ },
+ "Asks for": {
+  "label": "Trang yêu cầu",
+  "samples": [
+   "Không có gì",
+   "Captcha"
+  ]
+ },
+ "DNS countries": {
+  "label": "Quốc gia DNS",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "WebRTC addresses": {
+  "label": "Địa chỉ WebRTC",
+  "samples": [
+   "203.0.113.24",
+   "-"
+  ]
+ },
+ "Leak": {
+  "label": "Rò rỉ",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "Blocklists": {
+  "label": "Danh sách chặn",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "Connection type": {
+  "label": "Loại kết nối",
+  "samples": [
+   "Nhà riêng",
+   "Trung tâm dữ liệu"
+  ]
+ },
+ "Database": {
+  "label": "Cơ sở dữ liệu",
+  "samples": [
+   "MaxMind",
+   "IP2Location"
+  ]
+ },
+ "Download": {
+  "label": "Tốc độ tải xuống",
+  "samples": [
+   "86",
+   "42"
+  ]
+ },
+ "Upload": {
+  "label": "Tốc độ tải lên",
+  "samples": [
+   "31",
+   "12"
+  ]
+ },
+ "Delay": {
+  "label": "Độ trễ",
+  "samples": [
+   "48",
+   "132"
+  ]
+ },
+ "Used for": {
+  "label": "Dùng để",
+  "samples": [
+   "Email công việc",
+   "Mua sắm"
+  ]
+ },
+ "accountStatus.account": {
+  "label": "Tài khoản",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountStatus.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "Tốt",
+   "Cảnh báo"
+  ]
+ },
+ "accountStatus.says": {
+  "label": "Nội dung",
+  "samples": [
+   "-",
+   "Một số tính năng bị giới hạn"
+  ]
+ },
+ "accountStatus.until": {
+  "label": "Đến ngày",
+  "samples": [
+   "-",
+   "2027-01-08"
+  ]
+ },
+ "postAcross.account": {
+  "label": "Tài khoản",
+  "samples": [
+   "@nordbikes.fr",
+   "@nordbikes.de"
+  ]
+ },
+ "postAcross.first_line": {
+  "label": "Dòng đầu",
+  "samples": [
+   "Nouveaux sacs d'automne",
+   "Die Herbsttaschen sind da"
+  ]
+ },
+ "postAcross.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "Đã đăng",
+   "Chờ bạn đồng ý"
+  ]
+ },
+ "replyComments.comment": {
+  "label": "Bình luận",
+  "samples": [
+   "Có giao đến Bỉ không?",
+   "Đơn của tôi chưa bao giờ đến."
+  ]
+ },
+ "replyComments.kind": {
+  "label": "Loại",
+  "samples": [
+   "Câu hỏi",
+   "Phàn nàn"
+  ]
+ },
+ "replyComments.needs_you": {
+  "label": "Cần bạn",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyComments.draft": {
+  "label": "Bản nháp",
+  "samples": [
+   "Có, trong 3 đến 5 ngày.",
+   "-"
+  ]
+ },
+ "inboxDigest.account": {
+  "label": "Tài khoản",
+  "samples": [
+   "Instagram, cửa hàng",
+   "Facebook, cửa hàng"
+  ]
+ },
+ "inboxDigest.wants": {
+  "label": "Muốn gì",
+  "samples": [
+   "Hỏi về đơn bị trễ",
+   "Muốn hợp tác"
+  ]
+ },
+ "inboxDigest.waits": {
+  "label": "Đang chờ bạn",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "inboxDigest.next_step": {
+  "label": "Bước tiếp theo",
+  "samples": [
+   "Tra đơn hàng",
+   "Đọc đề nghị"
+  ]
+ },
+ "inboxDigest.hours": {
+  "label": "Giờ",
+  "samples": [
+   "14",
+   "3"
+  ]
+ },
+ "instagramCommentsToExcel.number": {
+  "label": "Số",
+  "samples": [
+   "1",
+   "2"
+  ]
+ },
+ "instagramCommentsToExcel.comment": {
+  "label": "Bình luận",
+  "samples": [
+   "Màu xanh có lại chưa?",
+   "Thích quá!"
+  ]
+ },
+ "instagramCommentsToExcel.kind": {
+  "label": "Loại",
+  "samples": [
+   "Câu hỏi",
+   "Khen"
+  ]
+ },
+ "instagramCommentsToExcel.needs_answer": {
+  "label": "Cần trả lời",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "instagramCommentsToExcel.likes": {
+  "label": "Lượt thích",
+  "samples": [
+   "6",
+   "11"
+  ]
+ },
+ "instagramCommentsToExcel.date": {
+  "label": "Ngày",
+  "samples": [
+   "2026-12-28",
+   "2026-12-28"
+  ]
+ },
+ "newOrders.shop": {
+  "label": "Cửa hàng",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "newOrders.open": {
+  "label": "Đơn đang mở",
+  "samples": [
+   "12",
+   "4"
+  ]
+ },
+ "newOrders.send_today": {
+  "label": "Gửi hôm nay",
+  "samples": [
+   "5",
+   "0"
+  ]
+ },
+ "newOrders.value": {
+  "label": "Giá trị",
+  "samples": [
+   "640 EUR",
+   "118 EUR"
+  ]
+ },
+ "newOrders.problems": {
+  "label": "Vấn đề",
+  "samples": [
+   "Thiếu địa chỉ",
+   "-"
+  ]
+ },
+ "sellerAccountHealth.account": {
+  "label": "Tài khoản",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "sellerAccountHealth.rating": {
+  "label": "Điểm",
+  "samples": [
+   "248",
+   "196"
+  ]
+ },
+ "sellerAccountHealth.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "Tốt",
+   "Có rủi ro"
+  ]
+ },
+ "sellerAccountHealth.closest": {
+  "label": "Gần giới hạn nhất",
+  "samples": [
+   "Gửi trễ 3,1% trên 4%",
+   "Đơn lỗi 0,9% trên 1%"
+  ]
+ },
+ "sellerAccountHealth.issues": {
+  "label": "Vi phạm đang mở",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "listingPrice.time": {
+  "label": "Giờ",
+  "samples": [
+   "09:00",
+   "13:00"
+  ]
+ },
+ "listingPrice.seller": {
+  "label": "Người bán nổi bật",
+  "samples": [
+   "Northlight Goods",
+   "Shop B"
+  ]
+ },
+ "listingPrice.price": {
+  "label": "Giá",
+  "samples": [
+   "24.90",
+   "23.80"
+  ]
+ },
+ "listingPrice.ships_from": {
+  "label": "Gửi từ",
+  "samples": [
+   "Amazon",
+   "Shop B"
+  ]
+ },
+ "listingPrice.note": {
+  "label": "Ghi chú",
+  "samples": [
+   "6",
+   "7"
+  ]
+ },
+ "buyerMessages.topic": {
+  "label": "Chủ đề",
+  "samples": [
+   "Hàng ở đâu?",
+   "Hoàn tiền"
+  ]
+ },
+ "buyerMessages.message": {
+  "label": "Tin nhắn",
+  "samples": [
+   "Đơn ngày 12 tháng 12",
+   "Đèn đến nơi bị vỡ"
+  ]
+ },
+ "buyerMessages.needs_you": {
+  "label": "Cần bạn",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "buyerMessages.answer": {
+  "label": "Trả lời",
+  "samples": [
+   "Hàng đến vào thứ Ba.",
+   "-"
+  ]
+ },
+ "buyerMessages.hours_left": {
+  "label": "Số giờ còn",
+  "samples": [
+   "9",
+   "4"
+  ]
+ },
+ "returnRequests.reason": {
+  "label": "Lý do",
+  "samples": [
+   "Quá nhỏ",
+   "Bị hỏng"
+  ]
+ },
+ "returnRequests.returns": {
+  "label": "Lượt trả",
+  "samples": [
+   "14",
+   "6"
+  ]
+ },
+ "returnRequests.sellable": {
+  "label": "Còn bán được",
+  "samples": [
+   "12",
+   "0"
+  ]
+ },
+ "returnRequests.comment": {
+  "label": "Người mua viết",
+  "samples": [
+   "Nhỏ hơn một cỡ so với ghi.",
+   "Hộp đã bị mở."
+  ]
+ },
+ "etsyCompetitorAnalysis.shop": {
+  "label": "Shop",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "etsyCompetitorAnalysis.sales_month": {
+  "label": "Bán mỗi tháng",
+  "samples": [
+   "140",
+   "62"
+  ]
+ },
+ "etsyCompetitorAnalysis.middle_price": {
+  "label": "Giá trung vị",
+  "samples": [
+   "28 EUR",
+   "34 EUR"
+  ]
+ },
+ "etsyCompetitorAnalysis.items": {
+  "label": "Sản phẩm",
+  "samples": [
+   "86",
+   "41"
+  ]
+ },
+ "etsyCompetitorAnalysis.rating": {
+  "label": "Điểm",
+  "samples": [
+   "4.9",
+   "4.7"
+  ]
+ },
+ "etsyCompetitorAnalysis.best_item": {
+  "label": "Sản phẩm tốt nhất",
+  "samples": [
+   "Đèn gỗ sồi",
+   "Bình đất sét"
+  ]
+ },
+ "competitorAds.advertiser": {
+  "label": "Nhà quảng cáo",
+  "samples": [
+   "Folda",
+   "Nettle"
+  ]
+ },
+ "competitorAds.promise": {
+  "label": "Lời hứa",
+  "samples": [
+   "Gấp lại trong mười giây",
+   "Giảm 20% tuần này"
+  ]
+ },
+ "competitorAds.days_live": {
+  "label": "Số ngày chạy",
+  "samples": [
+   "64",
+   "5"
+  ]
+ },
+ "competitorAds.format": {
+  "label": "Định dạng",
+  "samples": [
+   "Video",
+   "Hình"
+  ]
+ },
+ "competitorAds.button": {
+  "label": "Nút",
+  "samples": [
+   "Mua ngay",
+   "Tìm hiểu thêm"
+  ]
+ },
+ "offerLinks.link": {
+  "label": "Liên kết",
+  "samples": [
+   "vpn-us",
+   "loan-de"
+  ]
+ },
+ "offerLinks.final_page": {
+  "label": "Trang cuối",
+  "samples": [
+   "vpn.example/offer",
+   "loan.example"
+  ]
+ },
+ "offerLinks.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "Đang chạy",
+   "Trang chủ"
+  ]
+ },
+ "offerLinks.why": {
+  "label": "Lý do",
+  "samples": [
+   "Có giá và nút",
+   "Trang ưu đãi không còn"
+  ]
+ },
+ "disapprovedAdsCheck.account": {
+  "label": "Tài khoản",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "disapprovedAdsCheck.policy": {
+  "label": "Chính sách",
+  "samples": [
+   "Trang đích không hoạt động",
+   "Lời khẳng định gây hiểu lầm"
+  ]
+ },
+ "disapprovedAdsCheck.days_stopped": {
+  "label": "Số ngày dừng",
+  "samples": [
+   "2",
+   "6"
+  ]
+ },
+ "disapprovedAdsCheck.kind": {
+  "label": "Loại",
+  "samples": [
+   "Tìm kiếm",
+   "Video"
+  ]
+ },
+ "disapprovedAdsCheck.change": {
+  "label": "Đề xuất sửa",
+  "samples": [
+   "Sửa URL cuối",
+   "Thêm nguồn cho lời khẳng định"
+  ]
+ },
+ "landingPageCheck.check": {
+  "label": "Mục kiểm tra",
+  "samples": [
+   "Thấy giá",
+   "Nút hoạt động"
+  ]
+ },
+ "landingPageCheck.result": {
+  "label": "Kết quả",
+  "samples": [
+   "Đạt",
+   "Lỗi"
+  ]
+ },
+ "landingPageCheck.saw": {
+  "label": "Đã thấy",
+  "samples": [
+   "Từ 9 mỗi tháng",
+   "Dẫn đến trang lỗi"
+  ]
+ },
+ "adBudgetPacing.account": {
+  "label": "Tài khoản",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "adBudgetPacing.spent": {
+  "label": "Đã chi",
+  "samples": [
+   "4120",
+   "2980"
+  ]
+ },
+ "adBudgetPacing.budget": {
+  "label": "Ngân sách",
+  "samples": [
+   "6000",
+   "3000"
+  ]
+ },
+ "adBudgetPacing.expected": {
+  "label": "Dự kiến",
+  "samples": [
+   "5880",
+   "4250"
+  ]
+ },
+ "adBudgetPacing.problem": {
+  "label": "Vấn đề",
+  "samples": [
+   "-",
+   "Vượt ngân sách"
+  ]
+ },
+ "pricesByCountry.country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "pricesByCountry.price": {
+  "label": "Giá hiển thị",
+  "samples": [
+   "89.00 €",
+   "R$ 549,00"
+  ]
+ },
+ "pricesByCountry.currency": {
+  "label": "Tiền tệ",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "pricesByCountry.shipping": {
+  "label": "Giao hàng",
+  "samples": [
+   "4.90",
+   "0"
+  ]
+ },
+ "pricesByCountry.total_usd": {
+  "label": "Tổng (USD)",
+  "samples": [
+   "103.20",
+   "98.40"
+  ]
+ },
+ "subscriptionPriceByCountry.country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "subscriptionPriceByCountry.price": {
+  "label": "Giá mỗi tháng",
+  "samples": [
+   "12.99 €",
+   "R$ 23,90"
+  ]
+ },
+ "subscriptionPriceByCountry.price_usd": {
+  "label": "Bằng USD",
+  "samples": [
+   "14.30",
+   "4.25"
+  ]
+ },
+ "subscriptionPriceByCountry.tax_included": {
+  "label": "Gồm thuế",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "subscriptionPriceByCountry.sign_up": {
+  "label": "Cần để đăng ký",
+  "samples": [
+   "-",
+   "CPF"
+  ]
+ },
+ "appPriceByCountry.purchase": {
+  "label": "Món",
+  "samples": [
+   "Pro, 1 tháng",
+   "Pro, 1 năm"
+  ]
+ },
+ "appPriceByCountry.us": {
+  "label": "Mỹ",
+  "samples": [
+   "9.99",
+   "59.99"
+  ]
+ },
+ "appPriceByCountry.de": {
+  "label": "Đức",
+  "samples": [
+   "11.40",
+   "68.20"
+  ]
+ },
+ "appPriceByCountry.tr": {
+  "label": "Thổ Nhĩ Kỳ",
+  "samples": [
+   "4.10",
+   "24.60"
+  ]
+ },
+ "appPriceByCountry.in": {
+  "label": "Ấn Độ",
+  "samples": [
+   "4.75",
+   "28.40"
+  ]
+ },
+ "appPriceByCountry.jp": {
+  "label": "Nhật Bản",
+  "samples": [
+   "10.20",
+   "61.10"
+  ]
+ },
+ "competitorPriceTracker.shop": {
+  "label": "Cửa hàng",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "competitorPriceTracker.ours": {
+  "label": "Của ta",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.price": {
+  "label": "Giá",
+  "samples": [
+   "89.00",
+   "84.50"
+  ]
+ },
+ "competitorPriceTracker.shipping": {
+  "label": "Giao hàng",
+  "samples": [
+   "0",
+   "4.90"
+  ]
+ },
+ "competitorPriceTracker.total": {
+  "label": "Tổng",
+  "samples": [
+   "89.00",
+   "89.40"
+  ]
+ },
+ "competitorPriceTracker.in_stock": {
+  "label": "Còn hàng",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorPriceTracker.condition": {
+  "label": "Điều kiện",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.day": {
+  "label": "Ngày",
+  "samples": [
+   "2026-12-27",
+   "2026-12-28"
+  ]
+ },
+ "amazonPriceTracker.to_pay": {
+  "label": "Phải trả",
+  "samples": [
+   "219.00",
+   "206.10"
+  ]
+ },
+ "amazonPriceTracker.seller": {
+  "label": "Người bán",
+  "samples": [
+   "Amazon",
+   "Amazon"
+  ]
+ },
+ "amazonPriceTracker.coupon": {
+  "label": "Mã giảm giá",
+  "samples": [
+   "-",
+   "-5%"
+  ]
+ },
+ "amazonPriceTracker.delivery": {
+  "label": "Giao hàng",
+  "samples": [
+   "2026-12-30",
+   "2026-12-30"
+  ]
+ },
+ "backInStock.variant": {
+  "label": "Phiên bản",
+  "samples": [
+   "42",
+   "43"
+  ]
+ },
+ "backInStock.shop": {
+  "label": "Cửa hàng",
+  "samples": [
+   "Shop A",
+   "Shop A"
+  ]
+ },
+ "backInStock.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "Còn hàng",
+   "Hết hàng"
+  ]
+ },
+ "backInStock.note": {
+  "label": "Ghi chú",
+  "samples": [
+   "Còn 2",
+   "Dự kiến tháng 1"
+  ]
+ },
+ "groceryBasketCompare.item": {
+  "label": "Món",
+  "samples": [
+   "Sữa 2 l",
+   "Mì ống 1 kg"
+  ]
+ },
+ "groceryBasketCompare.shop_1": {
+  "label": "Fresh Corner",
+  "samples": [
+   "2.18",
+   "1.79"
+  ]
+ },
+ "groceryBasketCompare.shop_2": {
+  "label": "Marketo",
+  "samples": [
+   "2.30",
+   "1.58"
+  ]
+ },
+ "groceryBasketCompare.shop_3": {
+  "label": "Daily",
+  "samples": [
+   "1.98",
+   "1.89"
+  ]
+ },
+ "groceryBasketCompare.shop_4": {
+  "label": "Bigbasket",
+  "samples": [
+   "2.10",
+   "1.69"
+  ]
+ },
+ "groceryBasketCompare.note": {
+  "label": "Ghi chú",
+  "samples": [
+   "-",
+   "-10%"
+  ]
+ },
+ "usedItemWatch.offer": {
+  "label": "Tin",
+  "samples": [
+   "Xe đạp đua, khung 54",
+   "Chỉ có khung"
+  ]
+ },
+ "usedItemWatch.price_place": {
+  "label": "Giá và địa điểm",
+  "samples": [
+   "480, Leipzig",
+   "90, Halle"
+  ]
+ },
+ "usedItemWatch.fits": {
+  "label": "Phù hợp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "usedItemWatch.why": {
+  "label": "Lý do",
+  "samples": [
+   "Đúng cỡ, đúng giá",
+   "Không phải xe nguyên chiếc"
+  ]
+ },
+ "usedCarPriceTracker.offer": {
+  "label": "Tin",
+  "samples": [
+   "VW Golf 1.5",
+   "Fiat 500"
+  ]
+ },
+ "usedCarPriceTracker.year": {
+  "label": "Năm",
+  "samples": [
+   "2021",
+   "2022"
+  ]
+ },
+ "usedCarPriceTracker.mileage": {
+  "label": "Số km",
+  "samples": [
+   "48200",
+   "21900"
+  ]
+ },
+ "usedCarPriceTracker.price": {
+  "label": "Giá",
+  "samples": [
+   "16900",
+   "12400"
+  ]
+ },
+ "usedCarPriceTracker.days_online": {
+  "label": "Số ngày đăng",
+  "samples": [
+   "12",
+   "3"
+  ]
+ },
+ "usedCarPriceTracker.seller": {
+  "label": "Người bán",
+  "samples": [
+   "Đại lý",
+   "Cá nhân"
+  ]
+ },
+ "usedCarPriceTracker.remark": {
+  "label": "Nhận xét",
+  "samples": [
+   "2 đời chủ",
+   "Lốp mới"
+  ]
+ },
+ "domainPriceComparison.registrar": {
+  "label": "Nhà đăng ký",
+  "samples": [
+   "Registrar A",
+   "Registrar B"
+  ]
+ },
+ "domainPriceComparison.first_year": {
+  "label": "Năm đầu",
+  "samples": [
+   "6.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.renewal": {
+  "label": "Gia hạn",
+  "samples": [
+   "17.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.transfer": {
+  "label": "Chuyển về",
+  "samples": [
+   "11.99",
+   "10.44"
+  ]
+ },
+ "domainPriceComparison.privacy": {
+  "label": "Ẩn thông tin",
+  "samples": [
+   "✓",
+   "✓"
+  ]
+ },
+ "domainPriceComparison.condition": {
+  "label": "Điều kiện",
+  "samples": [
+   "Kỳ hạn 3 năm",
+   "-"
+  ]
+ },
+ "hotelPriceByCountry.country": {
+  "label": "Xem từ",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "hotelPriceByCountry.room_usd": {
+  "label": "Phòng",
+  "samples": [
+   "312",
+   "298"
+  ]
+ },
+ "hotelPriceByCountry.taxes_usd": {
+  "label": "Thuế và phí",
+  "samples": [
+   "41",
+   "52"
+  ]
+ },
+ "hotelPriceByCountry.total_usd": {
+  "label": "Tổng",
+  "samples": [
+   "353",
+   "350"
+  ]
+ },
+ "hotelPriceByCountry.offer": {
+  "label": "Ưu đãi",
+  "samples": [
+   "-",
+   "-8%"
+  ]
+ },
+ "flightPriceByCountry.country": {
+  "label": "Nước bán vé",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "flightPriceByCountry.first_usd": {
+  "label": "Giá đầu",
+  "samples": [
+   "412",
+   "398"
+  ]
+ },
+ "flightPriceByCountry.final_usd": {
+  "label": "Giá cuối",
+  "samples": [
+   "486",
+   "505"
+  ]
+ },
+ "flightPriceByCountry.added": {
+  "label": "Phần cộng thêm",
+  "samples": [
+   "Vali 20 kg, ghế",
+   "Vali 20 kg, ghế, phí thẻ"
+  ]
+ },
+ "rankByCountry.country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "rankByCountry.position": {
+  "label": "Vị trí",
+  "samples": [
+   "4",
+   "11"
+  ]
+ },
+ "rankByCountry.our_page": {
+  "label": "Trang của ta",
+  "samples": [
+   "/standing-desk",
+   "/"
+  ]
+ },
+ "rankByCountry.above": {
+  "label": "Phía trên ta",
+  "samples": [
+   "shop-a.example",
+   "shop-b.example"
+  ]
+ },
+ "competitorContentGap.check": {
+  "label": "Mục kiểm tra",
+  "samples": [
+   "Truy vấn trong title",
+   "Dữ kiện có nguồn"
+  ]
+ },
+ "competitorContentGap.result": {
+  "label": "Kết quả",
+  "samples": [
+   "Đạt",
+   "Lỗi"
+  ]
+ },
+ "competitorContentGap.evidence": {
+  "label": "Bằng chứng",
+  "samples": [
+   "Chiều cao bàn: hướng dẫn",
+   "Không có nguồn trên trang"
+  ]
+ },
+ "pageToTable.name": {
+  "label": "Tên",
+  "samples": [
+   "Đèn Nord",
+   "Đèn Oslo"
+  ]
+ },
+ "pageToTable.price": {
+  "label": "Giá",
+  "samples": [
+   "39.00 €",
+   "54.90 €"
+  ]
+ },
+ "pageToTable.rating": {
+  "label": "Điểm",
+  "samples": [
+   "4.6",
+   "4.2"
+  ]
+ },
+ "pageToTable.link": {
+  "label": "Liên kết",
+  "samples": [
+   "https://shop.example/1",
+   "https://shop.example/2"
+  ]
+ },
+ "enrichList.company": {
+  "label": "Công ty",
+  "samples": [
+   "Brightmetal",
+   "Orla Foods"
+  ]
+ },
+ "enrichList.sells": {
+  "label": "Bán gì",
+  "samples": [
+   "Linh kiện kim loại",
+   "Đồ ăn vặt hữu cơ"
+  ]
+ },
+ "enrichList.people": {
+  "label": "Nhân viên",
+  "samples": [
+   "51-200",
+   "11-50"
+  ]
+ },
+ "enrichList.country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "enrichList.public_prices": {
+  "label": "Giá công khai",
+  "samples": [
+   "✓",
+   "-"
+  ]
+ },
+ "googleMapsToExcel.name": {
+  "label": "Tên",
+  "samples": [
+   "Café Central",
+   "Garden Café"
+  ]
+ },
+ "googleMapsToExcel.rating": {
+  "label": "Điểm",
+  "samples": [
+   "4.6",
+   "4.3"
+  ]
+ },
+ "googleMapsToExcel.reviews": {
+  "label": "Đánh giá",
+  "samples": [
+   "812",
+   "140"
+  ]
+ },
+ "googleMapsToExcel.address": {
+  "label": "Địa chỉ",
+  "samples": [
+   "12 Main Street",
+   "4 Station Road"
+  ]
+ },
+ "googleMapsToExcel.open_today": {
+  "label": "Mở cửa hôm nay",
+  "samples": [
+   "09:00-18:00",
+   "10:00-20:00"
+  ]
+ },
+ "googleMapsToExcel.website": {
+  "label": "Trang web",
+  "samples": [
+   "https://cafe.example",
+   "https://garden.example"
+  ]
+ },
+ "exhibitorListToTable.company": {
+  "label": "Công ty",
+  "samples": [
+   "Bosch",
+   "Volta GmbH"
+  ]
+ },
+ "exhibitorListToTable.booth": {
+  "label": "Gian hàng",
+  "samples": [
+   "A12",
+   "B04"
+  ]
+ },
+ "exhibitorListToTable.country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "exhibitorListToTable.does": {
+  "label": "Làm gì",
+  "samples": [
+   "Máy đóng gói",
+   "Pin"
+  ]
+ },
+ "exhibitorListToTable.fits": {
+  "label": "Phù hợp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "downloadAllPdfs.date": {
+  "label": "Ngày",
+  "samples": [
+   "2026-11-02",
+   "2025-06-14"
+  ]
+ },
+ "downloadAllPdfs.title": {
+  "label": "Tiêu đề",
+  "samples": [
+   "Sổ tay bảo trì P40",
+   "Bảng thông số P20"
+  ]
+ },
+ "downloadAllPdfs.size": {
+  "label": "Dung lượng",
+  "samples": [
+   "2.4 MB",
+   "310 KB"
+  ]
+ },
+ "downloadAllPdfs.found_on": {
+  "label": "Tìm thấy ở",
+  "samples": [
+   "/service",
+   "/pumps/p20"
+  ]
+ },
+ "reviewSummary.sentence": {
+  "label": "Câu",
+  "samples": [
+   "Dùng được cả tuần.",
+   "Giao trễ hai tuần."
+  ]
+ },
+ "reviewSummary.theme": {
+  "label": "Chủ đề",
+  "samples": [
+   "Pin",
+   "Giao hàng"
+  ]
+ },
+ "reviewSummary.tone": {
+  "label": "Sắc thái",
+  "samples": [
+   "Tốt",
+   "Xấu"
+  ]
+ },
+ "reviewSummary.stars": {
+  "label": "Sao",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "reviewSummary.month": {
+  "label": "Tháng",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "youtubeCommentsToTable.comment": {
+  "label": "Bình luận",
+  "samples": [
+   "Đèn đó là loại nào?",
+   "Âm thanh quá nhỏ."
+  ]
+ },
+ "youtubeCommentsToTable.theme": {
+  "label": "Chủ đề",
+  "samples": [
+   "Thiết bị",
+   "Âm thanh"
+  ]
+ },
+ "youtubeCommentsToTable.tone": {
+  "label": "Sắc thái",
+  "samples": [
+   "Khác",
+   "Xấu"
+  ]
+ },
+ "youtubeCommentsToTable.likes": {
+  "label": "Lượt thích",
+  "samples": [
+   "41",
+   "12"
+  ]
+ },
+ "youtubeCommentsToTable.answered": {
+  "label": "Đã trả lời",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "competitorFeatureTable.point": {
+  "label": "Điểm",
+  "samples": [
+   "Gói miễn phí",
+   "Xuất dữ liệu"
+  ]
+ },
+ "competitorFeatureTable.product_1": {
+  "label": "Ledgerly",
+  "samples": [
+   "Có",
+   "CSV"
+  ]
+ },
+ "competitorFeatureTable.product_2": {
+  "label": "Billo",
+  "samples": [
+   "Không",
+   "PDF"
+  ]
+ },
+ "competitorFeatureTable.product_3": {
+  "label": "Invoicer",
+  "samples": [
+   "Có",
+   "CSV, PDF"
+  ]
+ },
+ "googleReviewsToExcel.review": {
+  "label": "Đánh giá",
+  "samples": [
+   "Nhanh và thân thiện.",
+   "Chờ hai tiếng."
+  ]
+ },
+ "googleReviewsToExcel.theme": {
+  "label": "Chủ đề",
+  "samples": [
+   "Phục vụ",
+   "Chờ đợi"
+  ]
+ },
+ "googleReviewsToExcel.tone": {
+  "label": "Sắc thái",
+  "samples": [
+   "Tốt",
+   "Xấu"
+  ]
+ },
+ "googleReviewsToExcel.stars": {
+  "label": "Sao",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "googleReviewsToExcel.month": {
+  "label": "Tháng",
+  "samples": [
+   "2026-12",
+   "2026-11"
+  ]
+ },
+ "googleReviewsToExcel.answered": {
+  "label": "Đã trả lời",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "websiteChangeMonitor.where": {
+  "label": "Ở đâu",
+  "samples": [
+   "Bảng giá",
+   "Chữ phía trên"
+  ]
+ },
+ "websiteChangeMonitor.before": {
+  "label": "Trước",
+  "samples": [
+   "19,90",
+   "Giao trong 3 ngày"
+  ]
+ },
+ "websiteChangeMonitor.after": {
+  "label": "Bây giờ",
+  "samples": [
+   "17,90",
+   "Giao trong 2 ngày"
+  ]
+ },
+ "websiteChangeMonitor.matters": {
+  "label": "Quan trọng",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "termsChangeMonitor.clause": {
+  "label": "Điều khoản",
+  "samples": [
+   "8.2",
+   "14"
+  ]
+ },
+ "termsChangeMonitor.before": {
+  "label": "Trước",
+  "samples": [
+   "30 ngày",
+   "14 ngày"
+  ]
+ },
+ "termsChangeMonitor.after": {
+  "label": "Bây giờ",
+  "samples": [
+   "14 ngày",
+   "14 ngày"
+  ]
+ },
+ "termsChangeMonitor.matters": {
+  "label": "Quan trọng",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "jobPostingMonitor.job": {
+  "label": "Việc",
+  "samples": [
+   "Công ty Một, thiết kế sản phẩm",
+   "Công ty Hai, viết UX"
+  ]
+ },
+ "jobPostingMonitor.first_seen": {
+  "label": "Thấy lần đầu (ngày trước)",
+  "samples": [
+   "2",
+   "31"
+  ]
+ },
+ "jobPostingMonitor.gone": {
+  "label": "Đã gỡ (ngày trước)",
+  "samples": [
+   "0",
+   "4"
+  ]
+ },
+ "jobPostingMonitor.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "Mới",
+   "Đã gỡ"
+  ]
+ },
+ "jobPostingMonitor.place": {
+  "label": "Nơi làm",
+  "samples": [
+   "Berlin",
+   "EU"
+  ]
+ },
+ "redditKeywordMonitor.post": {
+  "label": "Bài",
+  "samples": [
+   "r/freelance, ứng dụng hóa đơn?",
+   "r/smallbusiness, thuế"
+  ]
+ },
+ "redditKeywordMonitor.asks": {
+  "label": "Hỏi gì",
+  "samples": [
+   "Ứng dụng nào cho mười hóa đơn mỗi tháng",
+   "Khai thuế thế nào"
+  ]
+ },
+ "redditKeywordMonitor.fits": {
+  "label": "Phù hợp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "redditKeywordMonitor.why": {
+  "label": "Lý do",
+  "samples": [
+   "Hỏi về công cụ",
+   "Chủ đề khác"
+  ]
+ },
+ "brandMentionMonitor.says": {
+  "label": "Nói gì",
+  "samples": [
+   "\"Tidewell giúp tôi bớt một giờ.\"",
+   "\"Hỗ trợ của Tidewell không trả lời.\""
+  ]
+ },
+ "brandMentionMonitor.kind": {
+  "label": "Loại",
+  "samples": [
+   "Khen",
+   "Phàn nàn"
+  ]
+ },
+ "brandMentionMonitor.tone": {
+  "label": "Sắc thái",
+  "samples": [
+   "Tốt",
+   "Xấu"
+  ]
+ },
+ "brandMentionMonitor.place": {
+  "label": "Nơi",
+  "samples": [
+   "Reddit",
+   "Trustpilot"
+  ]
+ },
+ "brandMentionMonitor.date": {
+  "label": "Ngày",
+  "samples": [
+   "2026-12-28",
+   "2026-12-26"
+  ]
+ },
+ "tenderMonitor.tender": {
+  "label": "Gói thầu",
+  "samples": [
+   "Vệ sinh văn phòng, 3 địa điểm",
+   "Vệ sinh trường học"
+  ]
+ },
+ "tenderMonitor.buyer": {
+  "label": "Bên mời thầu",
+  "samples": [
+   "Thành phố",
+   "Sở"
+  ]
+ },
+ "tenderMonitor.deadline": {
+  "label": "Hạn nộp",
+  "samples": [
+   "2027-01-18",
+   "2027-01-22"
+  ]
+ },
+ "tenderMonitor.value": {
+  "label": "Giá trị",
+  "samples": [
+   "180000",
+   "640000"
+  ]
+ },
+ "tenderMonitor.fits": {
+  "label": "Phù hợp",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "tenderMonitor.why": {
+  "label": "Lý do",
+  "samples": [
+   "Đúng vùng và quy mô",
+   "Quá lớn"
+  ]
+ },
+ "accountLimits.account": {
+  "label": "Tài khoản",
+  "samples": [
+   "@nordbikes",
+   "@nordbikes.shop"
+  ]
+ },
+ "accountLimits.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "Tốt",
+   "Không được đề xuất"
+  ]
+ },
+ "accountLimits.non_followers": {
+  "label": "Người không theo dõi, %",
+  "samples": [
+   "46",
+   "12"
+  ]
+ },
+ "accountLimits.last_month": {
+  "label": "Tháng trước, %",
+  "samples": [
+   "44",
+   "39"
+  ]
+ },
+ "accountLimits.says": {
+  "label": "Instagram nói gì",
+  "samples": [
+   "-",
+   "Một bài vi phạm quy định"
+  ]
+ },
+ "releaseNotesWatch.date": {
+  "label": "Ngày",
+  "samples": [
+   "2026-12-18",
+   "2026-12-12"
+  ]
+ },
+ "releaseNotesWatch.release": {
+  "label": "Bản phát hành",
+  "samples": [
+   "Payments API v4",
+   "Mailer 2.8"
+  ]
+ },
+ "releaseNotesWatch.needs_work": {
+  "label": "Cần làm việc",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "releaseNotesWatch.change": {
+  "label": "Điều thay đổi",
+  "samples": [
+   "Ngừng định dạng webhook cũ",
+   "Bảng điều khiển mới"
+  ]
+ },
+ "releaseNotesWatch.until": {
+  "label": "Hạn chót",
+  "samples": [
+   "2027-06-30",
+   "-"
+  ]
+ },
+ "checkoutTestByCountry.country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "checkoutTestByCountry.stopped_at": {
+  "label": "Dừng ở",
+  "samples": [
+   "-",
+   "Giao hàng"
+  ]
+ },
+ "checkoutTestByCountry.result": {
+  "label": "Kết quả",
+  "samples": [
+   "Mọi bước đều chạy",
+   "Không giao đến nước này"
+  ]
+ },
+ "checkoutTestByCountry.currency": {
+  "label": "Tiền tệ",
+  "samples": [
+   "EUR",
+   "BRL"
+  ]
+ },
+ "checkoutTestByCountry.payment": {
+  "label": "Cách thanh toán",
+  "samples": [
+   "Visa, PayPal, Klarna",
+   "Visa, Pix"
+  ]
+ },
+ "cookieBannerCheckByCountry.country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "cookieBannerCheckByCountry.banner": {
+  "label": "Thông báo",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "cookieBannerCheckByCountry.refuse_clicks": {
+  "label": "Số lần bấm để từ chối",
+  "samples": [
+   "1",
+   "3"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_before": {
+  "label": "Theo dõi trước",
+  "samples": [
+   "0",
+   "6"
+  ]
+ },
+ "cookieBannerCheckByCountry.trackers_after": {
+  "label": "Theo dõi sau từ chối",
+  "samples": [
+   "0",
+   "2"
+  ]
+ },
+ "isMySiteBlocked.country": {
+  "label": "Quốc gia",
+  "samples": [
+   "Đức",
+   "Brazil"
+  ]
+ },
+ "isMySiteBlocked.stage": {
+  "label": "Dừng ở",
+  "samples": [
+   "page",
+   "network"
+  ]
+ },
+ "isMySiteBlocked.result": {
+  "label": "Kết quả",
+  "samples": [
+   "Mở được",
+   "Bị chặn"
+  ]
+ },
+ "isMySiteBlocked.evidence": {
+  "label": "Bằng chứng",
+  "samples": [
+   "200 OK",
+   "ERR_CONNECTION_RESET"
+  ]
+ },
+ "clickTestWebApp.check": {
+  "label": "Mục kiểm tra",
+  "samples": [
+   "Tìm không có kết quả",
+   "Quay lại từ giỏ hàng"
+  ]
+ },
+ "clickTestWebApp.result": {
+  "label": "Kết quả",
+  "samples": [
+   "Đạt",
+   "Lỗi"
+  ]
+ },
+ "clickTestWebApp.happened": {
+  "label": "Điều xảy ra",
+  "samples": [
+   "Hiện gợi ý",
+   "Giỏ hàng trống"
+  ]
+ },
+ "signupFlowTest.case": {
+  "label": "Trường hợp",
+  "samples": [
+   "O'Brien",
+   "Mật khẩu 64 ký tự"
+  ]
+ },
+ "signupFlowTest.stopped_at": {
+  "label": "Dừng ở",
+  "samples": [
+   "-",
+   "Biểu mẫu"
+  ]
+ },
+ "signupFlowTest.result": {
+  "label": "Kết quả",
+  "samples": [
+   "Chạy được",
+   "Mật khẩu quá dài"
+  ]
+ },
+ "brokenLinkCheck.on_page": {
+  "label": "Trên trang",
+  "samples": [
+   "/guide",
+   "/links"
+  ]
+ },
+ "brokenLinkCheck.link": {
+  "label": "Liên kết",
+  "samples": [
+   "Bảng cỡ",
+   "Video sửa chữa"
+  ]
+ },
+ "brokenLinkCheck.wrong": {
+  "label": "Vấn đề",
+  "samples": [
+   "Trang lỗi",
+   "Video đã gỡ"
+  ]
+ },
+ "brokenLinkCheck.better": {
+  "label": "Địa chỉ tốt hơn",
+  "samples": [
+   "/size-chart",
+   "-"
+  ]
+ },
+ "formValidationTest.form": {
+  "label": "Biểu mẫu",
+  "samples": [
+   "/contact",
+   "/quote"
+  ]
+ },
+ "formValidationTest.stations": {
+  "label": "Chặng đã qua",
+  "samples": [
+   "3",
+   "2"
+  ]
+ },
+ "formValidationTest.where": {
+  "label": "Email ở đâu",
+  "samples": [
+   "Hộp thư đến",
+   "Spam"
+  ]
+ },
+ "formValidationTest.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "OK",
+   "Spam"
+  ]
+ },
+ "downloadInvoices.supplier": {
+  "label": "Nhà cung cấp",
+  "samples": [
+   "Supplier A",
+   "Supplier B"
+  ]
+ },
+ "downloadInvoices.date": {
+  "label": "Ngày",
+  "samples": [
+   "2026-12-03",
+   "-"
+  ]
+ },
+ "downloadInvoices.number": {
+  "label": "Số",
+  "samples": [
+   "INV-2041",
+   "-"
+  ]
+ },
+ "downloadInvoices.total": {
+  "label": "Tổng",
+  "samples": [
+   "84.00 EUR",
+   "-"
+  ]
+ },
+ "downloadInvoices.status": {
+  "label": "Trạng thái",
+  "samples": [
+   "Đã lưu",
+   "Chưa có"
+  ]
+ },
+ "downloadAmazonInvoices.date": {
+  "label": "Ngày",
+  "samples": [
+   "2026-12-04",
+   "2026-12-11"
+  ]
+ },
+ "downloadAmazonInvoices.seller": {
+  "label": "Người bán",
+  "samples": [
+   "Shop A",
+   "Shop B"
+  ]
+ },
+ "downloadAmazonInvoices.total": {
+  "label": "Tổng",
+  "samples": [
+   "48.90 EUR",
+   "12.40 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.tax": {
+  "label": "Thuế",
+  "samples": [
+   "7.81 EUR",
+   "1.98 EUR"
+  ]
+ },
+ "downloadAmazonInvoices.note": {
+  "label": "Ghi chú",
+  "samples": [
+   "-",
+   "Chỉ có tóm tắt"
+  ]
+ },
+ "spreadsheetToWebForm.name": {
+  "label": "Tên",
+  "samples": [
+   "Hill Bakery",
+   "Café Central"
+  ]
+ },
+ "spreadsheetToWebForm.street": {
+  "label": "Đường",
+  "samples": [
+   "12 Mill Lane",
+   "4 Station Road"
+  ]
+ },
+ "spreadsheetToWebForm.postcode": {
+  "label": "Mã bưu chính",
+  "samples": [
+   "LS1 4AP",
+   "LS2 7QA"
+  ]
+ },
+ "spreadsheetToWebForm.city": {
+  "label": "Thành phố",
+  "samples": [
+   "Leeds",
+   "Leeds"
+  ]
+ },
+ "spreadsheetToWebForm.state": {
+  "label": "Trạng thái",
+  "samples": [
+   "Đã gửi",
+   "Bị từ chối"
+  ]
+ },
+ "amazonOrderHistoryToExcel.month": {
+  "label": "Tháng",
+  "samples": [
+   "2026-11",
+   "2026-12"
+  ]
+ },
+ "amazonOrderHistoryToExcel.spent": {
+  "label": "Đã chi",
+  "samples": [
+   "184.20 EUR",
+   "96.75 EUR"
+  ]
+ },
+ "amazonOrderHistoryToExcel.orders": {
+  "label": "Số đơn",
+  "samples": [
+   "6",
+   "3"
+  ]
+ },
+ "amazonOrderHistoryToExcel.largest": {
+  "label": "Món đắt nhất",
+  "samples": [
+   "Ghế văn phòng",
+   "Sách"
+  ]
+ },
+ "replyToGoogleReviews.stars": {
+  "label": "Sao",
+  "samples": [
+   "5",
+   "2"
+  ]
+ },
+ "replyToGoogleReviews.review": {
+  "label": "Đánh giá",
+  "samples": [
+   "Bánh ngon nhất thành phố.",
+   "Phải chờ 40 phút."
+  ]
+ },
+ "replyToGoogleReviews.needs_you": {
+  "label": "Cần bạn",
+  "samples": [
+   "true",
+   "false"
+  ]
+ },
+ "replyToGoogleReviews.draft": {
+  "label": "Bản nháp",
+  "samples": [
+   "Cảm ơn bạn, bánh mận có lại vào thứ Sáu.",
+   "Xin lỗi vì để bạn chờ."
+  ]
+ },
+ "companyCheckBeforeInterview.topic": {
+  "label": "Chủ đề",
+  "samples": [
+   "Quy mô",
+   "Năm nay"
+  ]
+ },
+ "companyCheckBeforeInterview.fact": {
+  "label": "Dữ kiện",
+  "samples": [
+   "Khoảng 80 người",
+   "Văn phòng mới ở Lisbon"
+  ]
+ },
+ "companyCheckBeforeInterview.source": {
+  "label": "Nguồn",
+  "samples": [
+   "kestrel.example/about",
+   "kestrel.example/blog"
+  ]
+ }
+}

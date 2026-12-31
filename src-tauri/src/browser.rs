@@ -13,6 +13,47 @@ pub struct ProxySettings {
   /// holds the whole server configuration; the name predates the other three.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub vless_uri: Option<String>,
+  /// The proxy this one is reached through. Filled in when a saved proxy is
+  /// looked up for use, and never stored or sent: what a saved proxy keeps is
+  /// `StoredProxy::via_proxy_id`.
+  #[serde(skip)]
+  #[schema(ignore)]
+  pub via: Option<Box<ProxySettings>>,
+}
+
+impl ProxySettings {
+  /// Every proxy on the way, first hop first, this one last.
+  pub fn route(&self) -> Vec<&ProxySettings> {
+    let mut route = vec![self];
+    while let Some(via) = route[route.len() - 1].via.as_deref() {
+      route.push(via);
+    }
+    route.reverse();
+    route
+  }
+
+  /// The URL of this proxy alone, credentials percent-encoded: a password with
+  /// `/`, `#`, `?` or `@` otherwise breaks the URL authority and silently
+  /// retargets the request at the wrong host.
+  pub fn own_url(&self) -> String {
+    if crate::xray::is_xray_proxy_type(&self.proxy_type) {
+      return self.vless_uri.clone().unwrap_or_default();
+    }
+
+    let mut url = format!("{}://", self.proxy_type);
+    if let Some(username) = &self.username {
+      url.push_str(&urlencoding::encode(username));
+      if let Some(password) = &self.password {
+        url.push(':');
+        url.push_str(&urlencoding::encode(password));
+      }
+      url.push('@');
+    }
+    url.push_str(&crate::proxy_storage::url_host(&self.host));
+    url.push(':');
+    url.push_str(&self.port.to_string());
+    url
+  }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -705,6 +746,7 @@ mod tests {
       username: None,
       password: None,
       vless_uri: None,
+      via: None,
     };
 
     // Test that it can be serialized (implements Serialize)

@@ -31,6 +31,11 @@ export interface ShortcutDef {
   anyShift?: boolean;
   /** False for a key that only means something where it is pressed. */
   palette?: boolean;
+  /**
+   * Counts only while the Profiles page shows its grid, and wins there over a
+   * shortcut with the same keys that comes later in the list.
+   */
+  scope?: "grid";
 }
 
 export type ShortcutId =
@@ -54,6 +59,10 @@ export type ShortcutId =
   | "goAccount"
   | "goSettings"
   | "goTrash"
+  | "toggleProfilesView"
+  | "tilesLarger"
+  | "tilesSmaller"
+  | "tilesReset"
   | "zoomIn"
   | "zoomOut"
   | "zoomReset";
@@ -82,6 +91,41 @@ export const SHORTCUTS: ShortcutDef[] = [
     group: "profiles",
     key: "/",
     anyShift: true,
+  },
+  {
+    // Mod+Shift+G, "grid". Plain Mod+G opens Groups.
+    id: "toggleProfilesView",
+    labelKey: "shortcuts.toggleProfilesView",
+    group: "profiles",
+    key: "g",
+    mod: true,
+    shift: true,
+  },
+  {
+    id: "tilesLarger",
+    labelKey: "shortcuts.tilesLarger",
+    group: "profiles",
+    key: "+",
+    aliases: ["="],
+    mod: true,
+    anyShift: true,
+    scope: "grid",
+  },
+  {
+    id: "tilesSmaller",
+    labelKey: "shortcuts.tilesSmaller",
+    group: "profiles",
+    key: "-",
+    mod: true,
+    scope: "grid",
+  },
+  {
+    id: "tilesReset",
+    labelKey: "shortcuts.tilesReset",
+    group: "profiles",
+    key: "0",
+    mod: true,
+    scope: "grid",
   },
   // Actions
   {

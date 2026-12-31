@@ -243,6 +243,14 @@ fn local_exit_refusal(verdict: &ExitReachability) -> Option<RemoteSessionError> 
         .to_string(),
       ))
     }
+    ExitReachability::Chained => {
+      if let Some(detail) = verdict.refusal_detail() {
+        log::warn!("Remote session refused reason=\"{detail}\"");
+      }
+      Some(RemoteSessionError::Other(crate::backend_error(
+        "PROXY_CHAIN_LOCAL_ONLY",
+      )))
+    }
     // `LocalOnly`, plus `Unknown` — which `remote_exit` produces when it could
     // not read the config and which fails closed by design, because "we could
     // not confirm it" guessed as "yes" is the failure this whole check exists
@@ -484,6 +492,9 @@ pub struct RemoteSessionState {
   /// is the running wall clock rather than 0 until it closes.
   #[serde(default)]
   pub billed_seconds: Option<u64>,
+  /// What it cost in credits; absent when the cloud has none.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub credits_used: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -691,6 +702,16 @@ fn unsaved_note(close_reason: &str) -> Option<&str> {
   .find(|note| close_reason.ends_with(note))
 }
 
+/// The cloud lists ended sessions for days, and each app start reads them all.
+/// Only one that ended in the last hour is news.
+fn ended_lately(session: &RemoteSessionState, now: chrono::DateTime<chrono::Utc>) -> bool {
+  session
+    .ended_at
+    .as_deref()
+    .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
+    .is_none_or(|at| now.signed_duration_since(at) < chrono::Duration::hours(1))
+}
+
 /// A session that will never write to the profile again.
 ///
 /// Deliberately NOT the negation of [`is_drivable`]. A `provisioning` session
@@ -718,7 +739,8 @@ fn index_session(app: Option<&AppHandle>, session: &RemoteSessionState) {
   // the only frames that exist. It is deliberately keyed off `is_terminal`
   // rather than `is_drivable`: a provisioning host already owns the profile.
   if is_terminal(session) {
-    if let Some(reason) = session.close_reason.as_deref().and_then(unsaved_note) {
+    let unsaved = session.close_reason.as_deref().and_then(unsaved_note);
+    if let Some(reason) = unsaved.filter(|_| ended_lately(session, chrono::Utc::now())) {
       log::warn!(
         "Remote session ended without saving the profile profile={profile_id} session={} reason=\"{reason}\"",
         ShortId(&session.session_id)
@@ -1459,6 +1481,24 @@ pub async fn start_profile_remote_session(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn an_unsaved_session_is_news_for_an_hour() {
+    let now = chrono::Utc::now();
+    let ended = |at: Option<String>| {
+      let session: RemoteSessionState = serde_json::from_value(serde_json::json!({
+        "session_id": "s",
+        "state": "closed",
+        "ended_at": at,
+      }))
+      .unwrap();
+      ended_lately(&session, now)
+    };
+    let ago = |minutes| Some((now - chrono::Duration::minutes(minutes)).to_rfc3339());
+    assert!(ended(ago(5)));
+    assert!(!ended(ago(90)));
+    assert!(ended(None));
+  }
 
   #[test]
   fn a_close_reason_says_when_the_profile_was_not_saved() {

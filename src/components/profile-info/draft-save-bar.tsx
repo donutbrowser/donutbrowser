@@ -70,7 +70,7 @@ export function SectionHeader({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2 text-sm font-semibold">
+      <div className="flex items-center gap-2 text-sm font-medium">
         {icon}
         <h3>{title}</h3>
         <SavedNote saved={saved} />

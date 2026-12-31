@@ -15,16 +15,15 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground shadow-xs hover:shadow-sm",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:shadow-sm focus-visible:ring-destructive",
-        outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground dark:bg-input/30",
+        outline: "bg-foreground/8 text-foreground hover:bg-foreground/12",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:shadow-sm",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+        ghost: "hover:bg-foreground/8",
         soft: "bg-foreground/8 text-foreground hover:bg-foreground/12",
       },
       size: {
         default: "h-10 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-9 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
+        sm: "h-9 gap-1.5 px-3 has-[>svg]:px-2.5",
         lg: "h-11 px-8 has-[>svg]:px-6",
         icon: "size-10",
       },
@@ -41,9 +40,9 @@ const rippleVariants = cva("pointer-events-none absolute size-5 rounded-full", {
     variant: {
       default: "bg-primary-foreground",
       destructive: "bg-destructive",
-      outline: "bg-input",
+      outline: "bg-foreground/20",
       secondary: "bg-secondary",
-      ghost: "bg-accent",
+      ghost: "bg-foreground/20",
       soft: "bg-foreground/20",
     },
   },

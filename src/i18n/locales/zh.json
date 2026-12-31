@@ -102,7 +102,10 @@
       "light": "浅色",
       "dark": "深色",
       "system": "跟随系统",
-      "interfaceSize": "界面大小"
+      "interfaceSize": "界面大小",
+      "profilesView": "配置文件",
+      "livePictures": "实时画面",
+      "livePicturesDescription": "已打开的配置文件的图块会显示其页面。Donut 不保存也不发送这些画面。"
     },
     "language": {
       "title": "语言",
@@ -397,7 +400,9 @@
       "emptyFilteredHint": "没有符合此分组或搜索的配置文件。尝试其他筛选条件或新建一个。",
       "bot": "机器人",
       "profileId": "ID",
-      "runningFor": "已运行 {{duration}}"
+      "runningFor": "已运行 {{duration}}",
+      "emptyDownload": "正在下载浏览器：{{percent}}%",
+      "system": "系统"
     },
     "actions": {
       "launch": "启动",
@@ -468,7 +473,7 @@
       "runCount": "运行 {{count}} 个",
       "stopCount": "停止 {{count}} 个",
       "enableSync": "启用同步",
-      "runTask": "运行智能体任务"
+      "runTask": "分配任务"
     },
     "launchHook": {
       "placeholder": "https://example.com/track-launch"
@@ -766,6 +771,16 @@
       "requestedMany_other": "已为 {{count}} 个代理请求新 IP",
       "failedFor": "{{name}}：{{error}}",
       "noneSelected": "这些代理都没有更换 IP 链接。在编辑代理时添加。"
+    },
+    "chain": {
+      "label": "经由代理连接",
+      "direct": "不经由其他代理",
+      "missing": "此电脑上没有的代理",
+      "hint": "可选。Donut 先连接到所选代理，再通过它连接到当前代理。网站看到的是当前代理的 IP。这种线路不支持 UDP。",
+      "through": "经由 {{name}}",
+      "bulkTitle": "经由另一个代理连接",
+      "bulkHint": "Donut 先连接到所选代理，再通过它连接到选中的各个代理。网站看到的是选中代理的 IP。",
+      "saved": "已保存。已更改的代理：{{changed}}。"
     }
   },
   "groups": {
@@ -849,7 +864,6 @@
       "connected": "已连接",
       "plan": "套餐",
       "profiles": "配置文件",
-      "profileUsage": "{{used}} / {{limit}}",
       "manageAccount": "管理账户",
       "logout": "退出登录",
       "loginSuccess": "已登录",
@@ -881,7 +895,18 @@
     "enabledDescription": "更改现在会同步到您的其他设备。",
     "disabledDescription": "更改只保留在此设备上。",
     "bulkEnabledToast": "已为 {{count}} 个配置文件开启同步",
-    "bulkEnableNone": "所选配置文件已开启同步。"
+    "bulkEnableNone": "所选配置文件已开启同步。",
+    "stop": {
+      "title": "要关闭“{{name}}”的同步吗？",
+      "description": "配置文件会保留在此设备上。它在云端的副本和所有还原点都会被删除，并且会从您的其他设备上消失。",
+      "confirm": "关闭同步"
+    },
+    "lastCopies": "云端会在 7 天内删除最后的副本。",
+    "encrypt": {
+      "title": "对“{{name}}”进行端到端加密？",
+      "description": "之前的还原点未加密，将被删除。",
+      "confirm": "加密"
+    }
   },
   "integrations": {
     "title": "集成",
@@ -1078,7 +1103,42 @@
       "credentialForgetTitle": "删除凭据？",
       "credentialForgetDescription": "Donut 会吊销此凭据并将其从这台电脑上删除。使用它的客户端会停止工作，直到您创建新的凭据。",
       "credentialForgotten": "凭据已删除",
-      "credentialForgetFailed": "无法删除凭据"
+      "credentialForgetFailed": "无法删除凭据",
+      "managementOnly": "您的智能体可以管理配置文件并下达任务。浏览器控制包含在 Pro 和 Team 中。"
+    },
+    "access": {
+      "label": "这台电脑上已允许",
+      "description": "打开 donutbrowser.com 的浏览器、代理和您的另一台电脑在首次使用时会显示代码。在这里输入即可允许。",
+      "enterCode": "输入代码",
+      "codeLabel": "代码",
+      "codeHint": "只输入您在自己的页面或电脑上看到的代码。",
+      "waits": "正在等待代码",
+      "browser": "浏览器",
+      "used": "上次使用：{{time}}",
+      "remove": "移除",
+      "removeLabel": "移除 {{name}}",
+      "browserAllowed": "{{name}} 可以在这台电脑上开始任务",
+      "agentAllowed": "{{name}} 可以使用这台电脑",
+      "computerAllowed": "您的另一台电脑将收到您的任务",
+      "needsRemote": "只有在远程控制打开时，它们才能连接这台电脑。",
+      "wanted": {
+        "browser": {
+          "title": "您的账户页面在等待代码",
+          "body": "只有在您自己打开了该页面时才输入。"
+        },
+        "agent": {
+          "title": "{{name}} 在等待代码",
+          "body": "只有在您自己建立了连接时才输入。代码在您的账户页面上。"
+        },
+        "computer": {
+          "title": "另一台电脑在等待代码",
+          "body": "只有在那台电脑属于您时才输入。"
+        }
+      },
+      "computer": "电脑",
+      "removeComputerTitle": "移除 {{name}}？",
+      "removeUnnamedComputerTitle": "移除另一台电脑？",
+      "removeComputerBody": "它不会再收到您账户的任何新内容。您的其他电脑和浏览器会再次要求输入代码。"
     }
   },
   "import": {
@@ -2265,7 +2325,10 @@
       "askAgent": "询问智能体",
       "showWindow": "显示窗口",
       "pin": "置顶",
-      "unpin": "取消置顶"
+      "unpin": "取消置顶",
+      "change": "更改",
+      "hidePicture": "隐藏实时画面",
+      "showPicture": "显示实时画面"
     },
     "emptyGroupTitle": "此分组为空",
     "emptyGroupHint": "在此分组中创建配置文件，或将现有配置文件移到这里。",
@@ -2481,7 +2544,7 @@
     "remoteRateLimited": "请求过于频繁。稍候再试。",
     "remoteNoCapacity": "当前没有空闲的远程机器。请几分钟后再试。",
     "remoteNotEntitled": "您的套餐不包含远程会话。",
-    "remoteInteractiveNotEntitled": "您套餐中的远程时长仅供 Cookie Bot 使用。您无法自行打开远程会话。",
+    "remoteInteractiveNotEntitled": "您的套餐不支持自行打开云端浏览器。Cookie Bot 仍可使用。",
     "remoteRequiresRemoteExitNode": "此配置文件的代理只能在这台电脑或您的家庭网络上使用（例如 127.0.0.1）。远程会话需要具有公网地址的代理。",
     "remoteProxyKindUnsupported": "远程机器无法使用 {{kind}} 代理。请为此配置文件设置 HTTP、HTTPS 或 SOCKS 代理，或 WireGuard VPN。",
     "remoteSessionRefused": "远程机器拒绝了此会话。",
@@ -2550,7 +2613,7 @@
     "tooManyBrowsersRunning": "关闭一个浏览器窗口以继续。",
     "wayfernPlanCheckUnavailable": "目前无法检查您的套餐。稍后再试。",
     "wayfernCustomFingerprintRequiresPlan": "您的套餐不包含自定义指纹。",
-    "wayfernGenerationUnavailable": "目前无法创建指纹。稍后再试。",
+    "wayfernGenerationUnavailable": "目前无法创建指纹。如果未登录，请先登录 Donut 账户。如果已登录，请稍后再试。",
     "profileGenerationLimitReached": "您已达到当前套餐的新建配置文件上限。等待约 {{minutes}} 分钟后再创建。",
     "wayfernBrowserBusy": "浏览器正忙。请重试。",
     "wayfernBrowserExited": "浏览器在启动过程中关闭。{{detail}}",
@@ -2649,7 +2712,7 @@
     "totpEntryNotFound": "此 2FA 密钥已不存在。",
     "dnsBlocklistInvalid": "该 DNS 拦截列表级别不存在。",
     "webrtcModeInvalid": "WebRTC 必须是“自动”“仅代理 IP”或“阻止”。",
-    "templateNotFound": "该模板已不存在。",
+    "templateNotFound": "此模板已不存在。",
     "templateExists": "已存在同名模板。",
     "templateNameTooLong": "模板名称最多 60 个字符。",
     "templateLimitReached": "最多可保留 100 个模板。先删除一个。",
@@ -2734,11 +2797,15 @@
     "vpnUnreachable": "VPN 服务器没有响应。如果您的网络屏蔽了 WireGuard，请向 VPN 提供商索取 AmneziaWG 配置。",
     "entityInUse": "有 {{count}} 个配置文件正在使用。先将它们改用其他代理或 VPN。",
     "syncPasswordBlocksRemoteRun": "同步加密密码加密了此配置文件已同步的设置，远程机器无法解密。要远程运行，请在“同步加密”设置中删除密码。",
+    "agentNotAnswered": "没有收到回答，智能体已在该步骤前停止。",
     "agentNotEntitled": "此账户无法使用智能体。",
-    "noCredits": "智能体额度已用完。",
-    "agentPlanRequired": "智能体额度随付费套餐提供。",
+    "noCredits": "额度已用完。请购买额度后继续。",
+    "agentPlanRequired": "智能体需要额度。请购买额度，或选择包含额度的套餐。",
     "taskBudget": "任务已达到额度上限。",
     "agentUnsupported": "此浏览器版本无法运行智能体。更新 Wayfern。",
+    "agentUpdateBrowser": "请更新浏览器以使用智能体。",
+    "agentNoBrowserUpdate": "暂无更新的浏览器版本。请稍后再试。",
+    "agentBrowserUpdateFailed": "浏览器未更新。请检查网络连接后重试。",
     "agentBusy": "此配置文件已在运行任务。",
     "agentTokenRequired": "智能体无法登录。请重试。",
     "agentEngineFailed": "智能体无法完成该操作。",
@@ -2747,6 +2814,7 @@
     "agentApprovalClosed": "此问题已关闭。",
     "agentBrowserUnreachable": "配置文件的浏览器没有响应。",
     "agentBrowserClosed": "任务结束前浏览器已关闭。",
+    "agentAppClosed": "任务结束前 Donut 已关闭。",
     "agentTaskSilent": "智能体 15 分钟内没有任何消息，因此任务已结束。",
     "agentPromptEmpty": "先写下任务。",
     "agentStartUrlInvalid": "起始页必须是 http 或 https 地址。",
@@ -2768,7 +2836,7 @@
     "extensionNotFromStore": "此扩展并非来自 Chrome 应用商店。",
     "extensionUpdateNeedsConsent": "新版本请求更多权限：{{permissions}}",
     "bookmarksFileInvalid": "Donut 无法从此文件读取书签。使用 Chrome 的 Bookmarks 文件或导出的 HTML 文件。",
-    "previewsNotEntitled": "实时预览需要 Pro 或更高套餐。",
+    "previewsNotEntitled": "在 Donut 中操作窗口需要 Pro 或更高套餐。观看是免费的。",
     "agentRoutineLimit": "例程数量已达上限。请删除一个后再添加。",
     "agentScheduleTooOften": "例程最多每 5 分钟运行一次。",
     "desktopOffline": "计划时间 Donut 未打开。",
@@ -2827,7 +2895,40 @@
     "tableCookiesNeedSite": "Cookie 没有所属网站。请在表格上方输入。",
     "tableCookiesExpired": "此行的所有 Cookie 都已过期。",
     "tableSaveFailed": "无法将表格保存到该位置。请选择其他文件夹。",
-    "systemNotificationFailed": "系统没有显示通知。"
+    "systemNotificationFailed": "系统没有显示通知。",
+    "noCreditsUntil": "额度已用完。请购买额度，或等到{{date}}。",
+    "telegramTokenInvalid": "这不是机器人令牌。请从 @BotFather 复制完整的令牌。",
+    "telegramTokenRefused": "Telegram 不接受此令牌。请从 @BotFather 获取新令牌。",
+    "telegramUnreachable": "Donut 无法连接 Telegram。请检查网络连接。",
+    "telegramBotShared": "另一个程序正在使用此机器人。如果那不是您的第二台电脑，请在 @BotFather 中用 /revoke 生成新令牌。",
+    "telegramWebhookSet": "{{host}} 正在接收此机器人的消息。",
+    "telegramBlocked": "您在 Telegram 中屏蔽了此机器人。请解除屏蔽，然后向它发送 /help。",
+    "telegramRefused": "Telegram 未接受此消息。请重试。",
+    "telegramNotConnected": "请先连接 Telegram 机器人并配对您的手机。",
+    "templateReadOnly": "只有创建者或团队的所有者、管理员可以更改此模板。",
+    "templateLimit": "团队的共享模板已达到上限 200 个。请先删除一个。",
+    "agentTemplateInvalid": "无法保存模板。请检查名称、任务和字段。",
+    "agentTemplatesUnreadable": "无法读取这台电脑上您自己的模板。",
+    "accountClosed": "由于免费额度被滥用，此账户已关闭。请写信至 contact@donutbrowser.com，会有专人处理。",
+    "storageOpen": "存储尚未支付，因此无法在云端启动新的配置文件。",
+    "cloudProfilesNotEntitled": "云端配置文件包含在 Solo、Pro 和 Team 中。",
+    "cloudProfilesUnavailable": "Donut 云没有响应。请重试。",
+    "cloudSyncHasPrice": "开启此配置文件的同步即可查看价格。",
+    "profileDeleted": "此配置文件已从云端删除。",
+    "webCodeWrong": "没有任何地方显示此代码。每次尝试后，浏览器或电脑都会显示新的代码。",
+    "webCodeWait": "错误代码过多。请在 10 分钟后重试。",
+    "accessListUnavailable": "Donut 无法读取哪些项目在等待代码。请检查连接后重试。",
+    "agentPlanAsks": "在另一台设备上创建。请先打开 Donut 并允许。",
+    "agentNotDue": "该例程未到运行时间，因此 Donut 没有启动它。",
+    "webCodesTooMany": "现在有 3 台以上的设备在显示代码，因此没有尝试任何一个。请在不需要的地方关闭账户页面。如果不是您的设备，请在账户页面上退出其他设备。",
+    "accessCodeElsewhere": "这台电脑自己也需要代码。请先在另一台电脑上输入它的“智能体”页面上的代码。",
+    "proxyChainBroken": "此代理经由的代理不在这台电脑上。请编辑它并选择另一个。",
+    "proxyChainShareLink": "使用分享链接的代理不能经由其他代理连接，但可以作为线路上的第一个代理。",
+    "proxyChainLoop": "这些代理会互相经由，形成循环。",
+    "proxyChainTooLong": "一条线路最多可以有 {{max}} 个代理。",
+    "proxyChainInUse": "“{{proxy}}”经由此代理连接。请先更改它。",
+    "proxyChainHopFailed": "无法通过“{{proxy}}”连接到此代理。请先检查“{{proxy}}”。",
+    "proxyChainLocalOnly": "此配置文件的代理经由另一个代理连接，这只能在这台电脑上使用。远程机器需要可直接连接的代理。"
   },
   "rail": {
     "profiles": "配置文件",
@@ -2847,9 +2948,7 @@
       "tips": "小贴士",
       "tipsHint": "功能演示",
       "feedback": "发送反馈",
-      "feedbackHint": "报告问题或分享想法",
-      "previews": "实时预览",
-      "previewsHint": "一览所有运行中的配置文件"
+      "feedbackHint": "报告问题或分享想法"
     },
     "network": "网络",
     "integrations": "集成",
@@ -2871,8 +2970,7 @@
     "shortcuts": "键盘快捷键",
     "cookieBot": "Cookie Bot",
     "trash": "回收站",
-    "agent": "智能体",
-    "previews": "实时预览"
+    "agent": "智能体"
   },
   "encryption": {
     "required": {
@@ -2901,7 +2999,6 @@
     "refreshed": "账户已刷新",
     "loggedOut": "已退出",
     "signedOut": "未登录",
-    "signedOutDescription": "登录以启用云同步、加密配置文件和团队功能。",
     "plan": "{{plan}} 套餐 · {{period}}",
     "teamSeat": "{{team}} 的{{role}}席位",
     "teamSeatUnnamed": "团队{{role}}席位",
@@ -2970,11 +3067,20 @@
     "seePlans": "查看套餐",
     "manageSubscription": "管理订阅",
     "hoursLeftOf": "剩余 {{left}} 小时，共 {{total}} 小时",
-    "benefits": {
-      "sync": "在设备之间同步配置文件、代理和分组",
-      "backup": "在云端保存配置文件的加密副本",
-      "team": "与团队共享配置文件",
-      "remote": "在云端运行配置文件，并用 Cookie Bot 保持 Cookie 活跃"
+    "hours": {
+      "unit": "小时云端浏览器剩余",
+      "body": "Cookie Bot 和云端浏览器会使用这些时长。您在这台电脑上的浏览器不收费。",
+      "amount": "{{hours}} 小时"
+    },
+    "toCome": {
+      "title": "额度​用于​云端工作",
+      "body": "智能体任务、Cookie Bot 和云端浏览器会消耗额度。此账户还没有额度。您在这台电脑上的浏览器不收费。"
+    },
+    "out": {
+      "title": "每周 {{n}} 免费额度",
+      "body": "登录后给智能体一个任务。它会在您的配置文件中打开网页，完成工作并带回答案。",
+      "planTitle": "让配置文件​在云端​工作",
+      "planBody": "有了套餐，您的配置文件可在云端浏览器中运行，在所有电脑上保持同步，并可供团队打开。这台电脑上的浏览器不需要账户。"
     }
   },
   "shortcutsPage": {
@@ -3008,7 +3114,8 @@
       "createProfile": "创建配置文件",
       "about": "关于 Donut Browser",
       "agentChat": "新建智能体对话",
-      "showWindow": "显示 {{name}} 的窗口"
+      "showWindow": "显示 {{name}} 的窗口",
+      "sortIntoGroups": "整理到分组"
     },
     "pages": {
       "launch": {
@@ -3083,7 +3190,12 @@
       "window": "窗口 显示 前台 切换",
       "zoomIn": "放大 缩放 大小",
       "zoomOut": "缩小 缩放 大小",
-      "zoomReset": "缩放 重置 默认 实际大小 100"
+      "zoomReset": "缩放 重置 默认 实际大小 100",
+      "toggleProfilesView": "网格 表格 视图 图块 列表 布局 配置文件",
+      "tilesLarger": "图块 网格 放大 大小",
+      "tilesSmaller": "图块 网格 缩小 大小",
+      "tilesReset": "图块 网格 默认 大小",
+      "sortIntoGroups": "整理 排序 分组 建议 分配"
     }
   },
   "shortcuts": {
@@ -3109,7 +3221,11 @@
     "goBack": "返回配置文件",
     "zoomIn": "放大界面",
     "zoomOut": "缩小界面",
-    "zoomReset": "默认界面大小"
+    "zoomReset": "默认界面大小",
+    "toggleProfilesView": "切换网格和表格",
+    "tilesLarger": "放大图块（网格）",
+    "tilesSmaller": "缩小图块（网格）",
+    "tilesReset": "图块恢复默认大小（网格）"
   },
   "closeConfirm": {
     "title": "关闭 Donut Browser？",
@@ -3129,7 +3245,7 @@
   },
   "welcome": {
     "title": "欢迎使用 Donut Browser",
-    "tagline": "一款开源的反检测浏览器，可同时管理多个身份。",
+    "tagline": "每个配置文件都有自己的指纹、Cookie 和代理。",
     "skip": "跳过",
     "next": "下一步",
     "permissions": {
@@ -3147,7 +3263,11 @@
       "commercialTitle": "商业使用",
       "commercialDesc": "2 周内免费。之后需要付费套餐。"
     },
-    "progress": "设置进度"
+    "progress": "设置进度",
+    "view": {
+      "title": "您想怎样查看配置文件？",
+      "body": "您可以随时更改。"
+    }
   },
   "wayfernBlocked": {
     "title": "不是您的主设备",
@@ -3373,17 +3493,8 @@
       "continue_other": "继续（{{count}} 个）"
     },
     "enrol": {
-      "titleOne": "加入 {{name}}",
-      "titleCount_one": "加入 {{count}} 个配置文件",
-      "titleCount_other": "加入 {{count}} 个配置文件",
       "editTitle": "编辑计划",
       "description": "Cookie Bot 会在远程机器上打开配置文件，浏览您列出的网站。您的电脑可以关机。",
-      "summaryNightly": "每天 {{time}} 运行，每次最多 {{minutes}} 分钟。",
-      "summaryWeeknights": "周一至周五 {{time}} 运行，每次最多 {{minutes}} 分钟。",
-      "summaryAlternate": "隔天 {{time}} 运行，每次最多 {{minutes}} 分钟。",
-      "summaryCustom_one": "每周 {{count}} 天，于 {{time}} 运行，每次最多 {{minutes}} 分钟。",
-      "summaryCustom_other": "每周 {{count}} 天，于 {{time}} 运行，每次最多 {{minutes}} 分钟。",
-      "confirm": "加入",
       "confirmSome": "加入 {{total}} 个中的 {{eligible}} 个",
       "fixFirst": "先解决这些问题",
       "saving": "正在加入…",
@@ -3406,12 +3517,6 @@
       "sitesHint_other": "{{count}} 个网站。只会访问您在这里列出的页面。",
       "sitesTooMany": "最多 {{max}} 个网站。",
       "presetsUnavailable": "无法加载深度预设。稍后再试。",
-      "confirmBulkTitle_one": "将 {{count}} 个配置文件加入 Cookie Bot？",
-      "confirmBulkTitle_other": "将 {{count}} 个配置文件加入 Cookie Bot？",
-      "confirmBulkDescription_one": "这会使用您的共享远程时长，每天运行一次。时间和网站将在下一步选择。",
-      "confirmBulkDescription_other": "这会使用您的共享远程时长，每天运行 {{count}} 次。时间和网站将在下一步选择。",
-      "confirmBulkButton_one": "继续（{{count}} 个配置文件）",
-      "confirmBulkButton_other": "继续（{{count}} 个配置文件）",
       "sitesRequired": "至少添加一个网站。",
       "addSitesFirst": "先添加网站",
       "presetsMissing": "深度预设不可用",
@@ -3443,14 +3548,10 @@
       "duplicateSlot": "有两行的星期和时间相同",
       "listSites_one": "{{count}} 个网站",
       "listSites_other": "{{count}} 个网站",
-      "summarySlots_one": "每周运行 {{count}} 次，每次最多 {{minutes}} 分钟。",
-      "summarySlots_other": "每周运行 {{count}} 次，每次最多 {{minutes}} 分钟。",
       "templateNameInvalidNoMax": "该名称不能用于已保存的列表。",
       "shuffleTime": "换一个时间",
       "ownTimes": "每个配置文件使用不同时间",
-      "timeRandom": "各自随机",
-      "summaryOwnTimes_one": "每个配置文件每周运行 {{count}} 次，各自在随机时间，每次最多 {{minutes}} 分钟。",
-      "summaryOwnTimes_other": "每个配置文件每周运行 {{count}} 次，各自在随机时间，每次最多 {{minutes}} 分钟。"
+      "timeRandom": "各自随机"
     },
     "preset": {
       "light": "轻度",
@@ -3478,7 +3579,7 @@
     },
     "conflict": {
       "title": "{{email}} 已安排在 {{time}} 为此配置文件养号",
-      "detail": "同一个配置文件有两份计划时，会消耗双倍时长，还可能同时运行。",
+      "detail": "同一配置文件有两个计划时，额度消耗加倍，还可能同时运行。",
       "keepTheirs": "使用对方的计划",
       "replace": "用我的替换",
       "replaceForbidden": "只有团队所有者或管理员才能更改他人的计划。",
@@ -3513,10 +3614,6 @@
       "hours": "{{hours}} 小时",
       "legendBot": "Cookie Bot",
       "legendInteractive": "手动使用",
-      "columnMember": "成员",
-      "columnRuns": "运行次数",
-      "columnHours": "时长",
-      "columnShare": "占比",
       "noActivity": "此期间没有远程会话。",
       "soloNote": "目前只显示您自己的用量。邀请队友后可按成员查看时长分配。",
       "runsFailed": "· {{n}} 次失败"
@@ -3536,7 +3633,7 @@
       "touchFingerprint": "不支持触摸设备指纹",
       "platformUnsupported": "没有远程机器运行此配置文件的操作系统",
       "noSites": "没有要访问的网站",
-      "quotaExhausted": "远程时长已用完",
+      "quotaExhausted": "额度已用完",
       "profileLocked": "该配置文件已在别处打开",
       "noCapacity": "没有空闲机器",
       "cloudBrowserUpdating": "云端浏览器当时正在更新到您的 Wayfern 版本",
@@ -3566,6 +3663,51 @@
       "dueSoon_other": "未来 24 小时内有 {{count}} 个配置文件",
       "nothingScheduled": "没有安排",
       "blocked": "没有可运行的配置文件。查看下方列表。"
+    },
+    "plan": {
+      "titleOne": "{{name}} 的 Cookie Bot",
+      "titleCount_one": "{{count}} 个配置文件的 Cookie Bot",
+      "titleCount_other": "{{count}} 个配置文件的 Cookie Bot",
+      "label": "计划",
+      "keep": "一直",
+      "days_one": "{{count}} 天",
+      "days_other": "{{count}} 天",
+      "keepHint": "访问会一直进行，直到您停止。",
+      "warmupHint_one": "访问从短开始，逐渐变长。计划在 {{count}} 天后结束。",
+      "warmupHint_other": "访问从短开始，逐渐变长。计划在 {{count}} 天后结束。",
+      "length": "每次访问",
+      "ownTimes": "每个配置文件使用自己的时间",
+      "timesAWeek_one": "每周 {{count}} 次",
+      "timesAWeek_other": "每周 {{count}} 次",
+      "pickSites": "选择网站",
+      "perMonth_one": "每月最多 {{n}} 额度",
+      "perMonth_other": "每月最多 {{n}} 额度",
+      "perPlan_one": "整个计划最多 {{n}} 额度",
+      "perPlan_other": "整个计划最多 {{n}} 额度",
+      "start": "开始",
+      "warmupDay": "预热，第 {{day}}/{{days}} 天",
+      "warmupDone": "预热已完成",
+      "resting": "休息至 {{time}}",
+      "waits": "有空位时开始访问"
+    },
+    "brought": {
+      "column": "成果",
+      "cookies_one": "{{n}} 个 Cookie",
+      "cookies_other": "{{n}} 个 Cookie",
+      "pages_one": "{{n}} 个页面",
+      "pages_other": "{{n}} 个页面",
+      "newSites_one": "{{n}} 个新网站",
+      "newSites_other": "{{n}} 个新网站",
+      "nothingNew": "网站没有新内容，提前结束"
+    },
+    "progress": {
+      "title": "每周 Cookie",
+      "total_one": "{{count}} 周共 {{n}} 个",
+      "total_other": "{{count}} 周共 {{n}} 个",
+      "visits_one": "{{count}} 次访问",
+      "visits_other": "{{count}} 次访问",
+      "weekOf": "{{date}} 当周",
+      "held": "配置文件中的 Cookie"
     }
   },
   "prelaunchGate": {
@@ -3698,7 +3840,7 @@
     "confirmed": "是",
     "unavailable": "否",
     "apiProbeScope": "使用已保存的凭据检查正在运行的本地 API。不会启动任何配置文件。",
-    "remoteProbeScope": "只检查已保存的 MCP 凭据。远程控制还需要已连接的设备和包含该功能的套餐。",
+    "remoteProbeScope": "只检查已保存的 MCP 凭据。远程控制还需要已连接的设备。",
     "probeNotConfigured": "未保存凭据。",
     "probeUnreachable": "服务器没有响应。",
     "probeRefused": "服务器拒绝了凭据。",
@@ -3802,6 +3944,27 @@
     "deletedMany_other": "已删除 {{count}} 项"
   },
   "agent": {
+    "approval": {
+      "effects": {
+        "post": "发布帖子",
+        "message": "发送消息",
+        "payment": "付款",
+        "delete": "删除内容",
+        "account": "更改账户",
+        "other": "确认操作"
+      },
+      "content": "将要发出的文字",
+      "more": "下面还有内容。滚动到末尾后才能批准。",
+      "noContent": "Donut 不知道文字内容，请先查看窗口。",
+      "button": "按钮：{{name}}"
+    },
+    "partial": {
+      "actions": "未完成：达到今天的操作上限后停止",
+      "steps": "未完成：在 {{n}} 步后停止",
+      "budget": "未完成：达到您设定的额度后停止",
+      "credits": "未完成：额度已用完",
+      "early": "未完成：智能体提前停止"
+    },
     "tabs": {
       "conversation": "对话",
       "profiles": "配置文件",
@@ -3825,9 +3988,8 @@
       "resumedToast": "智能体已恢复"
     },
     "setup": {
-      "signedOutTitle": "登录后即可与您的智能体协作",
-      "signedOutBody": "您的智能体通过您的 Donut 账户连接到 Donut。登录以连接它。",
-      "signedOutAction": "打开账户",
+      "signedOutTitle": "在您的配置文件中工作的智能体",
+      "signedOutAction": "登录",
       "planTitle": "您的套餐不包含远程控制",
       "planBody": "连接您自己的智能体需要包含远程控制的套餐。",
       "planAction": "打开账户",
@@ -4078,12 +4240,6 @@
         "secretRotated": "已生成新的签名密钥。"
       }
     },
-    "credits": {
-      "unlimited": "无限额度",
-      "detail": "本周期已用 {{used}} / {{total}} 额度",
-      "left": "剩余 {{n}} 额度",
-      "meter": "本周期剩余额度"
-    },
     "tasks": {
       "status": {
         "queued": "排队中",
@@ -4125,36 +4281,27 @@
       "approvalTitle": "智能体询问",
       "decline": "拒绝",
       "approve": "批准",
-      "endedNoCredits": "已停止：额度用完。",
       "endedBudget": "已在额度上限处停止。",
       "streamLabel": "{{name}} 上的步骤",
-      "credits": "{{n}} 额度",
+      "credits_one": "{{n}} 额度",
+      "credits_other": "{{n}} 额度",
       "resume": "继续",
       "pause": "暂停",
       "stop": "停止",
       "launching": "正在启动浏览器…",
       "waitingFirstStep": "等待第一步…",
-      "steerLabel": "给智能体的消息",
-      "steerPlaceholder": "引导智能体，例如：只看未读的",
-      "steerSend": "发送",
       "needsYou": "等待您的回答",
       "unknownProfile": "已删除的配置文件",
       "progress": "已完成 {{done}} / {{total}}",
-      "fromRoutine": "例程",
-      "stopAll": "全部停止",
       "retryFailed": "重试失败项",
-      "dismiss": "从列表中移除",
-      "runOn_one": "在 {{count}} 个配置文件上运行",
-      "runOn_other": "在 {{count}} 个配置文件上运行",
       "profileCount_one": "{{count}} 个配置文件",
       "profileCount_other": "{{count}} 个配置文件",
       "stepCount_one": "{{count}} 步",
-      "stepCount_other": "{{count}} 步",
-      "filterLabel": "按状态显示配置文件",
-      "rowsLabel": "本次运行的配置文件",
-      "allProfilesBack": "返回所有配置文件"
+      "stepCount_other": "{{count}} 步"
     },
     "routines": {
+      "asksNow": "此例程现在会在发布、付款、发送或删除前先问您。",
+      "keepAsking": "继续询问",
       "updated": "例程已保存",
       "created": "例程已创建",
       "name": "名称",
@@ -4188,8 +4335,6 @@
     },
     "chat": {
       "chooseProfile": "选择配置文件",
-      "newChat": "新对话",
-      "chats": "对话",
       "justNow": "刚刚",
       "delete": "删除对话",
       "confirmDelete": "再次点击以删除",
@@ -4204,8 +4349,6 @@
       "replyLabel": "回复智能体",
       "replyPlaceholder": "回复（可选）",
       "fresh": "智能体无法继续之前的任务，将重新开始。它看不到之前的消息。",
-      "noCreditsTitle": "额度已用完",
-      "noCreditsBody": "智能体将停止，直到下一个周期或您购买更多额度。",
       "worked_one": "已完成 {{count}} 步",
       "worked_other": "已完成 {{count}} 步",
       "groups": "分组",
@@ -4242,11 +4385,17 @@
         "declined": "已取消"
       },
       "sync": {
-        "locked": "在有您对话的电脑上打开 Donut，即可同步到这里。",
-        "erase": "清除已同步的对话",
-        "eraseTitle": "清除已同步的对话？",
-        "eraseBody": "它们会从所有设备上移除。这台电脑上的对话会保留。",
-        "eraseConfirm": "清除"
+        "locked": "要在这里查看您的任务，请在另一台电脑的 Donut 中打开“集成”的“远程 MCP”，输入此代码。",
+        "connecting": "您的任务在另一台电脑上。用于获取任务的代码稍后会显示在这里。",
+        "startNew": "没有其他电脑？重新开始",
+        "startNewTitle": "重新开始？",
+        "startNewBody": "这会清除不在这台电脑上的已同步任务。之后，您的其他电脑和浏览器会再次要求输入代码。",
+        "eraseConfirm": "清除",
+        "replaced": "您已同步的任务在另一台设备上被清除。如果是您清除的，请在另一台电脑的 Donut 中打开“集成”的“远程 MCP”，输入此代码。那台电脑上的任务随后会替换这里的任务。如果不是您清除的，请保留它们。",
+        "keep": "保留",
+        "usedUp": "错误的代码已输入 3 次。如果不是您输入的，说明有其他人在使用您的账户。",
+        "newCode": "显示新代码",
+        "unsigned": "您有来自另一台电脑的例程或操作手册。要在这里直接使用而不再询问，请在那台电脑的 Donut 中打开“集成”的“远程 MCP”，输入此代码。"
       },
       "fillBlank": "请把 {{blank}} 替换为您自己的内容。按 Tab 跳到下一个空白处。"
     },
@@ -4255,13 +4404,11 @@
       "showSidebar": "显示侧边栏"
     },
     "sidebar": {
-      "live": "正在运行",
       "noMatch": "没有匹配项。",
       "nextRun": "下次 {{when}}"
     },
     "console": {
-      "title": "已连接的智能体",
-      "back": "返回对话"
+      "title": "已连接的智能体"
     },
     "home": {
       "title": "您的配置文件要做什么？"
@@ -4272,196 +4419,84 @@
     "templates": {
       "title": "模板",
       "all": "全部模板",
-      "search": "搜索模板",
+      "search": "按任务、网站或结果搜索",
       "categoriesLabel": "分类",
       "allCategories": "全部",
-      "noMatch": "没有匹配的模板",
-      "asksFirst": "智能体在发布、发送、付款或更改设置前会先问您",
+      "yours": "我的模板",
+      "team": "来自团队",
+      "recent": "最近使用",
+      "eachOnly": "在每个配置文件中运行",
+      "asksFirst": "先询问",
+      "asksFirstHint": "智能体在发布、发送、删除或更改内容前会先问您。",
+      "new": "新建模板",
+      "saveAs": "存为模板",
+      "back": "返回模板列表",
+      "use": "使用模板",
+      "prompt": "任务",
+      "result": "结果示例",
+      "sample": "示例数据",
+      "listHint": "每行一个",
+      "optional": "可选",
+      "searchCountry": "搜索国家",
+      "noCountry": "没有这个国家",
+      "noMatch": "没有找到“{{query}}”",
+      "noEach": "这里没有在每个配置文件中运行的模板",
+      "showAll": "显示全部模板",
+      "write": "自己写任务",
+      "emptyYours": "您还没有自己的模板",
+      "emptyTeam": "团队还没有共享模板",
+      "name": "名称",
+      "description": "说明",
+      "promptHint": "把会变化的部分放在方括号里，例如 [城市]。",
+      "fields": "字段",
+      "fieldType": "{{name}} 的类型",
+      "tooManyFields": "一个模板最多有 {{max}} 个字段。",
+      "columns": "结果列",
+      "saved": "模板已保存",
+      "savedLocal": "仅保存在这台电脑上",
+      "savedShared": "团队会看到更改",
+      "share": "与团队共享",
+      "shareHint": "共享的模板保存在 Donut 云端，团队可以使用。",
+      "sharedToast": "团队现在可以使用此模板",
+      "unsharedToast": "模板现在只在这台电脑上",
+      "by": "共享者：{{author}}",
+      "deleteTitle": "删除“{{name}}”？",
+      "deleteLocal": "此模板只在这台电脑上。用它创建的任务会保留。",
+      "deleteShared": "团队也会失去它。用它创建的任务会保留。",
+      "linkUnknown": "此版本的 Donut 没有这个模板，较新的版本可能有。",
       "scope": {
-        "one": "一个配置文件",
-        "each": "每个配置文件"
+        "one": "在一个配置文件中运行",
+        "each": "在您选择的每个配置文件中运行"
+      },
+      "fieldTypes": {
+        "text": "文本",
+        "url": "链接",
+        "list": "列表",
+        "country": "国家",
+        "number": "数字"
       },
       "categories": {
         "accounts": "账号",
-        "social": "社交媒体",
+        "social": "社交",
         "sellers": "卖家",
-        "ads": "广告与联盟",
+        "ads": "广告",
+        "prices": "价格",
+        "travel": "旅行",
+        "search": "SEO",
         "research": "调研",
         "monitoring": "监控",
-        "health": "配置文件健康"
+        "testing": "测试",
+        "office": "办公",
+        "support": "客服",
+        "jobs": "求职",
+        "property": "房产",
+        "learning": "学习",
+        "health": "配置文件"
       },
-      "items": {
-        "accountStatus": {
-          "title": "检查账号状态",
-          "description": "已登录、受限或被锁定",
-          "prompt": "打开 [网站]，检查此配置文件中的账号。用一行报告：账号名称、是否已登录，以及页面上的任何警告，例如限额、锁定、验证请求或未付账单。如果已退出登录且浏览器保存了密码，重新登录。如果要求输入验证码或完成人机验证，停下并告诉我。不要更改任何设置。"
-        },
-        "warmUp": {
-          "title": "给配置文件养号",
-          "description": "像真实访客一样浏览",
-          "prompt": "给此配置文件养号约 15 分钟。访问此配置文件代理所在国家的热门新闻、天气、视频和购物网站。接受 Cookie 横幅，滚动页面，打开几篇文章和商品页面，并观看一个视频的一部分。搜索 [主题] 并打开两个结果。不要登录、注册或购买任何东西。最后列出你访问过的网站。"
-        },
-        "sessionCheck": {
-          "title": "检查会话和 2FA",
-          "description": "已登录的设备和两步验证",
-          "prompt": "打开我在 [网站] 上账号的安全页面。列出每个已登录的会话或设备，以及其位置、设备类型和最近活动，并告诉我两步验证是否已开启。标出每个不是来自此配置文件代理所在国家的会话。在退出某个会话或更改安全设置前先问我。"
-        },
-        "passwordAge": {
-          "title": "密码更换提醒",
-          "description": "找出超过 90 天的密码",
-          "prompt": "打开我在 [网站] 上账号的安全设置，找出密码上次更改的时间。如果超过 90 天，或页面没有显示，告诉我。更改密码前先问我，并且只使用我给你的新密码。"
-        },
-        "platformNotices": {
-          "title": "阅读平台通知",
-          "description": "网站发来的警告和要求",
-          "prompt": "在此配置文件的账号中打开 [网站]，阅读最近 7 天来自平台本身而非其他用户的通知和消息。列出每条需要处理的通知：日期、主题、要求的内容和截止时间。不要回复、接受或申诉任何内容。"
-        },
-        "postAcross": {
-          "title": "在每个账号发帖",
-          "description": "为每个账号写一篇帖子",
-          "prompt": "在此配置文件的账号中打开 [网站]，阅读它最近的 5 篇帖子。用相同的语气和语言写一篇关于 [主题] 的新帖子，少于 280 个字符。先给我看文本，发布前问我。发布后把链接发给我。"
-        },
-        "dailyPost": {
-          "title": "按列表发帖",
-          "description": "从文档中取下一篇帖子",
-          "prompt": "打开 [链接] 的文档，找到第一篇未标记为完成的帖子。用此配置文件的账号把它发布到 [网站]，如果有配图就一起发布。发布前先问我。然后在文档中把这篇帖子标记为完成，并把帖子链接发给我。"
-        },
-        "replyComments": {
-          "title": "回复评论",
-          "description": "为新评论起草回复",
-          "prompt": "打开此配置文件的账号在 [网站] 上最近的 3 篇帖子，阅读最近 24 小时的评论。为每个问题或投诉写一条简短友好的回复。跳过垃圾评论和账号已回复过的评论。把所有回复列给我看，发布前先问我。"
-        },
-        "inboxDigest": {
-          "title": "收件箱摘要",
-          "description": "未读消息，紧急的在前",
-          "prompt": "打开此配置文件的账号在 [网站] 上的收件箱。对每个未读对话，给出发件人、一行摘要，以及需要今天回复、稍后回复还是无需回复。把需要今天回复的放在最前面。不要回复任何人。"
-        },
-        "followerStats": {
-          "title": "粉丝统计",
-          "description": "把粉丝和触达做成表格",
-          "prompt": "打开此配置文件的账号在 [网站] 上的主页和统计数据。制作包含以下列的表格：账号、粉丝、关注、帖子数、7 天粉丝变化、最近 10 篇帖子的平均点赞数。网站没有显示的值写“无”。不要关注、点赞或发布任何内容。"
-        },
-        "newOrders": {
-          "title": "新订单",
-          "description": "最近 24 小时的订单",
-          "prompt": "为此配置文件的店铺打开 [平台] 的卖家后台。把最近 24 小时的订单列成包含以下列的表格：订单号、日期、商品、数量、总额、买家国家、状态。在表格下方给出订单数和总销售额。不要接受、取消或发货任何订单。"
-        },
-        "listingHealth": {
-          "title": "商品状态",
-          "description": "未激活、被隐藏或被标记的商品",
-          "prompt": "为此配置文件的店铺打开 [平台] 的商品或库存页面。找出未激活、被隐藏、缺货或有政策警告的商品。制作包含以下列的表格：商品标题、SKU、问题、页面给出的修复方法。不要编辑或删除商品。"
-        },
-        "reviewReplies": {
-          "title": "待回复的评价",
-          "description": "新评价及回复草稿",
-          "prompt": "为此配置文件的店铺打开 [平台] 的评价或反馈页面。列出最近 7 天没有回复的评价：日期、评分、商品、评价内容。对每条 3 星及以下的评价，写一条礼貌的回复并提供帮助。发布任何回复前先问我。"
-        },
-        "buyerMessages": {
-          "title": "买家消息",
-          "description": "未回答的问题及回复草稿",
-          "prompt": "为此配置文件的店铺打开 [平台] 的买家消息。对每条未回答的消息，给出订单号、一行问题，以及根据订单信息写的简短回复。发送任何回复前先问我。不要退款或给折扣。"
-        },
-        "listingPrice": {
-          "title": "各平台的价格和库存",
-          "description": "您的报价与其他卖家对比",
-          "prompt": "在此配置文件的账号中打开我在 [平台] 上的 [商品] 商品页。给出一行，包含以下列：平台、我的价格、运费、库存、卖家数量、其他卖家的最低价、最佳报价是否是我的（是或否）。不要更改价格或库存。"
-        },
-        "adsByCountry": {
-          "title": "按国家查看搜索广告",
-          "description": "每个配置文件所在国家有谁在投广告",
-          "prompt": "在此配置文件中用 Google 搜索 [关键词]。国家由它的代理决定。把第一页的广告列成包含以下列的表格：位置、广告主、标题、显示网址。在表格下方写出 Google 在页面底部显示的国家和语言。不要点击任何广告。"
-        },
-        "landingByCountry": {
-          "title": "按国家查看落地页",
-          "description": "各国的跳转、语言和拦截",
-          "prompt": "在此配置文件中打开 [链接]，跟随所有跳转。报告最终网址、跳转链的每一步、页面语言、显示的货币，以及以秒计的加载时间。如果页面被拦截、出现人机验证或要求同意，告诉我。不要在页面上填写表单或点击按钮。"
-        },
-        "offerLinks": {
-          "title": "检查推广链接",
-          "description": "失效或过期的联盟链接",
-          "prompt": "逐个打开这个列表中的链接：[链接列表]。制作包含以下列的表格：链接、跳转后的最终网址、错误（如有）、推广是否有效（是或否）、页面面向的国家。页面显示价格或注册表单时，推广即有效。不要填写表单或购买任何东西。"
-        },
-        "competitorAds": {
-          "title": "竞争对手广告",
-          "description": "广告资料库中某品牌正在投放的广告",
-          "prompt": "打开 [平台] 的公开广告资料库，搜索 [品牌]。对每条正在投放的广告，记下开始日期、形式、标题、一行主文案、行动号召和落地页域名。把它们整理成表格，最新的在前，最多 20 行。不要登录。"
-        },
-        "adSpend": {
-          "title": "广告账户花费",
-          "description": "昨天的花费和警告",
-          "prompt": "在此配置文件的账号中打开 [平台] 的广告管理工具。针对昨天，制作每个广告系列一行的表格，包含以下列：广告系列、状态、花费、展示、点击、成效、单次成效费用。在表格下方列出账户上的每条警告或被拒广告。不要更改预算、出价或广告。"
-        },
-        "pageToTable": {
-          "title": "页面转表格",
-          "description": "把页面上的列表整理成行",
-          "prompt": "打开 [链接]，把主列表中的每一项收集到包含以下列的表格：名称、价格、评分、评价数、链接。跟随下一页链接，直到有 50 行或没有更多页面。不要登录，也不要把任何东西加入购物车。"
-        },
-        "serpByCountry": {
-          "title": "按国家查看搜索结果",
-          "description": "每个配置文件所在国家的前 10 名",
-          "prompt": "在此配置文件中用 Google 搜索 [关键词]。国家由它的代理决定。把前 10 个自然搜索结果做成包含以下列的表格：排名、标题、域名、网址。跳过广告、地图和视频，但在表格下方写出出现了哪些。不要打开搜索结果。"
-        },
-        "pricesByCountry": {
-          "title": "比较各国价格",
-          "description": "从每个配置文件所在国家查看同一商品",
-          "prompt": "在此配置文件中打开 [商品链接]。保留网站选择的国家和货币。给出一行，包含以下列：国家、价格、货币、运费、折扣。不要把任何东西加入购物车。"
-        },
-        "enrichList": {
-          "title": "补全列表",
-          "description": "为名称列表补充网站和联系方式",
-          "prompt": "为这个列表中的每家公司找到官网、总部所在国家、LinkedIn 页面，以及其官网上的联系邮箱：[公司]。制作包含以下列的表格：公司、官网、国家、LinkedIn、邮箱、来源页面。缺少的值写“未找到”。不要猜测。"
-        },
-        "reviewSummary": {
-          "title": "总结评价",
-          "description": "买家喜欢和不喜欢的地方",
-          "prompt": "打开 [商品链接] 并阅读评价：如果有那么多，至少读 50 条，好评和差评都要。给出最常见的 5 个优点和最常见的 5 个抱怨，每个都附上出现频率和一句简短引用。最后写出平均评分和评价数。"
-        },
-        "priceDrop": {
-          "title": "降价提醒",
-          "description": "价格下降时通知您",
-          "prompt": "打开 [商品链接]，读取当前价格。如果价格等于或低于 [目标价格]，回答以“降价”开头，并给出价格、卖家和链接。否则用一行回答价格。不要购买任何东西。"
-        },
-        "pageWatch": {
-          "title": "监控页面中的词语",
-          "description": "页面提到它们时通知您",
-          "prompt": "打开 [链接]，在页面中查找 [词语]。如果出现，回答以“已找到”开头，引用包含它们的每个句子，并给出链接。如果没有，用一行回答“未找到”。不要点击页面上的任何内容。"
-        },
-        "backInStock": {
-          "title": "到货提醒",
-          "description": "每小时检查，直到可以购买",
-          "prompt": "打开 [商品链接]，检查 [尺码或款式] 现在能否购买。如果可以，回答以“有货”开头，并给出价格和链接。如果不行，用一行回答“缺货”。不要加入购物车或购买。"
-        },
-        "rankByCountry": {
-          "title": "按国家查看排名",
-          "description": "您的网站在各国的排名",
-          "prompt": "在此配置文件中用 Google 搜索 [关键词]。国家由它的代理决定。在前 5 页中找到来自 [您的域名] 的第一个结果。给出一行，包含以下列：国家、关键词、排名、上榜网址。如果不在前 50 个结果中，写“不在前 50”。不要点击搜索结果。"
-        },
-        "accountLimits": {
-          "title": "账号限额",
-          "description": "每个账号的配额和限制",
-          "prompt": "打开此配置文件的账号在 [网站] 上的账号健康、限额或质量页面。列出页面显示的每个限额及其当前用量，例如每天的消息、花费、帖子或商品数。标出用量超过 80% 的限额和每个新限制。不要更改设置或提出申诉。"
-        },
-        "proxyMatch": {
-          "title": "代理与指纹是否一致",
-          "description": "IP 国家、时区和语言",
-          "prompt": "在此配置文件中打开 https://ipinfo.io/json ，记下 IP 地址、国家、城市、时区和组织。然后打开一个显示浏览器时区和语言的页面。给出一行，包含以下列：IP、国家、IP 时区、浏览器时区、浏览器语言、是否一致（是或否）。如果不一致，说明原因。"
-        },
-        "stillSignedIn": {
-          "title": "是否仍在登录",
-          "description": "您常用网站上的会话",
-          "prompt": "在此配置文件中逐个打开这些网站：[网站列表]。在每个网站上检查账号是否仍已登录，不要重新登录。制作包含以下列的表格：网站、已登录（是或否）、显示的账号名、备注（例如验证请求）。不要登录、退出或接受新条款。"
-        },
-        "blockedPages": {
-          "title": "拦截和人机验证",
-          "description": "拦截此配置文件的网站",
-          "prompt": "在此配置文件中逐个打开这些网站：[网站列表]。对每个网站，说明页面是正常加载，还是出现人机验证、拒绝访问或异常流量页面，或 Cookie 墙。制作包含以下列的表格：网站、结果、页面标题、页面要求的内容。不要完成人机验证。"
-        },
-        "leakCheck": {
-          "title": "DNS 和 WebRTC 泄漏",
-          "description": "检查是否有流量绕过代理",
-          "prompt": "在此配置文件中打开一个 DNS 泄漏测试页面，运行它的标准测试。记下每个 DNS 服务器及其国家和所有者。然后打开一个 WebRTC 泄漏测试页面，记下它找到的每个 IP 地址。给出一行，包含以下列：代理 IP、DNS 国家、WebRTC IP、是否泄漏（是或否）。泄漏指代理所在国家以外的 DNS 服务器或 IP 地址。"
-        }
-      }
+      "found_one": "找到 {{count}} 个模板",
+      "found_other": "找到 {{count}} 个模板",
+      "featured": "精选",
+      "nearest": "没有完全匹配的模板。以下最接近。"
     },
     "options": {
       "effort": "投入程度",
@@ -4525,6 +4560,7 @@
       "hookHint": "向 Webhook 发送 POST 会以请求正文为输入运行此例程。",
       "hookCreate": "创建 Webhook",
       "hookUse": "向此地址发送 POST 会运行例程，请求正文即为输入。",
+      "hookAnybody": "任何拥有此地址的人都可以启动该例程。",
       "hookRotate": "新地址",
       "hookDelete": "删除 Webhook",
       "copy": "复制",
@@ -4552,8 +4588,6 @@
       "secret": "签名密钥，仅显示一次："
     },
     "inbox": {
-      "title": "收件箱",
-      "empty": "没有等待您处理的事项。",
       "notifyQuestion": "{{name}} 需要您处理",
       "notifyChange": "{{name}} 请求修改应用",
       "changes": {
@@ -4593,6 +4627,106 @@
       "paused": "智能体已暂停",
       "showMore": "再显示 {{count}} 项",
       "showLess": "收起"
+    },
+    "work": {
+      "noProxy": "无代理",
+      "newTab": "新标签页",
+      "needsYou": "需要您处理",
+      "inProfiles_one": "在 {{count}} 个配置文件中",
+      "inProfiles_other": "在 {{count}} 个配置文件中",
+      "pickOne": "请至少选择一个配置文件",
+      "start": "开始任务",
+      "youGet": "您将得到：",
+      "oneAnswer": "每个配置文件一个答案",
+      "all": "全部",
+      "place": "城市和代理",
+      "system": "系统",
+      "state": "状态",
+      "lastTask": "上次任务",
+      "open": "已打开",
+      "closed": "已关闭",
+      "results": "结果",
+      "tell": "告诉智能体",
+      "tellOne": "告诉智能体关于 {{name}} 的内容",
+      "askMore": "继续提问",
+      "exportCsv": "导出 CSV",
+      "repeatDaily": "每天重复",
+      "copied": "答案已复制",
+      "answerDone_one": "{{count}} 个配置文件中已完成 {{done}} 个",
+      "answerDone_other": "{{count}} 个配置文件中已完成 {{done}} 个",
+      "answerFailed_one": "{{count}} 个配置文件未完成",
+      "answerFailed_other": "{{count}} 个配置文件未完成",
+      "newTask": "新任务",
+      "tasks": "任务",
+      "listLabel": "列表显示的内容",
+      "settings": "智能体设置",
+      "emptyList": "您的任务会显示在这里。",
+      "columns": {
+        "orders": "新订单",
+        "problems": "问题",
+        "account": "账户",
+        "signedIn": "已登录",
+        "notices": "通知",
+        "ip": "IP",
+        "country": "国家",
+        "match": "匹配"
+      },
+      "suggestions": {
+        "orders": {
+          "title": "查看我店铺的新订单",
+          "prompt": "打开此配置文件所属店铺的卖家后台。统计过去 24 小时的订单数，并记下每个有问题的订单，例如缺少地址或申请退款。不要更改任何内容。"
+        },
+        "signedIn": {
+          "title": "检查每个账户是否仍处于登录状态",
+          "prompt": "打开此配置文件最常用的网站，检查账户是否仍处于登录状态。记下显示的每条警告或限制。不要登录，也不要更改任何内容。"
+        },
+        "match": {
+          "title": "检查代理和指纹是否匹配",
+          "prompt": "打开 https://ipinfo.io/json，将国家和时区与此浏览器的时区和语言进行比较。说明它们是否匹配。"
+        }
+      },
+      "answerIn_one": "{{count}} 个配置文件中有 {{facts}}",
+      "answerIn_other": "{{count}} 个配置文件中有 {{facts}}",
+      "problems_one": "{{count}} 个问题",
+      "problems_other": "{{count}} 个问题",
+      "noProblems": "没有问题",
+      "progress_one": "已完成 {{done}}/{{count}}",
+      "progress_other": "已完成 {{done}}/{{count}}",
+      "answer": "您的回答",
+      "startsNext": "即将开始",
+      "rows_one": "{{count}} 行",
+      "rows_other": "{{count}} 行",
+      "nothingFound": "未找到任何内容",
+      "searchRows": "搜索行",
+      "listCut_one": "{{count}} 个列表还有更多行。Donut 最多保留前 {{n}} 行。",
+      "listCut_other": "{{count}} 个列表还有更多行。Donut 最多保留前 {{n}} 行。",
+      "elsewhere": "正在另一台电脑上运行"
+    },
+    "approve": {
+      "label": "可以替我批准步骤",
+      "hint": "对于此智能体交给 Donut 的任务：它可以直接批准付款、发布、发送消息和删除，不会询问您。智能体断开连接后失效。"
+    },
+    "updateBrowser": {
+      "action": "更新浏览器",
+      "done": "浏览器已更新",
+      "next": "请先停止打开的配置文件，然后重新开始任务。"
+    },
+    "foreign": {
+      "title": "在另一台设备上创建",
+      "body": "只有您同意后这台电脑才会使用。有更改时 Donut 会再次询问。",
+      "notice_other": "有 {{count}} 项在其他设备上创建的内容在等待您同意。",
+      "notice_one": "有 {{count}} 项在其他设备上创建的内容在等待您同意。",
+      "look": "查看",
+      "kinds": {
+        "routine": "例程：{{name}}",
+        "recipe": "配方：{{name}}",
+        "schedule": "计划：{{name}}",
+        "playbook": "操作手册：{{name}}"
+      },
+      "when": "时间",
+      "profiles": "配置文件",
+      "runHere": "在这里使用",
+      "notHere": "不在这里使用"
     }
   },
   "proxyDistribution": {
@@ -4650,20 +4784,44 @@
       "dnsBlocklist": {
         "label": "DNS 拦截",
         "title": "在加载前拦截广告和跟踪器",
-        "body": "在 DNS 列中为每个配置文件选择拦截列表。更高的级别还会拦截跟踪和恶意软件网站。",
+        "body": "为每个配置文件选择拦截列表。更高的级别还会拦截跟踪和恶意软件网站。",
         "action": "打开 DNS 设置"
       },
       "proxyCheck": {
         "label": "代理检查",
         "title": "启动前先检查代理",
-        "body": "检查会显示代理的 IP 地址、国家、延迟以及 UDP 是否可用。可在“网络”页面或配置文件行中运行。从历史检查可以看出代理何时变差。",
+        "body": "检查会显示代理的 IP 地址、国家、延迟以及 UDP 是否可用。可在“网络”页面或配置文件上运行。从历史检查可以看出代理何时变差。",
         "action": "打开网络"
+      },
+      "livePictures": {
+        "label": "实时窗口",
+        "title": "查看每个已打开配置文件的画面",
+        "body": "已打开配置文件的图块会显示它的窗口。点击图块即可放大查看。",
+        "action": "显示网格"
+      },
+      "longPress": {
+        "label": "长按选择",
+        "title": "一次选择多个配置文件",
+        "body": "按住一个图块半秒，然后划过其他图块，把它们也选上。也可以从空白处拖出一个框：框碰到的所有图块都会被选中。",
+        "action": "显示网格"
+      },
+      "tileSize": {
+        "label": "图块大小",
+        "title": "放大或缩小图块",
+        "body": "移动配置文件上方的滑块。小图块显示更多配置文件，大图块能看到更多窗口内容。",
+        "action": "显示网格"
       },
       "groups": {
         "label": "分组",
         "title": "用键盘切换分组",
         "body": "将相关的配置文件放入同一分组。按 {{mod}}+1 到 {{mod}}+9 切换分组。",
         "action": "打开分组"
+      },
+      "sortGroups": {
+        "label": "整理到分组",
+        "title": "让 Donut 把配置文件整理到分组",
+        "body": "Donut 只在这台电脑上查看名称、标签、代理和网站。您会先看到每个分组，确认之前不会移动任何内容。",
+        "action": "整理到分组"
       },
       "commandPalette": {
         "label": "命令面板",
@@ -4728,7 +4886,7 @@
       "cloudBackup": {
         "label": "云同步",
         "title": "在每台设备上使用您的配置文件",
-        "body": "云同步会备份配置文件、代理和分组，并在您的其他电脑上恢复。在同步列中为每个配置文件开启。",
+        "body": "云同步会备份配置文件、代理和分组，并在您的其他电脑上恢复。请为每个配置文件开启。",
         "action": "打开账户"
       },
       "cookieBot": {
@@ -4788,7 +4946,7 @@
       "statuses": {
         "label": "状态",
         "title": "标记每个账号的状态",
-        "body": "在状态列中为配置文件设置状态，例如活跃或已封禁。每个状态都有颜色，并会同步到您的其他设备。",
+        "body": "为配置文件设置状态，例如活跃或已封禁。每个状态都有颜色，并会同步到您的其他设备。",
         "action": "打开配置文件"
       },
       "templates": {
@@ -4824,25 +4982,25 @@
       "agentChat": {
         "label": "在配置文件中对话",
         "title": "让智能体在配置文件中工作",
-        "body": "用您自己的话写下需求。智能体在配置文件的浏览器中工作，您可以实时观看，重要步骤前它会先询问。",
+        "body": "用您自己的话写下需求。",
         "action": "打开智能体"
       },
       "agentRun": {
         "label": "一个任务，多个配置文件",
         "title": "在多个配置文件上运行一个任务",
-        "body": "选择配置文件，然后在表格下方的栏中选择智能体。每一行的任务进展显示在智能体列中。",
+        "body": "选择配置文件，然后点击底部工具栏中的“分配任务”。",
         "action": "打开配置文件"
       },
       "agentRoutine": {
         "label": "例程",
         "title": "用例程重复任务",
-        "body": "将任务保存为例程，然后手动或按计划运行。每次运行都会保留每个配置文件的结果。",
+        "body": "将任务保存为例程，然后手动或按计划运行。",
         "action": "打开智能体"
       },
       "agentTemplates": {
         "label": "模板",
         "title": "从模板开始",
-        "body": "用于账号、店铺、广告、调研和配置文件健康的现成任务。选择一个，然后填空。",
+        "body": "用于账号、店铺、广告、调研和配置文件健康的现成任务。",
         "action": "浏览模板"
       }
     },
@@ -4867,7 +5025,8 @@
       "gotIt": "知道了",
       "announce": "小贴士：{{title}}"
     },
-    "showMe": "带我看看"
+    "showMe": "带我看看",
+    "agentLine": "Donut 还有一个可以在配置文件中执行任务的智能体。查看"
   },
   "paidWelcome": {
     "title": "欢迎使用 {{plan}}",
@@ -4930,7 +5089,9 @@
     "selectRowNamed": "选择 {{name}}",
     "rowAction": "{{action}}：{{name}}",
     "invertSelection": "反选",
-    "dragToReorder": "拖动以更改顺序"
+    "dragToReorder": "拖动以更改顺序",
+    "scrollFiltersLeft": "向左滚动筛选条件",
+    "scrollFiltersRight": "向右滚动筛选条件"
   },
   "feedback": {
     "title": "发送反馈",
@@ -5147,7 +5308,12 @@
     "kind": {
       "auto": "每日",
       "manual": "手动"
-    }
+    },
+    "open": "未加密",
+    "openFound": "云端有“{{name}}”的未加密还原点。",
+    "openDelete": "删除",
+    "openKeep": "保留",
+    "openDeleted": "还原点已删除。"
   },
   "entities": {
     "empty": {
@@ -5306,17 +5472,6 @@
     "confirm": "接管",
     "lost": "{{device}} 已接管 {{profile}}。此处的更改将不会同步。"
   },
-  "previews": {
-    "description": "点击窗口即可在这里使用它。",
-    "back": "所有窗口",
-    "showWindow": "显示窗口",
-    "liveWindowLabel": "{{name}} 的页面",
-    "useHere": "在这里使用 {{name}} 的窗口",
-    "locked": "运行中配置文件的实时预览包含在 Pro 及更高套餐中。",
-    "seePlans": "查看套餐",
-    "empty": "没有正在运行的配置文件",
-    "emptyBody": "运行一个配置文件即可在此处看到它的窗口。"
-  },
   "whatsNew": {
     "updated": "已更新到 {{version}}",
     "open": "新功能",
@@ -5329,30 +5484,26 @@
     "copyDetails": "复制详细信息"
   },
   "agentIntro": {
-    "notNow": "以后再说",
     "hide": "隐藏",
     "done": "完成",
     "offer": {
       "title": "试试您的智能体",
-      "body": "它在此配置文件自己的浏览器中工作。试一个真实任务：检查代理与指纹是否一致。",
       "start": "运行"
     },
     "working": {
-      "title": "智能体正在工作",
-      "body": "这是它的实时窗口。您可以继续工作：智能体列会显示进展。"
+      "title": "智能体正在工作"
     },
     "result": {
-      "title": "这是它的发现",
-      "body": "保存为例程，即可在任意配置文件上再次运行，或按计划运行。"
+      "title": "这是它的发现"
     },
     "ended": {
       "title": "任务未完成"
     },
     "saved": {
       "title": "例程已保存",
-      "body": "在表格中选择配置文件，从智能体菜单运行，或在智能体页面设置计划。",
       "open": "打开例程"
-    }
+    },
+    "skip": "跳过"
   },
   "create": {
     "tooltip": "创建配置文件、分组、代理或 VPN",
@@ -5465,5 +5616,331 @@
     "unsupported": "Donut 无法将{{from}}翻译为{{to}}。",
     "blocked": "此网页无法翻译。",
     "failed": "翻译失败。"
+  },
+  "credits": {
+    "title": "额度",
+    "loading": "正在加载额度",
+    "leftLabel": "剩余额度",
+    "left_one": "剩余 {{n}} 额度",
+    "left_other": "剩余 {{n}} 额度",
+    "meter": "剩余额度占比",
+    "unlimited": "无限额度",
+    "unlimitedBody_one": "您的合同没有额度上限。本月已使用 {{n}} 额度。",
+    "unlimitedBody_other": "您的合同没有额度上限。本月已使用 {{n}} 额度。",
+    "ofTotal": "/ {{total}}",
+    "resets": "{{date}}重置",
+    "boughtNote": "永不过期",
+    "giftNote": "有效期至{{date}}",
+    "buy": "购买额度",
+    "ownerBuys": "额度由团队所有者购买。",
+    "added_one": "已增加 {{n}} 额度",
+    "added_other": "已增加 {{n}} 额度",
+    "outTitle": "额度已用完",
+    "outAskOwner": "请联系团队所有者购买额度。",
+    "botPaused": "已暂停：额度已用完",
+    "botWaits": "额度已用完。购买额度后，计划将继续运行。",
+    "botWaitsUntil": "额度已用完。计划将在{{date}}或您购买额度后继续运行。",
+    "botWeek_one": "每周约 {{n}} 额度",
+    "botWeek_other": "每周约 {{n}} 额度",
+    "botWeekOf_one": "每周约 {{n}} 额度。您还剩 {{left}}。",
+    "botWeekOf_other": "每周约 {{n}} 额度。您还剩 {{left}}。",
+    "botWeekOver_one": "每周约需 {{n}} 额度，但只剩 {{left}}",
+    "botWeekOver_other": "每周约需 {{n}} 额度，但只剩 {{left}}",
+    "kinds": {
+      "agent": "智能体",
+      "cookieBot": "Cookie Bot",
+      "cloudBrowser": "云端浏览器",
+      "recipes": "配方",
+      "cloudProfiles": "云端配置文件"
+    },
+    "usage": {
+      "title": "使用情况",
+      "range": "时间范围",
+      "days_one": "{{count}} 天",
+      "days_other": "{{count}} 天",
+      "total_one": "过去 {{count}} 天使用 {{credits}}",
+      "total_other": "过去 {{count}} 天使用 {{credits}}",
+      "byKind": "按类型划分的使用情况",
+      "chart": "每日额度",
+      "keys": "使用方向键查看每一天。",
+      "day": "日期",
+      "ring_one": "一个圆环为 {{n}} 额度",
+      "ring_other": "一个圆环为 {{n}} 额度"
+    },
+    "history": {
+      "title": "记录",
+      "purchase": "购买",
+      "grant": "额度发放",
+      "refund": "退款",
+      "other": "变动",
+      "more": "显示更多",
+      "free": "本周免费额度",
+      "earlierPlan": "来自您之前的套餐"
+    },
+    "team": {
+      "title": "各成员的额度",
+      "empty": "此期间没有人使用额度。",
+      "cloudTitle": "每月云端浏览器",
+      "runs_one": "{{count}} 次运行",
+      "runs_other": "{{count}} 次运行"
+    },
+    "topUp": {
+      "name": "自动充值",
+      "off": "自动充值已关闭。",
+      "on": "自动充值已开启。",
+      "onDetail_one": "自动充值已开启：剩余额度低于 {{below}} 时充值 {{n}}。",
+      "onDetail_other": "自动充值已开启：剩余额度低于 {{below}} 时充值 {{n}}。",
+      "declined": "自动充值已停止：银行卡被拒绝。",
+      "approval": "自动充值已停止：您的银行要求您批准这笔付款。",
+      "monthlyMax": "自动充值已达到您本月的上限。",
+      "problem": "自动充值已停止。请在网站上查看。",
+      "change": "更改",
+      "setUp": "设置"
+    },
+    "free": {
+      "terms": "每台电脑限一个免费账户。使用第二个账户会让这台电脑的免费额度停用 24 小时。我们用您电脑的一个代码来检查这一点。",
+      "privacy": "隐私政策",
+      "ready_one": "免费额度 {{n}}。一周从首次使用开始计算。",
+      "ready_other": "免费额度 {{n}}。一周从首次使用开始计算。",
+      "starts": "一周从首次使用开始计算。",
+      "left_one": "剩余免费额度 {{n}}，{{day}}更新",
+      "left_other": "剩余免费额度 {{n}}，{{day}}更新",
+      "usedUp": "{{date}}会有新的额度。",
+      "otherAccount": "另一个账户使用了这台电脑的免费额度。{{date}}恢复。",
+      "blocked": "由于有多个账户申请，这台电脑的免费额度已停用至{{date}}。",
+      "networkLimit": "使用此网络的免费账户较多。请下周再试，或购买额度。",
+      "updateBrowser": "请更新浏览器以使用免费额度。",
+      "next": "{{day}}更新"
+    },
+    "renewsLate": "收到付款后额度将更新",
+    "heaps": {
+      "month": "本月",
+      "week": "免费",
+      "gift": "赠送",
+      "bought": "已购"
+    },
+    "worth_one": "约可供智能体完成 {{n}} 个任务",
+    "worth_other": "约可供智能体完成 {{n}} 个任务",
+    "outBody": "在您购买额度之前，智能体、Cookie Bot 和云端浏览器会暂停。",
+    "tasks": {
+      "title": "消耗最多的任务"
+    }
+  },
+  "telegram": {
+    "title": "Telegram",
+    "stepBot": "在 Telegram 中打开 @BotFather，发送 /newbot。可以把它命名为“我的 Donut 智能体”。",
+    "openBotFather": "打开 @BotFather",
+    "stepToken": "粘贴 @BotFather 给您的令牌。",
+    "token": "机器人令牌",
+    "connect": "连接",
+    "connecting": "正在连接…",
+    "safety": "Donut 绝不会在 Telegram 中索要机器人令牌、密码或登录验证码。",
+    "limits": "Donut 必须在这台电脑上保持打开。Telegram 可以读取机器人的消息。",
+    "webhook": "目前由 {{host}} 接收此机器人的消息。如果改由 Donut 使用，{{host}} 将不再收到消息。",
+    "useBot": "用于 Donut",
+    "pairTitle": "配对您的手机",
+    "pairBody": "用手机扫描二维码，然后在 Telegram 中点按“开始”。",
+    "qrLabel": "包含机器人链接的二维码",
+    "openLink": "在 Telegram 中打开",
+    "expires": "此码只能使用一次，有效期至 {{time}}。",
+    "showCode": "显示配对码",
+    "pairFailed": "错误的配对码尝试次数过多。请生成新的配对码。",
+    "writesTo": "智能体需要您处理时，Donut 会给 {{name}} 发消息。",
+    "bot": "机器人：@{{username}}",
+    "fullText": "立即发送问题内容",
+    "fullTextHint": "关闭时，消息只说明哪个配置文件需要您，点按后才显示问题。",
+    "ends": "运行结束时通知我",
+    "sendTest": "发送测试消息",
+    "testSent": "测试消息已发送",
+    "unpair": "移除这部手机",
+    "disconnect": "断开连接",
+    "disconnectTitle": "断开 Telegram？",
+    "disconnectBody": "Donut 会忘记此机器人及其令牌。要让令牌失效，请向 @BotFather 发送 /revoke。",
+    "shared": "另一个程序正在使用此机器人。如果那不是您的第二台电脑，请在 @BotFather 中用 /revoke 生成新令牌。",
+    "sharedSince": "首次发现：{{when}}",
+    "newToken": "粘贴新令牌",
+    "mySecondComputer": "那是我的第二台电脑",
+    "answered": "{{name}}：已在 Telegram 中回答",
+    "phone": {
+      "notComplete": "此回答不完整。",
+      "lookFirst": "全文在 Donut 中，请在那里阅读并批准。",
+      "someAgent": "智能体",
+      "show": "显示问题",
+      "stop": "停止任务",
+      "replyHint": "要用文字回答，请回复这条消息。",
+      "atComputer": "此事需要您在电脑上的 Donut 中处理。完成后请点按“交还”。",
+      "onlyInDonut": "验证码或登录只能在电脑上的 Donut 中完成。",
+      "cut": "内容未显示完。请在 Donut 中查看其余部分。",
+      "approved": "您已批准。",
+      "declined": "您已拒绝。",
+      "answered": "您的回答：{{answer}}",
+      "stopped": "您已停止任务。",
+      "handedBack": "您已交还配置文件。",
+      "dismissed": "您已忽略此请求。",
+      "answeredInDonut": "已在 Donut 中回答。",
+      "over": "此事不再需要您处理。",
+      "notOpen": "此问题在 Donut 中未打开。",
+      "openAgain": "尚未回答任何问题。请回复某个问题，或点按它的按钮。",
+      "useButtons": "请使用此问题的按钮。",
+      "nothingWaits": "没有需要您处理的事项。",
+      "moreWait": "Donut 中的其他问题：{{count}}",
+      "failed": "操作未成功。请在 Donut 中查看。",
+      "profiles": "配置文件：{{names}}",
+      "schedule": "计划：{{schedule}}",
+      "aRun": "一次运行",
+      "endDone": "{{name}}：已完成",
+      "endFailed": "{{name}}：失败",
+      "endStopped": "{{name}}：已停止",
+      "endNoCredits": "{{name}}：已停止，额度用完",
+      "endBudget": "{{name}}：已在额度上限处停止",
+      "endMany": "一次运行已结束",
+      "endCounts": "完成：{{done}}。失败：{{failed}}。停止：{{stopped}}。",
+      "seeWhy": "可在 Donut 中查看原因。",
+      "working": "正在进行",
+      "workingNone": "目前没有正在进行的任务。",
+      "waiting": "等待您处理：{{count}}",
+      "stopOne": "停止：{{name}}",
+      "stopping": "正在停止任务。",
+      "paired": "已连接。智能体需要您处理时，Donut 会在这里发消息。\n\n请用按钮回答，或回复某个问题。/status 显示正在进行的任务，/stop 停止任务。\n\n请勿发送密码或验证码：Telegram 可以读取此聊天。验证码或登录需要您在电脑上的 Donut 中处理。",
+      "help": "智能体需要您处理时，Donut 会在这里发消息。请用按钮回答，或回复某个问题。\n\n/status 显示正在进行的任务\n/stop 停止任务\n\nDonut 必须在您的电脑上保持打开。",
+      "removed": "此聊天已不再连接 Donut。",
+      "test": "这是来自 Donut 的测试消息。",
+      "commandStatus": "显示正在进行的任务",
+      "commandStop": "停止任务",
+      "commandHelp": "如何回答",
+      "yesWords": "是, 好, 好的, 可以, 批准, ok, yes",
+      "noWords": "否, 不, 不行, 拒绝, no"
+    },
+    "needsLook": "请检查 Telegram"
+  },
+  "agentTasks": {
+    "givenBy": "来自 {{name}}",
+    "givenByApi": "来自本地 API",
+    "fromAccount": "来自你的账户"
+  },
+  "cloudProfiles": {
+    "title_one": "将 {{count}} 个配置文件同步到云端",
+    "title_other": "将 {{count}} 个配置文件同步到云端",
+    "once_one": "每个配置文件只收一次。您有 {{left}} 额度。",
+    "once_other": "每个配置文件只收一次。您有 {{left}} 额度。",
+    "freeOnes_one": "{{count}} 个配置文件曾在云端，不收费",
+    "freeOnes_other": "{{count}} 个配置文件曾在云端，不收费",
+    "storage_one": "存储：每 GB 每月 {{n}} 额度",
+    "storage_other": "存储：每 GB 每月 {{n}} 额度",
+    "start_one": "同步，{{n}} 额度",
+    "start_other": "同步，{{n}} 额度",
+    "blocked": {
+      "plan": "云端配置文件包含在 Solo、Pro 和 Team 中。",
+      "role": "您在团队中的角色不能在云端启动配置文件。",
+      "storage_one": "还有 {{n}} 存储额度未支付。支付后才能启动新的配置文件。云端的配置文件会继续同步。",
+      "storage_other": "还有 {{n}} 存储额度未支付。支付后才能启动新的配置文件。云端的配置文件会继续同步。",
+      "credits_one": "需要 {{n}} 额度，您有 {{left}}。",
+      "credits_other": "需要 {{n}} 额度，您有 {{left}}。",
+      "other": "现在无法在云端启动新的配置文件。"
+    },
+    "name": "云端配置文件",
+    "count_one": "{{count}} 个配置文件",
+    "count_other": "{{count}} 个配置文件",
+    "perMonth_one": "存储每月约 {{n}} 额度",
+    "perMonth_other": "存储每月约 {{n}} 额度",
+    "openNote_one": "还有 {{n}} 存储额度未支付，将由您下个月的额度支付。",
+    "openNote_other": "还有 {{n}} 存储额度未支付，将由您下个月的额度支付。",
+    "size": "云端 {{size}}"
+  },
+  "profileGrid": {
+    "view": {
+      "label": "配置文件的视图",
+      "grid": "网格",
+      "table": "表格"
+    },
+    "size": "图块大小",
+    "count_one": "{{count}} 个配置文件",
+    "count_other": "{{count}} 个配置文件",
+    "countOf_one": "{{count}} 个配置文件中的 {{shown}} 个",
+    "countOf_other": "{{count}} 个配置文件中的 {{shown}} 个",
+    "open_one": "{{count}} 个已打开",
+    "open_other": "{{count}} 个已打开",
+    "cloud": "在云端运行",
+    "elsewhere": "在另一台设备上",
+    "foreign": "在 {{os}} 上创建",
+    "window": "{{name}} 的页面",
+    "offer": {
+      "title": "配置文件的新视图",
+      "body": "选择网格或表格。您可以随时更改。",
+      "grid": "每个配置文件是一个图块。运行时可以显示其页面。",
+      "table": "每个配置文件一行，列由您选择。",
+      "use": "使用此视图"
+    },
+    "holder": {
+      "asked": "已请求 {{name}}",
+      "waiting": "等待回复",
+      "agreed": "{{name}} 已同意",
+      "saving": "正在保存"
+    }
+  },
+  "groupSuggestions": {
+    "line_one": "{{count}} 个配置文件有合适的分组。要整理吗？",
+    "line_other": "{{count}} 个配置文件有合适的分组。要整理吗？",
+    "title_one": "整理 {{count}} 个配置文件",
+    "title_other": "整理 {{count}} 个配置文件",
+    "move_one": "移动 {{count}} 个配置文件",
+    "move_other": "移动 {{count}} 个配置文件",
+    "moved_one": "已移动 {{count}} 个配置文件",
+    "moved_other": "已移动 {{count}} 个配置文件",
+    "action": "整理到分组",
+    "review": "查看",
+    "dismiss": "隐藏此行",
+    "notNow": "暂时不要",
+    "never": "不再显示",
+    "hint": "点击配置文件可将其排除，拖动可放到其他分组。",
+    "new": "新建",
+    "nameOfNew": "新分组的名称",
+    "working": "正在查看您的配置文件，信息只留在这台电脑上。",
+    "nothing": "没有未分组的配置文件明确属于某个分组。",
+    "reasons": {
+      "namesStart": "名称以“{{text}}”开头",
+      "namesContain": "名称包含“{{text}}”",
+      "tagged": "都有标签“{{text}}”",
+      "signedIn": "都已登录 {{text}}",
+      "startPage": "启动时都打开 {{text}}",
+      "uses": "都使用 {{text}}",
+      "notesMention": "备注提到 {{text}}",
+      "country": "代理：{{text}}",
+      "extensions": "扩展程序相同",
+      "sites": "网站：{{text}}",
+      "nameOrSite": "名称或网站中有“{{text}}”",
+      "namesCountry": "名称中有国家：{{text}}",
+      "namesTopic": {
+        "social": "名称与社交媒体有关",
+        "shops": "名称与店铺有关",
+        "ads": "名称与广告有关",
+        "crypto": "名称与加密货币有关",
+        "private": "名称与私人生活有关",
+        "testing": "名称与测试有关",
+        "games": "名称与游戏有关",
+        "research": "名称与调研有关",
+        "betting": "名称与博彩有关",
+        "jobs": "名称与招聘有关",
+        "dating": "名称与交友有关",
+        "mail": "名称与邮箱有关"
+      },
+      "mailAddresses": "名称是邮箱地址"
+    },
+    "topics": {
+      "social": "社交媒体",
+      "shops": "店铺",
+      "ads": "广告",
+      "crypto": "加密货币",
+      "private": "私人",
+      "testing": "测试",
+      "games": "游戏",
+      "research": "调研",
+      "betting": "博彩",
+      "jobs": "招聘",
+      "dating": "交友",
+      "mail": "邮箱"
+    },
+    "more_one": "还有 {{count}} 个",
+    "more_other": "还有 {{count}} 个"
   }
 }

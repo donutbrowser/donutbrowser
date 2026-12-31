@@ -24,8 +24,20 @@ function cached<F>(make: (language: string, key: string) => F) {
   };
 }
 
+/**
+ * The shortest form that still says "ago". The narrow one of Russian and
+ * French is "-17 h", and the German one writes minutes as metres.
+ */
+const shortest = (language: string): Intl.RelativeTimeFormatStyle =>
+  language.startsWith("en") ? "narrow" : "short";
+
 const relativeFormat = cached(
-  (language) => new Intl.RelativeTimeFormat(language, { numeric: "auto" }),
+  (language, style) =>
+    new Intl.RelativeTimeFormat(language, {
+      // "1d ago" beside "2d ago", where there is room for one shape only.
+      numeric: style === "narrow" ? "always" : "auto",
+      style: style === "narrow" ? shortest(language) : "long",
+    }),
 );
 const unitFormat = cached(
   (language, unit) =>
@@ -39,20 +51,25 @@ const listFormat = cached(
   (language) => new Intl.ListFormat(language, { type: "unit", style: "short" }),
 );
 
-/** "3 hours ago" in the given language. Both times are Unix seconds. */
+/**
+ * "3 hours ago" in the given language, or "3h ago" with `narrow`. Both times
+ * are Unix seconds.
+ */
 export function formatTimeAgo(
   at: number,
   now: number,
   language: string,
+  style: "long" | "narrow" = "long",
 ): string {
-  const formatter = relativeFormat(language);
+  const formatter = relativeFormat(language, style);
   const seconds = at - now;
   for (const [unit, size] of AGO_UNITS) {
     if (Math.abs(seconds) >= size) {
       return formatter.format(Math.trunc(seconds / size), unit);
     }
   }
-  return formatter.format(0, "second");
+  // "0s ago" says less than "now".
+  return relativeFormat(language, "long").format(0, "second");
 }
 
 /** "2 hr, 5 min" in the given language, to the minute. */

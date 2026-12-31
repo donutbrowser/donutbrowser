@@ -33,6 +33,7 @@ import {
   createAgentRoutine,
   MAX_CONCURRENCY,
   MAX_PROMPT_CHARS,
+  routineAutonomy,
   routineOptions,
   updateAgentRoutine,
 } from "@/lib/agent-tasks";
@@ -70,7 +71,7 @@ export function RoutineEditor({
   );
   const [settings, setSettings] = useState<RunSettings>({
     startUrl: initial.startUrl ?? "",
-    autonomy: "auto",
+    autonomy: routineAutonomy(initial),
     maxCredits: initial.maxCreditsPerRun
       ? String(initial.maxCreditsPerRun)
       : "",
@@ -107,6 +108,7 @@ export function RoutineEditor({
       concurrency: positiveInt(settings.concurrency, MAX_CONCURRENCY),
       enabled: initial.enabled,
       ...settingsOptions(settings),
+      autonomy: settings.autonomy,
       output:
         columns.length > 0
           ? {
@@ -198,6 +200,7 @@ export function RoutineEditor({
           value={settings}
           onChange={setSettings}
           creditCapLabel={t("agent.routines.creditCap")}
+          autonomy
           align="start"
         />
         <div className="ml-auto flex items-center gap-2">

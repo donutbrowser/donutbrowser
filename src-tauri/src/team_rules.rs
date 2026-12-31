@@ -261,11 +261,13 @@ const TOOLS: &[Asks] = &[
     Right::Start,
     On::Profiles("profile_id"),
   ),
+  // give_task asks once more with the profiles of a group or tag.
   asks(
-    &["batch_run_profiles"],
+    &["batch_run_profiles", "give_task"],
     Right::Start,
     On::Profiles("profile_ids"),
   ),
+  asks(&["answer_task"], Right::Start, On::Profiles("profile_id")),
   asks(
     &["start_sync_session"],
     Right::Start,
@@ -405,6 +407,8 @@ const ROUTES: &[(&str, &str, &str)] = &[
   ),
   ("POST", "/v1/profiles/batch/run", "batch_run_profiles"),
   ("POST", "/v1/profiles/bulk-edit", "bulk_update_profiles"),
+  ("POST", "/v1/agent/tasks", "give_task"),
+  ("POST", "/v1/agent/tasks/{id}/answer", "answer_task"),
   (
     "POST",
     "/v1/profiles/distribute-proxies",

@@ -214,6 +214,9 @@ pub enum SyncError {
   ConflictError(String),
   InvalidData(String),
   Cancelled,
+  /// The profile was deleted from the cloud, and the server takes nothing
+  /// under it any more.
+  Deleted,
 }
 
 impl std::fmt::Display for SyncError {
@@ -227,6 +230,7 @@ impl std::fmt::Display for SyncError {
       SyncError::ConflictError(msg) => write!(f, "Conflict error: {msg}"),
       SyncError::InvalidData(msg) => write!(f, "Invalid data: {msg}"),
       SyncError::Cancelled => write!(f, "Sync cancelled by user"),
+      SyncError::Deleted => write!(f, "The profile was deleted from the cloud"),
     }
   }
 }
@@ -234,6 +238,13 @@ impl std::fmt::Display for SyncError {
 impl std::error::Error for SyncError {}
 
 impl SyncError {
+  /// `Deleted`, when an answer says so: the server's own code, or the one its
+  /// transfer URLs give.
+  pub fn deleted(status: u16, body: &str) -> Option<Self> {
+    let said = body.contains("PROFILE_DELETED") || body.contains("ProfileDeleted");
+    (status == 410 && said).then_some(Self::Deleted)
+  }
+
   /// The code the app shows for this failure, with its params. English
   /// details stay in the log; only what a translation needs leaves here.
   pub fn user_code(&self) -> (String, serde_json::Map<String, serde_json::Value>) {
@@ -241,6 +252,7 @@ impl SyncError {
     let code = match self {
       SyncError::NotConfigured => "SYNC_NOT_CONFIGURED".to_string(),
       SyncError::Cancelled => "SYNC_CANCELLED".to_string(),
+      SyncError::Deleted => "PROFILE_DELETED".to_string(),
       SyncError::NetworkError(msg) => {
         if let Some(status) = http_status_in(msg) {
           params.insert("status".into(), status.to_string().into());
@@ -321,6 +333,9 @@ impl SyncError {
   /// the same answer. An expired URL or token (401, 403) and a busy server
   /// (408, 429) are not that.
   pub fn is_refusal(&self) -> bool {
+    if matches!(self, SyncError::Deleted) {
+      return true;
+    }
     self.http_status().is_some_and(|status| {
       (400..500).contains(&status) && !matches!(status, 401 | 403 | 408 | 429)
     })
