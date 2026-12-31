@@ -87,6 +87,11 @@ jobs:
           AI_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           VERSION: ${{ steps.get-previous-tag.outputs.current-tag }}
         run: |
+          # Notes written by a person win over generated ones.
+          if [ -f ".github/release-notes/$VERSION.md" ]; then
+            cp ".github/release-notes/$VERSION.md" "$RUNNER_TEMP/notes.txt"
+            exit 0
+          fi
           bash .github/scripts/render-prompt.sh .github/prompts/release-notes.prompt.yml \
             "$VERSION" commits.txt "$RUNNER_TEMP/system.txt" "$RUNNER_TEMP/user.txt"
           bash .github/scripts/ai-infer.sh "$RUNNER_TEMP/system.txt" "$RUNNER_TEMP/user.txt" "$RUNNER_TEMP/notes.txt"

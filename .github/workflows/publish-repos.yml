@@ -70,8 +70,7 @@ jobs:
           printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-timeouts > /dev/null
           sudo apt-get update
           sudo apt-get install -y dpkg-dev createrepo-c rpm flatpak ostree python3-pip
-          pip3 install --break-system-packages awscli
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sudo pip3 install --break-system-packages awscli
 
       - name: Publish DEB & RPM repositories to R2
         id: deb-rpm

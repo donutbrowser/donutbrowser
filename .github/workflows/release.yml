@@ -649,6 +649,12 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
+          # Notes written by a person win over the commit messages.
+          if [ -f ".github/release-notes/$TAG.md" ]; then
+            cp ".github/release-notes/$TAG.md" /tmp/discord-changes.txt
+            exit 0
+          fi
+
           PREV_TAG=$(git tag --sort=-version:refname \
             | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
             | grep -v "^${TAG}$" \

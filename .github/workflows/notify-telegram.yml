@@ -131,6 +131,11 @@ jobs:
           AI_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
+          # Notes written by a person win over generated ones.
+          if [ -f ".github/release-notes/$TAG.md" ]; then
+            sed -E 's/^#+ //' ".github/release-notes/$TAG.md" > "$RUNNER_TEMP/summary.txt"
+            exit 0
+          fi
           bash .github/scripts/render-prompt.sh .github/prompts/telegram-release-summary.prompt.yml \
             "$TAG" commits.txt "$RUNNER_TEMP/system.txt" "$RUNNER_TEMP/user.txt"
           bash .github/scripts/ai-infer.sh "$RUNNER_TEMP/system.txt" "$RUNNER_TEMP/user.txt" "$RUNNER_TEMP/summary.txt"
