@@ -3204,6 +3204,14 @@ pub fn run_with_builder(
           if swept > 0 {
             log::info!("Swept temporary profiles from an earlier run count={swept}");
           }
+          // Then the downloads of profiles that are gone.
+          let _ = tauri::async_runtime::spawn_blocking(|| {
+            crate::download_behavior::sweep_deleted(
+              &crate::app_dirs::profiles_dir(),
+              &profile::trash::trash_dir(),
+            );
+          })
+          .await;
         });
       }
 

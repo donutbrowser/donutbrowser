@@ -1127,6 +1127,7 @@ impl ProfileManager {
     // What the agent learnt about the profile, sealed on this device.
     crate::agent_tasks::memory::forget_profile(profile_id);
     crate::profile::activity::forget(profile_id);
+    crate::download_behavior::delete_default_folder(profile_id);
   }
 
   /// Bookkeeping after one or more profiles left the live list.

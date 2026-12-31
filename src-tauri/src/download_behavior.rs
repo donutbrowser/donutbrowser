@@ -3,10 +3,13 @@
 //! long as the browser runs, since the setting ends with the session.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde_json::json;
+
+/// Donut's own downloads folder, with a folder for each profile.
+const FOLDER: &str = "downloads";
 
 static HELD: Mutex<Option<HashMap<String, (PathBuf, tokio::task::AbortHandle)>>> = Mutex::new(None);
 
@@ -21,9 +24,45 @@ fn with_held<T>(
 
 /// Where Donut saves a profile's downloads when no folder was chosen.
 pub fn default_folder(profile_id: &str) -> PathBuf {
-  crate::app_dirs::data_dir()
-    .join("downloads")
-    .join(profile_id)
+  crate::app_dirs::data_dir().join(FOLDER).join(profile_id)
+}
+
+/// Erases Donut's own folder of a profile that was deleted for good. A folder
+/// that the person chose stays.
+pub fn delete_default_folder(profile_id: &str) {
+  // The id becomes a path, so nothing else than an id gets there.
+  if uuid::Uuid::parse_str(profile_id).is_ok() {
+    erase(&default_folder(profile_id), profile_id);
+  }
+}
+
+fn erase(folder: &Path, profile_id: &str) {
+  match crate::fs_secure::secure_remove_dir_all(folder, true) {
+    Ok(0) => {}
+    Ok(files) => log::info!("Downloads erased profile={profile_id} files={files}"),
+    Err(e) => log::warn!("Downloads not erased profile={profile_id} err=\"{e}\""),
+  }
+}
+
+/// Erases Donut's own folders of profiles that are neither in `profiles` nor in
+/// `trash`. Both hold a folder for each profile, also for one that cannot be read.
+pub fn sweep_deleted(profiles: &Path, trash: &Path) {
+  // Without the list of profiles, each folder would look left over.
+  if !profiles.is_dir() {
+    return;
+  }
+  let Ok(folders) = std::fs::read_dir(crate::app_dirs::data_dir().join(FOLDER)) else {
+    return;
+  };
+  for folder in folders.flatten() {
+    let name = folder.file_name().to_string_lossy().into_owned();
+    if uuid::Uuid::parse_str(&name).is_ok()
+      && !profiles.join(&name).exists()
+      && !trash.join(&name).exists()
+    {
+      erase(&folder.path(), &name);
+    }
+  }
 }
 
 /// The folder `profile`'s downloads are saved in without asking, if any.
@@ -135,5 +174,47 @@ mod tests {
       folder: Some("/tmp/agent".to_string()),
     });
     assert_eq!(folder_of(&profile), Some(PathBuf::from("/tmp/agent")));
+  }
+
+  #[test]
+  fn downloads_go_with_a_deleted_profile_and_no_other() {
+    let dir = tempfile::tempdir().unwrap();
+    let _data = crate::app_dirs::set_test_data_dir(dir.path().to_path_buf());
+    let (profiles, trash) = (dir.path().join("profiles"), dir.path().join("trash"));
+    let id = || uuid::Uuid::new_v4().to_string();
+    let (live, trashed, gone, deleted) = (id(), id(), id(), id());
+    for name in [
+      live.as_str(),
+      trashed.as_str(),
+      gone.as_str(),
+      deleted.as_str(),
+      "mine",
+    ] {
+      std::fs::create_dir_all(default_folder(name)).unwrap();
+      std::fs::write(default_folder(name).join("a.txt"), b"a").unwrap();
+    }
+    std::fs::create_dir_all(trash.join(&trashed)).unwrap();
+
+    sweep_deleted(&profiles, &trash);
+    assert!(
+      default_folder(&live).exists(),
+      "no list of profiles, no sweep"
+    );
+
+    std::fs::create_dir_all(profiles.join(&live)).unwrap();
+    std::fs::create_dir_all(profiles.join(&deleted)).unwrap();
+    sweep_deleted(&profiles, &trash);
+    assert!(!default_folder(&gone).exists());
+    delete_default_folder(&deleted);
+    assert!(!default_folder(&deleted).exists());
+    delete_default_folder("../profiles");
+    for kept in [
+      profiles.join(&live),
+      default_folder(&live),
+      default_folder(&trashed),
+      default_folder("mine"),
+    ] {
+      assert!(kept.exists(), "{}", kept.display());
+    }
   }
 }
