@@ -119,7 +119,7 @@ pub trait Store: Send + Sync {
   ) -> Result<Option<String>, StoreError>;
   /// Returns the delete marker's version id, where the bucket keeps versions.
   async fn delete_object(&self, key: &str) -> Result<Option<String>, StoreError>;
-  /// Deletes up to 1000 keys in one request; per-key failures are ignored.
+  /// Deletes up to 1000 keys in one request. An error when one is still there.
   async fn delete_objects(&self, keys: &[String]) -> Result<(), StoreError>;
   /// Server-side copy, metadata included.
   async fn copy_object(&self, from: &str, to: &str) -> Result<(), StoreError> {

@@ -612,7 +612,7 @@ mod tests {
   use crate::memory_store::MemoryStore;
   use crate::sealed_store::sealed_by;
 
-  const K1: &str = "k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  const K1: &str = "k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
 
   async fn setup(raw: MemoryStore) -> (Arc<MemoryStore>, SealedStore, Sealer) {
     let raw = Arc::new(raw);

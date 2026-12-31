@@ -33,6 +33,11 @@ files minutes later. Objects stored before
 stay readable; `donut-sync migrate-at-rest --help` encrypts them in place, and
 `donut-sync verify-at-rest` checks that none is left in plaintext.
 
+A deleted profile stays deleted: the server refuses every upload of it until
+the app turns its sync on again, and removes a late one within a day.
+`donut-sync remove-leftovers` lists files that earlier versions left under
+deleted profiles, and removes them with `--remove`.
+
 ## Test
 
 The end-to-end tests run the binary against the S3 server in

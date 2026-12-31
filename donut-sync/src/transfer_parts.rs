@@ -424,7 +424,7 @@ mod tests {
     TransferSigner::new(&Arc::new(Keyring::parse(keys).unwrap()))
   }
 
-  const K1: &str = "k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  const K1: &str = "k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
 
   fn token(length: u64) -> Token {
     Token {

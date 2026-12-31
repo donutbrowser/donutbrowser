@@ -2,7 +2,7 @@
 //! profile has hundreds of small files, and one request for each costs a round
 //! trip.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -132,6 +132,8 @@ struct Upload {
   content_type: String,
   metadata: Vec<(String, String)>,
   bytes: Vec<u8>,
+  /// The earlier item with this key and these bytes: one write serves both.
+  same_as: Option<usize>,
 }
 
 enum WriteError {
@@ -187,18 +189,24 @@ impl SyncService {
     ctx: &UserContext,
     frames: Vec<Frame>,
   ) -> Result<Vec<Upload>, ApiError> {
-    let mut uploads = Vec::with_capacity(frames.len());
-    let mut seen = HashSet::new();
+    let mut uploads: Vec<Upload> = Vec::with_capacity(frames.len());
+    let mut seen: HashMap<String, usize> = HashMap::new();
     for Frame { header, bytes } in frames {
       let header = Value::Object(header);
       let key = field_of(&header, "key")
         .as_str()
         .filter(|key| !key.is_empty())
         .ok_or_else(|| ApiError::bad_request("an item has no key"))?;
-      // Written at the same time, either could win.
-      if !seen.insert(key.to_string()) {
+      let expected = Expected::parse(field_of(&header, "expected"))?;
+      // Files with the same content share a key, and some apps send each one.
+      // Different bytes, written at the same time: either could win.
+      let same_as = seen.get(key).copied();
+      if let Some(first) = same_as.map(|first| &uploads[first])
+        && (expected.is_some() || first.expected.is_some() || first.bytes != bytes)
+      {
         return Err(ApiError::bad_request("a key is in the batch twice"));
       }
+      seen.entry(key.to_string()).or_insert(uploads.len());
       let scoped = self.scope_str(ctx, key);
       self.validate_write_access(ctx, Some(&scoped))?;
       let metadata = sanitize_metadata(field_of(&header, "metadata"));
@@ -207,7 +215,7 @@ impl SyncService {
         .await?;
       uploads.push(Upload {
         key: key.to_string(),
-        expected: Expected::parse(field_of(&header, "expected"))?,
+        expected,
         scoped,
         content_type: field_of(&header, "contentType")
           .as_str()
@@ -215,34 +223,49 @@ impl SyncService {
           .to_string(),
         metadata: metadata.unwrap_or_default(),
         bytes,
+        same_as,
       });
     }
+    self
+      .refuse_deleted(uploads.iter().map(|u| u.scoped.as_str()))
+      .await?;
     let keys: Vec<Option<String>> = uploads.iter().map(|u| Some(u.scoped.clone())).collect();
-    self.check_profile_limit(ctx, &keys).await?;
+    self.check_profiles(ctx, &keys).await?;
     Ok(uploads)
   }
 
-  async fn write_uploads(&self, ctx: &UserContext, uploads: Vec<Upload>) -> Value {
+  async fn write_uploads(
+    &self,
+    ctx: &UserContext,
+    uploads: Vec<Upload>,
+  ) -> Result<Value, ApiError> {
     let mut written = self.index.writes();
     for upload in &uploads {
       written.add(&upload.scoped);
     }
+    let keys: Vec<String> = uploads.iter().map(|u| u.scoped.clone()).collect();
     let any_profile = uploads.iter().any(|u| u.key.starts_with("profiles/"));
+    let same_as: Vec<Option<usize>> = uploads.iter().map(|u| u.same_as).collect();
     let outcomes: Vec<(String, Result<Option<String>, WriteError>)> =
       futures_util::stream::iter(uploads)
         .map(|upload| async move {
           let key = upload.key.clone();
-          (key, self.write_upload(upload).await)
+          let outcome = match upload.same_as {
+            Some(_) => Ok(None),
+            None => self.write_upload(upload).await,
+          };
+          (key, outcome)
         })
         .buffered(CONCURRENCY)
         .collect()
         .await;
+    self.keep_deleted(keys.iter().map(String::as_str)).await?;
     if ctx.mode == Mode::Cloud && any_profile {
       self.report_profile_usage_async(ctx);
     }
     written.record().await;
     let mut failures = Failures::default();
-    let items: Vec<Value> = outcomes
+    let mut items: Vec<Value> = outcomes
       .into_iter()
       .map(|(key, outcome)| match outcome {
         Ok(Some(etag)) => json!({ "key": key, "ok": true, "etag": etag }),
@@ -256,8 +279,13 @@ impl SyncService {
         }
       })
       .collect();
+    for (at, first) in same_as.into_iter().enumerate() {
+      if let Some(first) = first {
+        items[at] = items[first].clone();
+      }
+    }
     failures.log("Batch not stored whole");
-    json!({ "items": items })
+    Ok(json!({ "items": items }))
   }
 
   async fn write_upload(&self, upload: Upload) -> Result<Option<String>, WriteError> {
@@ -508,7 +536,8 @@ pub async fn serve_upload(
     sync.write_uploads(&ctx, uploads).await
   });
   match stored.await {
-    Ok(answer) => json_response(200, &answer),
+    Ok(Ok(answer)) => json_response(200, &answer),
+    Ok(Err(e)) => error_response(e),
     Err(e) => error_response(ApiError::Internal(e.to_string())),
   }
 }

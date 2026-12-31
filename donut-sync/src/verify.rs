@@ -487,7 +487,7 @@ mod tests {
   use crate::memory_store::MemoryStore;
   use crate::sealed_store::SealedStore;
 
-  const K1: &str = "k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  const K1: &str = "k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
   const K2: &str = "k2:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
 
   fn keyring(value: &str) -> Arc<Keyring> {

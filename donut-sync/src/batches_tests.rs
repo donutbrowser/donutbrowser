@@ -24,7 +24,7 @@ async fn upload(
   items: Value,
 ) -> Result<Value, ApiError> {
   let uploads = sync.check_uploads(ctx, frames(items)).await?;
-  Ok(sync.write_uploads(ctx, uploads).await)
+  sync.write_uploads(ctx, uploads).await
 }
 
 async fn download(sync: &Arc<SyncService>, request: Value) -> Vec<Frame> {
@@ -128,7 +128,12 @@ async fn one_refused_item_refuses_the_batch() {
       None,
     ),
     (&owner(), json!({ "size": 1 }), 400, None),
-    (&owner(), good.clone(), 400, None),
+    (
+      &owner(),
+      json!({ "key": "profiles/p1/files/a", "size": 1, "expected": null }),
+      400,
+      None,
+    ),
   ] {
     let ctx: &UserContext = ctx;
     let first = match ctx.group_ids {
@@ -149,6 +154,27 @@ async fn one_refused_item_refuses_the_batch() {
   .await
   .unwrap();
   assert_eq!(store.keys().len(), before.len() + 2);
+}
+
+#[tokio::test]
+async fn files_with_the_same_content_may_share_a_key() {
+  let store = Arc::new(MemoryStore::default());
+  let sync = service(store.clone());
+  let twin = json!({ "key": "profiles/p1/files/.objects/h", "size": 1 });
+  let other = json!({ "key": "profiles/p1/files/a", "size": 1 });
+  let answer = upload(&sync, &owner(), json!([twin, other, twin, twin]))
+    .await
+    .unwrap();
+  let items = answer["items"].as_array().unwrap();
+  assert_eq!(items.len(), 4);
+  assert!(items.iter().all(|item| item["ok"] == true), "{answer}");
+  assert_eq!((&items[2], &items[3]), (&items[0], &items[0]));
+  assert_eq!(store.keys().len(), 2);
+
+  let mut differ = frames(json!([twin, twin]));
+  differ[1].bytes = b"y".to_vec();
+  let error = sync.check_uploads(&owner(), differ).await.err().unwrap();
+  assert_eq!(error.status(), 400);
 }
 
 #[tokio::test]
@@ -318,7 +344,7 @@ async fn a_checked_item_never_replaces_another_device_s_change() {
     let mut frames = frames(json!([item]));
     frames[0].bytes = content.as_bytes().to_vec();
     let uploads = sync.check_uploads(&owner(), frames).await.unwrap();
-    sync.write_uploads(&owner(), uploads).await["items"][0].clone()
+    sync.write_uploads(&owner(), uploads).await.unwrap()["items"][0].clone()
   };
   let first = put(Value::Null, "one").await;
   assert_eq!(first["ok"], true, "{first}");

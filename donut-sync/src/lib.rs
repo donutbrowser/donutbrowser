@@ -17,12 +17,14 @@ pub mod http;
 pub mod index;
 pub mod jsval;
 pub mod jwt;
+pub mod leftovers;
 pub mod log;
 #[cfg(test)]
 mod memory_store;
 pub mod migrate;
 pub mod net;
 pub mod original_times;
+pub mod profile_root;
 pub mod s3;
 pub mod sealed_store;
 pub mod sealer;
@@ -230,6 +232,7 @@ pub async fn build_state(config: &Config) -> Result<Arc<AppState>, String> {
   if let Some(keyring) = keyring.filter(|k| !k.unsealing()) {
     crate::sealer::spawn(s3, keyring);
   }
+  crate::sync::deleted::spawn(sync.clone());
   if let Some(direct) = sync.direct_uploads() {
     crate::sealer::spawn_flusher(sync.store().clone(), direct.clone());
   }
@@ -350,6 +353,7 @@ pub async fn run() -> i32 {
   match args.first().map(String::as_str) {
     Some(migrate::COMMAND) => return migrate::run(&config, &args[1..]).await,
     Some(verify::COMMAND) => return verify::run(&config, &args[1..]).await,
+    Some(leftovers::COMMAND) => return leftovers::run(&config, &args[1..]).await,
     _ => {}
   }
   if let Err(message) = validate_env(&config) {

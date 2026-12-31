@@ -69,7 +69,7 @@ pub struct MemoryStore {
   pub uploads: Mutex<BTreeMap<String, Multipart>>,
   /// How long a HEAD takes, once it has looked.
   pub head_delay: Mutex<Duration>,
-  /// Keys whose HEAD, GET, PUT and copy fail.
+  /// Keys whose HEAD, GET, PUT, copy and single delete fail.
   pub broken: Mutex<BTreeSet<String>>,
 }
 
@@ -257,6 +257,7 @@ impl Store for MemoryStore {
 
   async fn delete_object(&self, key: &str) -> Result<Option<String>, StoreError> {
     self.call();
+    self.check(key)?;
     Ok(self.remove(key))
   }
 

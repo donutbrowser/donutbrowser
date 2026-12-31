@@ -1,5 +1,5 @@
-//! Donut's backend, for the cloud deployment: who is on which team, and how
-//! many profiles an account stores.
+//! Donut's backend, for the cloud deployment: who is on which team, how many
+//! profiles an account stores, and whether it may store another one.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -21,6 +21,21 @@ const TEAM_SCOPE_RETRY: Duration = Duration::from_secs(1);
 const TEAM_SCOPE_TIMEOUT: Duration = Duration::from_secs(10);
 const CACHE_MAX: usize = 10_000;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+const ADMISSION_TIMEOUT: Duration = Duration::from_secs(15);
+const ADMISSION_TRIES: u32 = 3;
+const ADMISSION_RETRY: Duration = Duration::from_secs(1);
+
+/// The backend's word on new profiles of an account.
+#[derive(Debug, PartialEq)]
+pub enum Admission {
+  Granted,
+  /// With the answer the app gets.
+  Refused {
+    status: u16,
+    body: Value,
+  },
+}
 
 pub struct Backend {
   url: String,
@@ -101,6 +116,60 @@ impl Backend {
       (value.clone(), Instant::now() + TEAM_SCOPE_TTL),
     );
     Ok(value)
+  }
+
+  /// Whether `account` may store these new profiles that `user` syncs. Asking
+  /// again about the same ones changes nothing.
+  pub async fn admit_profiles(
+    &self,
+    account: &str,
+    user: &str,
+    profiles: &[String],
+  ) -> Result<Admission, String> {
+    let mut tries = 0;
+    loop {
+      tries += 1;
+      match self.ask_admission(account, user, profiles).await {
+        Err(_) if tries < ADMISSION_TRIES => tokio::time::sleep(ADMISSION_RETRY).await,
+        answer => return answer,
+      }
+    }
+  }
+
+  async fn ask_admission(
+    &self,
+    account: &str,
+    user: &str,
+    profiles: &[String],
+  ) -> Result<Admission, String> {
+    let response = self
+      .http
+      .post(format!("{}/api/auth/internal/new-profiles", self.url))
+      .timeout(ADMISSION_TIMEOUT)
+      .header("x-internal-key", &self.key)
+      .json(&serde_json::json!({
+        "accountId": account,
+        "userId": user,
+        "profileIds": profiles,
+      }))
+      .send()
+      .await
+      .map_err(|e| e.to_string())?;
+    let status = response.status().as_u16();
+    match status {
+      200..=299 => return Ok(Admission::Granted),
+      // A backend without the route has nothing to say about it.
+      404 => return Ok(Admission::Granted),
+      402 | 403 => {}
+      _ => return Err(format!("the profile check returned {status}")),
+    }
+    let body: Value = response.json().await.map_err(|e| e.to_string())?;
+    if body.get("code").and_then(Value::as_str).is_none() {
+      return Err(format!(
+        "the profile check returned {status} without a code"
+      ));
+    }
+    Ok(Admission::Refused { status, body })
   }
 
   pub async fn report_profile_usage(&self, user_id: &str, count: usize) -> Result<(), String> {

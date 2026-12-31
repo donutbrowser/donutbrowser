@@ -19,10 +19,12 @@ use hyper::{Method, Response, header};
 use sha2::Sha256;
 
 use crate::at_rest::Keyring;
+use crate::error::ApiError;
 use crate::http::{BoxError, ResBody, drain, full};
 use crate::slots::{SLOT_WAIT, Slot};
 use crate::store::{Store, StoreError, Upload};
 use crate::sync::SyncService;
+use crate::sync::deleted::GONE;
 use crate::time;
 use crate::transfer_parts;
 
@@ -254,6 +256,14 @@ pub async fn serve(
     drain(body).await;
     return s3_error(403, "AccessDenied", "Request has expired");
   }
+  // A device may still give up an upload it began.
+  if signed_for == "PUT"
+    && parts.method != Method::DELETE
+    && let Err(e) = sync.refuse_deleted([signed.grant.key.as_str()]).await
+  {
+    drain(body).await;
+    return not_kept(e);
+  }
   let Some(slot) = sync.slots().acquire(&signed.grant.key, SLOT_WAIT).await else {
     drain(body).await;
     return busy();
@@ -264,8 +274,9 @@ pub async fn serve(
     Some(_) => parts.method == Method::POST,
   };
   let mut written = sync.index().writes();
+  let key = signed.grant.key.clone();
   if writes {
-    written.add(&signed.grant.key);
+    written.add(&key);
   }
   let response = match (&parts.method, signed.upload.is_some()) {
     (&Method::GET, false) => {
@@ -285,10 +296,21 @@ pub async fn serve(
     }
   };
   if response.status().is_success() {
+    if writes && let Err(e) = sync.keep_deleted([key.as_str()]).await {
+      return not_kept(e);
+    }
     written.record().await;
   }
   drop(slot);
   response
+}
+
+/// The write is of a deleted profile, or nobody could tell.
+fn not_kept(error: ApiError) -> Response<ResBody> {
+  if error.status() == GONE {
+    return s3_error(GONE, "ProfileDeleted", "This profile was deleted.");
+  }
+  store_refusal(StoreError::Transport(error.describe()))
 }
 
 /// The server is at its limit: S3's answer, which clients retry.
@@ -463,7 +485,7 @@ mod tests {
 
   fn signer() -> TransferSigner {
     TransferSigner::new(&Arc::new(
-      Keyring::parse("k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").unwrap(),
+      Keyring::parse("k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=").unwrap(),
     ))
   }
 
@@ -519,7 +541,7 @@ mod tests {
     let url = old.url("http://h", "GET", "k", 50, &[]);
     let rotated = TransferSigner::new(&Arc::new(
       Keyring::parse(
-        "k2:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=,k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "k2:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=,k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
       )
       .unwrap(),
     ));

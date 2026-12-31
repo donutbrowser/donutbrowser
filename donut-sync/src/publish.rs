@@ -122,8 +122,9 @@ impl SyncService {
     self
       .assert_change(ctx, Some(&publish.manifest), Change::Put(None))
       .await?;
+    self.refuse_deleted([publish.manifest.as_str()]).await?;
     self
-      .check_profile_limit(ctx, &[Some(publish.manifest.clone())])
+      .check_profiles(ctx, &[Some(publish.manifest.clone())])
       .await?;
     // Goes on when the client leaves: after the switch the copies have to
     // follow.
@@ -197,6 +198,7 @@ impl SyncService {
         &format!("Profile files not all in place failed={failed} err=\"{error}\""),
       );
     }
+    self.keep_deleted([publish.manifest.as_str()]).await?;
     if ctx.mode == Mode::Cloud {
       self.report_profile_usage_async(ctx);
     }

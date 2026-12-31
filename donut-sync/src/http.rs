@@ -271,6 +271,18 @@ async fn route(state: &Arc<AppState>, parts: &Parts, body: Body) -> Response<Res
         Err(error) => error_response(error),
       }
     }
+    (&Method::POST, "/v1/internal/delete-account") => {
+      match delete_account(state, parts, &body).await {
+        Ok(value) => json_response(200, &value),
+        Err(error) => error_response(error),
+      }
+    }
+    (&Method::POST, "/v1/internal/stored-profiles") => {
+      match stored_profiles(state, parts, &body).await {
+        Ok(value) => json_response(200, &value),
+        Err(error) => error_response(error),
+      }
+    }
     (&Method::POST, "/v1/internal/team-right") => match team_right(state, parts, &body).await {
       Ok(value) => json_response(200, &value),
       Err(error) => error_response(error),
@@ -564,6 +576,17 @@ async fn team_right(state: &AppState, parts: &Parts, body: &Body) -> Result<Valu
   Ok(json!({ "allowed": allowed }))
 }
 
+/// What the profiles of an account store.
+async fn stored_profiles(state: &AppState, parts: &Parts, body: &Body) -> Result<Value, ApiError> {
+  assert_internal(state, parts)?;
+  let known = crate::sync::stored::known_manifests(body)?;
+  let known = crate::sync::stored::wants_sizes(body).then_some(&known);
+  state
+    .sync
+    .stored_profiles(plain_id(body, "userId")?, known)
+    .await
+}
+
 /// The backend's trim of an account's profiles to its plan, after a
 /// downgrade.
 async fn cleanup_excess_profiles(
@@ -573,16 +596,36 @@ async fn cleanup_excess_profiles(
 ) -> Result<Value, ApiError> {
   assert_internal(state, parts)?;
   // The id becomes part of a destructive delete prefix.
-  let user_id = plain_id(body, "userId")?;
+  let user_id = plain_id(body, "userId")?.to_string();
   let max_profiles = body
     .optional_field("maxProfiles")
     .as_number()
     .filter(|n| n.is_finite() && n.fract() == 0.0 && *n >= 0.0)
     .ok_or_else(|| ApiError::bad_request("Invalid maxProfiles"))?;
-  state
-    .sync
-    .cleanup_excess_profiles(user_id, max_profiles as usize)
+  let sync = state.sync.clone();
+  to_the_end(async move {
+    sync
+      .cleanup_excess_profiles(&user_id, max_profiles as usize)
+      .await
+  })
+  .await
+}
+
+/// Everything an account stored, once the backend deletes the account.
+async fn delete_account(state: &AppState, parts: &Parts, body: &Body) -> Result<Value, ApiError> {
+  assert_internal(state, parts)?;
+  let user_id = plain_id(body, "userId")?.to_string();
+  let sync = state.sync.clone();
+  to_the_end(async move { sync.delete_account(&user_id).await }).await
+}
+
+/// Runs a deletion that goes on when its caller stops waiting for it.
+async fn to_the_end(
+  work: impl Future<Output = Result<Value, ApiError>> + Send + 'static,
+) -> Result<Value, ApiError> {
+  tokio::spawn(work)
     .await
+    .map_err(|e| ApiError::Internal(e.to_string()))?
 }
 
 #[cfg(test)]

@@ -7,6 +7,7 @@ use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
 use base64::Engine;
 use common::{Mock, Server, StorageRequest, bucket, http, post};
+use donut_sync::store::Store;
 use serde_json::{Value, json};
 
 const PRIVATE_KEY: &str = include_str!("fixtures/test-jwt-private.pem");
@@ -49,6 +50,10 @@ fn sync_token(sub: &str, limit: u32) -> String {
 }
 
 async fn start(run: &str) -> (Server, Mock) {
+  start_on(run, &bucket("cloud")).await
+}
+
+async fn start_on(run: &str, bucket: &str) -> (Server, Mock) {
   let owner = format!("owner-{run}");
   let restarting = std::sync::atomic::AtomicU32::new(3);
   let backend = Mock::start(move |path, body| match path {
@@ -80,13 +85,21 @@ async fn start(run: &str) -> (Server, Mock) {
       }
       _ => (200, String::new()),
     },
+    "/api/auth/internal/new-profiles" => match body["accountId"].as_str() {
+      Some(user) if user.starts_with("poor") => {
+        (402, json!({ "code": "NO_CREDITS", "message": "none left" }).to_string())
+      }
+      Some(user) if user.starts_with("older") => (404, json!({ "statusCode": 404 }).to_string()),
+      Some(user) if user.starts_with("down") => (502, "starting".to_string()),
+      _ => (200, "{}".to_string()),
+    },
     _ => (200, "{}".to_string()),
   })
   .await;
   // The key with escaped newlines, as a deployment's env var holds it.
   let escaped = PUBLIC_KEY.replace('\n', "\\n");
   let server = Server::start(
-    &bucket("cloud"),
+    bucket,
     &[
       ("SYNC_TOKEN", None),
       ("SYNC_JWT_PUBLIC_KEY", Some(&escaped)),
@@ -506,6 +519,31 @@ async fn the_backend_trims_an_account_to_its_plan() {
   assert_eq!(tombstones, 2);
   let report = backend.calls_to("/api/auth/internal/profile-usage");
   assert!(report.contains(&json!({ "userId": user, "count": 1 })));
+
+  let delete = format!("{}/v1/internal/delete-account", server.url);
+  let ask = async |key: &str, id: &str| {
+    let request = client.post(&delete).header("x-internal-key", key);
+    let answer = request.json(&json!({ "userId": id })).send().await.unwrap();
+    (
+      answer.status().as_u16(),
+      answer.json::<Value>().await.unwrap(),
+    )
+  };
+  assert_eq!(ask("wrong", &user).await.0, 401);
+  for id in ["", "a/b", "..", "."] {
+    assert_eq!(ask(INTERNAL_KEY, id).await.0, 400, "{id:?}");
+  }
+  // One profile and the marks of the two that went.
+  let gone = json!({ "deletedObjects": 3 });
+  assert_eq!(ask(INTERNAL_KEY, &user).await, (200, gone));
+  let (_, list) = post(
+    &client,
+    &format!("{}/v1/objects/list", server.url),
+    Some(&token),
+    json!({ "prefix": "" }),
+  )
+  .await;
+  assert_eq!(list["objects"], json!([]));
 }
 
 #[tokio::test]
@@ -732,4 +770,121 @@ async fn an_open_stream_ends_with_the_access_it_was_opened_with() {
   .expect("the stream of a removed member goes on");
   while still.try_recv().is_ok() {}
   assert!(!still.is_closed());
+}
+
+/// The first write of a profile asks the backend once. What is stored
+/// already never asks, whatever the backend would say.
+#[tokio::test]
+async fn a_new_profile_is_the_backends_to_let_in() {
+  const ROUTE: &str = "/api/auth/internal/new-profiles";
+  let run = donut_sync::time::now_ms().to_string();
+  let bucket = bucket("cloud");
+  let (server, backend) = start_on(&run, &bucket).await;
+  let client = http();
+  let put_as = |sub: String, key: &'static str| {
+    let (client, server) = (&client, &server);
+    async move {
+      let token = sync_token(&sub, 0);
+      put(client, server, &token, key, json!(null)).await
+    }
+  };
+
+  let rich = format!("rich-{run}");
+  let writes = futures_util::future::join_all((0..8).map(|i| {
+    let key: &'static str = Box::leak(format!("profiles/p1/files/{i}").into_boxed_str());
+    put_as(rich.clone(), key)
+  }))
+  .await;
+  assert!(writes.iter().all(|(status, _)| *status == 200));
+  assert_eq!(
+    put_as(rich.clone(), "profiles/p1/manifest.json").await.0,
+    200
+  );
+  assert_eq!(put_as(rich.clone(), "groups/g1.json").await.0, 200);
+  assert_eq!(
+    backend.calls_to(ROUTE),
+    [json!({ "accountId": rich, "userId": rich, "profileIds": ["p1"] })]
+  );
+
+  let poor = format!("poor-{run}");
+  assert_eq!(
+    put_as(poor.clone(), "profiles/p1/manifest.json").await,
+    (402, json!({ "code": "NO_CREDITS", "message": "none left" }))
+  );
+  let known = format!("poor-stored-{run}");
+  let direct = format!("users/{known}/profiles/old/manifest.json");
+  common::raw_store(&bucket)
+    .put_object(&direct, b"{}".to_vec(), "application/json", &[])
+    .await
+    .unwrap();
+  assert_eq!(put_as(known, "profiles/old/files/Cookies").await.0, 200);
+
+  assert_eq!(
+    put_as(format!("older-{run}"), "profiles/p1/manifest.json")
+      .await
+      .0,
+    200
+  );
+  let (status, body) = put_as(format!("down-{run}"), "profiles/p1/manifest.json").await;
+  assert_eq!(
+    (status, body["code"].as_str()),
+    (503, Some("CLOUD_PROFILES_UNAVAILABLE"))
+  );
+}
+
+#[tokio::test]
+async fn the_backend_reads_what_an_account_stores() {
+  let run = donut_sync::time::now_ms().to_string();
+  let (server, _backend) = start(&run).await;
+  let client = http();
+  let user = format!("sizes-{run}");
+  let token = sync_token(&user, 0);
+  put(
+    &client,
+    &server,
+    &token,
+    "profiles/p1/manifest.json",
+    json!(null),
+  )
+  .await;
+  let url = format!("{}/v1/internal/stored-profiles", server.url);
+  let ask = |key: &'static str, body: Value| {
+    client
+      .post(&url)
+      .header("x-internal-key", key)
+      .json(&body)
+      .send()
+  };
+  let refused = ask("wrong", json!({ "userId": user })).await.unwrap();
+  assert_eq!(refused.status().as_u16(), 401);
+  let bad = ask(INTERNAL_KEY, json!({ "userId": "../x" }))
+    .await
+    .unwrap();
+  assert_eq!(bad.status().as_u16(), 400);
+  // The write went straight to storage, so the server finds it a moment later.
+  let mut answer = Value::Null;
+  for _ in 0..100 {
+    let read = ask(INTERNAL_KEY, json!({ "userId": user })).await.unwrap();
+    answer = read.json().await.unwrap();
+    if answer["profiles"][0].is_object() {
+      break;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+  }
+  let profile = &answer["profiles"][0];
+  assert_eq!(
+    (profile["id"].as_str(), profile["bytes"].as_u64()),
+    (Some("p1"), Some(2))
+  );
+  let known = json!([{ "id": "p1", "etag": profile["etag"] }]);
+  let answer: Value = ask(INTERNAL_KEY, json!({ "userId": user, "known": known }))
+    .await
+    .unwrap()
+    .json()
+    .await
+    .unwrap();
+  assert_eq!(
+    answer,
+    json!({ "profiles": [{ "id": "p1", "etag": profile["etag"] }] })
+  );
 }

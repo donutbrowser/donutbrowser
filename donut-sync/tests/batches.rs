@@ -7,7 +7,7 @@ use common::{SYNC_TOKEN, Server, fresh_bucket, http, post};
 use donut_sync::frames::{Frame, FrameReader, FrameWriter};
 use serde_json::{Value, json};
 
-const KEY: &str = "k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+const KEY: &str = "k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
 
 /// A server with an empty bucket, with or without sealing.
 async fn server(name: &str, sealed: bool) -> Server {

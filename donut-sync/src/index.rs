@@ -339,6 +339,31 @@ impl Space {
     built.after(seq).map(|items| built.changes(items))
   }
 
+  /// Whether the profile has an object of its own here.
+  pub fn has_profile(&self, id: &str) -> bool {
+    let inner = self.inner.lock().unwrap();
+    let built = inner.built.as_ref().expect("handed out once built");
+    PROFILE_OBJECTS.iter().any(|name| {
+      built
+        .entries
+        .contains_key(format!("{PROFILES}{id}/{name}").as_str())
+    })
+  }
+
+  /// The id of each profile with a manifest, and the manifest's ETag.
+  pub fn manifests(&self) -> Vec<(String, Option<String>)> {
+    let inner = self.inner.lock().unwrap();
+    let built = inner.built.as_ref().expect("handed out once built");
+    built
+      .entries
+      .iter()
+      .filter_map(|(key, entry)| {
+        let id = key.strip_prefix(PROFILES)?.strip_suffix("/manifest.json")?;
+        Some((id.to_string(), entry.etag.clone()))
+      })
+      .collect()
+  }
+
   fn entry(&self, key: &str) -> Option<Option<Entry>> {
     let inner = self.inner.lock().unwrap();
     Some(inner.built.as_ref()?.entries.get(key).cloned())
@@ -580,6 +605,14 @@ impl Index {
     spaces.insert(prefix.to_string(), space.clone());
     tokio::spawn(maintain(Arc::downgrade(self), Arc::downgrade(&space)));
     space
+  }
+
+  /// Drops the index of a namespace that is gone, and ends its streams.
+  pub fn forget(&self, prefix: &str) {
+    let gone = self.spaces.lock().unwrap().remove(prefix);
+    if let Some(space) = gone {
+      space.close();
+    }
   }
 
   /// Drops the index when nobody used it for a while.

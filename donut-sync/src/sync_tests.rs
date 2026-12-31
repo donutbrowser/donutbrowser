@@ -10,11 +10,11 @@ use crate::store::{ListObject, ListOutput};
 const ORIGIN: &str = "http://sync.test";
 const OWNER_PREFIX: &str = "users/99999999-8888-7777-6666-555555555555/";
 
-fn service_with(store: Arc<MemoryStore>) -> SyncService {
+fn service_with(store: Arc<MemoryStore>) -> Arc<SyncService> {
   service_on(store, None)
 }
 
-fn service_on(store: Arc<dyn Store>, transfer: Option<TransferSigner>) -> SyncService {
+fn service_on(store: Arc<dyn Store>, transfer: Option<TransferSigner>) -> Arc<SyncService> {
   let location = crate::s3::Location::parse("http://s3.invalid:9000", "test-bucket", true).unwrap();
   let presigner = Presigner::new(
     location,
@@ -24,7 +24,7 @@ fn service_on(store: Arc<dyn Store>, transfer: Option<TransferSigner>) -> SyncSe
     },
     "us-east-1".to_string(),
   );
-  SyncService::new(
+  Arc::new(SyncService::new(
     store,
     SyncOptions {
       presigner,
@@ -34,7 +34,7 @@ fn service_on(store: Arc<dyn Store>, transfer: Option<TransferSigner>) -> SyncSe
       cloud: true,
       backend: None,
     },
-  )
+  ))
 }
 
 fn body(value: Value) -> Body {
@@ -526,6 +526,39 @@ async fn the_newest_few_of_each_kind_are_kept() {
 }
 
 #[tokio::test]
+async fn a_restore_point_that_stopped_halfway_goes_after_a_day() {
+  let store = Arc::new(MemoryStore::default());
+  let service = service_with(store.clone());
+  store.set(&live("manifest.json"), "m");
+  let snapshot = |id: &str, file: &str| format!("{OWNER_PREFIX}snapshots/profiles/p1/{id}/{file}");
+  let fresh = format!("{}-ab12", time::compact_stamp(time::now_ms()));
+  store.set(&snapshot("20200101T000000Z-ab12", "files/a"), "half");
+  store.set(&snapshot("20200102T000000Z-ab12", "files/a"), "whole");
+  store.set(
+    &snapshot("20200102T000000Z-ab12", "snapshot.json"),
+    r#"{"id":"20200102T000000Z-ab12","kind":"manual"}"#,
+  );
+  store.set(&snapshot(&fresh, "files/a"), "still being made");
+  service
+    .create_snapshot(
+      &body(json!({ "profileRoot": "profiles/p1/", "kind": "auto" })),
+      &owner(),
+    )
+    .await
+    .unwrap();
+  assert_eq!(
+    store.get(&snapshot("20200101T000000Z-ab12", "files/a")),
+    None
+  );
+  assert!(
+    store
+      .get(&snapshot("20200102T000000Z-ab12", "files/a"))
+      .is_some()
+  );
+  assert!(store.get(&snapshot(&fresh, "files/a")).is_some());
+}
+
+#[tokio::test]
 async fn a_launcher_and_a_root_that_is_not_one_profile_are_refused() {
   let store = Arc::new(MemoryStore::default());
   let service = service_with(store.clone());
@@ -564,7 +597,7 @@ fn cloud_with_limit() -> UserContext {
   }
 }
 
-fn with_stored_profiles(ids: &[&str]) -> SyncService {
+fn with_stored_profiles(ids: &[&str]) -> Arc<SyncService> {
   let ids: Vec<String> = ids.iter().map(|id| id.to_string()).collect();
   service_with(Arc::new(MemoryStore {
     list_hook: Some(Box::new(move |input| {
@@ -768,7 +801,7 @@ async fn cleanup_orders_migrated_profiles_by_their_time_before_the_migration() {
     raw.set(&format!("users/u1/profiles/{id}/metadata.json"), "{}");
   }
   let keyring = Arc::new(
-    crate::at_rest::Keyring::parse("k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").unwrap(),
+    crate::at_rest::Keyring::parse("k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=").unwrap(),
   );
   let options = crate::migrate::Options {
     concurrency: 1,
@@ -793,7 +826,7 @@ async fn cleanup_keeps_the_original_order_after_a_rollback() {
     raw.set(&format!("users/u1/profiles/{id}/metadata.json"), "{}");
   }
   let sealing = Arc::new(
-    crate::at_rest::Keyring::parse("k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").unwrap(),
+    crate::at_rest::Keyring::parse("k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=").unwrap(),
   );
   let options = crate::migrate::Options {
     concurrency: 1,
@@ -803,7 +836,7 @@ async fn cleanup_keeps_the_original_order_after_a_rollback() {
     .await
     .unwrap();
   let unsealing = Arc::new(
-    crate::at_rest::Keyring::parse("unseal,k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+    crate::at_rest::Keyring::parse("unseal,k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=")
       .unwrap(),
   );
   let unseal = crate::migrate::Options {
@@ -818,4 +851,32 @@ async fn cleanup_keeps_the_original_order_after_a_rollback() {
   let service = service_on(crate::served_store(raw.clone(), None), None);
   let out = service.cleanup_excess_profiles("u1", 2).await.unwrap();
   assert_eq!(out["deletedProfiles"], json!(["pa", "pb"]));
+}
+
+/// The backend says "deleted" to the customer after this answer.
+#[tokio::test]
+async fn cleanup_takes_the_restore_points_with_the_profiles() {
+  let raw = Arc::new(MemoryStore::default());
+  for key in [
+    "profiles/p1/manifest.json",
+    "snapshots/profiles/p1/s1/snapshot.json",
+    "snapshots/profiles/p1/s1/files/Cookies",
+    "snapshots/profiles/gone/s1/files/Cookies",
+    "proxies/x.json",
+  ] {
+    raw.set(&format!("users/u1/{key}"), "{}");
+  }
+  raw.set("users/u2/snapshots/profiles/p1/s1/files/Cookies", "{}");
+  let service = service_with(raw.clone());
+  service.cleanup_excess_profiles("u1", 1).await.unwrap();
+  assert_eq!(raw.keys().len(), 6);
+  service.cleanup_excess_profiles("u1", 0).await.unwrap();
+  assert_eq!(
+    raw.keys(),
+    [
+      "users/u1/proxies/x.json",
+      "users/u1/tombstones/profiles/p1",
+      "users/u2/snapshots/profiles/p1/s1/files/Cookies",
+    ]
+  );
 }

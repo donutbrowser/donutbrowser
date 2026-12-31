@@ -174,7 +174,7 @@ pub struct Guard {
   /// still counts as configured: every JWT is then refused.
   jwt_key: Option<Result<PublicKey, String>>,
   backend: Option<Arc<Backend>>,
-  accounts: Option<DonutAccounts>,
+  donut_api: Option<DonutAccounts>,
 }
 
 impl Guard {
@@ -182,23 +182,23 @@ impl Guard {
     sync_token: Option<String>,
     jwt_public_key: Option<String>,
     backend: Option<Arc<Backend>>,
-    accounts: Option<DonutAccounts>,
+    donut_api: Option<DonutAccounts>,
   ) -> Self {
     let jwt_key = jwt_public_key.map(|key| {
       log::log(CONTEXT, "JWT public key configured — cloud auth enabled");
       PublicKey::from_pem(&key.replace("\\n", "\n"))
     });
-    if let Some(accounts) = &accounts {
+    if let Some(donut_api) = &donut_api {
       log::log(
         CONTEXT,
-        &format!("Donut account sign-in enabled for {}", accounts.public_url),
+        &format!("Donut account sign-in enabled for {}", donut_api.public_url),
       );
     }
     Self {
       sync_token,
       jwt_key,
       backend,
-      accounts,
+      donut_api,
     }
   }
 
@@ -233,8 +233,8 @@ impl Guard {
       }
     }
 
-    if let Some(accounts) = self.accounts.as_ref().filter(|_| looks_like_jwt(token)) {
-      match accounts.resolve(token).await {
+    if let Some(donut_api) = self.donut_api.as_ref().filter(|_| looks_like_jwt(token)) {
+      match donut_api.resolve(token).await {
         Err(e) => {
           log::warn(CONTEXT, &format!("Donut account check failed: {}", e.0));
           return Err(AuthError::Unavailable(
@@ -253,7 +253,7 @@ impl Guard {
       }
     }
 
-    if self.sync_token.is_none() && self.jwt_key.is_none() && self.accounts.is_none() {
+    if self.sync_token.is_none() && self.jwt_key.is_none() && self.donut_api.is_none() {
       return Err(AuthError::Unauthorized(
         "No auth method configured on server (set SYNC_TOKEN, SYNC_PUBLIC_URL or SYNC_JWT_PUBLIC_KEY)",
       ));
@@ -292,13 +292,13 @@ impl Guard {
       },
       Mode::Account => {
         let token = authorization.and_then(|h| h.strip_prefix("Bearer "));
-        let (Some(accounts), Some(token)) = (&self.accounts, token) else {
+        let (Some(donut_api), Some(token)) = (&self.donut_api, token) else {
           return Standing::Unknown;
         };
-        if !accounts.claims_fit_this_server(token) {
+        if !donut_api.claims_fit_this_server(token) {
           return Standing::Expired;
         }
-        match accounts.resolve(token).await {
+        match donut_api.resolve(token).await {
           Ok(Some(account)) => account.team,
           Ok(None) => return Standing::Changed,
           Err(_) => return Standing::Unknown,

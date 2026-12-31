@@ -110,7 +110,7 @@ async fn leases_are_sealed_and_hidden_and_old_apps_see_no_change() {
     &name,
     &[(
       "SYNC_AT_REST_KEY",
-      Some("k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+      Some("k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="),
     )],
   )
   .await;

@@ -6,6 +6,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use futures_util::future::try_join_all;
+use futures_util::{StreamExt, TryStreamExt};
 use regex_lite::Regex;
 use serde_json::{Map, Value, json};
 
@@ -17,6 +18,7 @@ use crate::group_cache::GroupCache;
 use crate::index::Index;
 use crate::jsval::{Body, Field};
 use crate::log;
+use crate::profile_root::ProfileRoot;
 use crate::s3::Presigner;
 use crate::slots::Slots;
 use crate::store::{HeadOutput, ListInput, Store, StoreError};
@@ -27,14 +29,20 @@ use access::Change;
 
 #[path = "access.rs"]
 pub mod access;
+#[path = "admission.rs"]
+mod admission;
 #[path = "batches.rs"]
 pub mod batches;
+#[path = "deleted.rs"]
+pub mod deleted;
 #[path = "locks.rs"]
 pub mod locks;
 #[path = "publish.rs"]
 pub mod publish;
 #[path = "state.rs"]
 pub mod state;
+#[path = "stored.rs"]
+pub mod stored;
 
 const CONTEXT: &str = "SyncService";
 
@@ -49,7 +57,11 @@ const MAX_BATCH_ITEMS: usize = 1000;
 /// How many restore points of each kind a profile keeps.
 pub const SNAPSHOTS_PER_KIND: usize = 3;
 /// Objects copied at a time.
-const COPY_CONCURRENCY: usize = 8;
+const COPY_CONCURRENCY: usize = 32;
+/// Profiles the cleanup removes at a time.
+const REMOVALS_AT_ONCE: usize = 8;
+/// After this, a restore point without its record is one that stopped halfway.
+const SNAPSHOT_UNFINISHED_MS: i64 = 24 * 60 * 60 * 1000;
 /// Accounts whose stored profiles are remembered.
 const STORED_PROFILES_MAX: usize = 10_000;
 /// How long the requests of one sync are waited for before their account's
@@ -190,11 +202,15 @@ pub struct SyncService {
   slots: Slots,
   batch_memory: batches::Memory,
   /// Each account's stored profile ids, as last listed.
-  stored_profiles: Mutex<HashMap<String, (ProfileIds, Instant)>>,
+  listed_profiles: Mutex<HashMap<String, (ProfileIds, Instant)>>,
+  admitted: admission::Admitted,
+  /// One question about an account's new profiles at a time.
+  admissions: locks::ProfileLocks,
   usage_reports: Coalescer,
   lease_locks: locks::ProfileLocks,
   /// One checked write of a key at a time.
   write_locks: locks::ProfileLocks,
+  marks: deleted::Marks,
   direct_uploads: Option<Arc<crate::sealer::DirectUploads>>,
 }
 
@@ -229,10 +245,13 @@ impl SyncService {
       public_endpoint_configured: options.public_endpoint_configured,
       cloud: options.cloud,
       backend: options.backend,
-      stored_profiles: Mutex::new(HashMap::new()),
+      listed_profiles: Mutex::new(HashMap::new()),
+      admitted: admission::Admitted::default(),
+      admissions: locks::ProfileLocks::default(),
       usage_reports: Coalescer::new(USAGE_PAUSE),
       lease_locks: locks::ProfileLocks::default(),
       write_locks: locks::ProfileLocks::default(),
+      marks: deleted::Marks::default(),
       direct_uploads,
     }
   }
@@ -423,9 +442,8 @@ impl SyncService {
     self
       .assert_change(ctx, key.as_deref(), Change::Put(metadata.as_deref()))
       .await?;
-    self
-      .check_profile_limit(ctx, std::slice::from_ref(&key))
-      .await?;
+    self.refuse_deleted(key.as_deref()).await?;
+    self.check_profiles(ctx, std::slice::from_ref(&key)).await?;
 
     let expires_in = clamp_expires_in(body.field("expiresIn")?);
     let now = time::now_ms();
@@ -496,7 +514,15 @@ impl SyncService {
       written.add(key);
     }
     let deleted = match &key {
-      Some(key) => self.store.delete_object(key).await.is_ok(),
+      Some(key) => match ProfileRoot::of_mark(key) {
+        // The app stores the profile next: with the mark still there, every
+        // write of it would be refused.
+        Some(root) => {
+          self.unmark(&root).await?;
+          true
+        }
+        None => self.store.delete_object(key).await.is_ok(),
+      },
       None => false,
     };
 
@@ -626,7 +652,7 @@ impl SyncService {
       .iter()
       .map(|raw| self.scope_key(ctx, *raw))
       .collect();
-    self.check_profile_limit(ctx, &keys).await?;
+    self.check_profiles(ctx, &keys).await?;
 
     let expires_in = clamp_expires_in(body.field("expiresIn")?);
     let now = time::now_ms();
@@ -641,6 +667,9 @@ impl SyncService {
         .map(|key| self.assert_change(ctx, key.as_deref(), Change::Put(None))),
     )
     .await?;
+    self
+      .refuse_deleted(keys.iter().filter_map(Option::as_deref))
+      .await?;
     let mut out_items = Vec::with_capacity(keys.len());
     let mut direct = Vec::with_capacity(keys.len());
     for (raw, key) in raw_keys.iter().zip(&keys) {
@@ -747,6 +776,16 @@ impl SyncService {
       self
         .assert_tombstone(ctx, prefix.as_deref(), tombstone_key.as_deref())
         .await?;
+    }
+
+    if let Some(root) = prefix
+      .as_deref()
+      .and_then(ProfileRoot::of_key)
+      .filter(|root| Some(root.live()) == prefix && Some(root.mark()) == tombstone_key)
+    {
+      return self
+        .delete_profile(ctx, &root, raw_prefix, body.field("deletedAt")?)
+        .await;
     }
 
     let mut deleted_count = 0usize;
@@ -857,16 +896,12 @@ impl SyncService {
   }
 
   async fn copy_all(&self, pairs: Vec<(String, String)>) -> Result<(), ApiError> {
-    for chunk in pairs.chunks(COPY_CONCURRENCY) {
-      try_join_all(
-        chunk
-          .iter()
-          .map(|(from, to)| self.store.copy_object(from, to)),
-      )
+    futures_util::stream::iter(pairs)
+      .map(|(from, to)| async move { self.store.copy_object(&from, &to).await })
+      .buffer_unordered(COPY_CONCURRENCY)
+      .try_collect::<()>()
       .await
-      .map_err(store_error)?;
-    }
-    Ok(())
+      .map_err(store_error)
   }
 
   async fn delete_all(&self, keys: &[String]) -> Result<(), ApiError> {
@@ -926,7 +961,11 @@ impl SyncService {
 
   /// Copies a profile's files and manifest into a new restore point, inside
   /// the store, and keeps the newest few of each kind.
-  pub async fn create_snapshot(&self, body: &Body, ctx: &UserContext) -> Result<Value, ApiError> {
+  pub async fn create_snapshot(
+    self: &Arc<Self>,
+    body: &Body,
+    ctx: &UserContext,
+  ) -> Result<Value, ApiError> {
     let root = self.snapshot_root(body.field("profileRoot")?)?.to_string();
     let kind = if body.field("kind")?.as_str() == Some("auto") {
       "auto"
@@ -937,6 +976,23 @@ impl SyncService {
     let base = self.scope_str(ctx, &format!("snapshots/{root}"));
     self.validate_write_access(ctx, Some(&base))?;
     self.assert_change(ctx, Some(&live), Change::Edit).await?;
+    self.refuse_deleted([live.as_str()]).await?;
+    // Goes on when the client leaves: a big profile takes longer than a proxy
+    // in front of this server waits.
+    let (sync, ctx) = (self.clone(), ctx.clone());
+    tokio::spawn(async move { sync.copy_to_snapshot(&ctx, &root, kind).await })
+      .await
+      .map_err(|e| ApiError::Internal(e.to_string()))?
+  }
+
+  async fn copy_to_snapshot(
+    &self,
+    ctx: &UserContext,
+    root: &str,
+    kind: &str,
+  ) -> Result<Value, ApiError> {
+    let live = self.scope_str(ctx, root);
+    let base = self.scope_str(ctx, &format!("snapshots/{root}"));
     let objects: Vec<(String, u64)> = self
       .list_all(&live)
       .await?
@@ -986,7 +1042,8 @@ impl SyncService {
       )
       .await
       .map_err(store_error)?;
-    self.prune_snapshots(ctx, &root, kind).await?;
+    self.keep_deleted([live.as_str()]).await?;
+    self.prune_snapshots(ctx, root, kind, now).await?;
     log::log(
       CONTEXT,
       &format!("Snapshot created kind={kind} files={files} bytes={bytes}"),
@@ -999,6 +1056,7 @@ impl SyncService {
     ctx: &UserContext,
     root: &str,
     kind: &str,
+    now: i64,
   ) -> Result<(), ApiError> {
     let snapshots = self.snapshots_of(ctx, root).await?;
     let old: Vec<String> = snapshots
@@ -1010,13 +1068,43 @@ impl SyncService {
     for id in old {
       self.remove_snapshot(ctx, root, &id).await?;
     }
-    Ok(())
+    self.remove_unfinished_snapshots(ctx, root, now).await
+  }
+
+  async fn remove_unfinished_snapshots(
+    &self,
+    ctx: &UserContext,
+    root: &str,
+    now: i64,
+  ) -> Result<(), ApiError> {
+    let base = self.scope_str(ctx, &format!("snapshots/{root}"));
+    let too_old = time::compact_stamp(now - SNAPSHOT_UNFINISHED_MS);
+    let mut unfinished: HashMap<String, Vec<String>> = HashMap::new();
+    let mut finished = HashSet::new();
+    for (key, _) in self.list_all(&base).await? {
+      let Some((id, file)) = key[base.len()..].split_once('/') else {
+        continue;
+      };
+      if file == "snapshot.json" {
+        finished.insert(id.to_string());
+      } else if SNAPSHOT_ID.is_match(id) && id < too_old.as_str() {
+        unfinished.entry(id.to_string()).or_default().push(key);
+      }
+    }
+    unfinished.retain(|id, _| !finished.contains(id));
+    let keys: Vec<String> = unfinished.into_values().flatten().collect();
+    self.delete_all(&keys).await
   }
 
   async fn remove_snapshot(&self, ctx: &UserContext, root: &str, id: &str) -> Result<(), ApiError> {
-    let prefix = self.scope_str(ctx, &format!("snapshots/{root}{id}/"));
+    self
+      .delete_all_under(&self.scope_str(ctx, &format!("snapshots/{root}{id}/")))
+      .await
+  }
+
+  async fn delete_all_under(&self, prefix: &str) -> Result<(), ApiError> {
     let keys: Vec<String> = self
-      .list_all(&prefix)
+      .list_all(prefix)
       .await?
       .into_iter()
       .map(|(key, _)| key)
@@ -1039,7 +1127,7 @@ impl SyncService {
   /// manifest is the app's to write: it may be sealed, and the app must stamp
   /// it as the newest so every device takes the restored files.
   pub async fn restore_snapshot_files(
-    &self,
+    self: &Arc<Self>,
     body: &Body,
     ctx: &UserContext,
   ) -> Result<Value, ApiError> {
@@ -1049,6 +1137,7 @@ impl SyncService {
     let source = self.scope_str(ctx, &format!("snapshots/{root}{id}/"));
     self.validate_write_access(ctx, Some(&source))?;
     self.assert_change(ctx, Some(&live), Change::Edit).await?;
+    self.refuse_deleted([live.as_str()]).await?;
     let kept: Vec<String> = self
       .list_all(&format!("{source}files/"))
       .await?
@@ -1065,6 +1154,16 @@ impl SyncService {
         json!({ "code": "SNAPSHOT_NOT_FOUND" }),
       ));
     }
+    // Goes on when the client leaves: half of the files put back is neither
+    // the old profile nor the new one.
+    let sync = self.clone();
+    tokio::spawn(async move { sync.put_back(&live, &source, kept).await })
+      .await
+      .map_err(|e| ApiError::Internal(e.to_string()))?
+  }
+
+  /// `kept` from the restore point at `source` becomes the profile at `live`.
+  async fn put_back(&self, live: &str, source: &str, kept: Vec<String>) -> Result<Value, ApiError> {
     let kept_set: HashSet<&str> = kept.iter().map(String::as_str).collect();
     let stale: Vec<String> = self
       .list_all(&format!("{live}files/"))
@@ -1084,6 +1183,7 @@ impl SyncService {
       )
       .await?;
     self.delete_all(&stale).await?;
+    self.keep_deleted([live]).await?;
     written.record().await;
     log::log(
       CONTEXT,
@@ -1160,6 +1260,12 @@ impl SyncService {
       }
     }
 
+    if max_profiles == 0 {
+      // Restore points of a profile that is gone already stay until now.
+      self
+        .delete_all_under(&format!("{user_prefix}snapshots/"))
+        .await?;
+    }
     if profiles.len() <= max_profiles {
       return Ok(json!({ "deletedProfiles": [], "remaining": profiles.len() }));
     }
@@ -1167,59 +1273,20 @@ impl SyncService {
     // Newest first: the newest excess profiles go.
     profiles.sort_by_key(|profile| std::cmp::Reverse(profile.1));
     let excess = profiles.len() - max_profiles;
-    let mut deleted = Vec::new();
-    for (id, _) in profiles.iter().take(excess) {
-      let prefix = format!("{profile_prefix}{id}/");
-      let tombstone = format!("{user_prefix}tombstones/profiles/{id}");
-      let mut written = self.index.writes();
-      written.add(&format!("{prefix}manifest.json"));
-      written.add(&format!("{prefix}metadata.json"));
-      written.add(&tombstone);
-      let mut token = None;
-      loop {
-        let page = self
-          .store
-          .list_objects_v2(&ListInput {
-            prefix: Some(prefix.clone()),
-            max_keys: Some("1000".to_string()),
-            continuation_token: token.clone(),
-            delimiter: None,
-            start_after: None,
-          })
-          .await
-          .map_err(store_error)?;
-        let keys: Vec<String> = page.contents.iter().map(|o| o.key.clone()).collect();
-        if !keys.is_empty() {
-          self
-            .store
-            .delete_objects(&keys)
-            .await
-            .map_err(store_error)?;
-        }
-        token = page.next_continuation_token;
-        if token.is_none() {
-          break;
-        }
-      }
-      let record = json!({
-        "prefix": format!("profiles/{id}/"),
-        "deleted_at": time::iso_from_ms(time::now_ms()),
-        "reason": "excess_profile_cleanup",
-      });
-      self
-        .store
-        .put_object(
-          &tombstone,
-          record.to_string().into_bytes(),
-          "application/json",
-          &[],
-        )
-        .await
-        .map_err(store_error)?;
-      written.record().await;
-      deleted.push(id.clone());
-      log::log(CONTEXT, &format!("Cleaned up excess profile {id}"));
-    }
+    let excess: Vec<String> = profiles
+      .iter()
+      .take(excess)
+      .map(|(id, _)| id.clone())
+      .collect();
+    let user_prefix = user_prefix.as_str();
+    let deleted: Vec<String> = futures_util::stream::iter(excess)
+      .map(|id| async move {
+        self.remove_excess_profile(user_prefix, &id).await?;
+        Ok::<_, ApiError>(id)
+      })
+      .buffered(REMOVALS_AT_ONCE)
+      .try_collect()
+      .await?;
 
     let remaining = profiles.len() - deleted.len();
     match &self.backend {
@@ -1239,18 +1306,47 @@ impl SyncService {
     Ok(json!({ "deletedProfiles": deleted, "remaining": remaining }))
   }
 
-  // --- the plan's profile limit ----------------------------------------------
+  async fn remove_excess_profile(&self, user_prefix: &str, id: &str) -> Result<(), ApiError> {
+    let mark = format!("{user_prefix}tombstones/profiles/{id}");
+    let live = format!("{user_prefix}profiles/{id}/");
+    let mut written = self.index.writes();
+    written.add(&format!("{live}manifest.json"));
+    written.add(&format!("{live}metadata.json"));
+    written.add(&mark);
+    self.delete_all_under(&live).await?;
+    self
+      .delete_all_under(&format!("{user_prefix}snapshots/profiles/{id}/"))
+      .await?;
+    let record = json!({
+      "prefix": format!("profiles/{id}/"),
+      "deleted_at": time::iso_from_ms(time::now_ms()),
+      "reason": "excess_profile_cleanup",
+    });
+    self
+      .store
+      .put_object(
+        &mark,
+        record.to_string().into_bytes(),
+        "application/json",
+        &[],
+      )
+      .await
+      .map_err(store_error)?;
+    written.record().await;
+    log::log(CONTEXT, &format!("Cleaned up excess profile {id}"));
+    Ok(())
+  }
 
-  /// Refuses writes that would store more profiles than the plan allows. Only
-  /// a new profile counts: a stored profile keeps syncing at the limit, and
-  /// settings never count. Over the limit (after a downgrade), nothing under
-  /// `profiles/` is written until profiles are removed.
-  async fn check_profile_limit(
+  // --- which profiles an account may store -----------------------------------
+
+  /// Refuses writes that would store a profile the account may not store.
+  /// Settings never count.
+  async fn check_profiles(
     &self,
     ctx: &UserContext,
     keys: &[Option<String>],
   ) -> Result<(), ApiError> {
-    if ctx.mode != Mode::Cloud || ctx.profile_limit <= 0.0 || ctx.profile_limit.is_nan() {
+    if ctx.mode != Mode::Cloud {
       return Ok(());
     }
     let mut written = HashSet::new();
@@ -1260,6 +1356,22 @@ impl SyncService {
       }
     }
     if written.is_empty() {
+      return Ok(());
+    }
+    self.check_profile_limit(ctx, &written).await?;
+    self.admit_new_profiles(ctx, &written).await
+  }
+
+  /// Refuses more profiles than the plan allows. Only a new profile counts: a
+  /// stored profile keeps syncing at the limit. Over the limit (after a
+  /// downgrade), nothing under `profiles/` is written until profiles are
+  /// removed.
+  async fn check_profile_limit(
+    &self,
+    ctx: &UserContext,
+    written: &HashSet<String>,
+  ) -> Result<(), ApiError> {
+    if ctx.profile_limit <= 0.0 || ctx.profile_limit.is_nan() {
       return Ok(());
     }
     // Profiles seen lately and within the plan need no new listing: a sync
@@ -1283,7 +1395,7 @@ impl SyncService {
 
   async fn stored_profile_ids(&self, ctx: &UserContext) -> Result<ProfileIds, ApiError> {
     let ids = Arc::new(stored_profile_ids(self.store.as_ref(), &ctx.prefix).await?);
-    let mut known = self.stored_profiles.lock().unwrap();
+    let mut known = self.listed_profiles.lock().unwrap();
     if known.len() > STORED_PROFILES_MAX {
       known.clear();
     }
@@ -1295,7 +1407,7 @@ impl SyncService {
   }
 
   fn known_profiles(&self, prefix: &str) -> Option<ProfileIds> {
-    let known = self.stored_profiles.lock().unwrap();
+    let known = self.listed_profiles.lock().unwrap();
     let (ids, expires) = known.get(prefix)?;
     (*expires > Instant::now()).then(|| ids.clone())
   }

@@ -1,7 +1,7 @@
 use super::*;
 use crate::store::collect;
 
-const K1: &str = "k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+const K1: &str = "k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
 const K2: &str = "k2:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
 
 fn keyring(value: &str) -> Arc<Keyring> {
@@ -239,14 +239,14 @@ fn keyrings_parse_strictly() {
     "unseal",
     "",
     ",",
-    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
     "k1:AAAA",
     "k1:not base64!",
-    "k 1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-    ":AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "k 1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+    ":BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
     &format!("{K1},{K1}"),
     &format!(
-      "{}:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "{}:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
       "k".repeat(33)
     ),
   ] {
@@ -465,7 +465,7 @@ fn url_keys_match_the_zero_salt_keys_already_issued() {
   let secret = [7u8; 32];
   assert_eq!(
     derive(&secret, &[], URL_KEY_INFO),
-    derive(&secret, &[0; SALT], URL_KEY_INFO)
+    derive(&secret, &<[u8; SALT]>::default(), URL_KEY_INFO)
   );
 }
 

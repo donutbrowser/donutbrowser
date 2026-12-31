@@ -536,6 +536,70 @@ impl S3Store {
       Err(error_of(&reply))
     }
   }
+
+  /// One DeleteObjects call: the keys storage kept, with the error of one. S3
+  /// answers 200 for them too.
+  async fn delete_once(
+    &self,
+    keys: &[String],
+  ) -> Result<(Vec<String>, Option<StoreError>), StoreError> {
+    let mut xml = String::from(
+      r#"<?xml version="1.0" encoding="UTF-8"?><Delete xmlns="http://s3.amazonaws.com/doc/2006-03-01/">"#,
+    );
+    for key in keys {
+      xml.push_str("<Object><Key>");
+      xml.push_str(&xml_escape(key));
+      xml.push_str("</Key></Object>");
+    }
+    xml.push_str("<Quiet>true</Quiet></Delete>");
+    let body = xml.into_bytes();
+    let md5 = base64::engine::general_purpose::STANDARD.encode(Md5::digest(&body));
+    let headers = [
+      ("content-md5".to_string(), md5),
+      ("content-type".to_string(), "application/xml".to_string()),
+    ];
+    let path = self.location.bucket_path();
+    let reply = self
+      .expect_success(
+        Method::POST,
+        &path,
+        &[("delete".to_string(), String::new())],
+        &headers,
+        &body,
+      )
+      .await?;
+    failed_deletes(&reply.body)
+  }
+}
+
+/// A DeleteObjects reply: the keys that are still there, and why the first is.
+fn failed_deletes(body: &[u8]) -> Result<(Vec<String>, Option<StoreError>), StoreError> {
+  let text = std::str::from_utf8(body)
+    .map_err(|e| StoreError::Transport(format!("DeleteObjects reply is not UTF-8: {e}")))?;
+  if text.trim().is_empty() {
+    return Ok((Vec::new(), None));
+  }
+  let text = hide_control_references(text);
+  let doc = roxmltree::Document::parse(&text)
+    .map_err(|e| StoreError::Transport(format!("DeleteObjects reply is not XML: {e}")))?;
+  let (mut keys, mut error) = (Vec::new(), None);
+  for node in doc
+    .root_element()
+    .children()
+    .filter(|node| node.is_element() && node.tag_name().name() == "Error")
+  {
+    let code = child_text(node, "Code").unwrap_or("");
+    if code == "NoSuchKey" {
+      continue;
+    }
+    keys.push(restore_controls(child_text(node, "Key").unwrap_or("")));
+    error.get_or_insert_with(|| StoreError::Service {
+      status: 500,
+      code: code.to_string(),
+      message: child_text(node, "Message").unwrap_or("").to_string(),
+    });
+  }
+  Ok((keys, error))
 }
 
 /// What a HEAD or GET says about the object.
@@ -753,32 +817,20 @@ impl Store for S3Store {
   }
 
   async fn delete_objects(&self, keys: &[String]) -> Result<(), StoreError> {
-    let mut xml = String::from(
-      r#"<?xml version="1.0" encoding="UTF-8"?><Delete xmlns="http://s3.amazonaws.com/doc/2006-03-01/">"#,
-    );
-    for key in keys {
-      xml.push_str("<Object><Key>");
-      xml.push_str(&xml_escape(key));
-      xml.push_str("</Key></Object>");
+    let mut left = keys.to_vec();
+    let mut attempt = 0;
+    loop {
+      attempt += 1;
+      let (kept, error) = self.delete_once(&left).await?;
+      let Some(error) = error else {
+        return Ok(());
+      };
+      if attempt >= MAX_ATTEMPTS {
+        return Err(error);
+      }
+      left = kept;
+      tokio::time::sleep(RETRY_BASE.saturating_mul(1 << attempt)).await;
     }
-    xml.push_str("<Quiet>true</Quiet></Delete>");
-    let body = xml.into_bytes();
-    let md5 = base64::engine::general_purpose::STANDARD.encode(Md5::digest(&body));
-    let headers = [
-      ("content-md5".to_string(), md5),
-      ("content-type".to_string(), "application/xml".to_string()),
-    ];
-    let path = self.location.bucket_path();
-    self
-      .expect_success(
-        Method::POST,
-        &path,
-        &[("delete".to_string(), String::new())],
-        &headers,
-        &body,
-      )
-      .await
-      .map(|_| ())
   }
 
   async fn copy_object_with(
@@ -1090,6 +1142,20 @@ impl Store for S3Store {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_delete_reply_names_the_objects_that_are_still_there() {
+    let none =
+      br#"<?xml version="1.0"?><DeleteResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"/>"#;
+    let (keys, error) = failed_deletes(none).unwrap();
+    assert!(keys.is_empty() && error.is_none());
+    let two = br#"<DeleteResult><Deleted><Key>a</Key></Deleted>
+      <Error><Key>b&amp;c</Key><Code>InternalError</Code><Message>incident</Message></Error>
+      <Error><Key>gone</Key><Code>NoSuchKey</Code></Error></DeleteResult>"#;
+    let (keys, error) = failed_deletes(two).unwrap();
+    assert_eq!(keys, ["b&c"]);
+    assert_eq!(error.unwrap().code(), Some("InternalError"));
+  }
 
   #[test]
   fn path_style_and_virtual_hosts() {
