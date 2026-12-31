@@ -1,6 +1,127 @@
 # Changelog
 
 
+## v0.39.0 (2026-12-31)
+
+### Features
+
+- agent, grid, chains
+- credits in the SDKs
+- clean up deleted files
+- alerts, translation UI
+- page translation engine
+- profiles from a table
+- shared exit IP warning
+- opened tabs, site check
+- agent drag, safer reads
+- rules for team members
+- quic through the proxy
+- team rules in sync
+- faster sync, team locks
+- checked sync writes
+- sync change index
+- follow manifest objects
+- hold at a point
+- rich profile notes
+- app icon badges
+- more palette commands
+- livelier rail logo
+- smarter issue triage
+- Windows ARM64 support
+
+### Bug Fixes
+
+- secrets per credential
+- stale group after a move
+- waits end on a dialog
+- settings edit under lock
+- clip scripts
+- patched zbus 5.19.1
+- keep terms acceptance
+- plainer app copy
+- lost launch clicks
+- silent audio freeze
+- unpack off the runtime
+- name unreadable profiles
+- keep proxy on clock jump
+- clip mock requests
+- false template log
+- lossless profile sync
+- sync server overload
+- keep terms on update
+- end the pull loop
+- list framed controls
+- keep agent requests
+- scratch browser OS
+- typing after navigation
+- press_key modifier case
+- remote wait after upload
+- scratch browser profile
+- announce VPN changes
+- keep newly synced files
+
+### Refactoring
+
+- drop unused command
+- narrow exports
+
+### Documentation
+
+- shorter README
+- translation, licenses
+- shared exit module
+- drop duplicate rules
+- quic sessions in map
+- allow push
+- download dropdowns
+- update CHANGELOG.md and README.md for v0.38.0 [skip ci] (#738)
+- install per system
+
+### Maintenance
+
+- chore: version bump
+- ci: approved release notes
+- test: agent, grid and chains
+- ci: complete release files
+- ci: actionlint knows queue
+- ci: keep every run on main
+- ci: exempt the owner
+- ci: contributor agreement
+- test: short path on the disk
+- test: sessions on the disk
+- test: ask again at app start
+- chore: drop zbus exception
+- test: launch a table profile
+- build: one Windows manifest
+- test: parse shared exit error
+- test: wait for the card
+- test: keep display awake
+- chore: update dependencies
+- test: match removed parts
+- test: class folder command
+- test: cover team rules
+- chore: ui polish
+- chore: update dependencies
+- test: steady welcome layout
+- chore: update dependencies
+- ci: attach MCP tool list
+- chore: update licenses
+- ci: cache Docker only on main
+- ci: lint triage file changes
+- ci: scope release notes token
+- ci: scan sync deps on release
+- ci: fix PR change filter
+- ci: skip nightly for docs
+- ci: drop duplicate main runs
+- chore: newer dependencies
+- chore: update dependencies
+- chore: update flake.nix for v0.38.0 [skip ci] (#739)
+
+### Other
+
+- style: fix lint warnings
+
+
 ## v0.38.0 (2026-12-12)
 
 ### Features

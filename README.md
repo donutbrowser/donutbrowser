@@ -52,7 +52,7 @@ The [install guide](https://donutbrowser.com/docs/install) has the portable copy
 <summary>All files</summary>
 
 <!-- downloads-version-start -->
-Version 0.38.0. Check a download against [SHA256SUMS.txt](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/SHA256SUMS.txt).
+Version 0.39.0. Check a download against [SHA256SUMS.txt](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/SHA256SUMS.txt).
 <!-- downloads-version-end -->
 
 macOS:
@@ -60,16 +60,16 @@ macOS:
 <!-- downloads-macos-start -->
 | Package | Apple Silicon |
 |---|---|
-| DMG | [Donut_0.38.0_aarch64.dmg](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.dmg) |
+| DMG | [Donut_0.39.0_aarch64.dmg](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_aarch64.dmg) |
 <!-- downloads-macos-end -->
 
 Windows:
 
 <!-- downloads-windows-start -->
-| Package | x64 |
-|---|---|
-| Installer | [Donut_0.38.0_x64-setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x64-setup.exe) |
-| Portable | [Donut_0.38.0_x64-portable.zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x64-portable.zip) |
+| Package | x64 | ARM64 |
+|---|---|---|
+| Installer | [Donut_0.39.0_x64-setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_x64-setup.exe) | [Donut_0.39.0_arm64-setup.exe](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_arm64-setup.exe) |
+| Portable | [Donut_0.39.0_x64-portable.zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_x64-portable.zip) | [Donut_0.39.0_arm64-portable.zip](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_arm64-portable.zip) |
 <!-- downloads-windows-end -->
 
 Linux:
@@ -77,11 +77,11 @@ Linux:
 <!-- downloads-linux-start -->
 | Package | x64 | ARM64 |
 |---|---|---|
-| deb | [Donut_0.38.0_amd64.deb](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.deb) | [Donut_0.38.0_arm64.deb](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_arm64.deb) |
-| rpm | [Donut-0.38.0-1.x86_64.rpm](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut-0.38.0-1.x86_64.rpm) | [Donut-0.38.0-1.aarch64.rpm](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut-0.38.0-1.aarch64.rpm) |
-| AppImage | [Donut_0.38.0_amd64.AppImage](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.AppImage) | [Donut_0.38.0_aarch64.AppImage](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.AppImage) |
-| Flatpak | [Donut_0.38.0_x86_64.flatpak](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_x86_64.flatpak) |  |
-| Snap | [Donut_0.38.0_amd64.snap](https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.snap) |  |
+| deb | [Donut_0.39.0_amd64.deb](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_amd64.deb) | [Donut_0.39.0_arm64.deb](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_arm64.deb) |
+| rpm | [Donut-0.39.0-1.x86_64.rpm](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut-0.39.0-1.x86_64.rpm) | [Donut-0.39.0-1.aarch64.rpm](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut-0.39.0-1.aarch64.rpm) |
+| AppImage | [Donut_0.39.0_amd64.AppImage](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_amd64.AppImage) | [Donut_0.39.0_aarch64.AppImage](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_aarch64.AppImage) |
+| Flatpak | [Donut_0.39.0_x86_64.flatpak](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_x86_64.flatpak) | [Donut_0.39.0_aarch64.flatpak](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_aarch64.flatpak) |
+| Snap | [Donut_0.39.0_amd64.snap](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_amd64.snap) | [Donut_0.39.0_arm64.snap](https://github.com/donutbrowser/donutbrowser/releases/download/v0.39.0/Donut_0.39.0_arm64.snap) |
 <!-- downloads-linux-end -->
 
 </details>
