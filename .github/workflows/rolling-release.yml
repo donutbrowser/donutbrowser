@@ -522,14 +522,25 @@ jobs:
           gh release delete nightly --yes 2>/dev/null || true
           gh auth setup-git
           git push --delete origin nightly 2>/dev/null || true
+          # gh makes no release for a tag that only this checkout has.
+          git tag -d nightly 2>/dev/null || true
 
-          # Create new rolling nightly release with all assets
-          gh release create nightly \
-            "${files[@]/#/$ASSETS_DIR/}" \
-            "$ASSETS_DIR"/SHA256SUMS.txt \
-            --title "Donut Browser Nightly" \
-            --notes-file /tmp/nightly-notes.md \
-            --prerelease
+          # Create new rolling nightly release with all assets. The old one is
+          # gone, so one failed upload must not leave the project without any.
+          for attempt in 1 2 3; do
+            if gh release create nightly \
+              "${files[@]/#/$ASSETS_DIR/}" \
+              "$ASSETS_DIR"/SHA256SUMS.txt \
+              --title "Donut Browser Nightly" \
+              --notes-file /tmp/nightly-notes.md \
+              --prerelease; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed."
+            gh release delete nightly --yes --cleanup-tag 2>/dev/null || true
+            sleep 30
+          done
+          exit 1
 
   deploy-website:
     if: github.repository == 'donutbrowser/donutbrowser'
