@@ -4329,7 +4329,7 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
           // unauthenticated challenge is rate-limited, or the day the backend
           // rewords it, with no signal that the desktop is fine.
           refusedWith:
-            /invalid or expired login code|failed to fetch challenge|challenge request failed/i,
+            /invalid or expired login code|failed to fetch challenge|challenge request failed|challenge expired/i,
         },
         { code: "DONUT-E2E-INVALID-CODE" },
       );

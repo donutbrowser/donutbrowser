@@ -718,6 +718,10 @@ test("what another device made runs here only after a yes", async () => {
     assert.equal(await ask(plan()), "DESKTOP_ASKS_FIRST", "no stays no");
     assert.deepEqual(await app.invoke("list_foreign_plans"), []);
 
+    // Donut makes the key that signs in the background. This cloud lists no
+    // recipes, so a yes from before the key would never be signed.
+    await until(app, "the signing key", () => cloud.account.signsWith);
+
     // Another content is another question. Yes counts for exactly that.
     const changed = [{ type: "navigate", url: "https://example.com/balance" }];
     const recipe = { id, name: "Balance", steps: changed };
