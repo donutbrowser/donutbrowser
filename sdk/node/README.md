@@ -10,7 +10,7 @@ Both talk to the local API of the Donut app on the same computer. They need Node
 2. In Donut, open Integrations > Local API, turn on "Enable local API server" and copy the token.
 3. Put the token into the environment as `DONUT_API_KEY`.
 
-You can list, create and change profiles and proxies on every plan. To start a browser from the command or from code, you need Pro, Team or Enterprise. Tasks for Donut's agent cost credits. See the [prices](https://donutbrowser.com/pricing).
+You can list, create and change profiles and proxies on every plan. To start a browser from the command or from code, you need Pro, Team or Enterprise. Tasks for Donut's agent need Solo or higher and cost credits. See the [prices](https://donutbrowser.com/pricing).
 
 ## The donut command
 

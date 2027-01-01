@@ -11,7 +11,7 @@ Ask for all of this in one message, then wait:
 1. Install Donut Browser (https://donutbrowser.com/docs/install.md), open it and accept the terms of Wayfern, its browser engine.
 2. Open Integrations > Local API, turn on "Enable local API server" and copy the token.
 3. Put the token into the environment as DONUT_API_KEY, or run `donut key - < file`. Never print the token.
-4. To start browsers: buy Pro, Team or Enterprise. To give tasks to Donut's agent: sign in to Donut. Tasks cost credits.
+4. To start browsers: buy Pro, Team or Enterprise. To give tasks to Donut's agent: Solo or higher. Tasks cost credits.
 
 ## Check the setup
 

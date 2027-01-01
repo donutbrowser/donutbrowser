@@ -50,6 +50,7 @@ async function planItems(): Promise<Item[]> {
     free?: { left?: number } | null;
   };
   const signedIn = status === 200 && typeof plan === "string";
+  const paid = signedIn && plan.toLowerCase() !== "free";
   const drives = signedIn && DRIVES_BROWSERS.has(plan.toLowerCase());
   return [
     {
@@ -63,10 +64,10 @@ async function planItems(): Promise<Item[]> {
     {
       name: "Tasks for Donut's agent",
       required: false,
-      ok: signedIn,
-      detail: signedIn
+      ok: paid,
+      detail: paid
         ? `Plan: ${plan}, ${(left ?? 0) + (free?.left ?? 0)} credits left`
-        : "Needs an account and credits. The person signs in to Donut",
+        : "Needs Solo or higher, and credits. Only the person can buy a plan: https://donutbrowser.com/pricing",
     },
   ];
 }

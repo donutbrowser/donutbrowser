@@ -1,6 +1,6 @@
 {
   "name": "donutbrowser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The donut command and the Node.js client of Donut Browser, an open-source anti-detect browser: start browser profiles with their own fingerprint, cookies and proxy from scripts and coding agents",
   "license": "AGPL-3.0",
   "type": "module",

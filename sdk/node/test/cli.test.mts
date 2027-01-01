@@ -258,7 +258,7 @@ test("a plan that cannot start browsers does not fail the check", async () => {
   const { code, out } = await donut(["check"]);
   assert.equal(code, 0);
   assert.match(out, /missing {2}Start and drive browsers: Needs Pro/);
-  assert.match(out, /ok {7}Tasks for Donut's agent: Plan: free, 60 credits left/);
+  assert.match(out, /missing {2}Tasks for Donut's agent: Needs Solo/);
 });
 
 test("a saved key is private and used when the environment has none", async () => {
