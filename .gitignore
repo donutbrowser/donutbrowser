@@ -57,7 +57,6 @@ yarn-error.log*
 # claude
 .claude/
 # Claude Code session-recovery runtime state
-HANDOFF.md
 .claude/settings.local.json
 .claude/rate-limit-state.json
 .claude/stop-failure-events.jsonl
