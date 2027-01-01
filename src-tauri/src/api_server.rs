@@ -5854,7 +5854,7 @@ const API_CALLER: crate::agent_tasks::given::Caller<'static> = crate::agent_task
     (status = 200, description = "The task started: `task_id`, `state`, `profiles` (their number) and `most_credits` when set", body = Object),
     (status = 400, description = "Empty task, no profiles or more than one way to name them, bad columns or address, or `most_credits` under 1 for each profile"),
     (status = 401, description = "Unauthorized"),
-    (status = 402, description = "The account may not connect other agents (`code` AGENT_TASKS_REQUIRES_PLAN), or no credits left (`code` NO_CREDITS, or FREE_CREDITS_BLOCKED, FREE_CREDITS_OTHER_ACCOUNT, FREE_CREDITS_NETWORK_LIMIT or FREE_CREDITS_UPDATE_BROWSER, with `buy_url`)"),
+    (status = 402, description = "The account has no paid plan (`code` AGENT_TASKS_REQUIRES_PLAN), or no credits left (`code` NO_CREDITS, or FREE_CREDITS_BLOCKED, FREE_CREDITS_OTHER_ACCOUNT, FREE_CREDITS_NETWORK_LIMIT or FREE_CREDITS_UPDATE_BROWSER, with `buy_url`)"),
     (status = 403, description = "The team's rules refuse a profile, or `act_without_asking` was set: over this API only the person approves"),
     (status = 404, description = "A profile does not exist"),
     (status = 409, description = "Donut's agent or a connected agent works in a profile, the person paused the agents or took a profile over, or a browser is too old for the agent (`code` AGENT_UPDATE_BROWSER, with `profile_ids`)"),

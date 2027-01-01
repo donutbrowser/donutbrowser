@@ -610,6 +610,8 @@ after the result when the result has none.
   the pages then show remote hours.
 - A refusal of work that spends credits goes through `showSpendError`, whose
   toast has the way to buy.
+- A free account gives tasks to the agent in the app and over MCP, never over the
+  local API (`plan_allows` in `agent_tasks/given.rs`).
 - One accent, the theme's `primary` (`--tone-1`): the agent's share, what is
   left of the balance. `--tone-2` to `-6` are steps of the theme's
   foreground (`getDerivedThemeColors`, the same mixes in globals.css). Data

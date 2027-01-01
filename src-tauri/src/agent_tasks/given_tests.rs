@@ -340,11 +340,14 @@ fn one_way_to_name_the_profiles() {
 }
 
 #[test]
-fn solo_may_give_tasks_and_free_may_not() {
-  let plan = |remote_control: bool| -> crate::cloud_auth::Entitlements {
-    serde_json::from_value(json!({ "agent": true, "remoteControl": remote_control })).unwrap()
+fn a_paid_plan_gives_tasks_over_the_local_api_and_free_does_not() {
+  // Each account has the agent and remote control, so only `active` tells them
+  // apart.
+  let account = |active: bool| -> crate::cloud_auth::Entitlements {
+    serde_json::from_value(json!({ "active": active, "agent": true, "remoteControl": true }))
+      .unwrap()
   };
-  assert!(plan_allows(Some(&plan(true))));
-  assert!(!plan_allows(Some(&plan(false))));
+  assert!(plan_allows(Some(&account(true))));
+  assert!(!plan_allows(Some(&account(false))));
   assert!(!plan_allows(None));
 }

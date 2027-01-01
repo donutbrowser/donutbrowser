@@ -202,13 +202,13 @@ pub struct AnswerTask {
   pub approve: Option<bool>,
 }
 
-/// Whether a plan may give tasks from outside the app: the plans that connect
-/// other agents. Credits pay for the task, so browser automation is not asked.
+/// Whether an account may give tasks over the local API: every paid plan, since
+/// credits pay for the task. A free account gives them in the app or over MCP.
 pub fn plan_allows(entitlements: Option<&crate::cloud_auth::Entitlements>) -> bool {
-  entitlements.is_some_and(|e| e.agent && e.remote_control)
+  entitlements.is_some_and(|e| e.agent && e.active)
 }
 
-/// The plan check of the local API. Over MCP the cloud has made it already.
+/// The plan check of the local API. MCP has none of its own.
 pub async fn check_plan() -> Result<(), Refusal> {
   #[cfg(feature = "e2e")]
   if super::mock::active() {
@@ -220,7 +220,7 @@ pub async fn check_plan() -> Result<(), Refusal> {
   }
   Err(Refusal::new(
     "AGENT_TASKS_REQUIRES_PLAN",
-    "This account cannot give tasks from outside the app.",
+    "Tasks over the local API need Solo or higher. On Free, the person gives the task in Donut, or an agent gives it over MCP.",
   ))
 }
 
