@@ -347,14 +347,22 @@ for (const args of [
 test("init writes the skill and keeps a file that a person changed", async () => {
   assert.equal((await donut(["init"])).code, 0);
   assert.equal((await donut(["init"])).code, 0);
-  writeFileSync(
-    join(home, ".claude", "skills", "donut-browser", "SKILL.md"),
-    "mine",
-  );
+  const file = join(home, ".claude", "skills", "donut-browser", "SKILL.md");
+  writeFileSync(file, "mine");
   const { code, err } = await donut(["init"]);
   assert.equal(code, 1);
   assert.match(err, /--force/);
+  assert.equal(readFileSync(file, "utf8"), "mine");
   assert.equal((await donut(["init", "--force"])).code, 0);
+  assert.notEqual(readFileSync(file, "utf8"), "mine");
+});
+
+test("the key never goes to another host through the port", async () => {
+  const { code, err } = await donut(["profiles"], "", {
+    DONUT_API_PORT: "80@example.com",
+  });
+  assert.equal(code, 1);
+  assert.match(err, /DONUT_API_PORT is not a port number/);
 });
 
 test("a reader that stops early is no error", {

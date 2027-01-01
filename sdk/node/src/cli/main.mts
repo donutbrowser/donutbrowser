@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** The `donut` command. It never asks a question: a missing value is an error that names the option. */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { type ParseArgsConfig, parseArgs } from "node:util";
@@ -330,18 +330,18 @@ function init(args: string[]): void {
   const base = values.global ? homedir() : process.cwd();
   const written = [".claude", ".agents"].map((folder) => {
     const file = join(base, folder, "skills", "donut-browser", "SKILL.md");
-    if (
-      existsSync(file) &&
-      readFileSync(file, "utf8") !== skill &&
-      !values.force
-    ) {
-      throw new CliError(
-        `${file} has other content.`,
-        "To replace it, run: donut init --force",
-      );
-    }
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, skill);
+    try {
+      writeFileSync(file, skill, { flag: values.force ? "w" : "wx" });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if (readFileSync(file, "utf8") !== skill) {
+        throw new CliError(
+          `${file} has other content.`,
+          "To replace it, run: donut init --force",
+        );
+      }
+    }
     return file;
   });
   print({ written });

@@ -25,21 +25,30 @@ export interface Answer {
   retryAfter: string | null;
 }
 
-export const baseUrl = (): string =>
-  `http://127.0.0.1:${process.env.DONUT_API_PORT ?? DEFAULT_PORT}`;
+/** The key goes to this address, so nothing but a number may follow the host. */
+export function baseUrl(): string {
+  const port = process.env.DONUT_API_PORT ?? DEFAULT_PORT;
+  if (!/^\d{1,5}$/.test(port)) {
+    throw new CliError(
+      `DONUT_API_PORT is not a port number: ${port}`,
+      "Set it to the port in Donut under Integrations > Local API.",
+    );
+  }
+  return `http://127.0.0.1:${port}`;
+}
 
 const NOT_REACHABLE =
   "Ask the person to open Donut, go to Integrations > Local API and turn on " +
   '"Enable local API server". With another port there, set DONUT_API_PORT.';
 
 const FIXES: Readonly<Record<number, string>> = {
-  400: `Compare the request with ${baseUrl()}/openapi.json.`,
+  400: "Compare the request with: donut api GET /openapi.json",
   401: "Set DONUT_API_KEY, or run: donut key - < file. The token is in Donut under Integrations > Local API.",
   402: "Do not repeat this. The plan does not include it, or no credits are left: https://donutbrowser.com/pricing",
   403: "Ask the person to open Donut and accept the terms, or to sign in when this needs an account.",
   404: "Check the ID, the group or the tag, and that the profile runs when the call needs its page. List the profiles with: donut profiles",
   409: "Another person, agent or browser uses the profile. Choose another one or wait.",
-  422: `Compare the request with ${baseUrl()}/openapi.json.`,
+  422: "Compare the request with: donut api GET /openapi.json",
   429: "Wait before the next call.",
 };
 
@@ -54,10 +63,11 @@ export async function request(
   if (key) headers.Authorization = `Bearer ${key}`;
   if (payload !== undefined) headers["Content-Type"] = "application/json";
 
+  const base = baseUrl();
   let response: Response;
   let text: string;
   try {
-    response = await fetch(baseUrl() + path, {
+    response = await fetch(base + path, {
       method,
       headers,
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -65,7 +75,7 @@ export async function request(
     });
     text = await response.text();
   } catch {
-    throw new CliError(`No answer from Donut at ${baseUrl()}.`, NOT_REACHABLE);
+    throw new CliError(`No answer from Donut at ${base}.`, NOT_REACHABLE);
   }
   let body: unknown = text === "" ? null : text;
   try {
