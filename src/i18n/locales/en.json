@@ -1363,7 +1363,11 @@
     "setupProfileListenersFailed": "The profile list cannot update by itself: {{error}}",
     "loadProxiesFailed": "Could not load proxies: {{error}}",
     "loadVpnConfigsFailed": "Could not load VPN configs: {{error}}",
-    "setProfilePasswordFailed": "Could not set profile password: {{error}}"
+    "setProfilePasswordFailed": "Could not set profile password: {{error}}",
+    "wayfernNeedsUpdate": "Wayfern needs an update",
+    "downloadWayfern": "Download Wayfern",
+    "seeLimits": "See the limits",
+    "openWayfernTerms": "Open the terms"
   },
   "fingerprint": {
     "osLabel": "Operating system fingerprint",
@@ -2614,7 +2618,8 @@
     "importSourceBrowserRunning": "Close {{browser}} first, or choose to import anyway",
     "wayfernFingerprintApplyFailed": "Could not apply this profile's fingerprint, so the browser was not started. {{detail}}",
     "wayfernFingerprintGenerationFailed": "Could not create a fingerprint for this profile. {{detail}}",
-    "wayfernGenerationLimitReached": "Temporary fingerprint generation limit reached. Try again later.",
+    "wayfernGenerationLimitReached": "New profiles are paused, because too many were created in a short time. Your existing profiles keep working. On a paid plan the pause ends within 24 hours, and support can end it sooner: choose {{feedback}}. On Free the first pause is 24 hours, and later ones are longer.",
+    "newProfilesPaused": "New profiles are paused, because too many were created in a short time. The pause ends in about {{time}}. Your existing profiles keep working. On a paid plan, support can end the pause sooner: choose {{feedback}}.",
     "wayfernCrossOsRequiresPlan": "This profile runs as {{detail}}, and this computer runs another operating system. Opening it here needs a Pro or Team plan.",
     "wayfernCrossOsPrimaryDevice": "This profile runs as {{detail}}. Profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again.",
     "wayfernIdentityRefused": "The browser could not open this profile and was closed. {{detail}}",
@@ -2637,7 +2642,7 @@
     "profileImportUnsafeArchive": "This archive tries to write outside the profile folder, so it was refused.",
     "recordingAlreadyRunning": "A recording is already running. Stop it before starting another.",
     "profileNotRunning": "This profile's browser is not running. Start it first.",
-    "browserUpdateRequired": "Update the browser to start this profile.",
+    "browserUpdateRequired": "Wayfern, the browser that opens your profiles, needs a newer version, and Donut could not download it. Check your internet connection and free disk space, then choose {{new}} > {{advanced}} > {{download}}.",
     "recordingFailed": "The recording could not be started. {{detail}}",
     "mcpRemoteRequiresSignIn": "Sign in to your Donut account before enabling remote control.",
     "mcpRemoteUnauthorized": "Donut cloud refused this device's credentials. Sign out and sign in again.",
@@ -3284,8 +3289,7 @@
     "description": "Browser automation and profiles for another operating system run only on your primary device. Sign out of Donut Browser on your other computers, then try again."
   },
   "profileGenerationLimit": {
-    "title": "Profile limit reached",
-    "description": "Your plan limits how many profiles you can create in a period. You can create more soon."
+    "title": "Profile limit reached"
   },
   "wayfernConfigDialog": {
     "titleView": "View fingerprint: {{name}} ({{browser}})",

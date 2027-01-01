@@ -649,6 +649,7 @@ export const commandCoverage = {
       "dismiss_update_notification",
       "complete_browser_update_with_auto_update",
       "wayfern_manager::update_browser_for_agent",
+      "wayfern_manager::download_current_wayfern",
       "check_for_app_updates",
       "check_for_app_updates_manual",
       "download_and_prepare_app_update",

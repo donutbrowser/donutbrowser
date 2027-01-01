@@ -160,6 +160,7 @@ import {
   getEntitlements,
   isTeamLauncher,
 } from "@/lib/entitlements";
+import { errorHelp } from "@/lib/error-help";
 import { stepInterfaceZoom } from "@/lib/interface-zoom";
 import { lazyNamed, preloadLazyChunks } from "@/lib/lazy-named";
 import { askAboutOpenRestorePoints } from "@/lib/open-restore-points";
@@ -2218,10 +2219,11 @@ export default function Home() {
           const canAsk =
             parsed?.code === "PROFILE_LOCKED_BY_MEMBER" &&
             parsed.params?.canRequest === "true";
+          const { reason, ...help } = errorHelp(t, err, id);
           showErrorToast(
             t("errors.launchBrowserFailed", {
               name: profile.name,
-              error: translateBackendError(t, err),
+              error: reason,
             }),
             canAsk
               ? {
@@ -2234,7 +2236,7 @@ export default function Home() {
                     },
                   },
                 }
-              : undefined,
+              : help.action && { id, ...help },
           );
         }
         throw err;
@@ -2963,12 +2965,11 @@ export default function Home() {
           showSuccessToast(t("profiles.duplicated", { name: made.copy.name }));
         }
       } catch (error) {
-        showErrorToast(
-          t("errors.cloneProfileFailed", {
-            error: translateBackendError(t, error),
-          }),
-          { id: job.id },
-        );
+        const { reason, ...help } = errorHelp(t, error, job.id);
+        showErrorToast(t("errors.cloneProfileFailed", { error: reason }), {
+          id: job.id,
+          ...help,
+        });
       }
     },
     [t],
@@ -3246,16 +3247,12 @@ export default function Home() {
         });
       });
 
-      unlistenGenerationLimit = await listen(
+      unlistenGenerationLimit = await listen<{ error: string }>(
         "profile-generation-limit-reached",
-        () => {
-          showToast({
-            id: "profile-generation-limit-reached",
-            type: "error",
-            title: t("profileGenerationLimit.title"),
-            description: t("profileGenerationLimit.description"),
-            duration: 15000,
-          });
+        ({ payload }) => {
+          const id = "profile-generation-limit-reached";
+          const { reason, ...help } = errorHelp(t, payload.error, id);
+          showToast({ id, type: "error", title: reason, ...help });
         },
       );
 

@@ -2186,7 +2186,7 @@ async fn create_profile(
     Err(e) => {
       let (status, body) = manager_error_response(e);
       if status == StatusCode::TOO_MANY_REQUESTS {
-        let _ = crate::events::emit_empty("profile-generation-limit-reached");
+        crate::wayfern_manager::announce_creation_limit(&body);
       }
       log::warn!(
         "API profile create failed status={} err=\"{}\"",

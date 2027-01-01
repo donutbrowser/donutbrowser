@@ -1363,7 +1363,11 @@
     "setupProfileListenersFailed": "Danh sách hồ sơ không thể tự cập nhật: {{error}}",
     "loadProxiesFailed": "Tải proxy thất bại: {{error}}",
     "loadVpnConfigsFailed": "Tải cấu hình VPN thất bại: {{error}}",
-    "setProfilePasswordFailed": "Đặt mật khẩu hồ sơ thất bại: {{error}}"
+    "setProfilePasswordFailed": "Đặt mật khẩu hồ sơ thất bại: {{error}}",
+    "wayfernNeedsUpdate": "Wayfern cần được cập nhật",
+    "downloadWayfern": "Tải xuống Wayfern",
+    "seeLimits": "Xem giới hạn",
+    "openWayfernTerms": "Mở điều khoản"
   },
   "fingerprint": {
     "osLabel": "Vân tay hệ điều hành",
@@ -2614,7 +2618,8 @@
     "importSourceBrowserRunning": "Hãy đóng {{browser}} trước, hoặc chọn vẫn nhập",
     "wayfernFingerprintApplyFailed": "Không thể áp dụng vân tay của hồ sơ này nên trình duyệt chưa được khởi chạy. {{detail}}",
     "wayfernFingerprintGenerationFailed": "Không thể tạo vân tay cho hồ sơ này. {{detail}}",
-    "wayfernGenerationLimitReached": "Đã đạt giới hạn tạm thời về tạo vân tay. Thử lại sau.",
+    "wayfernGenerationLimitReached": "Việc tạo hồ sơ mới đang tạm dừng vì có quá nhiều hồ sơ được tạo trong thời gian ngắn. Các hồ sơ hiện có vẫn hoạt động. Với gói trả phí, thời gian tạm dừng kết thúc trong vòng 24 giờ và bộ phận hỗ trợ có thể kết thúc sớm hơn: chọn “{{feedback}}”. Với gói Free, lần tạm dừng đầu tiên là 24 giờ và các lần sau dài hơn.",
+    "newProfilesPaused": "Việc tạo hồ sơ mới đang tạm dừng vì có quá nhiều hồ sơ được tạo trong thời gian ngắn. Thời gian tạm dừng kết thúc sau khoảng {{time}}. Các hồ sơ hiện có vẫn hoạt động. Với gói trả phí, bộ phận hỗ trợ có thể kết thúc sớm hơn: chọn “{{feedback}}”.",
     "wayfernCrossOsRequiresPlan": "Hồ sơ này chạy dưới dạng {{detail}}, còn máy tính này dùng hệ điều hành khác. Để mở hồ sơ ở đây, bạn cần gói Pro hoặc Team.",
     "wayfernCrossOsPrimaryDevice": "Hồ sơ này chạy dưới dạng {{detail}}. Hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất Donut Browser trên các máy tính khác, rồi thử lại.",
     "wayfernIdentityRefused": "Trình duyệt không mở được hồ sơ này nên đã bị đóng. {{detail}}",
@@ -2637,7 +2642,7 @@
     "profileImportUnsafeArchive": "Tệp này cố ghi ra ngoài thư mục hồ sơ nên đã bị từ chối.",
     "recordingAlreadyRunning": "Đã có một bản ghi đang chạy. Hãy dừng nó trước khi bắt đầu bản mới.",
     "profileNotRunning": "Trình duyệt của hồ sơ này chưa chạy. Hãy khởi động nó trước.",
-    "browserUpdateRequired": "Hãy cập nhật trình duyệt để khởi chạy hồ sơ này.",
+    "browserUpdateRequired": "Wayfern, trình duyệt mở các hồ sơ của bạn, cần phiên bản mới hơn nhưng Donut không tải xuống được. Hãy kiểm tra kết nối internet và dung lượng đĩa trống, rồi chọn {{new}} > {{advanced}} > {{download}}.",
     "recordingFailed": "Không thể bắt đầu ghi. {{detail}}",
     "mcpRemoteRequiresSignIn": "Đăng nhập tài khoản Donut trước khi bật điều khiển từ xa.",
     "mcpRemoteUnauthorized": "Đám mây Donut đã từ chối thông tin xác thực của thiết bị này. Hãy đăng xuất rồi đăng nhập lại.",
@@ -3284,8 +3289,7 @@
     "description": "Tự động hóa trình duyệt và hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất Donut Browser trên các máy tính khác, rồi thử lại."
   },
   "profileGenerationLimit": {
-    "title": "Đã đạt giới hạn hồ sơ",
-    "description": "Gói của bạn giới hạn số hồ sơ được tạo trong một khoảng thời gian. Bạn sẽ sớm tạo thêm được."
+    "title": "Đã đạt giới hạn hồ sơ"
   },
   "wayfernConfigDialog": {
     "titleView": "Xem vân tay: {{name}} ({{browser}})",

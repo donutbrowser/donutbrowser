@@ -328,6 +328,15 @@ impl WayfernTermsManager {
     terms_version(DownloadedBrowsersRegistry::instance().get_downloaded_versions("wayfern"))
   }
 
+  /// The refusal of a download while the terms of the installed Wayfern wait
+  /// for an answer.
+  pub fn refuse_download(&self) -> Result<(), String> {
+    if self.is_supported_wayfern_downloaded() && !self.is_terms_accepted() {
+      return Err(crate::backend_error("WAYFERN_TERMS_REQUIRED"));
+    }
+    Ok(())
+  }
+
   /// Whether a Wayfern this app starts is downloaded. Only such a build asks
   /// for the terms, so only then do the terms hold back downloads.
   pub fn is_supported_wayfern_downloaded(&self) -> bool {

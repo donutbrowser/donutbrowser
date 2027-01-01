@@ -9212,6 +9212,31 @@ test("the create dialog warns past a soft allowance, holds at a hard one, and ne
       assert.equal((await stepper()).more, true);
       await closeDialog();
 
+      // New profiles are paused: the wait is in hours, and the limits are one
+      // click away.
+      await stubCommand(app, "plugin:opener|open_url", null);
+      await stubCommand(app, "get_profile_creation_allowance", {
+        retry_after_secs: 82_800,
+        remaining: 0,
+      });
+      await openProfileCreation(app);
+      await app.waitForText(
+        en.backendErrors.newProfilesPaused
+          .replace("{{time}}", "23 hours")
+          .replace("{{feedback}}", en.rail.more.feedback),
+      );
+      await app.capture("profile-create-paused");
+      await app.clickTextIn('[data-slot="hourly-limit"]', en.errors.seeLimits, {
+        roles: ["button"],
+      });
+      assert.equal(
+        await app.execute(
+          `return window.__donutStubbedCalls.find((call) => call.command === "plugin:opener|open_url")?.payload?.url;`,
+        ),
+        "https://donutbrowser.com/docs/profiles/",
+      );
+      await closeDialog();
+
       // Three left: the stepper stops at three and says why.
       await stubCommand(app, "get_profile_creation_allowance", {
         retry_after_secs: null,
@@ -9265,6 +9290,119 @@ test("the create dialog warns past a soft allowance, holds at a hard one, and ne
       );
       await app.capture("profile-create-count-cap");
       await closeDialog();
+    },
+    { seedDownloadedBrowser: true },
+  );
+});
+
+test("an error that needs a newer Wayfern offers its download, and a pause says when it ends", async () => {
+  await withApp(
+    "ui-error-help",
+    async (app) => {
+      await app.invoke("dismiss_window_resize_warning");
+      const profile = await createUiProfile(app, "Needs Wayfern");
+      const coded = (code, params) => ({
+        __error: JSON.stringify({ code, params }),
+      });
+      const calls = (command) =>
+        app.execute(
+          `return (window.__donutStubbedCalls ?? []).filter((call) => call.command === arguments[0]).length;`,
+          [command],
+        );
+      const toast = async (title) => {
+        await app.waitForText(title);
+        return app.execute(
+          `return [...document.querySelectorAll('[data-slot="toast"]')].find((node) => node.innerText.includes(arguments[0]))?.innerText ?? "";`,
+          [title],
+        );
+      };
+      const pressInToast = (label) =>
+        app.clickTextIn('[data-slot="toast"]', label, { roles: ["button"] });
+      const steps = [
+        en.header.newProfile,
+        en.createProfile.advancedOptions,
+        en.common.buttons.download,
+      ].join(" > ");
+
+      // A launch: the message names Wayfern and starts its download.
+      await stubCommand(
+        app,
+        "launch_browser_profile",
+        coded("BROWSER_UPDATE_REQUIRED"),
+      );
+      await stubCommand(app, "download_current_wayfern", TEST_BROWSER_VERSION);
+      const control = `[data-launch-control="${profile.id}"]`;
+      await app.waitFor(
+        () =>
+          app.execute(`return Boolean(document.querySelector(arguments[0]));`, [
+            control,
+          ]),
+        { description: "launch control" },
+      );
+      await app.clickSelector(control);
+      const launchFailed = await toast(
+        en.errors.launchBrowserFailed
+          .replace("{{name}}", profile.name)
+          .replace("{{error}}", en.errors.wayfernNeedsUpdate),
+      );
+      assert.ok(launchFailed.includes(steps), launchFailed);
+      await captureBothThemes(app, "error-help-launch");
+      await pressInToast(en.errors.downloadWayfern);
+      await app.waitFor(
+        async () => (await calls("download_current_wayfern")) === 1,
+        { description: "the download from the launch message" },
+      );
+
+      // A create: the profile is made once Wayfern is there.
+      await stubCommand(app, "create_browser_profile_new", {
+        __replies: [coded("BROWSER_UPDATE_REQUIRED"), profile],
+      });
+      await openProfileCreation(app);
+      await app.fillSelector("#profile-name", "Made after the download");
+      await app.clickTextIn('[role="dialog"]', en.common.buttons.create, {
+        roles: ["button"],
+      });
+      const createFailed = await toast(
+        en.errors.createProfileFailed.replace(
+          "{{error}}",
+          en.errors.wayfernNeedsUpdate,
+        ),
+      );
+      assert.ok(createFailed.includes(en.common.buttons.edit), createFailed);
+      await pressInToast(en.errors.downloadWayfern);
+      await app.waitForText(
+        en.create.job.created.replace("{{name}}", profile.name),
+      );
+      assert.equal(await calls("download_current_wayfern"), 2);
+      assert.equal(await calls("create_browser_profile_new"), 2);
+
+      // A create over the API or MCP met the pause: the wait and the limits.
+      await stubCommand(app, "plugin:opener|open_url", null);
+      await app.invoke("plugin:event|emit", {
+        event: "profile-generation-limit-reached",
+        payload: {
+          error: JSON.stringify({
+            code: "PROFILE_GENERATION_LIMIT_REACHED",
+            params: { retryAfterSeconds: "82800" },
+          }),
+        },
+      });
+      const paused = await toast(en.profileGenerationLimit.title);
+      assert.match(paused, /about 23 hours\./);
+      await captureBothThemes(app, "error-help-paused");
+      await pressInToast(en.errors.seeLimits);
+      assert.equal(await calls("plugin:opener|open_url"), 1);
+
+      // The terms hold the download back: they open.
+      await stubCommand(
+        app,
+        "download_current_wayfern",
+        coded("WAYFERN_TERMS_REQUIRED"),
+      );
+      await app.clickSelector(control);
+      await toast(en.errors.wayfernNeedsUpdate);
+      await pressInToast(en.errors.downloadWayfern);
+      await app.waitForText(en.wayfernTerms.title);
     },
     { seedDownloadedBrowser: true },
   );

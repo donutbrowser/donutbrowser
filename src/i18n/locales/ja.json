@@ -1363,7 +1363,11 @@
     "setupProfileListenersFailed": "プロファイル一覧を自動で更新できません: {{error}}",
     "loadProxiesFailed": "プロキシの読み込みに失敗しました: {{error}}",
     "loadVpnConfigsFailed": "VPN 設定の読み込みに失敗しました: {{error}}",
-    "setProfilePasswordFailed": "プロファイルのパスワード設定に失敗しました: {{error}}"
+    "setProfilePasswordFailed": "プロファイルのパスワード設定に失敗しました: {{error}}",
+    "wayfernNeedsUpdate": "Wayfern の更新が必要です",
+    "downloadWayfern": "Wayfern をダウンロード",
+    "seeLimits": "上限を見る",
+    "openWayfernTerms": "利用規約を開く"
   },
   "fingerprint": {
     "osLabel": "オペレーティングシステムのフィンガープリント",
@@ -2614,7 +2618,8 @@
     "importSourceBrowserRunning": "先に {{browser}} を閉じるか、このままインポートを選択してください",
     "wayfernFingerprintApplyFailed": "このプロファイルのフィンガープリントを適用できなかったため、ブラウザは起動しませんでした。{{detail}}",
     "wayfernFingerprintGenerationFailed": "このプロファイルのフィンガープリントを作成できませんでした。{{detail}}",
-    "wayfernGenerationLimitReached": "一時的なフィンガープリント生成上限に達しました。しばらくしてから再度お試しください。",
+    "wayfernGenerationLimitReached": "短時間に多くのプロファイルが作成されたため、新規プロファイルの作成は一時停止中です。既存のプロファイルは引き続き使えます。有料プランでは 24 時間以内に解除されます。サポートが早めに解除することもできるので、「{{feedback}}」からご連絡ください。Free では最初の停止は 24 時間で、2 回目以降は長くなります。",
+    "newProfilesPaused": "短時間に多くのプロファイルが作成されたため、新規プロファイルの作成は一時停止中です。約 {{time}}後に解除されます。既存のプロファイルは引き続き使えます。有料プランではサポートが早めに解除できます。「{{feedback}}」からご連絡ください。",
     "wayfernCrossOsRequiresPlan": "このプロファイルは {{detail}} として動作し、このコンピューターでは別のオペレーティングシステムが動作しています。ここで開くには Pro または Team プランが必要です。",
     "wayfernCrossOsPrimaryDevice": "このプロファイルは {{detail}} として動作します。別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。他のコンピューターで Donut Browser からサインアウトしてから、もう一度お試しください。",
     "wayfernIdentityRefused": "ブラウザがこのプロファイルを開けなかったため、終了しました。{{detail}}",
@@ -2637,7 +2642,7 @@
     "profileImportUnsafeArchive": "このアーカイブはプロファイルフォルダの外に書き込もうとしたため、拒否しました。",
     "recordingAlreadyRunning": "すでに記録中です。別の記録を始める前に停止してください。",
     "profileNotRunning": "このプロファイルのブラウザは起動していません。先に起動してください。",
-    "browserUpdateRequired": "このプロファイルを起動するには、ブラウザを更新してください。",
+    "browserUpdateRequired": "プロファイルを開くブラウザ Wayfern の新しいバージョンが必要ですが、Donut はダウンロードできませんでした。インターネット接続とディスクの空き容量を確認してから、{{new}} > {{advanced}} > {{download}} を選んでください。",
     "recordingFailed": "記録を開始できませんでした。{{detail}}",
     "mcpRemoteRequiresSignIn": "リモート操作を有効にする前に Donut アカウントにサインインしてください。",
     "mcpRemoteUnauthorized": "Donut クラウドがこのデバイスの認証情報を拒否しました。サインアウトして、もう一度サインインしてください。",
@@ -3284,8 +3289,7 @@
     "description": "ブラウザの自動化と別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。他のコンピューターで Donut Browser からサインアウトしてから、もう一度お試しください。"
   },
   "profileGenerationLimit": {
-    "title": "プロファイルの上限に達しました",
-    "description": "ご利用のプランでは、一定期間に作成できるプロファイルの数に上限があります。まもなくまた作成できます。"
+    "title": "プロファイルの上限に達しました"
   },
   "wayfernConfigDialog": {
     "titleView": "フィンガープリントを表示: {{name}} ({{browser}})",

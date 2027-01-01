@@ -412,7 +412,7 @@ impl ProfileManager {
             crate::log_redaction::Plain(version),
             started.elapsed().as_millis()
           );
-          crate::wayfern_manager::update_required()
+          crate::wayfern_manager::update_failure(&e)
         })?
     } else {
       version.to_string()

@@ -3766,6 +3766,7 @@ pub fn run_with_builder(
       generate_sample_fingerprint,
       wayfern_manager::get_wayfern_screen_options,
       wayfern_manager::update_browser_for_agent,
+      wayfern_manager::download_current_wayfern,
       wayfern_manager::release_wayfern_screen_helper,
       get_profile_fingerprint,
       get_profile_groups,

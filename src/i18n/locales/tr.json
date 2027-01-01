@@ -1363,7 +1363,11 @@
     "setupProfileListenersFailed": "Profil listesi kendiliğinden güncellenemiyor: {{error}}",
     "loadProxiesFailed": "Proxy'ler yüklenemedi: {{error}}",
     "loadVpnConfigsFailed": "VPN yapılandırmaları yüklenemedi: {{error}}",
-    "setProfilePasswordFailed": "Profil parolası ayarlanamadı: {{error}}"
+    "setProfilePasswordFailed": "Profil parolası ayarlanamadı: {{error}}",
+    "wayfernNeedsUpdate": "Wayfern güncellenmeli",
+    "downloadWayfern": "Wayfern'ü indir",
+    "seeLimits": "Sınırları gör",
+    "openWayfernTerms": "Koşulları aç"
   },
   "fingerprint": {
     "osLabel": "İşletim sistemi parmak izi",
@@ -2614,7 +2618,8 @@
     "importSourceBrowserRunning": "Önce {{browser}} uygulamasını kapatın veya yine de içe aktarmayı seçin",
     "wayfernFingerprintApplyFailed": "Bu profilin parmak izi uygulanamadı, bu yüzden tarayıcı başlatılmadı. {{detail}}",
     "wayfernFingerprintGenerationFailed": "Bu profil için parmak izi oluşturulamadı. {{detail}}",
-    "wayfernGenerationLimitReached": "Geçici parmak izi oluşturma sınırına ulaşıldı. Daha sonra yeniden deneyin.",
+    "wayfernGenerationLimitReached": "Kısa sürede çok fazla profil oluşturulduğu için yeni profiller duraklatıldı. Mevcut profilleriniz çalışmaya devam eder. Ücretli planda duraklatma 24 saat içinde biter ve destek ekibi daha erken bitirebilir: “{{feedback}}” seçeneğini kullanın. Free planda ilk duraklatma 24 saattir, sonrakiler daha uzundur.",
+    "newProfilesPaused": "Kısa sürede çok fazla profil oluşturulduğu için yeni profiller duraklatıldı. Duraklatma yaklaşık {{time}} sonra biter. Mevcut profilleriniz çalışmaya devam eder. Ücretli planda destek ekibi duraklatmayı daha erken bitirebilir: “{{feedback}}” seçeneğini kullanın.",
     "wayfernCrossOsRequiresPlan": "Bu profil {{detail}} olarak çalışıyor ve bu bilgisayarda başka bir işletim sistemi var. Burada açmak için Pro veya Team planı gerekir.",
     "wayfernCrossOsPrimaryDevice": "Bu profil {{detail}} olarak çalışıyor. Başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Donut Browser oturumunu kapatın, ardından yeniden deneyin.",
     "wayfernIdentityRefused": "Tarayıcı bu profili açamadı ve kapatıldı. {{detail}}",
@@ -2637,7 +2642,7 @@
     "profileImportUnsafeArchive": "Bu arşiv profil klasörünün dışına yazmaya çalıştığı için reddedildi.",
     "recordingAlreadyRunning": "Zaten bir kayıt sürüyor. Yenisine başlamadan önce durdurun.",
     "profileNotRunning": "Bu profilin tarayıcısı çalışmıyor. Önce başlatın.",
-    "browserUpdateRequired": "Bu profili başlatmak için tarayıcıyı güncelleyin.",
+    "browserUpdateRequired": "Profillerinizi açan tarayıcı Wayfern için daha yeni bir sürüm gerekiyor, ancak Donut bunu indiremedi. İnternet bağlantınızı ve boş disk alanını kontrol edin, sonra {{new}} > {{advanced}} > {{download}} yolunu izleyin.",
     "recordingFailed": "Kayıt başlatılamadı. {{detail}}",
     "mcpRemoteRequiresSignIn": "Uzaktan kontrolü açmadan önce Donut hesabınıza giriş yapın.",
     "mcpRemoteUnauthorized": "Donut bulutu bu cihazın kimlik bilgilerini reddetti. Çıkış yapıp yeniden giriş yapın.",
@@ -3284,8 +3289,7 @@
     "description": "Tarayıcı otomasyonu ve başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda Donut Browser oturumunu kapatın, ardından yeniden deneyin."
   },
   "profileGenerationLimit": {
-    "title": "Profil sınırına ulaşıldı",
-    "description": "Planınız, belirli bir sürede oluşturabileceğiniz profil sayısını sınırlar. Yakında yenilerini oluşturabilirsiniz."
+    "title": "Profil sınırına ulaşıldı"
   },
   "wayfernConfigDialog": {
     "titleView": "Parmak izini görüntüle: {{name}} ({{browser}})",

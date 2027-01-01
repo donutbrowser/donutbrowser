@@ -4177,6 +4177,20 @@ test("the remote-control bridge refuses a signed-out desktop and stays off", asy
   );
 });
 
+test("a Wayfern download asks for the terms before it asks the network", async () => {
+  await withApp(
+    "integrations-download-terms",
+    async (app) => {
+      await assertCommandErrorCode(
+        app,
+        "download_current_wayfern",
+        "WAYFERN_TERMS_REQUIRED",
+      );
+    },
+    { seedDownloadedBrowser: true, wayfernTermsAccepted: false },
+  );
+});
+
 test("the remote-control bridge refuses before the terms are accepted", async () => {
   // `start_mcp_remote_bridge` has TWO gates (the Wayfern terms, then the
   // signed-in check), and every other test seeds the terms first, so only the

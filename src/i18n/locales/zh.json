@@ -1363,7 +1363,11 @@
     "setupProfileListenersFailed": "配置文件列表无法自动更新：{{error}}",
     "loadProxiesFailed": "加载代理失败：{{error}}",
     "loadVpnConfigsFailed": "加载 VPN 配置失败：{{error}}",
-    "setProfilePasswordFailed": "设置配置文件密码失败：{{error}}"
+    "setProfilePasswordFailed": "设置配置文件密码失败：{{error}}",
+    "wayfernNeedsUpdate": "Wayfern 需要更新",
+    "downloadWayfern": "下载 Wayfern",
+    "seeLimits": "查看限额",
+    "openWayfernTerms": "打开条款"
   },
   "fingerprint": {
     "osLabel": "操作系统指纹",
@@ -2614,7 +2618,8 @@
     "importSourceBrowserRunning": "先关闭 {{browser}}，或选择仍要导入",
     "wayfernFingerprintApplyFailed": "无法应用此配置文件的指纹，因此浏览器未启动。{{detail}}",
     "wayfernFingerprintGenerationFailed": "无法为此配置文件创建指纹。{{detail}}",
-    "wayfernGenerationLimitReached": "已达到临时指纹生成上限。稍后再试。",
+    "wayfernGenerationLimitReached": "短时间内创建的配置文件过多，新建配置文件已暂停。现有配置文件可继续使用。付费套餐的暂停会在 24 小时内结束，客服也可以提前解除：请选择“{{feedback}}”。Free 套餐首次暂停为 24 小时，之后会更长。",
+    "newProfilesPaused": "短时间内创建的配置文件过多，新建配置文件已暂停。暂停将在约 {{time}}后结束。现有配置文件可继续使用。付费套餐可由客服提前解除暂停：请选择“{{feedback}}”。",
     "wayfernCrossOsRequiresPlan": "此配置文件以 {{detail}} 身份运行，而这台电脑使用其他操作系统。要在此处打开，需要 Pro 或 Team 套餐。",
     "wayfernCrossOsPrimaryDevice": "此配置文件以 {{detail}} 身份运行。其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 Donut Browser 登录，然后重试。",
     "wayfernIdentityRefused": "浏览器无法打开此配置文件，因此已被关闭。{{detail}}",
@@ -2637,7 +2642,7 @@
     "profileImportUnsafeArchive": "此存档试图写入配置文件目录之外的位置，已被拒绝。",
     "recordingAlreadyRunning": "已经有一个录制在进行。先停止它再开始新的。",
     "profileNotRunning": "该配置文件的浏览器未在运行，先启动它。",
-    "browserUpdateRequired": "请更新浏览器以启动此配置文件。",
+    "browserUpdateRequired": "用于打开配置文件的浏览器 Wayfern 需要更新版本，但 Donut 未能下载。请检查网络连接和磁盘可用空间，然后依次选择 {{new}} > {{advanced}} > {{download}}。",
     "recordingFailed": "无法开始录制。{{detail}}",
     "mcpRemoteRequiresSignIn": "启用远程控制前，先登录 Donut 账户。",
     "mcpRemoteUnauthorized": "Donut 云拒绝了此设备的凭据。退出登录后重新登录。",
@@ -3284,8 +3289,7 @@
     "description": "浏览器自动化和其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 Donut Browser 登录，然后重试。"
   },
   "profileGenerationLimit": {
-    "title": "已达到配置文件上限",
-    "description": "您的套餐限制了一段时间内可创建的配置文件数量。稍后即可继续创建。"
+    "title": "已达到配置文件上限"
   },
   "wayfernConfigDialog": {
     "titleView": "查看指纹：{{name}} ({{browser}})",

@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { translateBackendError } from "@/lib/backend-errors";
+import { errorHelp } from "@/lib/error-help";
 import { showErrorToast } from "@/lib/toast-utils";
 import type { BrowserProfile } from "@/types";
 import { RippleButton } from "./ui/ripple";
@@ -69,12 +69,11 @@ export function CloneProfileDialog({
     )
       .then(() => onCloneComplete?.())
       .catch((err: unknown) => {
-        showErrorToast(
-          t("errors.cloneProfileFailed", {
-            error: translateBackendError(t, err),
-          }),
-          { id: job.id },
-        );
+        const { reason, ...help } = errorHelp(t, err, job.id);
+        showErrorToast(t("errors.cloneProfileFailed", { error: reason }), {
+          id: job.id,
+          ...help,
+        });
       });
   };
 

@@ -1374,7 +1374,11 @@
     "setupProfileListenersFailed": "A lista de perfis não consegue se atualizar sozinha: {{error}}",
     "loadProxiesFailed": "Falha ao carregar os proxies: {{error}}",
     "loadVpnConfigsFailed": "Falha ao carregar as configurações de VPN: {{error}}",
-    "setProfilePasswordFailed": "Falha ao definir a senha do perfil: {{error}}"
+    "setProfilePasswordFailed": "Falha ao definir a senha do perfil: {{error}}",
+    "wayfernNeedsUpdate": "O Wayfern precisa de uma atualização",
+    "downloadWayfern": "Baixar o Wayfern",
+    "seeLimits": "Ver os limites",
+    "openWayfernTerms": "Abrir os termos"
   },
   "fingerprint": {
     "osLabel": "Impressão digital do sistema operacional",
@@ -2633,7 +2637,8 @@
     "importSourceBrowserRunning": "Feche o {{browser}} primeiro ou escolha importar mesmo assim",
     "wayfernFingerprintApplyFailed": "Não foi possível aplicar a impressão digital deste perfil, por isso o navegador não foi iniciado. {{detail}}",
     "wayfernFingerprintGenerationFailed": "Não foi possível criar uma impressão digital para este perfil. {{detail}}",
-    "wayfernGenerationLimitReached": "Limite temporário de geração de impressões digitais atingido. Tente novamente mais tarde.",
+    "wayfernGenerationLimitReached": "A criação de perfis está pausada porque muitos foram criados em pouco tempo. Seus perfis existentes continuam funcionando. Em um plano pago, a pausa termina em até 24 horas, e o suporte pode encerrá-la antes: escolha “{{feedback}}”. No Free, a primeira pausa é de 24 horas, e as seguintes são mais longas.",
+    "newProfilesPaused": "A criação de perfis está pausada porque muitos foram criados em pouco tempo. A pausa termina em cerca de {{time}}. Seus perfis existentes continuam funcionando. Em um plano pago, o suporte pode encerrar a pausa antes: escolha “{{feedback}}”.",
     "wayfernCrossOsRequiresPlan": "Este perfil é executado como {{detail}}, e este computador usa outro sistema operacional. Para abri-lo aqui, você precisa de um plano Pro ou Team.",
     "wayfernCrossOsPrimaryDevice": "Este perfil é executado como {{detail}}. Os perfis de outro sistema operacional só funcionam no seu dispositivo principal. Saia do Donut Browser nos seus outros computadores e tente novamente.",
     "wayfernIdentityRefused": "O navegador não conseguiu abrir este perfil e foi fechado. {{detail}}",
@@ -2656,7 +2661,7 @@
     "profileImportUnsafeArchive": "Este arquivo tenta gravar fora da pasta do perfil, por isso foi recusado.",
     "recordingAlreadyRunning": "Já há uma gravação em andamento. Pare-a antes de começar outra.",
     "profileNotRunning": "O navegador deste perfil não está em execução. Inicie-o primeiro.",
-    "browserUpdateRequired": "Atualize o navegador para iniciar este perfil.",
+    "browserUpdateRequired": "O Wayfern, o navegador que abre seus perfis, precisa de uma versão mais nova, e o Donut não conseguiu baixá-la. Verifique sua conexão com a internet e o espaço livre em disco e depois escolha {{new}} > {{advanced}} > {{download}}.",
     "recordingFailed": "Não foi possível iniciar a gravação. {{detail}}",
     "mcpRemoteRequiresSignIn": "Entre na sua conta Donut antes de ativar o controle remoto.",
     "mcpRemoteUnauthorized": "A Donut cloud recusou as credenciais deste dispositivo. Saia da conta e entre novamente.",
@@ -3304,8 +3309,7 @@
     "description": "A automação do navegador e os perfis de outro sistema operacional só funcionam no seu dispositivo principal. Saia do Donut Browser nos seus outros computadores e tente novamente."
   },
   "profileGenerationLimit": {
-    "title": "Limite de perfis atingido",
-    "description": "Seu plano limita quantos perfis você pode criar em um período. Em breve você poderá criar mais."
+    "title": "Limite de perfis atingido"
   },
   "wayfernConfigDialog": {
     "titleView": "Ver impressão digital: {{name}} ({{browser}})",

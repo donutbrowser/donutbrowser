@@ -842,7 +842,7 @@ fn command_error(method: &str, error: CdpError) -> McpError {
   }
   McpError {
     code: -32000,
-    message: "This profile's browser is too old for this tool. Ask the person to update the browser in Donut Browser and restart the profile, then try again.".to_string(),
+    message: "This profile's browser is too old for this tool. Ask the person to update Wayfern in Donut Browser (New, Advanced options, Download) and restart the profile, then try again.".to_string(),
     data: Some(serde_json::json!({ "code": "BROWSER_UPDATE_REQUIRED", "method": method })),
   }
 }
@@ -9761,8 +9761,8 @@ impl McpServer {
       .await
       .map_err(|e| {
         let message = e.to_string();
-        if message.contains("PROFILE_GENERATION_LIMIT_REACHED") {
-          let _ = crate::events::emit_empty("profile-generation-limit-reached");
+        if message.contains("GENERATION_LIMIT_REACHED") {
+          crate::wayfern_manager::announce_creation_limit(&message);
         }
         log::warn!("MCP profile create failed err=\"{message}\"");
         McpError {
@@ -19646,7 +19646,7 @@ mod tests {
       ))
     };
     let error = command_error("Wayfern.getDownloads", unknown("Wayfern.getDownloads"));
-    assert!(error.message.contains("update the browser"));
+    assert!(error.message.contains("update Wayfern"));
     assert_eq!(
       error.data,
       Some(serde_json::json!({

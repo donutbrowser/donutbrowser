@@ -211,6 +211,8 @@ interface ResultToastOptions {
   sound?: UiSound | null;
   /** One button that acts on the result, such as "Show". */
   action?: ExternalToast["action"];
+  /** A quieter button before `action`. */
+  secondaryAction?: { label: string; onClick: () => void };
 }
 
 export function showSuccessToast(

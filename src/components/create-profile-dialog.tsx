@@ -85,10 +85,15 @@ import { useProfileTemplates } from "@/hooks/use-profile-templates";
 import { useProxyEvents } from "@/hooks/use-proxy-events";
 import { useEntityTrash } from "@/hooks/use-trash-events";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
-import { translateBackendError } from "@/lib/backend-errors";
+import {
+  isNewProfilesPause,
+  newProfilesPausedText,
+  translateBackendError,
+} from "@/lib/backend-errors";
 import { getOSDisplayName, getOSIcon } from "@/lib/browser-utils";
 import { clearCreateDraft, useCreateDraft } from "@/lib/create-drafts";
 import { DNS_BLOCKLIST_LEVELS } from "@/lib/dns-blocklist-levels";
+import { openProfileLimits } from "@/lib/error-help";
 import { linesFromText } from "@/lib/lines";
 import { MOTION_DURATION, MOTION_EASE_OUT, MOTION_SPRING } from "@/lib/motion";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
@@ -324,9 +329,10 @@ export function CreateProfileForm({
   useEffect(() => {
     const wait = allowance?.retry_after_secs;
     if (wait == null) return;
+    // A pause can outlast the longest timer, which would then fire at once.
     const timer = window.setTimeout(
       () => void loadAllowance(),
-      wait * 1000 + 500,
+      Math.min(wait * 1000 + 500, 2 ** 31 - 1),
     );
     return () => window.clearTimeout(timer);
   }, [allowance, loadAllowance]);
@@ -334,6 +340,7 @@ export function CreateProfileForm({
   // -1 is a plan with no hourly limit.
   const limited = allowance !== null && allowance.remaining >= 0;
   const hourlyCapReached = limited && allowance.remaining === 0;
+  const nextProfileIn = allowance?.retry_after_secs ?? 60;
 
   // The wait in the limit notice counts down by the minute.
   useEffect(() => {
@@ -1272,12 +1279,20 @@ export function CreateProfileForm({
             {...reveal}
           >
             <LuClock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            {t("createProfile.hourlyLimit.reached", {
-              minutes: Math.max(
-                1,
-                Math.ceil((allowance.retry_after_secs ?? 60) / 60),
-              ),
-            })}
+            <span className="flex-1">
+              {isNewProfilesPause(nextProfileIn)
+                ? newProfilesPausedText(t, nextProfileIn)
+                : t("createProfile.hourlyLimit.reached", {
+                    minutes: Math.max(1, Math.ceil(nextProfileIn / 60)),
+                  })}{" "}
+              <button
+                type="button"
+                onClick={openProfileLimits}
+                className="cursor-pointer rounded-sm text-primary-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {t("errors.seeLimits")}
+              </button>
+            </span>
           </motion.p>
         )}
 

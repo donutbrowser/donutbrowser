@@ -448,6 +448,36 @@ pub(crate) fn update_required() -> String {
   crate::backend_error("BROWSER_UPDATE_REQUIRED")
 }
 
+/// What a launch or a creation answers when no Wayfern could be installed for
+/// it: the terms or the system proxy when they stopped the download, because
+/// each has its own fix, else `BROWSER_UPDATE_REQUIRED`.
+pub(crate) fn update_failure(reason: &str) -> String {
+  let code = serde_json::from_str::<serde_json::Value>(reason)
+    .ok()
+    .and_then(|value| value.get("code")?.as_str().map(str::to_string));
+  match code.as_deref() {
+    Some("WAYFERN_TERMS_REQUIRED" | "SYSTEM_PROXY_UNREACHABLE") => reason.to_string(),
+    _ => update_required(),
+  }
+}
+
+/// Download the published Wayfern: the button of `BROWSER_UPDATE_REQUIRED`,
+/// and Retry after a failed download. Answers the version.
+#[tauri::command]
+pub async fn download_current_wayfern(app_handle: AppHandle) -> Result<String, String> {
+  download_supported(&app_handle).await.map_err(|e| {
+    log::warn!(
+      "Wayfern download failed err=\"{}\"",
+      crate::log_redaction::text(&e)
+    );
+    if e.starts_with('{') {
+      e
+    } else {
+      crate::backend_error("BROWSER_DOWNLOAD_FAILED")
+    }
+  })
+}
+
 fn newest_install() -> Option<String> {
   crate::auto_updater::AutoUpdater::instance().get_latest_installed_version("wayfern")
 }
@@ -487,6 +517,7 @@ async fn published_version() -> Result<String, String> {
 /// Download the published Wayfern and answer its version. A download of it
 /// that is already running is awaited.
 async fn download_supported(app_handle: &AppHandle) -> Result<String, String> {
+  crate::wayfern_terms::WayfernTermsManager::instance().refuse_download()?;
   let published = published_version().await?;
   if !is_supported_version(&published) {
     return Err(format!("published version {published} is too old"));
@@ -536,7 +567,7 @@ async fn choose_version(
 
 /// `profile` on a Wayfern this app starts. A profile on an older or broken
 /// build moves to `launch_version`, as the updater moves it.
-/// `BROWSER_UPDATE_REQUIRED` when that fails.
+/// The error of `update_failure` when that fails.
 pub async fn on_supported_version(
   app_handle: &AppHandle,
   profile: &BrowserProfile,
@@ -549,7 +580,7 @@ pub async fn on_supported_version(
         "Browser update before launch failed profile={} from={from} err=\"{e}\"",
         profile.id
       );
-      update_required()
+      update_failure(&e)
     })?;
   if version == profile.version {
     return Ok(profile.clone());
@@ -910,6 +941,28 @@ static GENERATION_TURN: AsyncMutex<()> = AsyncMutex::const_new(());
 /// Forget the shown allowance, after a profile is generated.
 fn forget_creation_allowance() {
   *CREATION_ALLOWANCE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// Tell the page that a creation it did not start, from the REST API or an
+/// MCP client, met a limit. `error` is the coded error of that creation.
+pub(crate) fn announce_creation_limit(error: &str) {
+  let _ = crate::events::emit(
+    "profile-generation-limit-reached",
+    serde_json::json!({ "error": error }),
+  );
+}
+
+/// The refusal of a generation while new profiles are paused, with the wait
+/// when the browser states it.
+fn generation_pause_error(allowance: Option<ProfileCreationAllowance>) -> String {
+  match allowance.and_then(|allowance| allowance.retry_after_secs) {
+    Some(seconds) if seconds > 0 => serde_json::json!({
+      "code": "WAYFERN_GENERATION_LIMIT_REACHED",
+      "params": { "retryAfterSeconds": seconds.to_string() }
+    })
+    .to_string(),
+    _ => crate::backend_error("WAYFERN_GENERATION_LIMIT_REACHED"),
+  }
 }
 
 /// The refusal of a generation the allowance does not admit.
@@ -3086,13 +3139,20 @@ impl WayfernManager {
         (normalized, identity_id, geolocation_applied)
       }
       Err(e) => {
-        session.stop().await;
         let detail = e.to_string();
-        let coded = explain_cross_os_refusal(wayfern_failure(
+        let mut coded = explain_cross_os_refusal(wayfern_failure(
           &detail,
           "WAYFERN_FINGERPRINT_GENERATION_FAILED",
           config.os.as_deref(),
         ));
+        if coded == generation_pause_error(None) {
+          coded = generation_pause_error(
+            self
+              .generation_allowance(&ws_url, wayfern_token.as_deref())
+              .await,
+          );
+        }
+        session.stop().await;
         log::warn!(
           "Fingerprint generation refused profile={} err=\"{}\"",
           profile.id,
@@ -5942,6 +6002,46 @@ mod tests {
     let refusal = generation_limit_error(Some(1200));
     assert_eq!(code_of(&refusal), "PROFILE_GENERATION_LIMIT_REACHED");
     assert!(refusal.contains("\"1200\""), "{refusal}");
+  }
+
+  #[test]
+  fn a_pause_states_its_wait_only_when_the_browser_does() {
+    let paused = |retry_after_secs| {
+      generation_pause_error(Some(ProfileCreationAllowance {
+        remaining: 0,
+        retry_after_secs,
+      }))
+    };
+    assert_eq!(
+      serde_json::from_str::<serde_json::Value>(&paused(Some(82_800))).unwrap(),
+      json!({
+        "code": "WAYFERN_GENERATION_LIMIT_REACHED",
+        "params": { "retryAfterSeconds": "82800" }
+      })
+    );
+    let unknown = crate::backend_error("WAYFERN_GENERATION_LIMIT_REACHED");
+    assert_eq!(generation_pause_error(None), unknown);
+    assert_eq!(paused(None), unknown);
+    assert_eq!(paused(Some(0)), unknown);
+    // The code the page compares with is the one a refusal maps to.
+    assert_eq!(
+      known_wayfern_failure("generation limit reached", None),
+      Some(unknown)
+    );
+  }
+
+  #[test]
+  fn a_failed_install_names_the_reason_that_has_its_own_fix() {
+    let terms = crate::backend_error("WAYFERN_TERMS_REQUIRED");
+    assert_eq!(update_failure(&terms), terms);
+    let proxy = crate::backend_error_with_detail("SYSTEM_PROXY_UNREACHABLE", "127.0.0.1:1");
+    assert_eq!(update_failure(&proxy), proxy);
+    for reason in [
+      "the running download did not install it".to_string(),
+      crate::backend_error("WAYFERN_VERSION_NOT_AVAILABLE"),
+    ] {
+      assert_eq!(code_of(&update_failure(&reason)), "BROWSER_UPDATE_REQUIRED");
+    }
   }
 
   #[test]

@@ -137,3 +137,81 @@ test("an unknown code still renders something rather than throwing", () => {
   assert.equal(typeof rendered, "string");
   assert.ok(rendered.length > 0);
 });
+
+const HOUR = 3600;
+
+/** What the two limits of new profiles say for a wait of `seconds`. */
+function limitText(t, code, seconds) {
+  const params =
+    seconds === undefined
+      ? undefined
+      : { retryAfterSeconds: String(Math.round(seconds)) };
+  return translateBackendError(t, JSON.stringify({ code, params }));
+}
+
+test("a pause of new profiles says when it ends, whichever limit names it", () => {
+  for (const [locale, bundle] of localeFiles()) {
+    const t = translatorFor(bundle, locale);
+    const paused = limitText(
+      t,
+      "WAYFERN_GENERATION_LIMIT_REACHED",
+      22.4 * HOUR,
+    );
+    assert.match(paused, /23/, locale);
+    assert.ok(paused.includes(bundle.rail.more.feedback), locale);
+    assert.doesNotMatch(paused, /\{\{/, locale);
+    // The hourly limit never asks for more than an hour.
+    assert.equal(
+      limitText(t, "PROFILE_GENERATION_LIMIT_REACHED", 22.4 * HOUR),
+      paused,
+      locale,
+    );
+    const hourly = limitText(t, "PROFILE_GENERATION_LIMIT_REACHED", HOUR + 1);
+    assert.equal(
+      hourly,
+      bundle.backendErrors.profileGenerationLimitReached.replace(
+        "{{minutes}}",
+        "61",
+      ),
+      locale,
+    );
+    // Without a wait, the text states how long a pause is on each plan.
+    const unknown = limitText(t, "WAYFERN_GENERATION_LIMIT_REACHED");
+    assert.equal(unknown.match(/24/g)?.length, 2, locale);
+    assert.ok(unknown.includes("Free"), locale);
+    assert.doesNotMatch(unknown, /\{\{/, locale);
+  }
+});
+
+test("a pause is told in minutes, hours or days", () => {
+  const [, bundle] = localeFiles().find(([locale]) => locale === "en");
+  const t = translatorFor(bundle, "en");
+  const text = (seconds) =>
+    limitText(t, "WAYFERN_GENERATION_LIMIT_REACHED", seconds);
+  assert.match(text(1), /about 1 minute\./);
+  assert.match(text(40 * 60), /about 40 minutes\./);
+  assert.match(text(24 * HOUR), /about 24 hours\./);
+  assert.match(text(48 * HOUR), /about 48 hours\./);
+  assert.match(text(95 * HOUR), /about 4 days\./);
+});
+
+test("a missing Wayfern is named, with the labels that lead to its download", () => {
+  for (const [locale, bundle] of localeFiles()) {
+    const t = translatorFor(bundle, locale);
+    const text = translateBackendError(
+      t,
+      JSON.stringify({ code: "BROWSER_UPDATE_REQUIRED" }),
+    );
+    assert.ok(text.includes("Wayfern"), locale);
+    assert.ok(
+      text.includes(
+        [
+          bundle.header.newProfile,
+          bundle.createProfile.advancedOptions,
+          bundle.common.buttons.download,
+        ].join(" > "),
+      ),
+      locale,
+    );
+  }
+});

@@ -7,6 +7,7 @@ import { trashIsOff } from "@/hooks/use-trash-events";
 import i18n from "@/i18n";
 import { translateBackendError } from "@/lib/backend-errors";
 import { type CreateKind, setCreateDraft } from "@/lib/create-drafts";
+import { errorHelp } from "@/lib/error-help";
 import { notifySystem } from "@/lib/system-notify";
 import {
   dismissToast,
@@ -15,6 +16,7 @@ import {
   showToast,
   showUndoToast,
 } from "@/lib/toast-utils";
+import { downloadWayfern } from "@/lib/wayfern-download";
 import type {
   BrowserProfile,
   BulkCreateResult,
@@ -118,6 +120,19 @@ function showWorking(
       job.stopped || !onStop
         ? undefined
         : { label: i18n.t("common.buttons.stop"), onClick: onStop },
+  });
+}
+
+/** The button that fixes the error, with Edit beside it; else Edit alone. */
+function failureActions(job: ToastJob, fix: ReturnType<typeof editAction>) {
+  const edit = editAction(job);
+  return fix ? { action: fix, secondaryAction: edit } : { action: edit };
+}
+
+function showDownloadFailed(job: LiveJob) {
+  showErrorToast(i18n.t("create.job.downloadFailed", { name: job.label }), {
+    id: job.id,
+    action: editAction(job),
   });
 }
 
@@ -262,10 +277,7 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
   const runOne = async (job: LiveJob, input: NewProfileInput) => {
     const version = await pickVersion(job);
     if (!version) {
-      showErrorToast(t("create.job.downloadFailed", { name: job.label }), {
-        id: job.id,
-        action: editAction(job),
-      });
+      showDownloadFailed(job);
       return;
     }
     await makeProfileInToast(
@@ -343,7 +355,10 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
           })
         : t("templates.created", { count: result.created.length });
       if (result.error) {
-        showErrorToast(outcome, { id: job.id, action: editAction(job) });
+        showErrorToast(outcome, {
+          id: job.id,
+          ...failureActions(job, errorHelp(t, result.error, job.id).action),
+        });
       } else {
         showSuccessToast(outcome, { id: job.id });
       }
@@ -363,12 +378,17 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
       if (job.request.kind === "batch") await runBatch(job, job.request);
       else await runOne(job, job.request.profile);
     } catch (error) {
-      showErrorToast(
-        t("errors.createProfileFailed", {
-          error: translateBackendError(t, error),
-        }),
-        { id: job.id, action: editAction(job) },
+      const { reason, action, ...help } = errorHelp(
+        t,
+        error,
+        job.id,
+        () => void createAfterDownload(job),
       );
+      showErrorToast(t("errors.createProfileFailed", { error: reason }), {
+        id: job.id,
+        ...help,
+        ...failureActions(job, action),
+      });
     } finally {
       runningRef.current -= 1;
     }
@@ -380,6 +400,16 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
     if (runningRef.current > 0) showProgress(job, t("create.job.queued"));
     const turn = lineRef.current.then(() => execute(job));
     lineRef.current = turn.catch(() => {});
+  };
+
+  /** The create that failed for want of a newer Wayfern, once it is there. */
+  const createAfterDownload = async (job: LiveJob) => {
+    job.phase = "browser";
+    showProgress(job, waitText(false));
+    const downloaded = await downloadWayfern();
+    if (job.stopped) return;
+    if (downloaded) enqueue(job);
+    else showDownloadFailed(job);
   };
 
   const releaseWaiting = () => {
@@ -442,12 +472,7 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
     if (!was || browserWait.waiting) return;
     const dropped = waitingRef.current.splice(0);
     setWaitingCount(0);
-    for (const job of dropped) {
-      showErrorToast(t("create.job.downloadFailed", { name: job.label }), {
-        id: job.id,
-        action: editAction(job),
-      });
-    }
+    for (const job of dropped) showDownloadFailed(job);
   }, [browserWait.waiting]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reads refs only

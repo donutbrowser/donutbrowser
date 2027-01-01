@@ -1374,7 +1374,11 @@
     "setupProfileListenersFailed": "La liste des profils ne peut pas s'actualiser toute seule : {{error}}",
     "loadProxiesFailed": "Échec du chargement des proxys : {{error}}",
     "loadVpnConfigsFailed": "Échec du chargement des configurations VPN : {{error}}",
-    "setProfilePasswordFailed": "Échec de la définition du mot de passe du profil : {{error}}"
+    "setProfilePasswordFailed": "Échec de la définition du mot de passe du profil : {{error}}",
+    "wayfernNeedsUpdate": "Wayfern a besoin d'une mise à jour",
+    "downloadWayfern": "Télécharger Wayfern",
+    "seeLimits": "Voir les limites",
+    "openWayfernTerms": "Ouvrir les conditions"
   },
   "fingerprint": {
     "osLabel": "Empreinte du système d'exploitation",
@@ -2633,7 +2637,8 @@
     "importSourceBrowserRunning": "Fermez d'abord {{browser}}, ou choisissez d'importer quand même",
     "wayfernFingerprintApplyFailed": "Impossible d'appliquer l'empreinte de ce profil, le navigateur n'a donc pas été lancé. {{detail}}",
     "wayfernFingerprintGenerationFailed": "Impossible de créer une empreinte pour ce profil. {{detail}}",
-    "wayfernGenerationLimitReached": "Limite temporaire de génération d'empreintes atteinte. Réessayez plus tard.",
+    "wayfernGenerationLimitReached": "Les nouveaux profils sont en pause, car trop de profils ont été créés en peu de temps. Vos profils existants continuent de fonctionner. Avec un forfait payant, la pause prend fin sous 24 heures et l'assistance peut y mettre fin plus tôt : choisissez « {{feedback}} ». Avec Free, la première pause dure 24 heures et les suivantes sont plus longues.",
+    "newProfilesPaused": "Les nouveaux profils sont en pause, car trop de profils ont été créés en peu de temps. La pause prend fin dans environ {{time}}. Vos profils existants continuent de fonctionner. Avec un forfait payant, l'assistance peut y mettre fin plus tôt : choisissez « {{feedback}} ».",
     "wayfernCrossOsRequiresPlan": "Ce profil se présente comme {{detail}}, et cet ordinateur utilise un autre système d'exploitation. Pour l'ouvrir ici, il faut un forfait Pro ou Team.",
     "wayfernCrossOsPrimaryDevice": "Ce profil se présente comme {{detail}}. Les profils d'un autre système d'exploitation ne fonctionnent que sur votre appareil principal. Déconnectez-vous de Donut Browser sur vos autres ordinateurs, puis réessayez.",
     "wayfernIdentityRefused": "Le navigateur n'a pas pu ouvrir ce profil et a été fermé. {{detail}}",
@@ -2656,7 +2661,7 @@
     "profileImportUnsafeArchive": "Cette archive tente d'écrire hors du dossier du profil, elle a donc été refusée.",
     "recordingAlreadyRunning": "Un enregistrement est déjà en cours. Arrêtez-le avant d'en commencer un autre.",
     "profileNotRunning": "Le navigateur de ce profil n'est pas lancé. Démarrez-le d'abord.",
-    "browserUpdateRequired": "Mettez à jour le navigateur pour lancer ce profil.",
+    "browserUpdateRequired": "Wayfern, le navigateur qui ouvre vos profils, a besoin d'une version plus récente et Donut n'a pas pu la télécharger. Vérifiez votre connexion Internet et l'espace disque libre, puis choisissez {{new}} > {{advanced}} > {{download}}.",
     "recordingFailed": "L'enregistrement n'a pas pu démarrer. {{detail}}",
     "mcpRemoteRequiresSignIn": "Connectez-vous à votre compte Donut avant d'activer le contrôle à distance.",
     "mcpRemoteUnauthorized": "Donut cloud a refusé les identifiants de cet appareil. Déconnectez-vous puis reconnectez-vous.",
@@ -3304,8 +3309,7 @@
     "description": "L'automatisation du navigateur et les profils d'un autre système d'exploitation ne fonctionnent que sur votre appareil principal. Déconnectez-vous de Donut Browser sur vos autres ordinateurs, puis réessayez."
   },
   "profileGenerationLimit": {
-    "title": "Limite de profils atteinte",
-    "description": "Votre forfait limite le nombre de profils que vous pouvez créer sur une période. Vous pourrez bientôt en créer d'autres."
+    "title": "Limite de profils atteinte"
   },
   "wayfernConfigDialog": {
     "titleView": "Voir l'empreinte : {{name}} ({{browser}})",

@@ -1363,7 +1363,11 @@
     "setupProfileListenersFailed": "Die Profilliste kann sich nicht selbst aktualisieren: {{error}}",
     "loadProxiesFailed": "Die Proxys konnten nicht geladen werden: {{error}}",
     "loadVpnConfigsFailed": "Die VPN-Konfigurationen konnten nicht geladen werden: {{error}}",
-    "setProfilePasswordFailed": "Das Profilpasswort konnte nicht festgelegt werden: {{error}}"
+    "setProfilePasswordFailed": "Das Profilpasswort konnte nicht festgelegt werden: {{error}}",
+    "wayfernNeedsUpdate": "Wayfern braucht ein Update",
+    "downloadWayfern": "Wayfern herunterladen",
+    "seeLimits": "Limits ansehen",
+    "openWayfernTerms": "Bedingungen öffnen"
   },
   "fingerprint": {
     "osLabel": "Betriebssystem-Fingerprint",
@@ -2614,7 +2618,8 @@
     "importSourceBrowserRunning": "Schließen Sie zuerst {{browser}} oder importieren Sie trotzdem",
     "wayfernFingerprintApplyFailed": "Der Fingerprint dieses Profils konnte nicht angewendet werden, daher wurde der Browser nicht gestartet. {{detail}}",
     "wayfernFingerprintGenerationFailed": "Für dieses Profil konnte kein Fingerprint erstellt werden. {{detail}}",
-    "wayfernGenerationLimitReached": "Vorübergehendes Limit für die Fingerprint-Erzeugung erreicht. Versuchen Sie es später erneut.",
+    "wayfernGenerationLimitReached": "Neue Profile sind pausiert, weil in kurzer Zeit zu viele erstellt wurden. Ihre vorhandenen Profile funktionieren weiter. Mit einem bezahlten Tarif endet die Pause innerhalb von 24 Stunden, und der Support kann sie früher beenden: Wählen Sie „{{feedback}}“. Im Free-Tarif dauert die erste Pause 24 Stunden, spätere dauern länger.",
+    "newProfilesPaused": "Neue Profile sind pausiert, weil in kurzer Zeit zu viele erstellt wurden. Die Pause dauert noch etwa {{time}}. Ihre vorhandenen Profile funktionieren weiter. Mit einem bezahlten Tarif kann der Support die Pause früher beenden: Wählen Sie „{{feedback}}“.",
     "wayfernCrossOsRequiresPlan": "Dieses Profil läuft als {{detail}}, und dieser Computer nutzt ein anderes Betriebssystem. Um es hier zu öffnen, ist ein Pro- oder Team-Tarif nötig.",
     "wayfernCrossOsPrimaryDevice": "Dieses Profil läuft als {{detail}}. Profile für ein anderes Betriebssystem laufen nur auf Ihrem Hauptgerät. Melden Sie sich auf Ihren anderen Computern von Donut Browser ab und versuchen Sie es dann erneut.",
     "wayfernIdentityRefused": "Der Browser konnte dieses Profil nicht öffnen und wurde geschlossen. {{detail}}",
@@ -2637,7 +2642,7 @@
     "profileImportUnsafeArchive": "Dieses Archiv versucht, außerhalb des Profilordners zu schreiben, und wurde daher abgelehnt.",
     "recordingAlreadyRunning": "Es läuft bereits eine Aufzeichnung. Stoppen Sie sie, bevor Sie eine neue starten.",
     "profileNotRunning": "Der Browser dieses Profils läuft nicht. Starten Sie ihn zuerst.",
-    "browserUpdateRequired": "Aktualisieren Sie den Browser, um dieses Profil zu starten.",
+    "browserUpdateRequired": "Wayfern, der Browser, der Ihre Profile öffnet, braucht eine neuere Version, und Donut konnte sie nicht herunterladen. Prüfen Sie Ihre Internetverbindung und den freien Speicherplatz und wählen Sie dann {{new}} > {{advanced}} > {{download}}.",
     "recordingFailed": "Die Aufzeichnung konnte nicht gestartet werden. {{detail}}",
     "mcpRemoteRequiresSignIn": "Melden Sie sich bei Ihrem Donut-Konto an, bevor Sie die Fernsteuerung aktivieren.",
     "mcpRemoteUnauthorized": "Die Donut-Cloud hat die Zugangsdaten dieses Geräts abgelehnt. Melden Sie sich ab und wieder an.",
@@ -3284,8 +3289,7 @@
     "description": "Browser-Automatisierung und Profile für ein anderes Betriebssystem laufen nur auf Ihrem Hauptgerät. Melden Sie sich auf Ihren anderen Computern von Donut Browser ab und versuchen Sie es dann erneut."
   },
   "profileGenerationLimit": {
-    "title": "Profillimit erreicht",
-    "description": "Ihr Tarif begrenzt, wie viele Profile Sie in einem Zeitraum erstellen können. Bald können Sie weitere erstellen."
+    "title": "Profillimit erreicht"
   },
   "wayfernConfigDialog": {
     "titleView": "Fingerprint anzeigen: {{name}} ({{browser}})",

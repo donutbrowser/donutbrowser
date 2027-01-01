@@ -593,6 +593,48 @@ function remoteOsLabel(platform: string): string {
   }
 }
 
+function retryAfterSeconds(error: BackendError): number | null {
+  const seconds = Number.parseInt(error.params?.retryAfterSeconds ?? "", 10);
+  return Number.isFinite(seconds) ? seconds : null;
+}
+
+/**
+ * Whether a wait for the next new profile is a pause. The limit counts by the
+ * hour, so it never asks for a longer wait than that.
+ */
+export function isNewProfilesPause(seconds: number): boolean {
+  return seconds > 61 * 60;
+}
+
+/** "23 hours" in the given language, rounded up to the unit that fits. */
+function waitLength(seconds: number, language: string): string {
+  const [unit, size] =
+    seconds > 48 * 3600
+      ? (["day", 86_400] as const)
+      : seconds > 3600
+        ? (["hour", 3600] as const)
+        : (["minute", 60] as const);
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit,
+    unitDisplay: "long",
+  }).format(Math.max(1, Math.ceil(seconds / size)));
+}
+
+/** New profiles are paused: what still works, and when the pause ends. */
+export function newProfilesPausedText(
+  t: TFunction,
+  seconds: number | null,
+): string {
+  const feedback = t("rail.more.feedback");
+  return seconds === null
+    ? t("backendErrors.wayfernGenerationLimitReached", { feedback })
+    : t("backendErrors.newProfilesPaused", {
+        feedback,
+        time: waitLength(seconds, i18next.language),
+      });
+}
+
 export function translateBackendError(t: TFunction, err: unknown): string {
   const parsed = parseBackendError(err);
   if (!parsed) {
@@ -1577,7 +1619,7 @@ export function translateBackendError(t: TFunction, err: unknown): string {
         detail: parsed.params?.detail ?? "",
       });
     case "WAYFERN_GENERATION_LIMIT_REACHED":
-      return t("backendErrors.wayfernGenerationLimitReached");
+      return newProfilesPausedText(t, retryAfterSeconds(parsed));
     case "WAYFERN_CROSS_OS_REQUIRES_PLAN":
       return t("backendErrors.wayfernCrossOsRequiresPlan", {
         detail: remoteOsLabel(parsed.params?.detail ?? ""),
@@ -1603,14 +1645,12 @@ export function translateBackendError(t: TFunction, err: unknown): string {
     case "WAYFERN_GENERATION_UNAVAILABLE":
       return t("backendErrors.wayfernGenerationUnavailable");
     case "PROFILE_GENERATION_LIMIT_REACHED": {
-      const seconds = Number.parseInt(
-        parsed.params?.retryAfterSeconds ?? "",
-        10,
-      );
+      const seconds = retryAfterSeconds(parsed);
+      if (seconds !== null && isNewProfilesPause(seconds)) {
+        return newProfilesPausedText(t, seconds);
+      }
       return t("backendErrors.profileGenerationLimitReached", {
-        minutes: Number.isFinite(seconds)
-          ? Math.max(1, Math.ceil(seconds / 60))
-          : 60,
+        minutes: seconds === null ? 60 : Math.max(1, Math.ceil(seconds / 60)),
       });
     }
     case "WAYFERN_BROWSER_BUSY":
@@ -1652,7 +1692,11 @@ export function translateBackendError(t: TFunction, err: unknown): string {
     case "NETWORK_CAPTURE_NOT_RUNNING":
       return t("backendErrors.networkCaptureNotRunning");
     case "BROWSER_UPDATE_REQUIRED":
-      return t("backendErrors.browserUpdateRequired");
+      return t("backendErrors.browserUpdateRequired", {
+        new: t("header.newProfile"),
+        advanced: t("createProfile.advancedOptions"),
+        download: t("common.buttons.download"),
+      });
     case "RECORDING_FAILED":
       return t("backendErrors.recordingFailed", {
         detail: parsed.params?.detail ?? "",

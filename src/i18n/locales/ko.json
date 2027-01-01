@@ -1363,7 +1363,11 @@
     "setupProfileListenersFailed": "프로필 목록이 자동으로 업데이트되지 않습니다: {{error}}",
     "loadProxiesFailed": "프록시 불러오기 실패: {{error}}",
     "loadVpnConfigsFailed": "VPN 구성 불러오기 실패: {{error}}",
-    "setProfilePasswordFailed": "프로필 비밀번호 설정 실패: {{error}}"
+    "setProfilePasswordFailed": "프로필 비밀번호 설정 실패: {{error}}",
+    "wayfernNeedsUpdate": "Wayfern 업데이트가 필요합니다",
+    "downloadWayfern": "Wayfern 다운로드",
+    "seeLimits": "한도 보기",
+    "openWayfernTerms": "약관 열기"
   },
   "fingerprint": {
     "osLabel": "운영 체제 핑거프린트",
@@ -2614,7 +2618,8 @@
     "importSourceBrowserRunning": "{{browser}}을(를) 먼저 닫거나 그래도 가져오기를 선택하세요",
     "wayfernFingerprintApplyFailed": "이 프로필의 핑거프린트를 적용하지 못해 브라우저를 시작하지 않았습니다. {{detail}}",
     "wayfernFingerprintGenerationFailed": "이 프로필의 핑거프린트를 만들지 못했습니다. {{detail}}",
-    "wayfernGenerationLimitReached": "일시적인 핑거프린트 생성 한도에 도달했습니다. 나중에 다시 시도하세요.",
+    "wayfernGenerationLimitReached": "짧은 시간에 프로필을 너무 많이 만들어 새 프로필 생성이 일시 중지되었습니다. 기존 프로필은 계속 사용할 수 있습니다. 유료 요금제에서는 24시간 이내에 풀리며, 지원팀이 더 일찍 풀어 줄 수도 있습니다. '{{feedback}}'를 선택하세요. Free에서는 첫 중지가 24시간이고 다음부터는 더 길어집니다.",
+    "newProfilesPaused": "짧은 시간에 프로필을 너무 많이 만들어 새 프로필 생성이 일시 중지되었습니다. 약 {{time}} 후에 풀립니다. 기존 프로필은 계속 사용할 수 있습니다. 유료 요금제에서는 지원팀이 더 일찍 풀어 줄 수 있습니다. '{{feedback}}'를 선택하세요.",
     "wayfernCrossOsRequiresPlan": "이 프로필은 {{detail}}(으)로 실행되며, 이 컴퓨터는 다른 운영 체제를 사용합니다. 여기에서 열려면 Pro 또는 Team 요금제가 필요합니다.",
     "wayfernCrossOsPrimaryDevice": "이 프로필은 {{detail}}(으)로 실행됩니다. 다른 운영 체제용 프로필은 기본 기기에서만 실행됩니다. 다른 컴퓨터의 Donut Browser에서 로그아웃한 후 다시 시도하세요.",
     "wayfernIdentityRefused": "브라우저가 이 프로필을 열지 못해 종료되었습니다. {{detail}}",
@@ -2637,7 +2642,7 @@
     "profileImportUnsafeArchive": "이 아카이브가 프로필 폴더 밖에 쓰려고 해서 거부했습니다.",
     "recordingAlreadyRunning": "이미 기록이 진행 중입니다. 새로 시작하기 전에 중지하세요.",
     "profileNotRunning": "이 프로필의 브라우저가 실행 중이 아닙니다. 먼저 시작하세요.",
-    "browserUpdateRequired": "이 프로필을 시작하려면 브라우저를 업데이트하세요.",
+    "browserUpdateRequired": "프로필을 여는 브라우저인 Wayfern의 새 버전이 필요하지만 Donut이 다운로드하지 못했습니다. 인터넷 연결과 디스크 여유 공간을 확인한 다음 {{new}} > {{advanced}} > {{download}}를 선택하세요.",
     "recordingFailed": "기록을 시작할 수 없습니다. {{detail}}",
     "mcpRemoteRequiresSignIn": "원격 제어를 켜기 전에 Donut 계정에 로그인하세요.",
     "mcpRemoteUnauthorized": "Donut 클라우드가 이 기기의 자격 증명을 거부했습니다. 로그아웃한 뒤 다시 로그인하세요.",
@@ -3284,8 +3289,7 @@
     "description": "브라우저 자동화와 다른 운영 체제용 프로필은 기본 기기에서만 실행됩니다. 다른 컴퓨터의 Donut Browser에서 로그아웃한 후 다시 시도하세요."
   },
   "profileGenerationLimit": {
-    "title": "프로필 한도에 도달했습니다",
-    "description": "현재 요금제에는 일정 기간에 만들 수 있는 프로필 수에 한도가 있습니다. 곧 더 만들 수 있습니다."
+    "title": "프로필 한도에 도달했습니다"
   },
   "wayfernConfigDialog": {
     "titleView": "핑거프린트 보기: {{name}} ({{browser}})",

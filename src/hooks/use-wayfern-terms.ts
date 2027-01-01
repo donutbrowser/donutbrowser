@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
+import { WAYFERN_TERMS_WANTED } from "@/lib/wayfern-download";
 
 interface UseWayfernTermsReturn {
   termsAccepted: boolean | null;
@@ -50,6 +51,14 @@ export function useWayfernTerms(): UseWayfernTermsReturn {
       void subscription.then((unlisten) => unlisten());
     };
   }, [checkTerms]);
+
+  // A launch or a download that the terms stopped asks for them, also when an
+  // earlier answer said they were accepted.
+  useEffect(() => {
+    const open = () => setTermsAccepted(false);
+    window.addEventListener(WAYFERN_TERMS_WANTED, open);
+    return () => window.removeEventListener(WAYFERN_TERMS_WANTED, open);
+  }, []);
 
   return {
     termsAccepted,

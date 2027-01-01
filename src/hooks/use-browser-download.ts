@@ -12,6 +12,7 @@ import {
   showSuccessToast,
   showToast,
 } from "@/lib/toast-utils";
+import { downloadWayfern } from "@/lib/wayfern-download";
 
 interface GithubRelease {
   tag_name: string;
@@ -66,13 +67,6 @@ function showDownloadErrorToast(
         retry();
       },
     },
-  });
-}
-
-/** Starts the app's own download of the active browsers again. */
-function retryActiveBrowsers() {
-  invoke("ensure_active_browsers_downloaded").catch((err: unknown) => {
-    console.error("Failed to restart the browser download:", err);
   });
 }
 
@@ -451,7 +445,7 @@ export function useBrowserDownload() {
                     : "browserDownload.toast.downloadFailedDescription",
                 ),
                 `download-error-${progress.browser}-${progress.version}`,
-                retryActiveBrowsers,
+                () => void downloadWayfern(),
               );
             } else if (progress.stage === "completed") {
               setDownloadingBrowsers((prev) => {

@@ -61,7 +61,7 @@ donutbrowser/
 │   ├── hooks/                        # Event-driven React hooks, table preferences, filtering, and keyboard controls
 │   ├── i18n/locales/                 # Translations (de, en, es, fr, ja, ko, pt, ru, tr, vi, zh); English is bundled, the rest load on demand
 │   ├── generated/                    # Build-generated third-party license inventory
-│   ├── lib/                          # Utilities (themes, toast, browser-utils, ui-sounds, schedules, team-activity, coach-mark placement, profile-list-store, agent-templates, app-attention: what the app icon and the logo say)
+│   ├── lib/                          # Utilities (themes, toast, browser-utils, ui-sounds, schedules, team-activity, coach-mark placement, profile-list-store, agent-templates, app-attention: what the app icon and the logo say, error-help: the button that fixes an error)
 │   └── types.ts                      # Shared TypeScript interfaces
 ├── src-tauri/                        # Rust backend (Tauri)
 │   ├── src/
@@ -297,6 +297,10 @@ User-facing errors returned from a Tauri command MUST be JSON `{ "code": "FOO_BA
 4. Add `backendErrors.fooBar` to every locale file in `src/i18n/locales/`.
 
 Raw error strings reach the user untranslated; that's the bug pattern this rule blocks.
+
+An error that stops a launch or a new profile and that a person can fix gets its button in
+`src/lib/error-help.ts`. Its toast takes `errorHelp(t, err, toastId)`. The text says the fix too,
+because a tooltip and an agent have no button.
 
 ## REST API (`src-tauri/src/api_server.rs`): endpoints must stay in the OpenAPI spec
 
