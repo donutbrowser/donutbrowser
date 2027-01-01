@@ -164,9 +164,11 @@ test("a browser gets the chats and may start tasks only after its code was typed
     await app.waitForText("Chrome, Linux");
     await until(app, "the browser has the key", () => page.chatKey());
     assert.equal((await page.record(chat.id)).turns[0].text, SECRET);
-    const computer = await until(app, "the computer's record", () =>
-      page.computer(),
-    );
+    // The record from before the code stays up until the new one replaces it.
+    const computer = await until(app, "the computer's record", async () => {
+      const record = await page.computer();
+      return record?.allowed.length ? record : null;
+    });
     assert.deepEqual(computer.allowed, [page.id]);
     assert.deepEqual(
       computer.profiles.map((profile) => profile.name),
