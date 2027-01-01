@@ -58,7 +58,8 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
 
 /// `text` as it may go to the phone.
 pub fn mask(text: &str) -> String {
-  let mut out = crate::mcp_secrets::scrub_text(text).into_owned();
+  let scrubbed = crate::mcp_secrets::scrub_text(text);
+  let mut out = crate::mcp_redact::mask_cards(&scrubbed, MASK).into_owned();
   for rule in RULES.iter() {
     if rule.find.is_match(&out) {
       out = rule.find.replace_all(&out, rule.put).into_owned();
@@ -98,6 +99,7 @@ mod tests {
         "Open https://shop.example/reset?token=••• ?",
       ),
       ("https://bob:pw@shop.example/", "https://•••@shop.example/"),
+      ("Pay with 4242 4242 4242 4242 12/34?", "Pay with ••• 12/34?"),
     ] {
       assert_eq!(mask(text), kept);
     }

@@ -193,6 +193,49 @@ const TALL: &str = r#"<!doctype html>
 </style></head>
 <body><div id="first"></div><div id="last"></div><div id="page"></div></body></html>"#;
 
+/// Its own rules let it connect to nobody.
+const STRICT: &str = r#"<!doctype html><title>Strict</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'">"#;
+
+/// A payment page: card fields of its own, and frames of its own site and of
+/// another one, with and without a card.
+const PAY: &str = r#"<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pay</title>
+<style>
+  body { margin: 0; background: #fff; }
+  input, p, iframe { position: absolute; margin: 0; border: 0; padding: 0; box-sizing: border-box; }
+  input, p { left: 20px; width: 300px; height: 40px; background: #0f0; }
+  iframe { width: 300px; height: 180px; }
+</style></head>
+<body>
+  <input id="cardNumber" autocomplete="billing cc-number" style="top: 20px" value="4242 4242 4242 4242">
+  <input id="cardCvc" style="top: 80px" value="123">
+  <input name="cardExpiry" style="top: 140px">
+  <input name="city" style="top: 200px" value="Lisbon">
+  <p style="top: 260px">5555555555554444</p>
+  <p style="top: 320px">Order 100482913777</p>
+  <iframe data-host="localhost" data-path="/card-frame" style="left: 500px; top: 20px"></iframe>
+  <iframe data-host="localhost" data-path="/plain-frame" style="left: 500px; top: 220px"></iframe>
+  <iframe data-host="127.0.0.1" data-path="/card-frame" style="left: 500px; top: 420px"></iframe>
+  <iframe data-host="localhost" data-path="/nest-frame" style="left: 20px; top: 420px"></iframe>
+  <iframe class="written" style="left: 820px; top: 20px"></iframe>
+<script>
+  document.querySelector('.written').srcdoc = '<body style="margin: 0; background: #00f"><input name=cvc value=123>';
+  for (const frame of document.querySelectorAll('iframe[data-host]'))
+    frame.src = `http://${frame.dataset.host}:${location.port}${frame.dataset.path}`;
+</script></body></html>"#;
+
+const CARD_FRAME: &str = r#"<!doctype html><title>Card</title>
+<body style="margin: 0; background: #00f"><input name="cc-csc" value="123"></body>"#;
+
+const PLAIN_FRAME: &str = r#"<!doctype html><title>Plain</title>
+<body style="margin: 0; background: #00f"><input name="coupon"><p>Free returns</p></body>"#;
+
+/// Its own page shows nothing private, the frame in it does.
+const NEST_FRAME: &str = r#"<!doctype html><title>Nest</title>
+<body style="margin: 0; background: #00f"><iframe style="width: 200px; height: 60px"></iframe>
+<script>document.querySelector('iframe').src = `http://127.0.0.1:${location.port}/card-frame`;</script></body>"#;
+
 /// Serve the fixture pages on a loopback port.
 async fn serve_fixture() -> u16 {
   use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -225,6 +268,16 @@ async fn serve_fixture() -> u16 {
           ("200 OK", TALL)
         } else if path.starts_with("/links") {
           ("200 OK", LINKS)
+        } else if path.starts_with("/strict") {
+          ("200 OK", STRICT)
+        } else if path.starts_with("/pay") {
+          ("200 OK", PAY)
+        } else if path.starts_with("/card-frame") {
+          ("200 OK", CARD_FRAME)
+        } else if path.starts_with("/plain-frame") {
+          ("200 OK", PLAIN_FRAME)
+        } else if path.starts_with("/nest-frame") {
+          ("200 OK", NEST_FRAME)
         } else {
           ("404 Not Found", "<!doctype html><title>404</title>")
         };
@@ -880,5 +933,116 @@ async fn a_secret_is_typed_only_on_the_expected_site() {
     .await
     .unwrap();
   assert_eq!(held().await, "S3cret");
+  browser.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Wayfern build in DONUT_TEST_WAYFERN_DIR and WAYFERN_TEST_TOKEN"]
+async fn a_redacted_screenshot_shows_no_card_in_any_frame() {
+  use base64::{engine::general_purpose, Engine as _};
+  let dir = wayfern_dir();
+  let version = wayfern_version(&dir);
+  let base = format!("http://127.0.0.1:{}", serve_fixture().await);
+  let browser = LiveBrowser::start(&dir).await;
+  let (server, id) = pinned(&version, &browser);
+  browser.open(&format!("{base}/pay")).await;
+  tokio::time::sleep(Duration::from_secs(2)).await;
+  let width = browser.evaluate("innerWidth").await.as_f64().unwrap();
+  const BLACK: [u8; 3] = [0, 0, 0];
+  const FIELD: [u8; 3] = [0, 255, 0];
+  const FRAME: [u8; 3] = [0, 0, 255];
+  for redact in [false, true] {
+    let shot = server
+      .handle_screenshot(&json!({ "profile_id": id, "format": "png", "redact": redact }))
+      .await
+      .unwrap();
+    let data = shot["content"][0]["data"].as_str().unwrap();
+    let bytes = general_purpose::STANDARD.decode(data).unwrap();
+    let image = image::load_from_memory(&bytes).unwrap().to_rgb8();
+    let ratio = f64::from(image.width()) / width;
+    let at = |x: f64, y: f64| image.get_pixel((x * ratio) as u32, (y * ratio) as u32).0;
+    let or_black = |shown: [u8; 3]| if redact { BLACK } else { shown };
+    for (what, x, y, expected) in [
+      ("card number", 310.0, 50.0, or_black(FIELD)),
+      (
+        "security code named by its id",
+        310.0,
+        110.0,
+        or_black(FIELD),
+      ),
+      ("empty expiry", 310.0, 170.0, FIELD),
+      ("city", 310.0, 230.0, FIELD),
+      ("order number", 310.0, 350.0, FIELD),
+      ("card frame of another site", 790.0, 190.0, or_black(FRAME)),
+      ("plain frame of another site", 790.0, 390.0, FRAME),
+      ("card frame of this site", 790.0, 590.0, or_black(FRAME)),
+      (
+        "frame with a card frame in it",
+        310.0,
+        590.0,
+        or_black(FRAME),
+      ),
+      (
+        "card frame that the page wrote",
+        1110.0,
+        190.0,
+        or_black(FRAME),
+      ),
+    ] {
+      assert_eq!(at(x, y), expected, "redact {redact}: {what}");
+    }
+    // The text box of the card number in a paragraph, not the whole line.
+    let text: Vec<[u8; 3]> = (22..120).map(|x| at(f64::from(x), 268.0)).collect();
+    assert_eq!(
+      text.iter().all(|pixel| *pixel == BLACK),
+      redact,
+      "redact {redact}: card number in text"
+    );
+  }
+  assert_eq!(
+    browser.evaluate("typeof frameAt").await,
+    json!("undefined"),
+    "the page sees nothing of the look"
+  );
+  pinned_profiles::unpin(&id);
+  browser.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a Wayfern build in DONUT_TEST_WAYFERN_DIR and WAYFERN_TEST_TOKEN, and the internet"]
+async fn a_browser_tells_its_own_exit_beside_the_page() {
+  let dir = wayfern_dir();
+  let base = format!("http://127.0.0.1:{}", serve_fixture().await);
+  let browser = LiveBrowser::start(&dir).await;
+  let here = crate::ip_utils::fetch_public_ip(None).await.unwrap();
+  for page in ["about:blank".to_string(), format!("{base}/strict")] {
+    if page != "about:blank" {
+      browser.open(&page).await;
+    }
+    let address = crate::mcp_remote_exit::address(&browser.target)
+      .await
+      .unwrap();
+    assert_eq!(address, here, "{page}");
+  }
+  let seen = browser
+    .evaluate("performance.getEntriesByType('resource').map((entry) => entry.name).join()")
+    .await;
+  let services: Vec<&str> = crate::ip_utils::address_services().collect();
+  assert!(
+    services
+      .iter()
+      .all(|service| !seen.as_str().unwrap().contains(service)),
+    "the page sees the request: {seen}"
+  );
+  let tabs = crate::cdp_target::run_command(&browser.target, "Target.getTargets", json!({}))
+    .await
+    .unwrap();
+  let pages = tabs["targetInfos"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .filter(|tab| tab["type"] == "page")
+    .count();
+  assert_eq!(pages, 1, "no tab is left: {tabs}");
   browser.stop().await;
 }

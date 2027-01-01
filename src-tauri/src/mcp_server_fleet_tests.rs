@@ -772,3 +772,80 @@ async fn fleet_dialogs_and_typing_behind_another_tab() {
     std::panic::resume_unwind(failure.into_panic());
   }
 }
+
+/// A card form in the page and one in a frame.
+const CARD_FIXTURE: &str = r#"(() => {
+  document.body.innerHTML = '<style>body{margin:0;background:#fff}input,iframe{position:absolute;left:20px;border:0;width:300px}input{height:40px;background:#0f0}iframe{top:160px;height:120px}</style>'
+    + '<input autocomplete="cc-number" value="4242424242424242" style="top:20px"><input name="city" value="Lisbon" style="top:80px">'
+    + '<iframe srcdoc="<body style=\'margin:0;background:#00f\'><input name=cvc value=123>"></iframe>';
+  return 1;
+})()"#;
+
+/// The exit as the cloud browser has it, and a picture without the card.
+async fn measure_exit_and_redact(target: CdpTarget) {
+  use base64::{engine::general_purpose, Engine as _};
+  let version = browser_version(&target).await;
+  let profile = BrowserProfile {
+    id: uuid::Uuid::new_v4(),
+    name: "fleet test".to_string(),
+    browser: "wayfern".to_string(),
+    version,
+    ..Default::default()
+  };
+  let profile_id = profile.id.to_string();
+  pinned_profiles::pin(profile, target.clone());
+  let server = McpServer::new();
+
+  let here = crate::ip_utils::fetch_public_ip(None).await.unwrap();
+  let (exit, _) = timed("exit address", crate::mcp_remote_exit::address(&target)).await;
+  let exit = exit.expect("the cloud browser tells its exit");
+  assert!(crate::ip_utils::validate_ip(&exit));
+  assert_ne!(exit, here, "measured in the cloud, not on this computer");
+
+  let agent = Agent {
+    server: &server,
+    profile_id: profile_id.clone(),
+  };
+  // The start page's own rules refuse the styles of the form.
+  server
+    .handle_navigate(&agent.args(json!({ "url": "https://example.com/" })))
+    .await
+    .expect("a plain page opens");
+  agent
+    .evaluate(CARD_FIXTURE)
+    .await
+    .expect("the form is built");
+  tokio::time::sleep(Duration::from_secs(1)).await;
+  let width = agent.evaluate("innerWidth").await.unwrap();
+  let width = width.as_f64().unwrap();
+  let (shot, _) = timed(
+    "redacted screenshot",
+    server.handle_screenshot(&json!({ "profile_id": profile_id, "format": "png", "redact": true })),
+  )
+  .await;
+  let shot = shot.expect("a redacted screenshot");
+  let bytes = general_purpose::STANDARD
+    .decode(shot["content"][0]["data"].as_str().unwrap())
+    .unwrap();
+  let image = image::load_from_memory(&bytes).unwrap().to_rgb8();
+  let ratio = f64::from(image.width()) / width;
+  let at = |x: f64, y: f64| image.get_pixel((x * ratio) as u32, (y * ratio) as u32).0;
+  assert_eq!(at(310.0, 50.0), [0, 0, 0], "card number");
+  assert_eq!(at(310.0, 110.0), [0, 255, 0], "city");
+  assert_eq!(at(310.0, 270.0), [0, 0, 0], "frame with a security code");
+  pinned_profiles::unpin(&profile_id);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "starts a cloud session: needs DONUT_FLEET_TEST_KEY"]
+async fn fleet_exit_and_redacted_picture() {
+  let fleet = Fleet::from_env();
+  let profile_id = fleet.profile_id().await;
+  let session = fleet.start(&profile_id).await;
+  let target = fleet.target(&session).await;
+  let outcome = tokio::spawn(measure_exit_and_redact(target)).await;
+  fleet.stop(&session).await;
+  if let Err(failure) = outcome {
+    std::panic::resume_unwind(failure.into_panic());
+  }
+}

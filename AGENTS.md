@@ -81,6 +81,9 @@ donutbrowser/
 │   │   ├── mcp_server_task_tools.rs # MCP tools that hand a whole job to Donut's agent (give_task, get_task, ...); agent_tasks/given.rs starts, reads and answers it (given_store.rs keeps the last 20 sealed for 14 days), for the REST routes /v1/agent/tasks too, and only the person approves unless they let that session
 │   │   ├── mcp_toolsets.rs          # Optional MCP toolsets: which tools a client lists (core + opt-in sets)
 │   │   ├── mcp_views.rs             # Compact MCP views: profile summaries, downloads, filters, paging, size caps
+│   │   ├── mcp_profile_ids.rs       # Repairs a UUID that an agent copied wrong (a lost hyphen), and names the profile a wrong ID was meant to be
+│   │   ├── mcp_redact.rs            # Masks text (patterns, held secrets, card numbers) and blacks out screenshots; mcp_redact_frames.rs looks into every frame and covers one whole that has something private or cannot be checked
+│   │   ├── mcp_remote_exit.rs       # The exit of a cloud browser, asked through the browser's own network from a hidden empty tab
 │   │   ├── cdp_target.rs            # CDP sockets to a local page or a cloud relay; agent commands to a page (a cloud session's: its pinned tab) share one pooled socket, since closing the socket that acted last makes Wayfern blur and hide the page
 │   │   ├── navigation_watch.rs      # Whether a CDP action navigated, so a click waits only for a load that comes
 │   │   ├── page_dialog.rs           # Native dialogs on agent-driven pages: a Page-enabled socket per local page, one relay socket per cloud session that pins the page its tools drive, DIALOG_OPEN fail fast, answers

@@ -635,6 +635,18 @@ impl CdpConnection {
     }
   }
 
+  /// Whether nothing was left on the session so far, to hand to
+  /// [`Self::left_as_it_was`].
+  pub(crate) fn is_stateless(&self) -> bool {
+    self.stateless
+  }
+
+  /// The caller took back what it set on the session and ended the sessions of
+  /// other targets, so the socket is as fit for the pool as it was.
+  pub(crate) fn left_as_it_was(&mut self, stateless: bool) {
+    self.stateless = stateless;
+  }
+
   /// The socket and the page session it addresses, for a caller that reads
   /// and writes it concurrently.
   pub(crate) fn into_parts(self) -> (WebSocketStream<MaybeTlsStream<TcpStream>>, Option<String>) {
@@ -1030,6 +1042,7 @@ fn leaves_no_state(method: &str) -> bool {
         | "Page.navigate"
         | "Page.reload"
         | "Page.getFrameTree"
+        | "Page.createIsolatedWorld"
         | "Page.getLayoutMetrics"
         | "Page.captureScreenshot"
         | "Page.getNavigationHistory"

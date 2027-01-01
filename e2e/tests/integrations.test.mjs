@@ -972,6 +972,24 @@ test("MCP tools keep statuses, templates and storage state, and say what cloud s
       saved.api_token,
       profile.id,
     );
+    // An agent can lose a hyphen or a character of an ID it copies.
+    const noHyphen = profile.id.replace(/-(?=[^-]*$)/, "");
+    assert.equal(
+      (await toolJson("get_profile", { profile_id: noHyphen })).id,
+      profile.id,
+    );
+    const slip = await toolError("get_profile", {
+      profile_id: profile.id.slice(0, -1),
+    });
+    assert.equal(slip.data.code, "PROFILE_NOT_FOUND");
+    assert.equal(slip.data.did_you_mean, profile.id);
+    assert.match(slip.message, /Did you mean/);
+    const unknown = await toolError("get_profile", {
+      profile_id: "00000000-0000-4000-8000-000000000000",
+    });
+    assert.equal(unknown.data.did_you_mean, undefined);
+    assert.match(unknown.message, /list_profiles/);
+
     const listed = (await mcp("tools/list", {})).tools.map((t) => t.name);
     for (const name of [
       "set_profile_cloud_sync",

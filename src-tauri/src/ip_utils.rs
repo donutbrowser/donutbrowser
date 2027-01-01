@@ -32,6 +32,12 @@ const ENDPOINTS: [&str; 6] = [
 /// targets uses up the deadline.
 const IPV6_ENDPOINTS: [&str; 2] = ["https://api6.ipify.org", "https://ipv6.icanhazip.com"];
 
+/// The services to ask, in order, for a caller that asks them through something
+/// else than this app's own network.
+pub fn address_services() -> impl Iterator<Item = &'static str> {
+  ENDPOINTS.into_iter().chain(IPV6_ENDPOINTS)
+}
+
 /// 10s rather than 5s: residential proxies that allocate an exit on first
 /// connect routinely need more than 5s for the initial request.
 const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);

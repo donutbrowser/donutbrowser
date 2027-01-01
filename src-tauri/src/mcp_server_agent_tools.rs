@@ -105,7 +105,7 @@ pub(super) fn tools() -> Vec<McpTool> {
           "format": { "type": "string", "enum": ["png", "jpeg", "webp"], "description": "Default: png" },
           "quality": { "type": "integer", "description": "jpeg and webp quality, 0 to 100" },
           "max_width": { "type": "integer", "description": "The widest the image may be, in pixels (default: 1280, and up to 2000 for a page wider than 1970)" },
-          "redact": { "type": "boolean", "description": "Black out password fields and text that matches the patterns of things that should stay private or a secret you hold (default: false)" }
+          "redact": { "type": "boolean", "description": "Black out what the screenshot tool's redact does: password fields, filled card fields, card numbers, other private text, and frames inside the page that have any of these or cannot be checked (default: false)" }
         },
         "required": ["profile_id"]
       }),
@@ -155,7 +155,7 @@ pub(super) fn tools() -> Vec<McpTool> {
     ),
     tool(
       "get_exit_info",
-      "Where the profile's traffic comes out, measured by Donut outside the browser, without loading any page in the profile: public IP, country and city of the exit, through the profile's own route (its running browser's proxy or VPN, else its stored proxy, else this computer's connection), and the timezone and language its identity shows pages.",
+      "Where the profile's traffic comes out, measured by Donut outside the browser, without loading any page in the profile: public IP, country and city of the exit, through the profile's own route (the proxy or VPN of its running browser, here or in the cloud, else its stored proxy, else this computer's connection), and the timezone and language its identity shows pages.",
       json!({
         "type": "object",
         "properties": { "profile_id": { "type": "string", "description": "The UUID of the profile" } },
@@ -439,6 +439,25 @@ impl McpServer {
     let stored = profile.proxy_id.as_deref().and_then(|proxy_id| {
       crate::proxy_manager::PROXY_MANAGER.resolve_proxy_for_profile(proxy_id, profile_id)
     });
+    let in_cloud = match running {
+      Some(_) => None,
+      None => crate::cdp_target::remote_target(&profile)
+        .await
+        .map_err(|_| failed("EXIT_PROBE_FAILED"))?,
+    };
+    if let Some(target) = in_cloud {
+      let ip = tokio::time::timeout(
+        std::time::Duration::from_secs(40),
+        crate::mcp_remote_exit::address(&target),
+      )
+      .await
+      .map_err(|_| failed("EXIT_PROBE_FAILED"))?
+      .map_err(|e| {
+        log::debug!("Exit of a cloud session not measured profile={profile_id} err=\"{e}\"");
+        failed("EXIT_PROBE_FAILED")
+      })?;
+      return Self::exit_answer(&profile, "cloud_session", &ip);
+    }
     let (via, route) = match (running, stored) {
       (Some(url), _) => (Some(url), "running_browser"),
       (None, Some(settings)) => (
@@ -458,13 +477,21 @@ impl McpServer {
     .await
     .map_err(|_| failed("EXIT_PROBE_FAILED"))?
     .map_err(|_| failed("EXIT_PROBE_FAILED"))?;
-    let (city, country, country_code) = crate::geolocation::lookup_place(&ip);
-    let exit_timezone = crate::geolocation::get_geolocation(&ip)
+    Self::exit_answer(&profile, route, &ip)
+  }
+
+  fn exit_answer(
+    profile: &crate::profile::BrowserProfile,
+    route: &str,
+    ip: &str,
+  ) -> Result<Value, McpError> {
+    let (city, country, country_code) = crate::geolocation::lookup_place(ip);
+    let exit_timezone = crate::geolocation::get_geolocation(ip)
       .ok()
       .map(|geo| geo.timezone);
-    let (timezone, language) = crate::fingerprint_consistency::identity_locale(&profile);
+    let (timezone, language) = crate::fingerprint_consistency::identity_locale(profile);
     Self::json_content(&json!({
-      "profile_id": profile_id,
+      "profile_id": profile.id.to_string(),
       "route": route,
       "ip": ip,
       "country": country,

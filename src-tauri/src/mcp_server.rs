@@ -654,6 +654,39 @@ fn add_tab_id(result: &mut serde_json::Value, tab_id: &str) {
   }
 }
 
+/// Tells an agent whose profile ID is wrong what to do: the browser it worked in
+/// a moment ago did not vanish.
+fn name_the_profile_meant(error: &mut McpError, profile_id: &str) {
+  let unknown = ["Profile not found", "Invalid profile ID"]
+    .iter()
+    .any(|start| error.message.starts_with(start));
+  if !unknown || error.data.is_some() {
+    return;
+  }
+  let profiles = crate::team_rules::visible(
+    ProfileManager::instance()
+      .list_profiles()
+      .unwrap_or_default(),
+  );
+  let ids: Vec<String> = profiles
+    .iter()
+    .map(|profile| profile.id.to_string())
+    .collect();
+  let mut data = serde_json::json!({ "code": "PROFILE_NOT_FOUND" });
+  match crate::mcp_profile_ids::meant(profile_id, ids.iter().map(String::as_str)) {
+    Some(id) => {
+      error.message.push_str(&format!(
+        ". The ID has a typing mistake. Did you mean {id}?"
+      ));
+      data["did_you_mean"] = serde_json::json!(id);
+    }
+    None => error.message.push_str(
+      ". No profile has this ID. Copy the ID from list_profiles. A profile that was deleted is not in it.",
+    ),
+  }
+  error.data = Some(data);
+}
+
 fn redaction_failed() -> McpError {
   McpError {
     code: -32000,
@@ -7149,7 +7182,7 @@ impl McpServer {
           "properties": {
             "redact": {
               "type": "boolean",
-              "description": "Black out password fields and any text or field that matches the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
+              "description": "Black out password fields, filled card fields (number, expiry, security code), and any text or field that shows a card number, matches the patterns of things that should stay private (codes, tokens, emails) or holds a secret you hold. A frame inside the page, such as a payment form of another site, is blacked out whole when it has any of these or cannot be checked (default: false)"
             },
             "profile_id": {
               "type": "string",
@@ -8674,10 +8707,12 @@ impl McpServer {
         data: None,
       })?;
 
-    let arguments = params
+    let mut arguments = params
       .get("arguments")
       .cloned()
       .unwrap_or(serde_json::json!({}));
+    // Before every check below, so each of them sees the profile that is meant.
+    crate::mcp_profile_ids::repair(&mut arguments);
 
     // Log only the tool name and the profile_id arg: arbitrary URLs / JS /
     // selectors can be sensitive.
@@ -8782,6 +8817,7 @@ impl McpServer {
       }
     }
     if let Err(error) = &mut result {
+      name_the_profile_meant(error, profile_id);
       if error.message.contains("requires a paid Donut Browser plan") {
         let profile = arguments.get("profile_id").and_then(|v| v.as_str());
         if let Some(reason) = stale_plan_token_refusal(profile).await {
@@ -13138,45 +13174,20 @@ impl McpServer {
     CaptureScale::measured(window, strip, asked, layout.zoom)
   }
 
-  /// The boxes a redacted screenshot blacks out, in page coordinates, found
-  /// in a world of its own so page scripts see nothing.
+  /// The boxes a redacted screenshot blacks out, in page coordinates.
   async fn redaction_boxes(&self, target: &CdpTarget) -> Result<Vec<[f64; 4]>, McpError> {
-    let tree = self
-      .send_cdp(target, "Page.getFrameTree", serde_json::json!({}))
-      .await?;
-    let frame = crate::navigation_watch::main_frame_of(&tree).ok_or_else(redaction_failed)?;
-    let world = self
-      .send_cdp(
-        target,
-        "Page.createIsolatedWorld",
-        serde_json::json!({ "frameId": frame, "worldName": "redact" }),
-      )
-      .await?;
-    let context = world
-      .get("executionContextId")
-      .and_then(|v| v.as_i64())
-      .ok_or_else(redaction_failed)?;
     let secrets = crate::mcp_tab_scope::holder()
       .map(|holder| crate::mcp_secrets::values_of(&holder))
       .unwrap_or_default();
-    let expression = format!(
-      "({})({}, {})",
-      crate::mcp_redact::BOXES_SCRIPT,
-      serde_json::json!(crate::mcp_redact::pattern_sources()),
-      serde_json::json!(secrets)
-    );
-    let reply = self
-      .send_cdp(
-        target,
-        "Runtime.evaluate",
-        serde_json::json!({ "expression": expression, "contextId": context, "returnByValue": true }),
-      )
-      .await?;
-    let boxes = reply
-      .pointer("/result/value")
-      .and_then(|v| serde_json::from_value::<Vec<[f64; 4]>>(v.clone()).ok())
-      .ok_or_else(redaction_failed)?;
-    Ok(boxes)
+    crate::mcp_redact_frames::boxes(target, &secrets)
+      .await
+      .map_err(|e| match e {
+        crate::cdp_target::CdpError::DialogOpen(_) => cdp_error(e),
+        other => {
+          log::debug!("Screenshot not redacted err=\"{other}\"");
+          redaction_failed()
+        }
+      })
   }
 
   async fn handle_evaluate_javascript(
@@ -17397,6 +17408,28 @@ mod tests {
         .await,
       McpOutcome::UnknownSession
     ));
+  }
+
+  #[test]
+  fn a_wrong_profile_id_tells_what_to_do() {
+    let dir = tempfile::tempdir().unwrap();
+    let _data = crate::app_dirs::set_test_data_dir(dir.path().to_path_buf());
+    let plain = |message: &str| McpError {
+      code: -32000,
+      message: message.to_string(),
+      data: None,
+    };
+    let mut unknown = plain("Profile not found: x");
+    name_the_profile_meant(&mut unknown, "x");
+    assert_eq!(unknown.data.unwrap()["code"], "PROFILE_NOT_FOUND");
+    assert!(
+      unknown.message.contains("list_profiles"),
+      "{}",
+      unknown.message
+    );
+    let mut other = plain("No element matches selector #a");
+    name_the_profile_meant(&mut other, "x");
+    assert!(other.data.is_none());
   }
 
   #[tokio::test]
