@@ -1141,6 +1141,15 @@
       "removeComputerBody": "它不会再收到您账户的任何新内容。您的其他电脑和浏览器会再次要求输入代码。"
     }
   },
+  "localApiRequest": {
+    "title": "{{name}} 想使用本地 API",
+    "body": "允许后，这台电脑上的程序可以查看、更改和启动您的配置文件，并读取其中的 Cookie。",
+    "ownName": "这个名称由程序自己选择。只有在您要求它使用 Donut 时才允许。",
+    "turnsOn": "这会开启本地 API。您可以在“集成”中将其关闭。",
+    "allow": "允许",
+    "refuse": "不允许",
+    "allowed": "{{name}} 现在可以使用本地 API"
+  },
   "import": {
     "title": "导入配置文件",
     "description": "从您的系统导入现有的浏览器配置文件。"
@@ -2530,6 +2539,7 @@
     "portableUpdateFailed": "Donut Browser 无法替换便携文件夹中的文件，已保留当前版本。关闭正在使用该文件夹中文件的程序，然后再次重启。",
     "wayfernTermsRequired": "请先接受 Wayfern 条款和条件，再使用 Wayfern。",
     "apiPortUnavailable": "API 服务器找不到可用端口。",
+    "localApiRequestGone": "程序已不再等待答复。请让它重新请求。",
     "mcpAgentUnknown": "不支持此 MCP 客户端。",
     "mcpAgentInstallFailed": "无法将 Donut Browser 添加到 MCP 客户端：{{detail}}",
     "mcpAgentRemoveFailed": "无法从 MCP 客户端移除 Donut Browser：{{detail}}",

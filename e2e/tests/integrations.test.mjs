@@ -105,6 +105,142 @@ async function assertCommandErrorCode(app, command, code, args = {}) {
   assert.match(error, new RegExp(`"code":"${code}"`));
 }
 
+/** A program that listens for Donut's answer to its link. */
+async function askingProgram(name) {
+  const state = randomUUID();
+  let heard;
+  const answer = new Promise((resolve) => {
+    heard = resolve;
+  });
+  const server = http.createServer((request, response) => {
+    let body = "";
+    request.on("data", (part) => {
+      body += part;
+    });
+    request.on("end", () => {
+      response.writeHead(204).end();
+      heard({ path: request.url, method: request.method, ...JSON.parse(body) });
+    });
+  });
+  await new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  // A failed test must not wait for it.
+  server.unref();
+  const query = new URLSearchParams({
+    name,
+    port: String(server.address().port),
+    state,
+  });
+  return {
+    state,
+    answer,
+    link: `donutbrowser://local-api?${query}`,
+    leave: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+test("a program asks for the local API, and only a yes of the person gives it", async () => {
+  const REQUEST = '[data-slot="local-api-request"]';
+  const shown = (app) =>
+    app.execute(
+      `return document.querySelector(arguments[0])?.innerText ?? "";`,
+      [REQUEST],
+    );
+  const question = (app, name) =>
+    app.waitFor(
+      async () => {
+        const text = await shown(app);
+        return text.includes(`${name} wants to use the local API`) && text;
+      },
+      { description: `the question of ${name}` },
+    );
+  // A click counts once the question was on the screen for a moment.
+  const press = async (app, label) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await app.clickTextIn(REQUEST, label, { roles: ["button"] });
+    await app.waitFor(async () => (await shown(app)) === "", {
+      description: `${label} to close the question`,
+    });
+  };
+  const api = async (app) => {
+    const settings = await app.invoke("get_app_settings");
+    return [settings.api_enabled, await app.invoke("get_api_server_status")];
+  };
+  const { allow, refuse } = en.localApiRequest;
+
+  const refused = await askingProgram("Refused Agent");
+  const gone = await askingProgram("Gone Agent");
+  const allowed = await askingProgram("Claude Code");
+  await withTermsApp(
+    "integrations-local-api-request",
+    async (app) => {
+      const text = await question(app, "Refused Agent");
+      assert.ok(text.includes(en.localApiRequest.turnsOn));
+      assert.ok(text.includes(en.localApiRequest.ownName));
+      assert.deepEqual(await api(app), [false, null]);
+      await press(app, refuse);
+      assert.deepEqual(await refused.answer, {
+        path: "/donut-local-api",
+        method: "POST",
+        state: refused.state,
+        error: "denied",
+      });
+      assert.deepEqual(await api(app), [false, null]);
+      assert.equal(await app.invoke("get_local_api_request"), null);
+      await assertCommandErrorCode(
+        app,
+        "answer_local_api_request",
+        "LOCAL_API_REQUEST_GONE",
+        { id: randomUUID(), allow: true },
+      );
+
+      await gone.leave();
+      app.args = [gone.link];
+      await app.restart();
+      await question(app, "Gone Agent");
+      await press(app, allow);
+      await app.waitForText(en.backendErrors.localApiRequestGone);
+      assert.deepEqual(await api(app), [false, null], "it is off again");
+      assert.equal((await app.invoke("get_app_settings")).api_token, null);
+
+      app.args = [allowed.link];
+      await app.restart();
+      await question(app, "Claude Code");
+      // The settings page loads behind the question, with the API still off.
+      await app.execute(
+        `document.querySelector('[aria-label="Settings"]').click();`,
+      );
+      await app.waitForText(en.settings.sounds.enabledDescription);
+      await press(app, allow);
+      const { url, token, state } = await allowed.answer;
+      assert.equal(state, allowed.state);
+      const [enabled, port] = await api(app);
+      assert.deepEqual([enabled, url], [true, `http://127.0.0.1:${port}`]);
+      const profiles = () => jsonRequest(`${url}/v1/profiles`, { token });
+      assert.equal((await profiles()).response.status, 200);
+
+      const sounds = `[role="switch"][aria-label="${en.settings.sounds.enabled}"]`;
+      await app.clickSelector(sounds);
+      await app.waitFor(
+        async () => (await app.invoke("get_app_settings")).ui_sounds === true,
+        { description: "the settings page to save", timeoutMs: 60_000 },
+      );
+      assert.equal((await profiles()).response.status, 200);
+      assert.equal((await api(app))[0], true, "a save keeps the API on");
+
+      const again = await askingProgram("Second Agent");
+      app.args = [again.link];
+      await app.restart();
+      const later = await question(app, "Second Agent");
+      assert.ok(!later.includes(en.localApiRequest.turnsOn), later);
+      await press(app, allow);
+      assert.equal((await again.answer).token, token);
+    },
+    { args: [refused.link], settings: { api_port: 0 } },
+  );
+});
+
 test("authenticated REST API serves its complete OpenAPI contract and CRUD lifecycle", async () => {
   await withTermsApp("integrations-rest", async (app) => {
     const settings = await app.invoke("get_app_settings");

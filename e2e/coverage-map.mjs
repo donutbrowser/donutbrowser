@@ -318,6 +318,8 @@ export const commandCoverage = {
       "stop_api_server",
       "get_api_server_status",
       "check_integration_connection",
+      "access::api_request::get_local_api_request",
+      "access::api_request::answer_local_api_request",
       "list_mcp_agents",
       "add_mcp_to_agent",
       "remove_mcp_from_agent",

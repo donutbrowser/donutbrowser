@@ -1141,6 +1141,15 @@
       "removeComputerBody": "계정의 새 내용을 더 이상 받지 않습니다. 다른 컴퓨터와 브라우저가 코드를 다시 요청합니다."
     }
   },
+  "localApiRequest": {
+    "title": "{{name}}에서 로컬 API를 사용하려고 합니다",
+    "body": "허용하면 이 컴퓨터의 프로그램이 프로필을 보고 변경하고 실행하며 쿠키를 읽을 수 있습니다.",
+    "ownName": "이 이름은 프로그램이 직접 정한 것입니다. Donut을 사용하라고 직접 요청한 경우에만 허용하세요.",
+    "turnsOn": "로컬 API가 켜집니다. 통합에서 끌 수 있습니다.",
+    "allow": "허용",
+    "refuse": "허용 안 함",
+    "allowed": "이제 {{name}}에서 로컬 API를 사용할 수 있습니다"
+  },
   "import": {
     "title": "프로필 가져오기",
     "description": "시스템에서 기존 브라우저 프로필을 가져옵니다."
@@ -2530,6 +2539,7 @@
     "portableUpdateFailed": "Donut Browser가 포터블 폴더의 파일을 교체하지 못해 현재 버전을 유지합니다. 이 폴더의 파일을 사용하는 프로그램을 닫은 후 다시 재시작하세요.",
     "wayfernTermsRequired": "Wayfern을 사용하려면 Wayfern 이용 약관에 동의하세요.",
     "apiPortUnavailable": "API 서버에서 사용 가능한 포트를 찾지 못했습니다.",
+    "localApiRequestGone": "프로그램이 더 이상 응답을 기다리지 않습니다. 다시 요청하게 하세요.",
     "mcpAgentUnknown": "이 MCP 클라이언트는 지원되지 않습니다.",
     "mcpAgentInstallFailed": "MCP 클라이언트에 Donut Browser를 추가하지 못했습니다: {{detail}}",
     "mcpAgentRemoveFailed": "MCP 클라이언트에서 Donut Browser를 제거하지 못했습니다: {{detail}}",

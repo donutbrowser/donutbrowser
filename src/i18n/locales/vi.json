@@ -1141,6 +1141,15 @@
       "removeComputerBody": "Máy này không nhận gì mới từ tài khoản của bạn nữa. Các máy tính và trình duyệt khác của bạn sẽ hỏi mã lại."
     }
   },
+  "localApiRequest": {
+    "title": "{{name}} muốn dùng API cục bộ",
+    "body": "Với API này, một chương trình trên máy tính này có thể xem, thay đổi và khởi chạy hồ sơ của bạn, đồng thời đọc cookie của chúng.",
+    "ownName": "Chương trình tự chọn tên này. Chỉ cho phép nếu bạn đã yêu cầu nó dùng Donut.",
+    "turnsOn": "Thao tác này bật API cục bộ. Bạn có thể tắt trong Tích hợp.",
+    "allow": "Cho phép",
+    "refuse": "Không cho phép",
+    "allowed": "{{name}} giờ có thể dùng API cục bộ"
+  },
   "import": {
     "title": "Nhập hồ sơ",
     "description": "Nhập một hồ sơ trình duyệt từ máy tính này."
@@ -2530,6 +2539,7 @@
     "portableUpdateFailed": "Donut Browser không thể thay thế các tệp trong thư mục di động và giữ phiên bản hiện tại. Hãy đóng các chương trình đang dùng tệp trong thư mục đó, rồi khởi động lại lần nữa.",
     "wayfernTermsRequired": "Hãy chấp nhận Điều khoản và Điều kiện của Wayfern để sử dụng Wayfern.",
     "apiPortUnavailable": "Máy chủ API không tìm thấy cổng khả dụng.",
+    "localApiRequestGone": "Chương trình không còn chờ câu trả lời. Hãy để nó yêu cầu lại.",
     "mcpAgentUnknown": "Ứng dụng MCP này không được hỗ trợ.",
     "mcpAgentInstallFailed": "Không thể thêm Donut Browser vào ứng dụng MCP: {{detail}}",
     "mcpAgentRemoveFailed": "Không thể xóa Donut Browser khỏi ứng dụng MCP: {{detail}}",

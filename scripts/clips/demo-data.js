@@ -1143,6 +1143,7 @@
     stop_remote_session_events: null,
     get_cookie_bot_schedules: { schedules: [], team_id: null, scope: "user" },
     list_foreign_plans: [],
+    get_local_api_request: null,
     get_credits: () => creditBalance,
     are_credits_offered: true,
     get_cloud_profiles: () => ({

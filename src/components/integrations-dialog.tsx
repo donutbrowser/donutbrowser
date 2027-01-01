@@ -73,6 +73,7 @@ import {
 } from "@/lib/api-examples";
 import { translateBackendError } from "@/lib/backend-errors";
 import { canUseRemoteControl, getEntitlements } from "@/lib/entitlements";
+import { LOCAL_API_CHANGED } from "@/lib/local-api-request";
 import {
   type AgentCategory,
   CORE_TOOLSET,
@@ -296,6 +297,20 @@ export function IntegrationsDialog({
       });
     };
   }, []);
+
+  // The API went on because the person allowed a program to use it.
+  useEffect(() => {
+    if (!isOpen) return;
+    const unlisten = listen(LOCAL_API_CHANGED, () => {
+      void loadSettings();
+      void loadApiServerStatus();
+    });
+    return () => {
+      void unlisten.then((off) => {
+        off();
+      });
+    };
+  }, [isOpen, loadSettings, loadApiServerStatus]);
 
   const handleApiToggle = async (enabled: boolean) => {
     setIsApiStarting(true);

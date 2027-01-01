@@ -42,6 +42,14 @@ The server binds `127.0.0.1` only, so it is never reachable from another
 machine. Requests are also refused with `403` until the Wayfern terms have been
 accepted in the app.
 
+A program can also ask for it, in a Donut newer than 0.39.0. It listens on a
+port of `127.0.0.1` and opens
+`donutbrowser://local-api?name=<its name>&port=<port>&state=<random text>`. Donut
+asks the person. After **Allow** it turns the API on and sends one
+`POST /donut-local-api` to that port, with `url`, `token` and the same `state`.
+Without a yes the body has `error` in place of `url` and `token`. The program
+answers with a 2xx status. If it does not, an API that was off goes off again.
+
 Both SDKs read arguments first, then the environment:
 
 | Setting | Argument | Environment | Default |

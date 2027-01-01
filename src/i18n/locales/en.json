@@ -1141,6 +1141,15 @@
       "removeComputerBody": "It gets nothing new from your account. Your other computers and browsers ask for a code again."
     }
   },
+  "localApiRequest": {
+    "title": "{{name}} wants to use the local API",
+    "body": "With it, a program on this computer can see and change your profiles, read their cookies and start them.",
+    "ownName": "The program chose this name itself. Allow it only if you asked it to use Donut.",
+    "turnsOn": "This turns the local API on. You can turn it off in Integrations.",
+    "allow": "Allow",
+    "refuse": "Don't allow",
+    "allowed": "{{name}} can use the local API now"
+  },
   "import": {
     "title": "Import Profile",
     "description": "Import an existing browser profile from your system."
@@ -2530,6 +2539,7 @@
     "portableUpdateFailed": "Donut Browser could not replace its files in the portable folder and kept the current version. Close programs that use files in that folder, then restart again.",
     "wayfernTermsRequired": "Accept the Wayfern Terms and Conditions to use Wayfern.",
     "apiPortUnavailable": "The API server could not find an available port.",
+    "localApiRequestGone": "The program does not wait for an answer any more. Let it ask again.",
     "mcpAgentUnknown": "This MCP client is not supported.",
     "mcpAgentInstallFailed": "Could not add Donut Browser to the MCP client: {{detail}}",
     "mcpAgentRemoveFailed": "Could not remove Donut Browser from the MCP client: {{detail}}",

@@ -1,7 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateBackendError } from "@/lib/backend-errors";
+import { LOCAL_API_CHANGED } from "@/lib/local-api-request";
 import { getThemeById, normalizeThemeColors } from "@/lib/themes";
 import { showErrorToast } from "@/lib/toast-utils";
 import {
@@ -172,6 +174,29 @@ export function useAutosavedSettings(isOpen: boolean) {
       cancelled = true;
     };
   }, [isOpen, adopt]);
+
+  // A save sends every field, so an old `api_enabled` would turn the API off.
+  useEffect(() => {
+    const unlisten = listen(LOCAL_API_CHANGED, () => {
+      void (async () => {
+        try {
+          const { api_enabled, api_port, api_token } =
+            await invoke<AppSettings>("get_app_settings");
+          const api = { api_enabled, api_port, api_token };
+          if (!savedRef.current) return;
+          savedRef.current = { ...savedRef.current, ...api };
+          adopt({ ...draftRef.current, ...api });
+        } catch (error) {
+          console.error("Failed to read the local API settings:", error);
+        }
+      })();
+    });
+    return () => {
+      void unlisten.then((off) => {
+        off();
+      });
+    };
+  }, [adopt]);
 
   return { settings, update, isLoading, loaded, saveState };
 }

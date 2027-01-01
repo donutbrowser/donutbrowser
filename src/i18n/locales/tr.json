@@ -1141,6 +1141,15 @@
       "removeComputerBody": "Hesabınızdan artık yeni bir şey almaz. Diğer bilgisayarlarınız ve tarayıcılarınız yeniden kod ister."
     }
   },
+  "localApiRequest": {
+    "title": "{{name}} yerel API'yi kullanmak istiyor",
+    "body": "Bununla bu bilgisayardaki bir program profillerinizi görebilir, değiştirebilir, başlatabilir ve çerezlerini okuyabilir.",
+    "ownName": "Bu adı program kendisi seçti. Yalnızca Donut'u kullanmasını siz istediyseniz izin verin.",
+    "turnsOn": "Bu, yerel API'yi açar. Entegrasyonlar bölümünden kapatabilirsiniz.",
+    "allow": "İzin ver",
+    "refuse": "İzin verme",
+    "allowed": "{{name}} artık yerel API'yi kullanabilir"
+  },
   "import": {
     "title": "Profil içe aktar",
     "description": "Bu bilgisayardaki bir tarayıcı profilini içe aktarın."
@@ -2530,6 +2539,7 @@
     "portableUpdateFailed": "Donut Browser taşınabilir klasördeki dosyalarını değiştiremedi ve mevcut sürümü korudu. Bu klasördeki dosyaları kullanan programları kapatıp yeniden başlatın.",
     "wayfernTermsRequired": "Wayfern'ü kullanmak için Wayfern Hüküm ve Koşullarını kabul edin.",
     "apiPortUnavailable": "API sunucusu kullanılabilir bir bağlantı noktası bulamadı.",
+    "localApiRequestGone": "Program artık yanıt beklemiyor. Yeniden istemesini sağlayın.",
     "mcpAgentUnknown": "Bu MCP istemcisi desteklenmiyor.",
     "mcpAgentInstallFailed": "Donut Browser MCP istemcisine eklenemedi: {{detail}}",
     "mcpAgentRemoveFailed": "Donut Browser MCP istemcisinden kaldırılamadı: {{detail}}",

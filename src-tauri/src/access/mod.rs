@@ -9,9 +9,13 @@
 //! and another computer that wants the synced tasks have a code as well, and
 //! all codes go into one field (`codes`).
 //!
+//! A program on this computer that wants the local API asks with a link, and
+//! gets the token when the person allows it (`api_request`).
+//!
 //! Donut cloud says who calls (`caller` in an `rpc` frame). A call without that
 //! is a stranger's. The check has no switch, so a cloud cannot turn it off.
 
+pub mod api_request;
 pub mod callers;
 pub mod codes;
 mod cpace;
@@ -33,6 +37,31 @@ pub static KEYS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// A question about access, asked by the cloud before work of its own.
 pub const METHOD: &str = "donut/access";
+
+/// What a name on the screen can have. Whoever asks for something chose it.
+const MAX_NAME: usize = 40;
+
+/// Characters that nobody sees, and those that turn the text around them.
+fn is_hidden(c: char) -> bool {
+  matches!(c,
+    '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+    | '\u{2060}'..='\u{206f}' | '\u{feff}')
+}
+
+/// A name for the screen: on one line, not too long, and all of it to be seen.
+fn on_one_line(name: &str) -> String {
+  let clean: String = name
+    .chars()
+    .filter(|c| !is_hidden(*c))
+    .map(|c| if c.is_control() { ' ' } else { c })
+    .collect();
+  let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
+  if clean.chars().count() <= MAX_NAME {
+    return clean;
+  }
+  let short: String = clean.chars().take(MAX_NAME - 1).collect();
+  format!("{}…", short.trim_end())
+}
 
 /// Called once at startup, before anybody signs in.
 pub async fn start() {

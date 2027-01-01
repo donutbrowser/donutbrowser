@@ -42,6 +42,7 @@ import HomeHeader from "@/components/home-header";
 import { ImportProfileDialog } from "@/components/import-profile-dialog";
 import { IntegrationsDialog } from "@/components/integrations-dialog";
 import { LeavePromptDialog } from "@/components/leave-prompt-dialog";
+import { LocalApiRequestDialog } from "@/components/local-api-request-dialog";
 import { MoveProfilesDialog } from "@/components/move-profiles-dialog";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { PageTransition } from "@/components/page-transition";
@@ -4027,6 +4028,15 @@ export default function Home() {
           }
         />
         <ForeignPlansWindow />
+        <LocalApiRequestDialog
+          ready={
+            firstRunOnboarding !== null &&
+            !welcomeOpen &&
+            !termsLoading &&
+            termsAccepted === true &&
+            !commercialTrialModalOpen
+          }
+        />
         <OnboardingTour
           open={launchTour === "open"}
           onDone={() => setLaunchTour("off")}

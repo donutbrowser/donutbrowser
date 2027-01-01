@@ -535,7 +535,7 @@ async fn handle_url_open(app: tauri::AppHandle, url: String) -> Result<(), Strin
 
   // Donut's own links open a page of the app, never a browser.
   let ours = template_link::is_ours(&url);
-  if ours {
+  if ours && !access::api_request::open(&url) {
     template_link::open(&url);
   }
 
@@ -3905,6 +3905,8 @@ pub fn run_with_builder(
       agent_tasks::chat::send_agent_chat_message,
       agent_tasks::chat::control_agent_chat,
       agent_tasks::web::get_web_tasks,
+      access::api_request::get_local_api_request,
+      access::api_request::answer_local_api_request,
       access::codes::enter_access_code,
       access::callers::get_mcp_access,
       access::callers::forget_mcp_access,

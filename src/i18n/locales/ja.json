@@ -1141,6 +1141,15 @@
       "removeComputerBody": "アカウントの新しい内容は届かなくなります。ほかのコンピューターとブラウザーはもう一度コードを求めます。"
     }
   },
+  "localApiRequest": {
+    "title": "{{name}} がローカル API の使用を求めています",
+    "body": "許可すると、このコンピューターのプログラムがプロファイルの表示、変更、起動と Cookie の読み取りをできるようになります。",
+    "ownName": "この名前はプログラムが自分で付けたものです。Donut を使うよう自分で頼んだ場合だけ許可してください。",
+    "turnsOn": "ローカル API がオンになります。「連携」でオフにできます。",
+    "allow": "許可",
+    "refuse": "許可しない",
+    "allowed": "{{name}} がローカル API を使えるようになりました"
+  },
   "import": {
     "title": "プロファイルをインポート",
     "description": "システムから既存のブラウザプロファイルをインポートします。"
@@ -2530,6 +2539,7 @@
     "portableUpdateFailed": "ポータブルフォルダ内のファイルを置き換えられなかったため、現在のバージョンのままです。このフォルダのファイルを使っているプログラムを閉じてから、もう一度再起動してください。",
     "wayfernTermsRequired": "Wayfern を使用するには、Wayfern の利用規約に同意してください。",
     "apiPortUnavailable": "API サーバーで利用可能なポートが見つかりませんでした。",
+    "localApiRequestGone": "プログラムはもう応答を待っていません。もう一度要求させてください。",
     "mcpAgentUnknown": "この MCP クライアントはサポートされていません。",
     "mcpAgentInstallFailed": "MCP クライアントに Donut Browser を追加できませんでした：{{detail}}",
     "mcpAgentRemoveFailed": "MCP クライアントから Donut Browser を削除できませんでした：{{detail}}",

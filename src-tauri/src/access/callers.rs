@@ -16,9 +16,6 @@ use tokio::sync::{Notify, Semaphore};
 const CHANGED: &str = "mcp-access-changed";
 /// The last use of a credential is written at most this often.
 const USED_EVERY_MS: u64 = 60 * 60 * 1_000;
-/// What a name on the screen can have. It comes from whoever made the
-/// credential.
-const MAX_NAME: usize = 40;
 /// The person hears of the same credential at most this often.
 const TELL_EVERY: Duration = Duration::from_secs(10 * 60);
 /// An agent that calls again while it waits is held for so long, so that it
@@ -109,21 +106,11 @@ pub fn code(id: &str) -> String {
 
 /// A name for the screen, on one line, not too long, and without a code in it.
 fn shown(name: Option<&str>, prefix: Option<&str>, id: &str) -> String {
-  let clean: String = name
-    .unwrap_or_default()
-    .chars()
-    .map(|c| if c.is_control() { ' ' } else { c })
-    .collect();
-  let clean = super::codes::without_digits(&clean);
-  let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
+  let clean = super::on_one_line(&super::codes::without_digits(name.unwrap_or_default()));
   if clean.is_empty() {
     return prefix.map_or_else(|| id.chars().take(12).collect(), str::to_string);
   }
-  if clean.chars().count() <= MAX_NAME {
-    return clean;
-  }
-  let short: String = clean.chars().take(MAX_NAME - 1).collect();
-  format!("{}…", short.trim_end())
+  clean
 }
 
 /// The credential this Donut made for the clients it set up.
@@ -635,7 +622,7 @@ mod tests {
     );
     assert_eq!(shown(None, None, "oauth:6f1c-long-id"), "oauth:6f1c-l");
     let long = shown(Some(&"word ".repeat(40)), None, "id");
-    assert!(long.chars().count() <= MAX_NAME && long.ends_with('…'));
+    assert!(long.chars().count() <= crate::access::MAX_NAME && long.ends_with('…'));
   }
 
   #[test]

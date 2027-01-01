@@ -91,7 +91,7 @@ donutbrowser/
 │   │   ├── mcp_integrations.rs      # 20-client MCP installer: remote endpoint with bearer, format-preserving JSONC/TOML edits
 │   │   ├── automation_rate_limiter.rs # Shared REST/MCP automation quota
 │   │   ├── agent_console.rs         # The person's side of connected MCP agents: activity, questions, notes, take-over, pause
-│   │   ├── access/                  # Who may use this computer from outside: callers.rs (MCP credentials and their codes), codes.rs (the one field for codes), pairing/ + cpace.rs (one random code proves a browser or a new computer and this computer to each other, and gives it the keys), signing.rs + plans.rs (signed routines, recipes, schedules and playbooks), slots.rs (when they are due), local.rs (the same over the REST API), store.rs (sealed, per account)
+│   │   ├── access/                  # Who may use this computer from outside: callers.rs (MCP credentials and their codes), api_request.rs (`donutbrowser://local-api`: a program asks for the local API), codes.rs (the one field for codes), pairing/ + cpace.rs (one random code proves a browser or a new computer and this computer to each other, and gives it the keys), signing.rs + plans.rs (signed routines, recipes, schedules and playbooks), slots.rs (when they are due), local.rs (the same over the REST API), store.rs (sealed, per account)
 │   │   ├── agent_tasks/             # Agent tasks and routines (every signed-in account, limited by credits): Wayfern engine over CDP, multi-profile batches, agent token, cloud runs (reports.rs: in order, retried), schedule.rs: claims due routine fires while the app is open, chat_sync/: the end-to-end encrypted records of tasks, web/: tasks that a browser starts from the account page
 │   │   ├── telegram/                # Answers from the phone through a bot of the person: api.rs (Bot API), service.rs (reader and writer; an answer counts only from the paired account, for a message Donut sent), source.rs (the window's own commands, with its team rules), texts.rs (messages, words from the window), safe.rs (what is masked), store.rs (sealed)
 │   │   ├── template_link.rs         # `donutbrowser://template/<slug>`: takes the slug and nothing else, keeps it until the page asks
@@ -773,6 +773,15 @@ something that only happens at this computer.
   after the person changed it, and stops when they switched it off.
 - A name that somebody else chose goes through `without_digits` where a code is
   asked for.
+- `api_request.rs`: a program on this computer listens on a port of 127.0.0.1 and
+  opens `donutbrowser://local-api?name=&port=&state=`. After "Allow" Donut turns
+  the API on and posts the address and the token to that port, else `error`
+  (`denied`, `expired`, `failed`). The link is public: programs use it, so change
+  it only on purpose. A website can open it too, so the answer goes to 127.0.0.1
+  and one fixed path only, and nothing changes before the click. When nobody takes the
+  token, an API that was off goes off again. A page that keeps a copy of the
+  settings reads the API's part again on `local-api-changed`, because
+  `save_app_settings` writes every field.
 - `local.rs`: the same through `/v1/access` of the local REST API, for a computer
   that nobody sits at.
 - `code-vector.json` is the contract for the codes of credentials. The website

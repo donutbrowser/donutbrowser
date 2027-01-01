@@ -177,6 +177,7 @@ export type BackendErrorCode =
   | "DNS_RULES_EXPORT_FAILED"
   | "WAYFERN_TERMS_REQUIRED"
   | "API_PORT_UNAVAILABLE"
+  | "LOCAL_API_REQUEST_GONE"
   | "MCP_AGENT_UNKNOWN"
   | "MCP_TOOLSET_UNKNOWN"
   | "SCHEDULED_AUTOMATION_NOT_ENTITLED"
@@ -1021,6 +1022,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.wayfernTermsRequired");
     case "API_PORT_UNAVAILABLE":
       return t("backendErrors.apiPortUnavailable");
+    case "LOCAL_API_REQUEST_GONE":
+      return t("backendErrors.localApiRequestGone");
     case "MCP_REMOTE_REQUIRES_SIGN_IN":
       return t("backendErrors.mcpRemoteRequiresSignIn");
     case "MCP_REMOTE_UNAUTHORIZED":

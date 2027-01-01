@@ -322,6 +322,7 @@ export const appHandlers: Record<string, Handler> = {
   get_web_tasks: () => ({ ready: true, browsers: [] }),
   get_mcp_access: () => ({ asks: true, allowed: [], waiting: [] }),
   list_foreign_plans: () => [],
+  get_local_api_request: () => null,
 
   list_mcp_agents: () => CLIENTS.map((client) => ({ ...client })),
   add_mcp_to_agent: ({ agentId }) => {

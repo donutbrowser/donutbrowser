@@ -1670,6 +1670,73 @@ pub async fn get_api_server_status() -> Result<Option<u16>, String> {
   Ok(server_guard.get_port())
 }
 
+/// The running API, for a program that the person lets in.
+pub struct TurnedOn {
+  pub port: u16,
+  pub token: String,
+  /// The person had it off, so it goes off again when the program has gone.
+  pub was_off: bool,
+}
+
+/// Turns the API on and keeps it on, as the switch in Integrations does. After
+/// an error it is as it was.
+pub async fn turn_on(app_handle: &tauri::AppHandle) -> Result<TurnedOn, String> {
+  let manager = crate::settings_manager::SettingsManager::instance();
+  let settings = manager
+    .load_settings()
+    .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))?;
+  let running = get_api_server_status().await?;
+  let was_off = running.is_none() && !settings.api_enabled;
+  let port = match running {
+    Some(port) => port,
+    None => start_api_server_internal(settings.api_port, app_handle).await?,
+  };
+  match keep_on(app_handle).await {
+    Ok(token) => Ok(TurnedOn {
+      port,
+      token,
+      was_off,
+    }),
+    Err(e) => {
+      if running.is_none() {
+        stop_api_server().await?;
+      }
+      Err(e)
+    }
+  }
+}
+
+/// The token, and the API is on after the next start too.
+async fn keep_on(app_handle: &tauri::AppHandle) -> Result<String, String> {
+  let manager = crate::settings_manager::SettingsManager::instance();
+  let failed =
+    |e: Box<dyn std::error::Error>| crate::backend_error_with_detail("INTERNAL_ERROR", e);
+  let stored = manager.get_api_token(app_handle).await.map_err(failed)?;
+  let token = match stored {
+    Some(token) => token,
+    None => manager
+      .generate_api_token(app_handle)
+      .await
+      .map_err(failed)?,
+  };
+  manager
+    .edit(|settings| settings.api_enabled = true)
+    .map_err(failed)?;
+  Ok(token)
+}
+
+/// Turns the API off and forgets its token.
+pub async fn turn_off(app_handle: &tauri::AppHandle) -> Result<(), String> {
+  stop_api_server().await?;
+  let manager = crate::settings_manager::SettingsManager::instance();
+  let failed =
+    |e: Box<dyn std::error::Error>| crate::backend_error_with_detail("INTERNAL_ERROR", e);
+  manager.remove_api_token(app_handle).await.map_err(failed)?;
+  manager
+    .edit(|settings| settings.api_enabled = false)
+    .map_err(failed)
+}
+
 // API Handlers - Profiles
 /// Maps a manager-layer error onto a consistent HTTP status: 404 for missing
 /// entities, 400 for validation/duplicate/client-input errors, 500 for
