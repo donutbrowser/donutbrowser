@@ -91,7 +91,7 @@ from .models import (
 
 __all__ = ["DonutClient", "RunSession", "DEFAULT_PORT", "DEFAULT_HOST"]
 
-#: The port the app offers by default in Settings, Integrations, Local API.
+#: The port the app offers by default in Integrations, Local API.
 DEFAULT_PORT = 10108
 
 #: The API binds loopback only. It is never reachable from another machine.
@@ -130,13 +130,13 @@ def _segment(value: str) -> str:
 class DonutClient:
     """A connection to one running Donut Browser.
 
-    The local API must be switched on first: **Settings, Integrations, Local
+    The local API must be switched on first: **Integrations, Local
     API, "Enable Local API Server"**. That screen shows the port and the
     authentication token to use here.
 
     Arguments win over the environment:
 
-    * ``token`` falls back to ``DONUT_API_TOKEN``.
+    * ``token`` falls back to ``DONUT_API_KEY``, then to ``DONUT_API_TOKEN``.
     * ``port`` falls back to ``DONUT_API_PORT``, then to ``10108``.
     * ``base_url``, when given, overrides ``host`` and ``port`` entirely.
 
@@ -156,11 +156,13 @@ class DonutClient:
     ) -> None:
         environment = os.environ if env is None else env
 
-        resolved_token = token if token is not None else environment.get("DONUT_API_TOKEN")
+        resolved_token = token
+        if resolved_token is None:
+            resolved_token = environment.get("DONUT_API_KEY") or environment.get("DONUT_API_TOKEN")
         if not resolved_token:
             raise DonutError(
-                "No API token. Pass token=..., or set DONUT_API_TOKEN. The token is "
-                "shown in the app under Settings, Integrations, Local API."
+                "No API token. Pass token=..., or set DONUT_API_KEY. The token is "
+                "shown in the app under Integrations, Local API."
             )
 
         if base_url:
@@ -266,7 +268,7 @@ class DonutClient:
                     raise DonutConnectionError(
                         f"Could not reach Donut Browser at {self.base_url} "
                         f"({method} {path}): {failure}. Is the app running with "
-                        "Settings, Integrations, Local API switched on?"
+                        "Integrations, Local API switched on?"
                     ) from failure
 
         text = raw.decode("utf-8", errors="replace")

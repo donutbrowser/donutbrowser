@@ -158,7 +158,7 @@ def test_an_unreachable_app_is_not_an_api_error(fake: FakeDonut) -> None:
 def test_a_missing_token_fails_before_any_request() -> None:
     with pytest.raises(DonutError) as raised:
         DonutClient(env={})
-    assert "DONUT_API_TOKEN" in str(raised.value)
+    assert "DONUT_API_KEY" in str(raised.value)
 
 
 def test_a_non_json_answer_is_reported_as_such(client: DonutClient, fake: FakeDonut) -> None:

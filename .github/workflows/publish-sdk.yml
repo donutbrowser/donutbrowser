@@ -1,0 +1,106 @@
+name: Publish SDKs
+
+# Publishes the npm and the PyPI package `donutbrowser` when their version is not there yet: raise it in
+# sdk/node/package.json or sdk/python/pyproject.toml and push. npm and PyPI trust this file and its environments,
+# so there is no token. When one of them gets another name, change the trusted publisher on npmjs.com and pypi.org.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "sdk/node/package.json"
+      - "sdk/python/pyproject.toml"
+      - ".github/workflows/publish-sdk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Each run waits for its turn. A newer push cancels no run on main.
+  group: publish-sdk
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.repository == 'donutbrowser/donutbrowser' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test-sdk.yml
+
+  npm:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: sdk/node
+    steps:
+      - name: Checkout repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce #v7.2.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Compare the version with npm
+        id: version
+        run: |
+          spec=$(node -p 'const p = require("./package.json"); p.name + "@" + p.version')
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/${spec/@//}")
+          case "$status" in
+            200) echo "$spec is on npm." ;;
+            404) echo "new=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "npm answered $status for $spec." >&2; exit 1 ;;
+          esac
+
+      - name: Publish
+        if: steps.version.outputs.new
+        run: |
+          npm ci --ignore-scripts
+          cp ../../LICENSE .
+          npm pack --pack-destination "$RUNNER_TEMP"
+          package=$(echo "$RUNNER_TEMP"/donutbrowser-*.tgz)
+          # A package without its built files would install and fail at the first use.
+          npm install --prefix "$RUNNER_TEMP/try" --ignore-scripts "$package"
+          "$RUNNER_TEMP/try/node_modules/.bin/donut" --version
+          npm publish "$package" --provenance --access public
+
+  pypi:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 #v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Build
+        run: |
+          cp LICENSE sdk/python/
+          python -m pip install --disable-pip-version-check build==1.6.1
+          python -m build sdk/python
+
+      # Skips a version that is on PyPI already.
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 #v1.14.3
+        with:
+          packages-dir: sdk/python/dist
+          skip-existing: true

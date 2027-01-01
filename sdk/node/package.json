@@ -1,9 +1,13 @@
 {
   "name": "donutbrowser",
   "version": "0.1.0",
-  "description": "Client for the local REST API of Donut Browser, the most private anti-detect browser",
+  "description": "The donut command and the Node.js client of Donut Browser, an open-source anti-detect browser: start browser profiles with their own fingerprint, cookies and proxy from scripts and coding agents",
   "license": "AGPL-3.0",
   "type": "module",
+  "bin": {
+    "donut": "dist/cli/main.mjs",
+    "donutbrowser": "dist/cli/main.mjs"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.mts",
@@ -12,7 +16,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "skills",
+    "GUIDE.md"
   ],
   "engines": {
     "node": ">=22"
@@ -21,21 +26,35 @@
     "test": "node --test test/*.test.mts",
     "build": "tsrs",
     "typecheck": "tsrs --noEmit",
-    "prepublishOnly": "npm run build"
+    "prepack": "npm run build"
   },
   "keywords": [
     "donut-browser",
+    "anti-detect-browser",
     "browser-automation",
-    "anti-detect",
+    "browser-profiles",
+    "browser-fingerprint",
+    "multi-account",
+    "coding-agents",
+    "ai-agent",
+    "cli",
+    "playwright",
     "cdp"
   ],
   "homepage": "https://donutbrowser.com",
+  "author": {
+    "name": "Donut Browser",
+    "email": "contact@donutbrowser.com",
+    "url": "https://donutbrowser.com"
+  },
+  "bugs": "https://github.com/donutbrowser/donutbrowser/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/donutbrowser/donutbrowser.git",
     "directory": "sdk/node"
   },
   "devDependencies": {
+    "@types/node": "^26.0.0",
     "tsrs": "^7.1.0"
   }
 }

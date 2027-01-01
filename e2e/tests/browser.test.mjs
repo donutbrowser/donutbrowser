@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
@@ -8,6 +8,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { promisify } from "node:util";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
 import { appFromEnvironment, wayfernTermsPath } from "../lib/app.mjs";
 import { CdpClient, scriptLiteral } from "../lib/cdp.mjs";
@@ -1619,6 +1620,101 @@ test("real Wayfern fingerprinting, terms, API automation, CDP, cookies, and proc
       realTermsBefore,
       "the browser suite modified the real Wayfern terms marker",
     );
+  }
+});
+
+// People install the `donut` command by itself, so an old one must keep working
+// with each new app: this runs its commands against the app as it is now.
+test("the donut command drives a profile of the app", async () => {
+  assert.ok(process.env.WAYFERN_TEST_TOKEN, "WAYFERN_TEST_TOKEN is required");
+  const projectRoot = process.env.DONUT_E2E_PROJECT_ROOT;
+  const app = appFromEnvironment("browser-donut-command", {
+    seedVersionCache: cachedFixtureVersion(projectRoot) ?? false,
+    wayfernTermsAccepted: false,
+  });
+  try {
+    await prepareWayfern(app, projectRoot);
+    if (!app.session) await app.start();
+    if (!(await app.invoke("check_wayfern_terms_accepted"))) {
+      await app.invoke("accept_wayfern_terms");
+    }
+    const settings = await app.invoke("get_app_settings");
+    const saved = await app.invoke("save_app_settings", {
+      settings: {
+        ...settings,
+        api_enabled: true,
+        api_port: 0,
+        api_token: null,
+        onboarding_completed: true,
+      },
+    });
+    const port = await app.invoke("start_api_server", { port: 0 });
+    const donut = async (...args) => {
+      const { stdout } = await promisify(execFile)(
+        process.execPath,
+        [path.join(projectRoot, "sdk/node/src/cli/main.mts"), ...args],
+        {
+          env: {
+            PATH: process.env.PATH,
+            HOME: app.dataRoot,
+            DONUT_API_PORT: String(port),
+            DONUT_API_KEY: saved.api_token,
+          },
+        },
+      );
+      return JSON.parse(stdout);
+    };
+
+    assert.equal((await donut("check", "--json")).ready, true);
+    const proxy = await donut(
+      "proxy",
+      "Office",
+      "--type",
+      "socks5",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "1080",
+    );
+    assert.ok((await donut("proxies")).some(({ id }) => id === proxy.id));
+
+    const { profile } = await donut(
+      "create",
+      "Command",
+      "--tag",
+      "command",
+      "--temporary",
+    );
+    const { profiles } = await donut("profiles", "--tag", "command", "--json");
+    assert.deepEqual(
+      profiles.map(({ id }) => id),
+      [profile.id],
+    );
+    const run = await donut(
+      "run",
+      profile.id,
+      "--url",
+      `${fixtureUrl}/wayfern`,
+    );
+    assert.ok(run.remote_debugging_port > 0);
+    assert.equal(run.headless, true);
+    await app.waitFor(
+      async () => (await donut("read", profile.id)).text.includes("/wayfern"),
+      { description: "the text of the page" },
+    );
+    await donut("stop", profile.id);
+    await app.waitFor(
+      async () =>
+        (await donut("api", "GET", "/v1/profiles")).profiles.every(
+          ({ id }) => id !== profile.id,
+        ),
+      { description: "the temporary profile to delete itself" },
+    );
+  } catch (error) {
+    await app.capture("failure");
+    throw error;
+  } finally {
+    await app.close();
   }
 });
 

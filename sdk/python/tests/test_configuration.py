@@ -22,6 +22,11 @@ def test_the_environment_fills_in_what_was_not_passed() -> None:
     assert client.port == 13579
 
 
+def test_donut_api_key_comes_first() -> None:
+    client = DonutClient(env={"DONUT_API_KEY": "key", "DONUT_API_TOKEN": "token"})
+    assert client.token == "key"
+
+
 def test_arguments_win_over_the_environment() -> None:
     client = DonutClient(
         token="from-argument",

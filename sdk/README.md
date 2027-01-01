@@ -3,9 +3,14 @@
 Two thin clients for the REST API that Donut Browser serves on this machine:
 [`python/`](python) and [`node/`](node), both named `donutbrowser`.
 
-They are not on PyPI or npm yet, so install them from this folder. The npm
-package `@donutbrowser/sdk` belongs to somebody else and has nothing to do with
-Donut Browser.
+```bash
+npm install donutbrowser
+pip install donutbrowser
+```
+
+The npm package has the `donut` command for the terminal too: see its
+[README](node/README.md). The npm package `@donutbrowser/sdk` belongs to somebody
+else and has nothing to do with Donut Browser.
 
 They are deliberately thin. Every method is one request to one path that the
 app publishes in its own `/openapi.json`, with the request and response shapes
@@ -26,7 +31,7 @@ their own, so they never slow the desktop app's own checks down.
 ## Switch the API on first
 
 **The local REST API is off by default. It must be enabled in the app under
-Settings → Integrations → Local API → "Enable Local API Server".**
+Integrations → Local API → "Enable local API server".**
 
 That screen also shows the two things a client needs:
 
@@ -41,7 +46,7 @@ Both SDKs read arguments first, then the environment:
 
 | Setting | Argument | Environment | Default |
 | --- | --- | --- | --- |
-| Token | `token` | `DONUT_API_TOKEN` | none; required |
+| Token | `token` | `DONUT_API_KEY`, then `DONUT_API_TOKEN` | none; required |
 | Port | `port` | `DONUT_API_PORT` | `10108` |
 | Host | `host` | — | `127.0.0.1` |
 
@@ -56,11 +61,6 @@ library is enough. That keeps `pip install donutbrowser` from dragging anything
 into an automation environment, and it sidesteps a real trap — `urllib.request`
 honours `http_proxy` from the environment, which would send calls meant for the
 local app through whatever proxy the shell happens to have set.
-
-```bash
-cd sdk/python
-pip install -e .
-```
 
 A worked example: launch a profile, drive the page through the agent endpoints,
 and stop the browser.
@@ -127,7 +127,7 @@ pytest
 ## Node
 
 Requires Node 22 or newer, for the built-in `fetch`. **No runtime
-dependencies**; `typescript` is a development dependency and is needed only to
+dependencies**; `tsrs` is a development dependency and is needed only to
 build `dist/` for publishing. The tests run straight from the TypeScript
 sources through Node's own type stripping, so `npm test` works with nothing
 installed at all.

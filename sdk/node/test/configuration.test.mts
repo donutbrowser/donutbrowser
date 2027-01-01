@@ -22,6 +22,11 @@ test("the environment fills in what was not passed", () => {
   assert.equal(client.port, 13579);
 });
 
+test("DONUT_API_KEY, the name that the command uses, comes first", () => {
+  const client = new DonutClient({ env: { DONUT_API_KEY: "key", DONUT_API_TOKEN: "token" } });
+  assert.equal(client.token, "key");
+});
+
 test("arguments win over the environment", () => {
   const client = new DonutClient({
     token: "from-argument",

@@ -164,7 +164,7 @@ donutbrowser/
 ├── sdk/                            # Standalone Python + Node clients for the local REST API
 │   ├── api-paths.json              # Snapshot of every published operation; drift check for both SDKs
 │   ├── python/                     # `donutbrowser` (stdlib only, pytest)
-│   └── node/                       # `donutbrowser` (ESM TypeScript, node --test)
+│   └── node/                       # `donutbrowser` (ESM TypeScript, node --test): the client, and `src/cli/`, the `donut` command for coding agents. GUIDE.md is what `donut instructions` prints, skills/ what `donut init` writes. publish-sdk.yml publishes both packages when their version is new
 ├── packaging/                      # Flatpak manifest, shared AppStream metainfo, Linux package smoke tests, windows/manifests.mjs (winget and Scoop)
 ├── snap/                           # snapcraft.yaml (strict confinement, repackages the .deb)
 ├── flake.nix                       # Nix development environment

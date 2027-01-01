@@ -5,11 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "donutbrowser"
 version = "0.1.0"
-description = "Client for the local REST API of Donut Browser, the most private anti-detect browser"
+description = "Python client of Donut Browser, an open-source anti-detect browser: start and drive browser profiles with their own fingerprint, cookies and proxy"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0" }
-keywords = ["donut-browser", "browser-automation", "anti-detect", "cdp"]
+keywords = ["donut-browser", "anti-detect-browser", "browser-automation", "browser-profiles", "browser-fingerprint", "multi-account", "ai-agent", "playwright", "cdp"]
+authors = [{ name = "Donut Browser", email = "contact@donutbrowser.com" }]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -18,6 +19,7 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Internet :: WWW/HTTP",
   "Typing :: Typed",
 ]
@@ -31,7 +33,9 @@ dev = ["pytest>=9.0.3"]
 
 [project.urls]
 Homepage = "https://donutbrowser.com"
-Source = "https://github.com/donutbrowser/donutbrowser"
+Documentation = "https://donutbrowser.com/docs/rest-api"
+Source = "https://github.com/donutbrowser/donutbrowser/tree/main/sdk/python"
+Issues = "https://github.com/donutbrowser/donutbrowser/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/donutbrowser"]

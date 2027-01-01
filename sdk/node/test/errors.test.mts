@@ -208,7 +208,7 @@ test("an unreachable app is not an API error", async () => {
 });
 
 test("a missing token fails before any request", () => {
-  assert.throws(() => new DonutClient({ env: {} }), /DONUT_API_TOKEN/);
+  assert.throws(() => new DonutClient({ env: {} }), /DONUT_API_KEY/);
 });
 
 test("a non-JSON answer is reported as such", async () => {

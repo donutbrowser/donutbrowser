@@ -78,7 +78,7 @@ import type {
   WayfernConfig,
 } from "./types.mts";
 
-/** The port the app offers by default in Settings, Integrations, Local API. */
+/** The port the app offers by default in Integrations, Local API. */
 export const DEFAULT_PORT = 10108;
 
 /** The API binds loopback only. It is never reachable from another machine. */
@@ -89,7 +89,7 @@ const JSON_TYPE = "application/json";
 export interface DonutClientOptions {
   /** Overrides `host` and `port` entirely. */
   baseUrl?: string;
-  /** Falls back to `DONUT_API_TOKEN`. */
+  /** Falls back to `DONUT_API_KEY`, then to `DONUT_API_TOKEN`. */
   token?: string;
   /** Falls back to `DONUT_API_PORT`, then to `10108`. */
   port?: number;
@@ -145,7 +145,7 @@ function segment(value: string): string {
 /**
  * A connection to one running Donut Browser.
  *
- * The local API must be switched on first: **Settings, Integrations, Local
+ * The local API must be switched on first: **Integrations, Local
  * API, "Enable Local API Server"**. That screen shows the port and the
  * authentication token to use here.
  */
@@ -168,11 +168,11 @@ export class DonutClient {
     };
     const env = options.env ?? ambient.process?.env ?? {};
 
-    const token = options.token ?? env.DONUT_API_TOKEN;
+    const token = options.token ?? env.DONUT_API_KEY ?? env.DONUT_API_TOKEN;
     if (!token) {
       throw new DonutError(
-        "No API token. Pass { token }, or set DONUT_API_TOKEN. The token is shown " +
-          "in the app under Settings, Integrations, Local API.",
+        "No API token. Pass { token }, or set DONUT_API_KEY. The token is shown " +
+          "in the app under Integrations, Local API.",
       );
     }
 
@@ -251,7 +251,7 @@ export class DonutClient {
       throw new DonutConnectionError(
         `Could not reach Donut Browser at ${this.baseUrl} (${method} ${path}): ` +
           `${cause instanceof Error ? cause.message : String(cause)}. Is the app ` +
-          "running with Settings, Integrations, Local API switched on?",
+          "running with Integrations, Local API switched on?",
         { cause },
       );
     }

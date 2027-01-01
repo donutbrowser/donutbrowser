@@ -7,6 +7,8 @@
 
 # npm/yarn lock files (project uses pnpm only)
 **/package-lock.json
+# publish-sdk.yml installs from it.
+!sdk/node/package-lock.json
 **/yarn.lock
 
 # testing
