@@ -201,7 +201,7 @@ Other agents connect over the [Model Context Protocol](https://modelcontextproto
 > [!NOTE]
 > Profile management through the API and over remote MCP is free. Browser automation and fingerprints for another system need Pro or Team. The built-in agent and cloud browsers use [credits](https://donutbrowser.com/docs/credits).
 
-Guides: [quickstart](https://donutbrowser.com/docs/quickstart), [Playwright with Wayfern](https://donutbrowser.com/docs/wayfern), [MCP](https://donutbrowser.com/docs/mcp). Clients for the REST API: [Python](sdk/python) and [Node.js](sdk/node).
+Guides: [quickstart](https://donutbrowser.com/docs/quickstart), [Playwright with Wayfern](https://donutbrowser.com/docs/wayfern), [MCP](https://donutbrowser.com/docs/mcp). Clients for the REST API: [Node.js](sdk/node) (`npm install donutbrowser`, with the `donut` command for the terminal) and [Python](sdk/python) (`pip install donutbrowser`).
 
 ## Privacy
 
