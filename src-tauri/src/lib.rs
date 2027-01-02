@@ -171,7 +171,6 @@ mod api_server;
 mod app_auto_updater;
 pub mod app_dirs;
 mod app_icon;
-mod audio_probe;
 mod auto_updater;
 mod automation_rate_limiter;
 mod bookmark_import;
@@ -248,6 +247,7 @@ mod reveal_dir;
 mod settings_manager;
 mod shared_exit;
 mod site_storage;
+mod sound_player;
 pub mod socks5_local;
 pub mod sync;
 mod synchronizer;
@@ -2526,8 +2526,8 @@ pub fn run_with_builder(
     return;
   }
   #[cfg(target_os = "linux")]
-  if args.get(1).is_some_and(|arg| arg == audio_probe::ARG) {
-    std::process::exit(audio_probe::run_probe());
+  if args.get(1).is_some_and(|arg| arg == sound_player::ARG) {
+    std::process::exit(sound_player::run_player());
   }
   install_runtime();
   let startup_url = urls_from_args(args.iter()).into_iter().next();
@@ -3715,7 +3715,7 @@ pub fn run_with_builder(
       save_table_preferences,
       get_system_language,
       get_system_info,
-      audio_probe::audio_output_answers,
+      sound_player::play_interface_sound,
       dismiss_window_resize_warning,
       get_window_resize_warning_dismissed,
       get_onboarding_completed,

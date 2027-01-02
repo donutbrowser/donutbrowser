@@ -29,7 +29,7 @@ const READS =
   /^(get|list|check|is|has|fetch|read|take|observe|note|mark|describe|validate|preview|analyze|parse|plan|plugin:)/;
 /** Notes from the app to its backend that a page does not need. */
 const NOTES = new Set([
-  "audio_output_answers",
+  "play_interface_sound",
   "main_window_ready",
   "set_translation_texts",
   "set_telegram_texts",

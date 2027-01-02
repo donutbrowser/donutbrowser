@@ -11,6 +11,7 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentOS } from "./platform.ts";
 
 export type UiSound =
   | "tap"
@@ -585,13 +586,14 @@ let lastPreviewAt = Number.NEGATIVE_INFINITY;
 const lastPlayed = new Map<UiSound, number>();
 const lastBatch = new Map<UiSound, string | number>();
 
-interface Engine {
-  context: AudioContext;
+/** What the voices of a sound go through in one context. */
+interface Stage<Context extends BaseAudioContext = BaseAudioContext> {
+  context: Context;
   output: AudioNode;
   room: AudioNode | null;
   noise: AudioBuffer;
 }
-let engine: Engine | null = null;
+let engine: Stage<AudioContext> | null = null;
 
 /** Length of the room's impulse: its tail rings after the last voice. */
 const ROOM_TAIL_S = 0.4;
@@ -628,11 +630,10 @@ function suspendWhenQuiet(context: AudioContext, endsInSeconds: number) {
 /** Use the sound fields of the app settings from now on. */
 export function applySoundSettings(settings: SoundSettings) {
   active = resolveSoundSettings(settings);
-  if (active.enabled) void outputGate.ask();
 }
 
 /** A short, dark room: decaying noise, different in each ear so it is wide. */
-function roomImpulse(context: AudioContext) {
+function roomImpulse(context: BaseAudioContext) {
   const length = Math.ceil(context.sampleRate * ROOM_TAIL_S);
   const buffer = context.createBuffer(2, length, context.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
@@ -646,53 +647,9 @@ function roomImpulse(context: AudioContext) {
   return buffer;
 }
 
-/** How long a refused output stays refused, in ms. */
-export const OUTPUT_RETRY_MS = 60_000;
-
-/**
- * Opening the output can block the page until the audio server answers, so
- * the backend tries it first. A refusal holds for `OUTPUT_RETRY_MS`; a yes
- * holds for good.
- */
-export function createOutputGate(
-  check: () => Promise<boolean>,
-  now: () => number = () => performance.now(),
-) {
-  let open = false;
-  let pending: Promise<boolean> | null = null;
-  let refusedAt = Number.NEGATIVE_INFINITY;
-  return {
-    isOpen: () => open,
-    ask(): Promise<boolean> {
-      if (open) return Promise.resolve(true);
-      if (pending) return pending;
-      if (now() - refusedAt < OUTPUT_RETRY_MS) return Promise.resolve(false);
-      pending = check()
-        .catch(() => false)
-        .then((answers) => {
-          open = answers;
-          if (!answers) refusedAt = now();
-          pending = null;
-          return answers;
-        });
-      return pending;
-    },
-  };
-}
-
-const outputGate = createOutputGate(() =>
-  invoke<boolean>("audio_output_answers"),
-);
-
-function audio(): Engine | null {
-  if (engine) return engine;
-  if (!outputGate.isOpen()) {
-    void outputGate.ask();
-    return null;
-  }
-  const Context = window.AudioContext;
-  if (!Context) return null;
-  const context = new Context({ latencyHint: "interactive" });
+function setStage<Context extends BaseAudioContext>(
+  context: Context,
+): Stage<Context> {
   // A limiter keeps overlapping sounds at full volume from clipping.
   const limiter = context.createDynamicsCompressor();
   limiter.threshold.value = -6;
@@ -717,12 +674,18 @@ function audio(): Engine | null {
   );
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  engine = { context, output: limiter, room, noise };
+  return { context, output: limiter, room, noise };
+}
+
+function audio(): Stage<AudioContext> | null {
+  if (!engine && window.AudioContext) {
+    engine = setStage(new AudioContext({ latencyHint: "interactive" }));
+  }
   return engine;
 }
 
 function schedule(
-  { context, noise }: Engine,
+  { context, noise }: Stage,
   voice: SoundVoice,
   at: number,
   pitch: number,
@@ -776,16 +739,15 @@ function schedule(
   source.stop(end + 0.02);
 }
 
-function render(compiled: CompiledSound, gain: number) {
-  const sound = audio();
-  if (!sound) return;
-  const { context } = sound;
-  // A suspend still in progress would silence this sound: resume after it.
-  if (context.state !== "running" || suspending) {
-    void context.resume().catch(() => undefined);
-  }
+/** Puts one play of `compiled` on `stage`. Returns its last own node. */
+function place(
+  stage: Stage,
+  compiled: CompiledSound,
+  gain: number,
+  at: number,
+): AudioNode {
+  const { context } = stage;
   const pitch = 1 + (Math.random() - 0.5) * 2 * compiled.jitter;
-  const at = context.currentTime + 0.004;
   const bus = context.createGain();
   bus.gain.value = gain * (1 + (Math.random() - 0.5) * 0.16);
   const tone = context.createBiquadFilter();
@@ -793,19 +755,78 @@ function render(compiled: CompiledSound, gain: number) {
   tone.frequency.value = compiled.lowpass;
   tone.Q.value = 0.5;
   bus.connect(tone);
-  tone.connect(sound.output);
-  if (sound.room && compiled.room > 0) {
+  tone.connect(stage.output);
+  if (stage.room && compiled.room > 0) {
     const send = context.createGain();
     send.gain.value = compiled.room;
     tone.connect(send);
-    send.connect(sound.room);
+    send.connect(stage.room);
   }
   for (const voice of compiled.voices) {
-    schedule(sound, voice, at, pitch, bus);
+    schedule(stage, voice, at, pitch, bus);
   }
-  const length = soundLength(compiled);
-  window.setTimeout(() => tone.disconnect(), (length + 0.5) * 1000);
-  suspendWhenQuiet(context, length + (compiled.room > 0 ? ROOM_TAIL_S : 0));
+  return tone;
+}
+
+/** Seconds until the last of `compiled` and its room has died away. */
+function ringLength(compiled: CompiledSound) {
+  return soundLength(compiled) + (compiled.room > 0 ? ROOM_TAIL_S : 0);
+}
+
+/** The app plays 16-bit stereo at this rate. */
+const SAMPLE_RATE = 48_000;
+
+/** Two channels as 16-bit little-endian samples, in turns. */
+export function toSamples(left: Float32Array, right: Float32Array) {
+  const view = new DataView(new ArrayBuffer(left.length * 4));
+  for (let i = 0; i < left.length; i++) {
+    for (const [side, channel] of [left, right].entries()) {
+      const level = Math.max(-1, Math.min(1, channel[i] ?? 0));
+      view.setInt16(i * 4 + side * 2, Math.round(level * 32_767), true);
+    }
+  }
+  return new Uint8Array(view.buffer);
+}
+
+/**
+ * WebKitGTK waits for the sound system on the page's main thread each time it
+ * opens or closes the output, so on Linux the page never opens one: it
+ * computes the sound, and a process of the app plays it.
+ */
+async function playInApp(compiled: CompiledSound, gain: number) {
+  const context = new OfflineAudioContext(
+    2,
+    Math.ceil((ringLength(compiled) + 0.05) * SAMPLE_RATE),
+    SAMPLE_RATE,
+  );
+  place(setStage(context), compiled, gain, 0);
+  const sound = await context.startRendering();
+  await invoke(
+    "play_interface_sound",
+    toSamples(sound.getChannelData(0), sound.getChannelData(1)),
+  );
+}
+
+function render(compiled: CompiledSound, gain: number) {
+  if (getCurrentOS() === "linux") {
+    playInApp(compiled, gain).catch((error: unknown) => {
+      console.debug("UI sound not played:", error);
+    });
+    return;
+  }
+  const sound = audio();
+  if (!sound) return;
+  const { context } = sound;
+  // A suspend still in progress would silence this sound: resume after it.
+  if (context.state !== "running" || suspending) {
+    void context.resume().catch(() => undefined);
+  }
+  const last = place(sound, compiled, gain, context.currentTime + 0.004);
+  window.setTimeout(
+    () => last.disconnect(),
+    (soundLength(compiled) + 0.5) * 1000,
+  );
+  suspendWhenQuiet(context, ringLength(compiled));
 }
 
 function inFront(causedAt: number | undefined) {
@@ -864,14 +885,11 @@ export function previewUiSound(sound: UiSound, draft: SoundSettings) {
   const now = performance.now();
   if (now - lastPreviewAt < PREVIEW_GAP_MS) return;
   lastPreviewAt = now;
-  void outputGate.ask().then((answers) => {
-    if (!answers) return;
-    try {
-      render(compileSound(sound, settings.pack), gain);
-    } catch (error) {
-      console.debug("UI sound preview not played:", error);
-    }
-  });
+  try {
+    render(compileSound(sound, settings.pack), gain);
+  } catch (error) {
+    console.debug("UI sound preview not played:", error);
+  }
 }
 
 function controlInfo(element: Element): ControlInfo {

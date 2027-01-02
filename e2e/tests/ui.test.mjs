@@ -4117,8 +4117,8 @@ test("interface sounds, their pack, volume and kinds stay as saved", async () =>
   });
 });
 
-test("an audio server that never answers does not freeze the window", {
-  skip: process.platform !== "linux" && "WebKitGTK opens the output itself",
+test("a sound system that never answers does not freeze the window", {
+  skip: process.platform !== "linux" && "the page plays its sounds itself",
 }, async () => {
   const folder = await mkdtemp(path.join(os.tmpdir(), "donut-audio-"));
   const socket = path.join(folder, "pulse");
@@ -4134,8 +4134,19 @@ test("an audio server that never answers does not freeze the window", {
       async (app) => {
         // The private display has no window manager to give the focus.
         await app.execute("document.hasFocus = () => true;");
-        assert.equal(await app.invoke("audio_output_answers"), false);
-        assert.ok(connections.size > 0, "the check reached the server");
+        // WebKitGTK waits for the sound system when the page opens an output,
+        // so the page opens none. The meter keeps the longest standstill.
+        await app.execute(
+          `window.__outputs = 0;
+           window.AudioContext = class { constructor() { window.__outputs += 1; } };
+           window.__still = 0;
+           let last = performance.now();
+           setInterval(() => {
+             const now = performance.now();
+             window.__still = Math.max(window.__still, now - last - 50);
+             last = now;
+           }, 50);`,
+        );
         await app.clickSelector('[aria-label="Settings"]');
         await app.waitForText(en.settings.sounds.enabledDescription);
         await app.pressShortcut({ key: "Escape" });
@@ -4147,6 +4158,11 @@ test("an audio server that never answers does not freeze the window", {
             ),
           { description: "the page still reacts after its sounds" },
         );
+        const { outputs, still } = await app.execute(
+          "return { outputs: window.__outputs, still: window.__still };",
+        );
+        assert.equal(outputs, 0, "the page opened a sound output");
+        assert.ok(still < 1500, `the page stood still for ${still} ms`);
       },
       {
         settings: { ui_sounds: true },

@@ -25,7 +25,7 @@ export const commandCoverage = {
       "save_table_preferences",
       "get_system_language",
       "get_system_info",
-      "audio_probe::audio_output_answers",
+      "sound_player::play_interface_sound",
       "dismiss_window_resize_warning",
       "get_window_resize_warning_dismissed",
       "window_decorations::get_window_decoration_layout",

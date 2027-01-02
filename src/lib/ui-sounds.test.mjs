@@ -3,11 +3,9 @@ import test from "node:test";
 import {
   clampVolume,
   compileSound,
-  createOutputGate,
   DEFAULT_SOUND_PACK,
   DEFAULT_SOUND_VOLUME,
   noteFrequency,
-  OUTPUT_RETRY_MS,
   planSound,
   resolvePack,
   SOUND_CATEGORIES,
@@ -17,6 +15,7 @@ import {
   SOUND_PACKS,
   soundForControl,
   soundLength,
+  toSamples,
   UI_SOUNDS,
   volumeGain,
 } from "./ui-sounds.ts";
@@ -195,34 +194,17 @@ test("disabled, silenced and passive elements make no sound", () => {
   assert.ok(SOUND_CONTROL_SELECTOR.includes('[role="switch"]'));
 });
 
-test("the audio output opens only after the backend saw it answer", async () => {
-  let clock = 0;
-  let checks = 0;
-  let answer = false;
-  const gate = createOutputGate(
-    async () => {
-      checks += 1;
-      return answer;
-    },
-    () => clock,
+test("a computed sound becomes 16-bit stereo samples, clipped and in turns", () => {
+  const bytes = toSamples(
+    Float32Array.of(0, 1, -1, 0.5),
+    Float32Array.of(-0.5, 2, -3, 0),
   );
-  assert.equal(gate.isOpen(), false, "closed until the check is done");
-  assert.deepEqual(await Promise.all([gate.ask(), gate.ask()]), [false, false]);
-  assert.equal(checks, 1, "one check at a time");
-
-  answer = true;
-  clock = OUTPUT_RETRY_MS - 1;
-  assert.equal(await gate.ask(), false);
-  assert.equal(checks, 1, "a refusal holds for a while");
-  clock = OUTPUT_RETRY_MS;
-  assert.equal(await gate.ask(), true);
-  assert.equal(gate.isOpen(), true);
-  await gate.ask();
-  assert.equal(checks, 2, "a yes is not asked again");
-});
-
-test("a check that fails keeps the audio output closed", async () => {
-  const gate = createOutputGate(() => Promise.reject(new Error("no backend")));
-  assert.equal(await gate.ask(), false);
-  assert.equal(gate.isOpen(), false);
+  const view = new DataView(bytes.buffer);
+  const samples = Array.from({ length: 8 }, (_, i) =>
+    view.getInt16(i * 2, true),
+  );
+  assert.deepEqual(
+    samples,
+    [0, -16_383, 32_767, 32_767, -32_767, -32_767, 16_384, 0],
+  );
 });
