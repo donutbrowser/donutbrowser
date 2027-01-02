@@ -59,7 +59,7 @@ donutbrowser/
 │   │   ├── telegram/                 # Agent page, Telegram: the person's own bot, pairing with a QR code, what is sent, the warning about a second reader
 │   │   └── tips/                     # Feature tips: icons and the day's coach mark
 │   ├── hooks/                        # Event-driven React hooks, table preferences, filtering, and keyboard controls
-│   ├── i18n/locales/                 # Translations (de, en, es, fr, ja, ko, pt, ru, tr, vi, zh); English is bundled, the rest load on demand
+│   ├── i18n/locales/                 # Translations (de, en, es, fr, ja, ko, pt, ru, tr, uk, vi, zh); English is bundled, the rest load on demand
 │   ├── generated/                    # Build-generated third-party license inventory
 │   ├── lib/                          # Utilities (themes, toast, browser-utils, ui-sounds, schedules, team-activity, coach-mark placement, profile-list-store, agent-templates, app-attention: what the app icon and the logo say, error-help: the button that fixes an error)
 │   └── types.ts                      # Shared TypeScript interfaces

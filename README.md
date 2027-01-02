@@ -180,7 +180,7 @@ Give a task to the built-in agent, or connect Claude, Cursor, Codex or another M
 | Default browser | Each link from another app asks which profile opens it |
 | Sync and teams | Optional sync between devices, through Donut cloud or your own server. A team profile locks while a member uses it |
 | Keyboard | A command palette on <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd>, a shortcut for each page, and search by field such as `tag:work` |
-| Languages | English, German, Spanish, French, Japanese, Korean, Portuguese, Russian, Turkish, Vietnamese and Chinese |
+| Languages | English, German, Spanish, French, Japanese, Korean, Portuguese, Russian, Turkish, Ukrainian, Vietnamese and Chinese |
 
 ## Automation and AI agents
 

@@ -14,13 +14,13 @@ export const SUPPORTED_LANGUAGES = [
   { code: "ko", name: "Korean", nativeName: "한국어" },
   { code: "ru", name: "Russian", nativeName: "Русский" },
   { code: "tr", name: "Turkish", nativeName: "Türkçe" },
+  { code: "uk", name: "Ukrainian", nativeName: "Українська" },
   { code: "vi", name: "Vietnamese", nativeName: "Tiếng Việt" },
 ] as const;
 
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]["code"];
 
 const LANGUAGE_FALLBACKS: Record<string, string[]> = {
-  uk: ["ru", "en"],
   be: ["ru", "en"],
   "zh-TW": ["zh", "en"],
   "zh-CN": ["zh", "en"],
