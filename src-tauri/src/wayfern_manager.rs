@@ -965,8 +965,12 @@ fn generation_pause_error(allowance: Option<ProfileCreationAllowance>) -> String
   }
 }
 
-/// The refusal of a generation the allowance does not admit.
+/// The refusal of a generation the allowance does not admit. Each limit has a
+/// wait: none left and no wait means that the browser could not say.
 fn generation_limit_error(retry_after_secs: Option<u64>) -> String {
+  if retry_after_secs == Some(0) {
+    return crate::backend_error("WAYFERN_GENERATION_UNAVAILABLE");
+  }
   serde_json::json!({
     "code": "PROFILE_GENERATION_LIMIT_REACHED",
     "params": {
@@ -1014,7 +1018,9 @@ pub async fn get_profile_creation_allowance() -> Option<ProfileCreationAllowance
     }
   }
   let token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
-  let allowance = status_allowance(token).await?;
+  let allowance = status_allowance(token)
+    .await
+    .filter(|allowance| allowance.retry_after_secs != Some(0))?;
   *CREATION_ALLOWANCE.lock().unwrap_or_else(|e| e.into_inner()) =
     Some((std::time::Instant::now(), allowance));
   Some(allowance)
@@ -6002,6 +6008,11 @@ mod tests {
     let refusal = generation_limit_error(Some(1200));
     assert_eq!(code_of(&refusal), "PROFILE_GENERATION_LIMIT_REACHED");
     assert!(refusal.contains("\"1200\""), "{refusal}");
+    // None left and no wait is no limit, so no wait is promised.
+    assert_eq!(
+      code_of(&generation_limit_error(Some(0))),
+      "WAYFERN_GENERATION_UNAVAILABLE"
+    );
   }
 
   #[test]
